@@ -12,13 +12,19 @@ export function processAI(
 ): void {
   if (!entity.ai || entity.isDead) return;
 
-  // Monsters only act if the player can see them
-  const tile = map.tiles[entity.position.y]?.[entity.position.x];
-  if (!tile?.visible) return;
+  const canSeePlayer = map.tiles[player.position.y]?.[player.position.x]?.visible
+    && map.tiles[entity.position.y]?.[entity.position.x]?.visible;
+
+  if (canSeePlayer) {
+    entity.ai.lastKnownPlayerPos = { ...player.position };
+  }
+
+  // Act if they can see the player OR have a last known position to chase
+  if (!canSeePlayer && !entity.ai.lastKnownPlayerPos) return;
 
   switch (entity.ai.type) {
     case 'basic':
-      basicAI(entity, player, map, entities, log);
+      basicAI(entity, player, map, entities, log, canSeePlayer);
       break;
     case 'confused':
       break;
@@ -31,16 +37,45 @@ function basicAI(
   map: GameMap,
   entities: Entity[],
   log: MessageLog,
+  canSeePlayer: boolean,
 ): void {
-  const dx = player.position.x - entity.position.x;
-  const dy = player.position.y - entity.position.y;
-  const distance = Math.sqrt(dx * dx + dy * dy);
+  // If visible, chase the player directly
+  if (canSeePlayer) {
+    const dx = player.position.x - entity.position.x;
+    const dy = player.position.y - entity.position.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
 
-  if (distance < 2) {
-    meleeAttack(entity, player, log);
+    if (distance < 2) {
+      meleeAttack(entity, player, log);
+      return;
+    }
+
+    chaseTarget(entity, player.position.x, player.position.y, map, entities);
     return;
   }
 
+  // Can't see player — chase last known position
+  const target = entity.ai!.lastKnownPlayerPos;
+  if (!target) return;
+
+  if (entity.position.x === target.x && entity.position.y === target.y) {
+    // Reached last known position, player not here — give up
+    entity.ai!.lastKnownPlayerPos = undefined;
+    return;
+  }
+
+  chaseTarget(entity, target.x, target.y, map, entities);
+}
+
+function chaseTarget(
+  entity: Entity,
+  tx: number,
+  ty: number,
+  map: GameMap,
+  entities: Entity[],
+): void {
+  const dx = tx - entity.position.x;
+  const dy = ty - entity.position.y;
   const stepX = Math.sign(dx);
   const stepY = Math.sign(dy);
 

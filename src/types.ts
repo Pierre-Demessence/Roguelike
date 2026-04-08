@@ -30,6 +30,7 @@ export interface Fighter {
 export interface AI {
   type: 'basic' | 'confused';
   turnsRemaining?: number;
+  lastKnownPlayerPos?: Position;
 }
 
 export type ItemEffect = { type: 'heal'; amount: number };
