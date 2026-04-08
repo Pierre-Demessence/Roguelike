@@ -79,6 +79,12 @@ function chaseTarget(
   const stepX = Math.sign(dx);
   const stepY = Math.sign(dy);
 
+  // Diagonal first when both components are non-zero
+  if (stepX !== 0 && stepY !== 0) {
+    if (tryMove(entity, stepX, stepY, map, entities)) return;
+  }
+
+  // Cardinal fallback
   if (Math.abs(dx) >= Math.abs(dy)) {
     if (tryMove(entity, stepX, 0, map, entities)) return;
     if (stepY !== 0 && tryMove(entity, 0, stepY, map, entities)) return;
