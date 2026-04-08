@@ -12,8 +12,8 @@ import { Renderer } from './renderer';
 import { mapKeyToAction } from './input';
 
 const MAP_WIDTH = 80;
-const MAP_HEIGHT = 43;
-const MAX_ROOMS = 15;
+const MAP_HEIGHT = 60;
+const MAX_ROOMS = 20;
 const ROOM_MIN = 6;
 const ROOM_MAX = 12;
 const FOV_RADIUS = 8;

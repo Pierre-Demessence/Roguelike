@@ -48,11 +48,9 @@ export class Renderer {
   constructor(
     canvas: HTMLCanvasElement,
     vpW = 80,
-    vpH = 43,
   ) {
     this.canvas = canvas;
     this.vpW = vpW;
-    this.vpH = vpH;
     this.fontSize = 16;
 
     const ctx = canvas.getContext('2d');
@@ -64,9 +62,14 @@ export class Renderer {
     this.cellW = Math.ceil(metrics.width);
     this.cellH = this.fontSize + 2;
 
-    const totalRows = vpH + 1 + this.logLines;
+    // HUD (1 row) + log lines are fixed; map viewport fills the rest
+    const fixedRows = 1 + this.logLines;
+    const availableHeight = window.innerHeight;
+    const totalRows = Math.floor(availableHeight / this.cellH);
+    this.vpH = Math.max(10, totalRows - fixedRows);
+
     this.canvas.width = this.vpW * this.cellW;
-    this.canvas.height = totalRows * this.cellH;
+    this.canvas.height = (this.vpH + fixedRows) * this.cellH;
   }
 
   toggleMode(): void {
