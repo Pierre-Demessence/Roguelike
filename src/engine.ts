@@ -1,0 +1,241 @@
+import type { ActionType, Entity, Position } from './types';
+import { TileType } from './types';
+import { generateDungeon } from './game-map';
+import type { GameMap } from './game-map';
+import { computeFov } from './fov';
+import { getItemsAt } from './entity';
+import { createPlayer, createOrc, createTroll, createHealPotion } from './data';
+import { meleeAttack } from './combat';
+import { processAI } from './ai';
+import { MessageLog } from './message-log';
+import { Renderer } from './renderer';
+import { mapKeyToAction } from './input';
+
+const MAP_WIDTH = 80;
+const MAP_HEIGHT = 43;
+const MAX_ROOMS = 15;
+const ROOM_MIN = 6;
+const ROOM_MAX = 12;
+const FOV_RADIUS = 8;
+const MAX_MONSTERS_PER_ROOM = 3;
+const MAX_ITEMS_PER_ROOM = 2;
+
+type GameState = 'playing' | 'dead';
+
+function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+export class GameEngine {
+  map: GameMap = null!;
+  entities: Entity[] = [];
+  player: Entity = null!;
+  inventory: Entity[] = [];
+  log: MessageLog;
+  renderer: Renderer;
+  state: GameState = 'playing';
+  dungeonLevel = 1;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.log = new MessageLog();
+    this.renderer = new Renderer(canvas);
+    this.generateLevel();
+    this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
+    this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait', '#0ff');
+    this.updateFov();
+    this.render();
+
+    window.addEventListener('keydown', (e) => this.handleInput(e));
+  }
+
+  private generateLevel(): void {
+    this.map = generateDungeon(MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX);
+    this.entities = [];
+
+    const firstRoom = this.map.rooms[0];
+    const spawnPos: Position = {
+      x: Math.floor((firstRoom.x1 + firstRoom.x2) / 2),
+      y: Math.floor((firstRoom.y1 + firstRoom.y2) / 2),
+    };
+
+    if (this.player) {
+      this.player.position = spawnPos;
+    } else {
+      this.player = createPlayer(spawnPos);
+    }
+    this.entities.push(this.player);
+
+    for (let i = 1; i < this.map.rooms.length; i++) {
+      this.populateRoom(this.map.rooms[i]);
+    }
+  }
+
+  private populateRoom(room: { x1: number; y1: number; x2: number; y2: number }): void {
+    const monsterCount = randomInt(0, MAX_MONSTERS_PER_ROOM);
+    const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
+
+    for (let i = 0; i < monsterCount; i++) {
+      const pos = this.randomInRoom(room);
+      if (this.isOccupied(pos)) continue;
+      this.entities.push(Math.random() < 0.8 ? createOrc(pos) : createTroll(pos));
+    }
+
+    for (let i = 0; i < itemCount; i++) {
+      const pos = this.randomInRoom(room);
+      if (this.isOccupied(pos)) continue;
+      this.entities.push(createHealPotion(pos));
+    }
+  }
+
+  private randomInRoom(room: { x1: number; y1: number; x2: number; y2: number }): Position {
+    return {
+      x: randomInt(room.x1 + 1, room.x2 - 1),
+      y: randomInt(room.y1 + 1, room.y2 - 1),
+    };
+  }
+
+  private isOccupied(pos: Position): boolean {
+    return this.entities.some(e => e.position.x === pos.x && e.position.y === pos.y);
+  }
+
+  private handleInput(event: KeyboardEvent): void {
+    if (this.state === 'dead') return;
+
+    const action = mapKeyToAction(event);
+    if (!action) return;
+    event.preventDefault();
+
+    if (action.type === 'toggleRenderer') {
+      this.renderer.toggleMode();
+      this.render();
+      return;
+    }
+
+    this.processAction(action);
+
+    if (this.state === 'playing' && !this.player.isDead) {
+      this.processEnemies();
+    }
+
+    this.updateFov();
+    this.render();
+
+    if (this.player.isDead) {
+      this.state = 'dead';
+    }
+  }
+
+  private processAction(action: ActionType): void {
+    switch (action.type) {
+      case 'move':
+        this.movePlayer(action.dx, action.dy);
+        break;
+      case 'wait':
+        break;
+      case 'pickup':
+        this.pickup();
+        break;
+      case 'useItem':
+        this.useItem(action.itemIndex);
+        break;
+      case 'descend':
+        this.descend();
+        break;
+    }
+  }
+
+  private movePlayer(dx: number, dy: number): void {
+    const nx = this.player.position.x + dx;
+    const ny = this.player.position.y + dy;
+
+    if (this.map.isBlocked(nx, ny)) return;
+
+    const blocker = this.map.getBlockingEntityAt(nx, ny, this.entities);
+    if (blocker) {
+      meleeAttack(this.player, blocker, this.log);
+      return;
+    }
+
+    this.player.position.x = nx;
+    this.player.position.y = ny;
+  }
+
+  private pickup(): void {
+    const items = getItemsAt(this.entities, this.player.position.x, this.player.position.y);
+    if (items.length === 0) {
+      this.log.add('Nothing to pick up here.', '#aaa');
+      return;
+    }
+    if (this.inventory.length >= 9) {
+      this.log.add('Inventory is full!', '#fa0');
+      return;
+    }
+
+    const item = items[0];
+    this.inventory.push(item);
+    this.entities = this.entities.filter(e => e.id !== item.id);
+    this.log.add(`Picked up ${item.renderable.name}.`, '#0ff');
+  }
+
+  private useItem(index: number): void {
+    if (index >= this.inventory.length) return;
+
+    const item = this.inventory[index];
+    if (!item.item) return;
+
+    const effect = item.item.effect;
+    switch (effect.type) {
+      case 'heal': {
+        if (!this.player.fighter) return;
+        const healed = Math.min(
+          effect.amount,
+          this.player.fighter.maxHp - this.player.fighter.hp,
+        );
+        if (healed <= 0) {
+          this.log.add('You are already at full health.', '#aaa');
+          return;
+        }
+        this.player.fighter.hp += healed;
+        this.log.add(`You drink the ${item.renderable.name}, healing ${healed} HP.`, '#0f0');
+        break;
+      }
+    }
+
+    this.inventory.splice(index, 1);
+  }
+
+  private descend(): void {
+    const tile = this.map.tiles[this.player.position.y][this.player.position.x];
+    if (tile.type !== TileType.StairsDown) {
+      this.log.add('There are no stairs here.', '#aaa');
+      return;
+    }
+
+    this.dungeonLevel++;
+    this.generateLevel();
+    this.updateFov();
+    this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, '#ff0');
+  }
+
+  private processEnemies(): void {
+    for (const entity of this.entities) {
+      if (entity.isPlayer || entity.isDead || !entity.ai) continue;
+      processAI(entity, this.player, this.map, this.entities, this.log);
+    }
+  }
+
+  private updateFov(): void {
+    computeFov(this.map, this.player.position.x, this.player.position.y, FOV_RADIUS);
+  }
+
+  private render(): void {
+    this.renderer.render(
+      this.map,
+      this.entities,
+      this.player,
+      this.log,
+      this.dungeonLevel,
+      this.inventory,
+    );
+  }
+}

@@ -1,0 +1,165 @@
+import type { Entity, Position, Tile } from './types';
+import { TileType } from './types';
+
+export interface Rect {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function createRect(x: number, y: number, w: number, h: number): Rect {
+  return { x1: x, y1: y, x2: x + w, y2: y + h };
+}
+
+function rectCenter(rect: Rect): Position {
+  return {
+    x: Math.floor((rect.x1 + rect.x2) / 2),
+    y: Math.floor((rect.y1 + rect.y2) / 2),
+  };
+}
+
+function rectsIntersect(a: Rect, b: Rect): boolean {
+  return a.x1 <= b.x2 && a.x2 >= b.x1 && a.y1 <= b.y2 && a.y2 >= b.y1;
+}
+
+function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+export class GameMap {
+  width: number;
+  height: number;
+  tiles: Tile[][];
+  rooms: Rect[] = [];
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.tiles = [];
+    for (let y = 0; y < height; y++) {
+      this.tiles[y] = [];
+      for (let x = 0; x < width; x++) {
+        this.tiles[y][x] = {
+          type: TileType.Wall,
+          blocked: true,
+          blocksSight: true,
+          explored: false,
+          visible: false,
+        };
+      }
+    }
+  }
+
+  isInBounds(x: number, y: number): boolean {
+    return x >= 0 && x < this.width && y >= 0 && y < this.height;
+  }
+
+  isBlocked(x: number, y: number): boolean {
+    if (!this.isInBounds(x, y)) return true;
+    return this.tiles[y][x].blocked;
+  }
+
+  blocksSight(x: number, y: number): boolean {
+    if (!this.isInBounds(x, y)) return true;
+    return this.tiles[y][x].blocksSight;
+  }
+
+  setTile(x: number, y: number, type: TileType): void {
+    if (!this.isInBounds(x, y)) return;
+    const isWall = type === TileType.Wall;
+    this.tiles[y][x] = {
+      type,
+      blocked: isWall,
+      blocksSight: isWall,
+      explored: this.tiles[y][x].explored,
+      visible: false,
+    };
+  }
+
+  resetVisibility(): void {
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        this.tiles[y][x].visible = false;
+      }
+    }
+  }
+
+  getBlockingEntityAt(x: number, y: number, entities: Entity[]): Entity | undefined {
+    return entities.find(
+      e => e.position.x === x && e.position.y === y && e.blocksMovement && !e.isDead,
+    );
+  }
+}
+
+function carveRoom(map: GameMap, room: Rect): void {
+  for (let y = room.y1 + 1; y < room.y2; y++) {
+    for (let x = room.x1 + 1; x < room.x2; x++) {
+      map.setTile(x, y, TileType.Floor);
+    }
+  }
+}
+
+function carveHorizontalTunnel(map: GameMap, x1: number, x2: number, y: number): void {
+  for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+    map.setTile(x, y, TileType.Floor);
+  }
+}
+
+function carveVerticalTunnel(map: GameMap, y1: number, y2: number, x: number): void {
+  for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+    map.setTile(x, y, TileType.Floor);
+  }
+}
+
+export function generateDungeon(
+  width: number,
+  height: number,
+  maxRooms: number,
+  roomMinSize: number,
+  roomMaxSize: number,
+): GameMap {
+  const map = new GameMap(width, height);
+
+  // Retry with increasing attempts to guarantee at least one room
+  for (let i = 0; i < maxRooms * 10; i++) {
+    if (map.rooms.length >= maxRooms) break;
+    const w = randomInt(roomMinSize, roomMaxSize);
+    const h = randomInt(roomMinSize, roomMaxSize);
+    const x = randomInt(1, width - w - 1);
+    const y = randomInt(1, height - h - 1);
+    const newRoom = createRect(x, y, w, h);
+
+    if (map.rooms.some(other => rectsIntersect(newRoom, other))) {
+      continue;
+    }
+
+    carveRoom(map, newRoom);
+
+    if (map.rooms.length > 0) {
+      const prevCenter = rectCenter(map.rooms[map.rooms.length - 1]);
+      const newCenter = rectCenter(newRoom);
+      if (Math.random() < 0.5) {
+        carveHorizontalTunnel(map, prevCenter.x, newCenter.x, prevCenter.y);
+        carveVerticalTunnel(map, prevCenter.y, newCenter.y, newCenter.x);
+      } else {
+        carveVerticalTunnel(map, prevCenter.y, newCenter.y, prevCenter.x);
+        carveHorizontalTunnel(map, prevCenter.x, newCenter.x, newCenter.y);
+      }
+    }
+
+    map.rooms.push(newRoom);
+  }
+
+  if (map.rooms.length === 0) {
+    const fallback = createRect(Math.floor(width / 2) - 4, Math.floor(height / 2) - 4, 8, 8);
+    carveRoom(map, fallback);
+    map.rooms.push(fallback);
+  }
+
+  const lastRoom = map.rooms[map.rooms.length - 1];
+  const stairsPos = rectCenter(lastRoom);
+  map.setTile(stairsPos.x, stairsPos.y, TileType.StairsDown);
+
+  return map;
+}
