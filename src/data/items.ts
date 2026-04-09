@@ -1,5 +1,5 @@
 import type { ItemTemplate } from '../types';
-import { EquipmentSlot } from '../types';
+import { EquipmentSlot } from '../components';
 
 export const ITEM_TEMPLATES: ItemTemplate[] = [
   // Consumables

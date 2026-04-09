@@ -1,5 +1,6 @@
-import type { Entity, Position, Tile } from './types';
-import { TileType } from './types';
+import type { Entity, Position } from '../components';
+import type { Tile } from '../types';
+import { TileType } from '../types';
 
 export interface Rect {
   x1: number;

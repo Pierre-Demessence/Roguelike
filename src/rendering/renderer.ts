@@ -1,8 +1,9 @@
-import type { Entity, EquipmentSlot } from './types';
-import type { GameMap } from './game-map';
-import type { MessageLog } from './message-log';
-import type { RenderMode } from './types';
-import { TileType, EquipmentSlot as ES } from './types';
+import type { Entity, EquipmentSlot } from '../components';
+import { EquipmentSlot as ES } from '../components';
+import type { GameMap } from '../map/game-map';
+import type { MessageLog } from '../ui/message-log';
+import type { RenderMode } from '../types';
+import { TileType } from '../types';
 import { generateSprites, TILE_SIZE } from './tiles';
 import type { SpriteMap } from './tiles';
 

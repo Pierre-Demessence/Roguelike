@@ -1,6 +1,6 @@
-import type { Entity, EquipmentSlot } from './types';
-import type { GameMap } from './game-map';
-import type { MessageLog } from './message-log';
+import type { Entity, EquipmentSlot } from '../components';
+import type { GameMap } from '../map/game-map';
+import type { MessageLog } from '../ui/message-log';
 import { meleeAttack, computeCombatStats } from './combat';
 
 export function processAI(

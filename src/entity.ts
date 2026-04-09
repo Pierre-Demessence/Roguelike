@@ -1,5 +1,6 @@
-import type { Entity, EnemyTemplate, ItemTemplate, Position, Renderable } from './types';
-import { RenderOrder } from './types';
+import type { Entity, Position, Renderable } from './components';
+import { RenderOrder } from './components';
+import type { EnemyTemplate, ItemTemplate } from './types';
 import { attributeModifier } from './dice';
 
 let nextId = 0;

@@ -1,16 +1,18 @@
-import type { ActionType, Entity, EquipmentSlot, Position } from './types';
-import { TileType, EquipmentSlot as ES } from './types';
-import { generateDungeon } from './game-map';
-import type { GameMap } from './game-map';
-import { computeFov } from './fov';
+import type { Entity, EquipmentSlot, Position } from './components';
+import { EquipmentSlot as ES } from './components';
+import type { ActionType } from './types';
+import { TileType } from './types';
+import { generateDungeon } from './map/game-map';
+import type { GameMap } from './map/game-map';
+import { computeFov } from './systems/fov';
 import { getItemsAt, createPlayer, spawnItem, spawnEnemy } from './entity';
 import { ENEMY_TEMPLATES } from './data/enemies';
 import { EQUIPMENT_TEMPLATES, getItemTemplate } from './data/items';
-import { meleeAttack, computeCombatStats } from './combat';
-import { processAI } from './ai';
-import { MessageLog } from './message-log';
-import { Renderer } from './renderer';
-import { mapKeyToAction } from './input';
+import { meleeAttack, computeCombatStats } from './systems/combat';
+import { processAI } from './systems/ai';
+import { MessageLog } from './ui/message-log';
+import { Renderer } from './rendering/renderer';
+import { mapKeyToAction } from './ui/input';
 
 const MAP_WIDTH = 80;
 const MAP_HEIGHT = 60;

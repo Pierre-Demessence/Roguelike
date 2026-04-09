@@ -1,4 +1,4 @@
-import type { ActionType } from './types';
+import type { ActionType } from '../types';
 
 const KEY_MAP: Record<string, ActionType> = {
   ArrowUp: { type: 'move', dx: 0, dy: -1 },

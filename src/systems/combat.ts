@@ -1,7 +1,7 @@
-import type { Entity, EquipmentSlot, Fighter } from './types';
-import type { MessageLog } from './message-log';
-import { RenderOrder } from './types';
-import { rollDice, roll1d20, attributeModifier } from './dice';
+import type { Entity, EquipmentSlot, Fighter } from '../components';
+import type { MessageLog } from '../ui/message-log';
+import { RenderOrder } from '../components';
+import { rollDice, roll1d20, attributeModifier } from '../dice';
 
 export interface CombatStats {
   totalAc: number;

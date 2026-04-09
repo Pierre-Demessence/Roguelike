@@ -1,4 +1,4 @@
-import type { GameMap } from './game-map';
+import type { GameMap } from '../map/game-map';
 
 // Recursive shadowcasting FOV — 8 octant multipliers
 // Ref: http://www.roguebasin.com/index.php/FOV_using_recursive_shadowcasting

@@ -18,10 +18,14 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 ## Key Paths
 
-- `src/engine.ts` — Main game loop, state management
-- `src/game-map.ts` — Dungeon generation
-- `src/renderer.ts` — Canvas ASCII rendering
-- `src/types.ts` — All shared types
+- `src/engine.ts` — Main game loop, state orchestrator
+- `src/components/` — ECS component types (1 file = 1 component), barrel via `index.ts`
+- `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
+- `src/systems/` — Game systems: combat, AI, FOV
+- `src/map/game-map.ts` — Dungeon generation
+- `src/rendering/renderer.ts` — Dual-mode renderer (ASCII + tiles)
+- `src/data/` — Pure data arrays (enemy/item templates)
+- `src/entity.ts` — Entity creation, spawn, and query functions
 
 ## Invariants
 
@@ -29,3 +33,5 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - No `private` constructor parameter properties (same reason)
 - Turn loop: player action → enemy AI → FOV → render
 - Entities are plain objects, not classes
+- Data files contain only pure arrays; spawn logic in `entity.ts`
+- Import components from `../components` (barrel), not individual files
