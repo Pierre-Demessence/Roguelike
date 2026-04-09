@@ -1,11 +1,12 @@
-import type { ActionType, Entity, Position } from './types';
-import { TileType } from './types';
+import type { ActionType, Entity, EquipmentSlot, Position } from './types';
+import { TileType, EquipmentSlot as ES } from './types';
 import { generateDungeon } from './game-map';
 import type { GameMap } from './game-map';
 import { computeFov } from './fov';
-import { getItemsAt } from './entity';
-import { createPlayer, createOrc, createTroll, createHealPotion } from './data';
-import { meleeAttack } from './combat';
+import { getItemsAt, createPlayer, spawnItem, spawnEnemy } from './entity';
+import { ENEMY_TEMPLATES } from './data/enemies';
+import { EQUIPMENT_TEMPLATES, getItemTemplate } from './data/items';
+import { meleeAttack, computeCombatStats } from './combat';
 import { processAI } from './ai';
 import { MessageLog } from './message-log';
 import { Renderer } from './renderer';
@@ -17,7 +18,7 @@ const MAX_ROOMS = 20;
 const ROOM_MIN = 6;
 const ROOM_MAX = 12;
 const FOV_RADIUS = 8;
-const MAX_MONSTERS_PER_ROOM = 3;
+const MAX_MONSTERS_PER_ROOM = 2;
 const MAX_ITEMS_PER_ROOM = 2;
 
 type GameState = 'playing' | 'dead';
@@ -31,6 +32,13 @@ export class GameEngine {
   entities: Entity[] = [];
   player: Entity = null!;
   inventory: Entity[] = [];
+  equipment: Record<EquipmentSlot, Entity | null> = {
+    [ES.MainHand]: null,
+    [ES.OffHand]: null,
+    [ES.Body]: null,
+    [ES.Head]: null,
+    [ES.Feet]: null,
+  };
   log: MessageLog;
   renderer: Renderer;
   state: GameState = 'playing';
@@ -62,6 +70,8 @@ export class GameEngine {
       this.player.position = spawnPos;
     } else {
       this.player = createPlayer(spawnPos);
+      const dagger = getItemTemplate('dagger')!;
+      this.equipment[ES.MainHand] = spawnItem(dagger, spawnPos);
     }
     this.entities.push(this.player);
 
@@ -77,13 +87,22 @@ export class GameEngine {
     for (let i = 0; i < monsterCount; i++) {
       const pos = this.randomInRoom(room);
       if (this.isOccupied(pos)) continue;
-      this.entities.push(Math.random() < 0.8 ? createOrc(pos) : createTroll(pos));
+      const template = Math.random() < 0.8
+        ? ENEMY_TEMPLATES.find(t => t.id === 'orc')!
+        : ENEMY_TEMPLATES.find(t => t.id === 'troll')!;
+      this.entities.push(spawnEnemy(template, pos));
     }
 
     for (let i = 0; i < itemCount; i++) {
       const pos = this.randomInRoom(room);
       if (this.isOccupied(pos)) continue;
-      this.entities.push(createHealPotion(pos));
+      if (Math.random() < 0.4) {
+        const template = EQUIPMENT_TEMPLATES[Math.floor(Math.random() * EQUIPMENT_TEMPLATES.length)];
+        this.entities.push(spawnItem(template, pos));
+      } else {
+        const potion = getItemTemplate('healPotion')!;
+        this.entities.push(spawnItem(potion, pos));
+      }
     }
   }
 
@@ -152,7 +171,9 @@ export class GameEngine {
 
     const blocker = this.map.getBlockingEntityAt(nx, ny, this.entities);
     if (blocker) {
-      meleeAttack(this.player, blocker, this.log);
+      const atkStats = computeCombatStats(this.player.fighter!, this.equipment);
+      const defStats = computeCombatStats(blocker.fighter!, {});
+      meleeAttack(this.player, blocker, this.log, atkStats, defStats, this.equipment);
       return;
     }
 
@@ -178,9 +199,24 @@ export class GameEngine {
   }
 
   private useItem(index: number): void {
-    if (index >= this.inventory.length) return;
+    if (index < 0 || index >= this.inventory.length) return;
 
     const item = this.inventory[index];
+
+    if (item.equippable) {
+      const slot = item.equippable.slot;
+      const current = this.equipment[slot];
+      if (current) {
+        this.inventory.splice(index, 1, current);
+        this.log.add(`You unequip ${current.renderable.name}.`, '#aaa');
+      } else {
+        this.inventory.splice(index, 1);
+      }
+      this.equipment[slot] = item;
+      this.log.add(`You equip ${item.renderable.name}.`, '#0ff');
+      return;
+    }
+
     if (!item.item) return;
 
     const effect = item.item.effect;
@@ -220,7 +256,7 @@ export class GameEngine {
   private processEnemies(): void {
     for (const entity of this.entities) {
       if (entity.isPlayer || entity.isDead || !entity.ai) continue;
-      processAI(entity, this.player, this.map, this.entities, this.log);
+      processAI(entity, this.player, this.map, this.entities, this.log, this.equipment);
     }
   }
 
@@ -236,6 +272,7 @@ export class GameEngine {
       this.log,
       this.dungeonLevel,
       this.inventory,
+      this.equipment,
     );
   }
 }

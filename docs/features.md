@@ -5,11 +5,14 @@
 | Procedural dungeon generation | ✅ | Random rooms + corridor tunneling |
 | Turn-based movement | ✅ | Cardinal + diagonal via arrows/vi/numpad |
 | Field of view | ✅ | Recursive shadowcasting, fog of war |
-| Melee combat | ✅ | Attack/defense stats, damage calculation |
+| Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
 | Monster AI | ✅ | Chase behavior when visible to player |
 | Monster types | ✅ | Orc (o), Troll (T) |
 | Permadeath | ✅ | Game ends on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
+| Equipment system | ✅ | 5 slots (MainHand, OffHand, Body, Head, Feet), inventory swapping, 11 item types |
+| Attributes | ✅ | STR/DEX/INT with D&D-style modifiers (floor((stat-10)/2)) |
+| HP & MP bars | ✅ | Visual HP + MP display in HUD |
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |
 | HP bar | ✅ | Visual health display |

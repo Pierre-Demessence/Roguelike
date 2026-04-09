@@ -20,11 +20,24 @@ export interface Renderable {
   renderOrder: RenderOrder;
 }
 
+export interface Attributes {
+  str: number;
+  dex: number;
+  int: number;
+}
+
 export interface Fighter {
   maxHp: number;
   hp: number;
-  attack: number;
-  defense: number;
+  maxMp: number;
+  mp: number;
+  baseAc: number;
+  baseEv: number;
+  attributes?: Attributes;
+  damageDice?: number;
+  damageSides?: number;
+  damageBonus?: number;
+  accuracyBonus?: number;
 }
 
 export interface AI {
@@ -34,6 +47,32 @@ export interface AI {
 }
 
 export type ItemEffect = { type: 'heal'; amount: number };
+
+export const EquipmentSlot = {
+  MainHand: 'mainHand',
+  OffHand: 'offHand',
+  Body: 'body',
+  Head: 'head',
+  Feet: 'feet',
+} as const;
+export type EquipmentSlot = (typeof EquipmentSlot)[keyof typeof EquipmentSlot];
+
+export interface WeaponStats {
+  damageDice: number;
+  damageSides: number;
+  accuracyBonus: number;
+}
+
+export interface ArmorStats {
+  acBonus: number;
+  evBonus: number;
+}
+
+export interface Equippable {
+  slot: EquipmentSlot;
+  weaponStats?: WeaponStats;
+  armorStats?: ArmorStats;
+}
 
 export interface ItemComponent {
   effect: ItemEffect;
@@ -46,6 +85,7 @@ export interface Entity {
   fighter?: Fighter;
   ai?: AI;
   item?: ItemComponent;
+  equippable?: Equippable;
   isPlayer?: boolean;
   blocksMovement?: boolean;
   stairs?: boolean;
@@ -76,3 +116,29 @@ export type ActionType =
   | { type: 'toggleRenderer' };
 
 export type RenderMode = 'ascii' | 'tiles';
+
+// --- Data Templates ---
+
+export interface ItemTemplate {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  item?: { effect: ItemEffect };
+  equippable?: Equippable;
+}
+
+export interface EnemyTemplate {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  attributes: Attributes;
+  baseHp: number;
+  hpPerStr: number;
+  baseAc: number;
+  baseEv: number;
+  damageDice: number;
+  damageSides: number;
+  aiType: AI['type'];
+}

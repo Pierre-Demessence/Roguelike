@@ -1,8 +1,8 @@
-import type { Entity } from './types';
+import type { Entity, EquipmentSlot } from './types';
 import type { GameMap } from './game-map';
 import type { MessageLog } from './message-log';
 import type { RenderMode } from './types';
-import { TileType } from './types';
+import { TileType, EquipmentSlot as ES } from './types';
 import { generateSprites, TILE_SIZE } from './tiles';
 import type { SpriteMap } from './tiles';
 
@@ -89,7 +89,7 @@ export class Renderer {
     this.vpW = Math.max(10, Math.floor(window.innerWidth / TILE_SIZE));
     if (this.vpW > 80) this.vpW = 80;
 
-    this.fixedBottomPx = (1 + this.logLines) * this.hudLineH;
+    this.fixedBottomPx = (2 + this.logLines) * this.hudLineH;
 
     this.vpH = this.calcViewportHeight();
     this.sizeCanvas();
@@ -116,6 +116,7 @@ export class Renderer {
     log: MessageLog,
     dungeonLevel: number,
     inventory: Entity[],
+    equipment?: Record<EquipmentSlot, Entity | null>,
   ): void {
     this.clear();
 
@@ -124,7 +125,7 @@ export class Renderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(entities, map, camX, camY);
-    this.renderHud(player, dungeonLevel, inventory);
+    this.renderHud(player, dungeonLevel, inventory, equipment);
     this.renderLog(log);
   }
 
@@ -218,44 +219,71 @@ export class Renderer {
     this.ctx.restore();
   }
 
-  private renderHud(player: Entity, dungeonLevel: number, inventory: Entity[]): void {
+  private renderHud(
+    player: Entity,
+    dungeonLevel: number,
+    inventory: Entity[],
+    equipment?: Record<EquipmentSlot, Entity | null>,
+  ): void {
     const mapBottom = this.vpH * this.cellH;
     if (!player.fighter) return;
 
     this.ctx.font = `${this.hudFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
 
-    const { hp, maxHp } = player.fighter;
-    const hpLabel = `HP: ${hp}/${maxHp}`;
-    const barWidthPx = 200;
-    const filledPx = Math.max(0, Math.round((hp / maxHp) * barWidthPx));
+    const { hp, maxHp, mp, maxMp } = player.fighter;
+    const barWidthPx = 150;
+    let cursorX = 4;
 
-    // HP bar background
+    // HP bar
+    const hpFilled = Math.max(0, Math.round((hp / maxHp) * barWidthPx));
     this.ctx.fillStyle = COLORS.hpBarEmpty;
-    this.ctx.fillRect(4, mapBottom + 2, barWidthPx, this.hudLineH - 4);
-
-    // HP bar filled
+    this.ctx.fillRect(cursorX, mapBottom + 2, barWidthPx, this.hudLineH - 4);
     this.ctx.fillStyle = COLORS.hpBarFilled;
-    this.ctx.fillRect(4, mapBottom + 2, filledPx, this.hudLineH - 4);
-
-    // HP text
+    this.ctx.fillRect(cursorX, mapBottom + 2, hpFilled, this.hudLineH - 4);
     this.ctx.fillStyle = '#fff';
-    this.ctx.fillText(hpLabel, 8, mapBottom + 3);
+    this.ctx.fillText(`HP:${hp}/${maxHp}`, cursorX + 4, mapBottom + 3);
+    cursorX += barWidthPx + 8;
+
+    // MP bar
+    const mpFilled = maxMp > 0 ? Math.max(0, Math.round((mp / maxMp) * barWidthPx)) : 0;
+    this.ctx.fillStyle = '#006';
+    this.ctx.fillRect(cursorX, mapBottom + 2, barWidthPx, this.hudLineH - 4);
+    this.ctx.fillStyle = '#33f';
+    this.ctx.fillRect(cursorX, mapBottom + 2, mpFilled, this.hudLineH - 4);
+    this.ctx.fillStyle = '#fff';
+    this.ctx.fillText(`MP:${mp}/${maxMp}`, cursorX + 4, mapBottom + 3);
+    cursorX += barWidthPx + 8;
 
     // Dungeon level
     this.ctx.fillStyle = COLORS.hudText;
-    this.ctx.fillText(`Dlvl:${dungeonLevel}`, barWidthPx + 16, mapBottom + 3);
+    this.ctx.fillText(`Dlvl:${dungeonLevel}`, cursorX, mapBottom + 3);
+    cursorX += 80;
 
-    // Inventory
+    // Equipment summary
+    if (equipment) {
+      const slotLabels: [EquipmentSlot, string][] = [
+        [ES.MainHand, 'MH'], [ES.OffHand, 'OH'],
+        [ES.Body, 'Bo'], [ES.Head, 'He'], [ES.Feet, 'Fe'],
+      ];
+      const parts = slotLabels.map(([slot, label]) => {
+        const item = equipment[slot];
+        return item ? `${label}:${item.renderable.name}` : `${label}:-`;
+      });
+      this.ctx.fillStyle = '#aaf';
+      this.ctx.fillText(parts.join(' '), cursorX, mapBottom + 3);
+    }
+
+    // Inventory (second line, below bars)
     if (inventory.length > 0) {
       const invParts = inventory.map((item, i) => `[${i + 1}]${item.renderable.name}`);
       this.ctx.fillStyle = '#aaf';
-      this.ctx.fillText(invParts.join(' '), barWidthPx + 100, mapBottom + 3);
+      this.ctx.fillText(invParts.join(' '), 4, mapBottom + 3 + this.hudLineH);
     }
   }
 
   private renderLog(log: MessageLog): void {
-    const logTop = this.vpH * this.cellH + this.hudLineH;
+    const logTop = this.vpH * this.cellH + 2 * this.hudLineH;
     this.ctx.font = `${this.hudFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
 

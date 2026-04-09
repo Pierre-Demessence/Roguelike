@@ -1,7 +1,7 @@
-import type { Entity } from './types';
+import type { Entity, EquipmentSlot } from './types';
 import type { GameMap } from './game-map';
 import type { MessageLog } from './message-log';
-import { meleeAttack } from './combat';
+import { meleeAttack, computeCombatStats } from './combat';
 
 export function processAI(
   entity: Entity,
@@ -9,6 +9,7 @@ export function processAI(
   map: GameMap,
   entities: Entity[],
   log: MessageLog,
+  playerEquipment: Partial<Record<EquipmentSlot, Entity | null>>,
 ): void {
   if (!entity.ai || entity.isDead) return;
 
@@ -24,7 +25,7 @@ export function processAI(
 
   switch (entity.ai.type) {
     case 'basic':
-      basicAI(entity, player, map, entities, log, canSeePlayer);
+      basicAI(entity, player, map, entities, log, canSeePlayer, playerEquipment);
       break;
     case 'confused':
       break;
@@ -38,6 +39,7 @@ function basicAI(
   entities: Entity[],
   log: MessageLog,
   canSeePlayer: boolean,
+  playerEquipment: Partial<Record<EquipmentSlot, Entity | null>>,
 ): void {
   // If visible, chase the player directly
   if (canSeePlayer) {
@@ -46,7 +48,9 @@ function basicAI(
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance < 2) {
-      meleeAttack(entity, player, log);
+      const atkStats = computeCombatStats(entity.fighter!, {});
+      const defStats = computeCombatStats(player.fighter!, playerEquipment);
+      meleeAttack(entity, player, log, atkStats, defStats, {});
       return;
     }
 

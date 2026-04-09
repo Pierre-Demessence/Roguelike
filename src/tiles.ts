@@ -199,6 +199,82 @@ function drawCorpse(): HTMLCanvasElement {
   return c;
 }
 
+function drawSword(): HTMLCanvasElement {
+  const [c, ctx] = canvas();
+  const s = TILE_SIZE;
+  // Blade
+  ctx.fillStyle = '#ccc';
+  ctx.fillRect(s * 0.55, s * 0.15, 2, s * 0.5);
+  // Guard
+  ctx.fillStyle = '#a80';
+  ctx.fillRect(s * 0.4, s * 0.6, s * 0.3, 2);
+  // Grip
+  ctx.fillStyle = '#640';
+  ctx.fillRect(s * 0.55, s * 0.65, 2, s * 0.2);
+  return c;
+}
+
+function drawShield(): HTMLCanvasElement {
+  const [c, ctx] = canvas();
+  const s = TILE_SIZE;
+  ctx.fillStyle = '#886';
+  ctx.beginPath();
+  ctx.moveTo(s / 2, s * 0.8);
+  ctx.lineTo(s * 0.2, s * 0.35);
+  ctx.lineTo(s * 0.2, s * 0.2);
+  ctx.lineTo(s * 0.8, s * 0.2);
+  ctx.lineTo(s * 0.8, s * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  // Emboss
+  ctx.fillStyle = '#aa8';
+  ctx.fillRect(s / 2 - 1, s * 0.3, 2, s * 0.3);
+  return c;
+}
+
+function drawArmor(): HTMLCanvasElement {
+  const [c, ctx] = canvas();
+  const s = TILE_SIZE;
+  // Torso shape
+  ctx.fillStyle = '#668';
+  ctx.fillRect(s * 0.3, s * 0.2, s * 0.4, s * 0.5);
+  // Shoulders
+  ctx.fillRect(s * 0.2, s * 0.2, s * 0.6, s * 0.1);
+  // Belt
+  ctx.fillStyle = '#a80';
+  ctx.fillRect(s * 0.3, s * 0.55, s * 0.4, 2);
+  return c;
+}
+
+function drawHelm(): HTMLCanvasElement {
+  const [c, ctx] = canvas();
+  const s = TILE_SIZE;
+  // Dome
+  ctx.fillStyle = '#888';
+  ctx.beginPath();
+  ctx.arc(s / 2, s * 0.45, 5, Math.PI, 0);
+  ctx.fill();
+  // Brim
+  ctx.fillRect(s * 0.25, s * 0.45, s * 0.5, 3);
+  // Visor slit
+  ctx.fillStyle = '#222';
+  ctx.fillRect(s * 0.35, s * 0.4, s * 0.3, 2);
+  return c;
+}
+
+function drawBoots(): HTMLCanvasElement {
+  const [c, ctx] = canvas();
+  const s = TILE_SIZE;
+  // Left boot
+  ctx.fillStyle = '#864';
+  ctx.fillRect(s * 0.15, s * 0.35, s * 0.2, s * 0.35);
+  ctx.fillRect(s * 0.1, s * 0.6, s * 0.3, s * 0.1);
+  // Right boot
+  ctx.fillRect(s * 0.55, s * 0.35, s * 0.2, s * 0.35);
+  ctx.fillRect(s * 0.5, s * 0.6, s * 0.3, s * 0.1);
+  return c;
+}
+
 // Tile types keyed by semantic name; entity sprites keyed by their glyph character
 export function generateSprites(): SpriteMap {
   return {
@@ -210,6 +286,11 @@ export function generateSprites(): SpriteMap {
     T: drawTroll(),
     '!': drawPotion(),
     '%': drawCorpse(),
+    '/': drawSword(),
+    ')': drawShield(),
+    '[': drawArmor(),
+    '^': drawHelm(),
+    '"': drawBoots(),
   };
 }
 
