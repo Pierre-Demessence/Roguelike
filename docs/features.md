@@ -13,5 +13,5 @@
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |
 | HP bar | ✅ | Visual health display |
-| ASCII renderer toggle | ⬜ | Tiles mode planned (F5 toggles, tiles stub) |
+| ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

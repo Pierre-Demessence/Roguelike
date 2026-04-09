@@ -3,6 +3,8 @@ import type { GameMap } from './game-map';
 import type { MessageLog } from './message-log';
 import type { RenderMode } from './types';
 import { TileType } from './types';
+import { generateSprites, TILE_SIZE } from './tiles';
+import type { SpriteMap } from './tiles';
 
 const COLORS = {
   wallFg: '#826E32',
@@ -23,6 +25,12 @@ const TILE_GLYPHS = {
   [TileType.StairsDown]: '>',
 } as const;
 
+const TILE_SPRITE_KEYS: Record<TileType, string> = {
+  [TileType.Wall]: 'wall',
+  [TileType.Floor]: 'floor',
+  [TileType.StairsDown]: 'stairsDown',
+};
+
 function tileColor(type: TileType, visible: boolean): string {
   if (visible) {
     if (type === TileType.Wall) return COLORS.wallFg;
@@ -40,36 +48,61 @@ export class Renderer {
   private cellH: number;
   private vpW: number;
   private vpH: number;
-  private fontSize: number;
   private logLines = 7;
   private canvas: HTMLCanvasElement;
+  private sprites: SpriteMap;
+
+  private asciiFontSize = 16;
+  private asciiCellW: number;
+  private asciiCellH: number;
+  private asciiCharOffsetX: number;
+  private asciiCharOffsetY: number;
+
+  private hudFontSize = 14;
+  private hudLineH = 18;
+  private fixedBottomPx: number;
+
   mode: RenderMode = 'ascii';
 
   constructor(
     canvas: HTMLCanvasElement,
-    vpW = 80,
   ) {
     this.canvas = canvas;
-    this.vpW = vpW;
-    this.fontSize = 16;
+    this.sprites = generateSprites();
 
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Cannot get 2d context');
     this.ctx = ctx;
 
-    this.ctx.font = `${this.fontSize}px monospace`;
+    this.ctx.font = `${this.asciiFontSize}px monospace`;
     const metrics = this.ctx.measureText('M');
-    this.cellW = Math.ceil(metrics.width);
-    this.cellH = this.fontSize + 2;
+    const naturalCharW = Math.ceil(metrics.width);
 
-    // HUD (1 row) + log lines are fixed; map viewport fills the rest
-    const fixedRows = 1 + this.logLines;
-    const availableHeight = window.innerHeight;
-    const totalRows = Math.floor(availableHeight / this.cellH);
-    this.vpH = Math.max(10, totalRows - fixedRows);
+    // Square cells: both modes use TILE_SIZE so the viewport is identical
+    this.asciiCellW = TILE_SIZE;
+    this.asciiCellH = TILE_SIZE;
+    this.asciiCharOffsetX = Math.floor((TILE_SIZE - naturalCharW) / 2);
+    this.asciiCharOffsetY = Math.floor((TILE_SIZE - this.asciiFontSize) / 2);
 
+    this.cellW = this.asciiCellW;
+    this.cellH = this.asciiCellH;
+    this.vpW = Math.max(10, Math.floor(window.innerWidth / TILE_SIZE));
+    if (this.vpW > 80) this.vpW = 80;
+
+    this.fixedBottomPx = (1 + this.logLines) * this.hudLineH;
+
+    this.vpH = this.calcViewportHeight();
+    this.sizeCanvas();
+  }
+
+  private calcViewportHeight(): number {
+    const mapAreaH = window.innerHeight - this.fixedBottomPx;
+    return Math.max(10, Math.floor(mapAreaH / this.cellH));
+  }
+
+  private sizeCanvas(): void {
     this.canvas.width = this.vpW * this.cellW;
-    this.canvas.height = (this.vpH + fixedRows) * this.cellH;
+    this.canvas.height = this.vpH * this.cellH + this.fixedBottomPx;
   }
 
   toggleMode(): void {
@@ -98,7 +131,9 @@ export class Renderer {
   private clear(): void {
     this.ctx.fillStyle = COLORS.background;
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.font = `${this.fontSize}px monospace`;
+    if (this.mode === 'ascii') {
+      this.ctx.font = `${this.asciiFontSize}px monospace`;
+    }
     this.ctx.textBaseline = 'top';
   }
 
@@ -112,9 +147,13 @@ export class Renderer {
         const tile = map.tiles[my][mx];
         if (!tile.explored) continue;
 
-        const glyph = TILE_GLYPHS[tile.type];
-        const fg = tileColor(tile.type, tile.visible);
-        this.drawCell(vx, vy, glyph, fg);
+        if (this.mode === 'tiles') {
+          this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
+        } else {
+          const glyph = TILE_GLYPHS[tile.type];
+          const fg = tileColor(tile.type, tile.visible);
+          this.drawCell(vx, vy, glyph, fg);
+        }
       }
     }
   }
@@ -131,40 +170,101 @@ export class Renderer {
       const vx = e.position.x - camX;
       const vy = e.position.y - camY;
       if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
-      this.drawCell(vx, vy, e.renderable.glyph, e.renderable.fgColor);
+
+      if (this.mode === 'tiles') {
+        const spriteKey = e.renderable.glyph;
+        if (this.sprites[spriteKey]) {
+          // Draw floor underneath entity
+          this.drawTileSprite(vx, vy, 'floor', true);
+          const x = vx * this.cellW;
+          const y = vy * this.cellH;
+          this.ctx.drawImage(this.sprites[spriteKey], x, y, this.cellW, this.cellH);
+        } else {
+          this.drawTileSprite(vx, vy, 'floor', true);
+          this.drawEntityFallback(vx, vy, e);
+        }
+      } else {
+        this.drawCell(vx, vy, e.renderable.glyph, e.renderable.fgColor);
+      }
     }
   }
 
+  private drawTileSprite(col: number, row: number, key: string, visible: boolean): void {
+    const x = col * this.cellW;
+    const y = row * this.cellH;
+    const sprite = this.sprites[key];
+
+    if (sprite) {
+      this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
+    } else {
+      this.ctx.fillStyle = '#f0f';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+    }
+
+    // Dim explored-but-not-visible tiles
+    if (!visible) {
+      this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+    }
+  }
+
+  private drawEntityFallback(col: number, row: number, entity: Entity): void {
+    const x = col * this.cellW;
+    const y = row * this.cellH;
+    this.ctx.save();
+    this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+    this.ctx.fillStyle = entity.renderable.fgColor;
+    this.ctx.fillText(entity.renderable.glyph, x + 2, y + 2);
+    this.ctx.restore();
+  }
+
   private renderHud(player: Entity, dungeonLevel: number, inventory: Entity[]): void {
-    const hudY = this.vpH;
+    const mapBottom = this.vpH * this.cellH;
     if (!player.fighter) return;
+
+    this.ctx.font = `${this.hudFontSize}px monospace`;
+    this.ctx.textBaseline = 'top';
 
     const { hp, maxHp } = player.fighter;
     const hpLabel = `HP: ${hp}/${maxHp}`;
-    const barWidth = 20;
-    const filled = Math.max(0, Math.round((hp / maxHp) * barWidth));
+    const barWidthPx = 200;
+    const filledPx = Math.max(0, Math.round((hp / maxHp) * barWidthPx));
 
-    for (let i = 0; i < barWidth; i++) {
-      const bg = i < filled ? COLORS.hpBarFilled : COLORS.hpBarEmpty;
-      const ch = i < hpLabel.length ? hpLabel[i] : ' ';
-      this.drawCell(i, hudY, ch, '#fff', bg);
-    }
+    // HP bar background
+    this.ctx.fillStyle = COLORS.hpBarEmpty;
+    this.ctx.fillRect(4, mapBottom + 2, barWidthPx, this.hudLineH - 4);
 
-    this.drawText(barWidth + 2, hudY, `Dlvl:${dungeonLevel}`, COLORS.hudText);
+    // HP bar filled
+    this.ctx.fillStyle = COLORS.hpBarFilled;
+    this.ctx.fillRect(4, mapBottom + 2, filledPx, this.hudLineH - 4);
 
+    // HP text
+    this.ctx.fillStyle = '#fff';
+    this.ctx.fillText(hpLabel, 8, mapBottom + 3);
+
+    // Dungeon level
+    this.ctx.fillStyle = COLORS.hudText;
+    this.ctx.fillText(`Dlvl:${dungeonLevel}`, barWidthPx + 16, mapBottom + 3);
+
+    // Inventory
     if (inventory.length > 0) {
       const invParts = inventory.map((item, i) => `[${i + 1}]${item.renderable.name}`);
-      this.drawText(barWidth + 12, hudY, invParts.join(' '), '#aaf');
+      this.ctx.fillStyle = '#aaf';
+      this.ctx.fillText(invParts.join(' '), barWidthPx + 100, mapBottom + 3);
     }
   }
 
   private renderLog(log: MessageLog): void {
-    const logY = this.vpH + 1;
+    const logTop = this.vpH * this.cellH + this.hudLineH;
+    this.ctx.font = `${this.hudFontSize}px monospace`;
+    this.ctx.textBaseline = 'top';
+
     const messages = log.getRecent(this.logLines);
     for (let i = 0; i < messages.length; i++) {
       const msg = messages[i];
       const text = msg.count > 1 ? `${msg.text} (x${msg.count})` : msg.text;
-      this.drawText(1, logY + i, text, msg.color);
+      this.ctx.fillStyle = msg.color;
+      this.ctx.fillText(text, 8, logTop + i * this.hudLineH);
     }
   }
 
@@ -178,12 +278,6 @@ export class Renderer {
     }
 
     this.ctx.fillStyle = fg;
-    this.ctx.fillText(glyph, x, y + 1);
-  }
-
-  private drawText(col: number, row: number, text: string, color: string): void {
-    for (let i = 0; i < text.length && col + i < this.vpW; i++) {
-      this.drawCell(col + i, row, text[i], color);
-    }
+    this.ctx.fillText(glyph, x + this.asciiCharOffsetX, y + this.asciiCharOffsetY);
   }
 }
