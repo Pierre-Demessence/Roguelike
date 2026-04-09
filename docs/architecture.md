@@ -98,6 +98,54 @@ interface System {
 | 3 | FOV | `src/systems/fov.ts` | Recursive shadowcast from player position |
 | 4 | Render | `src/systems/render.ts` | Delegates to `renderer.render()` |
 
+## Event Bus (`src/core/event-bus.ts`)
+
+A **queue-and-flush** pub/sub system that decouples event producers from
+consumers. Lives on `World.events`.
+
+### How It Works
+
+1. Systems call `world.events.emit(event)` during their turn — events queue.
+2. After all systems run, `engine.runSystems()` calls `world.events.flush()`.
+3. Flush dispatches each queued event to registered handlers, then clears the queue.
+
+This avoids mid-tick side effects: all game state mutations from systems
+complete before any event handler runs.
+
+### Generic Typing
+
+Handlers receive narrowed event types via a `EventMap` mapped type:
+
+```typescript
+bus.on('DamageTaken', (event) => {
+  // event is DamageTakenEvent, not GameEvent
+});
+```
+
+### Event Types (`src/types/events.ts`)
+
+| Event | Key Fields | Emitted By |
+|-------|-----------|------------|
+| `EntityMoved` | `entityId`, `fromX/Y`, `toX/Y` | player-action, ai |
+| `DamageTaken` | `attackerName`, `defenderName`, `damage`, `hitRoll`, `targetEv` | combat |
+| `AttackMissed` | `attackerName`, `defenderName`, `hitRoll`, `targetEv` | combat |
+| `EntityDied` | `entityId`, `killerId`, `entityName` | combat |
+| `ItemPickedUp` | `entityId`, `itemId`, `itemName` | player-action |
+| `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | player-action |
+| `LevelChanged` | `newLevel` | engine |
+
+### Combat Log Listener (`src/systems/combat-log-listener.ts`)
+
+Bridges events to the `MessageLog`. Subscribes to `AttackMissed`,
+`DamageTaken`, and `EntityDied`, formatting them into the same colored
+messages the old direct-call code produced.
+
+### Lifecycle on Descend
+
+When the player descends, a new `World` is created. The engine preserves the
+EventBus by transferring the reference: `newWorld.events = oldWorld.events`.
+All listener registrations survive level transitions.
+
 ### Turn Flow
 
 ```

@@ -1,6 +1,5 @@
 import type { EntityId } from '@/components';
 import { RenderOrder } from '@/components';
-import type { MessageLog } from '@/ui/message-log';
 import { rollDice, roll1d20, attributeModifier } from './dice';
 import type { World } from '@/core/world';
 
@@ -37,7 +36,6 @@ export function meleeAttack(
   world: World,
   attackerId: EntityId,
   defenderId: EntityId,
-  log: MessageLog,
   attackerStats: CombatStats,
   defenderStats: CombatStats,
 ): void {
@@ -71,10 +69,11 @@ export function meleeAttack(
   const targetEv = defenderStats.totalEv;
 
   if (totalHit < targetEv) {
-    log.add(
-      `${atkName} attacks ${defName} with ${weaponName} but misses. (${totalHit} vs EV ${targetEv})`,
-      isPlayer ? '#aaa' : '#aaa',
-    );
+    world.events.emit({
+      type: 'AttackMissed',
+      attackerId, defenderId, attackerName: atkName, defenderName: defName,
+      weaponName, hitRoll: totalHit, targetEv, isPlayerAttacker: isPlayer,
+    });
     return;
   }
 
@@ -82,31 +81,30 @@ export function meleeAttack(
   const damage = Math.max(1, rawDamage - defenderStats.totalAc);
 
   defFighter.hp -= damage;
-  log.add(
-    `${atkName} hits ${defName} for ${damage} damage. (${totalHit} vs EV ${targetEv})`,
-    isPlayer ? '#fff' : '#faa',
-  );
+  world.events.emit({
+    type: 'DamageTaken',
+    entityId: defenderId, attackerId, amount: damage, newHp: defFighter.hp,
+    attackerName: atkName, defenderName: defName, weaponName,
+    hitRoll: totalHit, targetEv, isPlayerAttacker: isPlayer,
+  });
 
   if (defFighter.hp <= 0) {
-    kill(world, defenderId, log);
+    kill(world, defenderId, attackerId);
   }
 }
 
-function kill(world: World, entityId: EntityId, log: MessageLog): void {
+function kill(world: World, entityId: EntityId, killerId: EntityId): void {
   const isPlayer = world.players.has(entityId);
   const renderable = world.renderables.get(entityId)!;
-
-  if (isPlayer) {
-    log.add('You died!', '#f00');
-  } else {
-    log.add(`${renderable.name} is dead!`, '#fa0');
-  }
+  const name = renderable.name;
 
   renderable.glyph = '%';
   renderable.fgColor = '#f00';
   renderable.renderOrder = RenderOrder.Corpse;
-  renderable.name = `remains of ${renderable.name}`;
+  renderable.name = `remains of ${name}`;
   world.dead.add(entityId);
   world.blockers.delete(entityId);
   world.ais.delete(entityId);
+
+  world.events.emit({ type: 'EntityDied', entityId, killerId, isPlayer, name });
 }

@@ -5,9 +5,12 @@ import type { AI } from '@/components/ai';
 import type { ItemComponent } from '@/components/item';
 import type { Equippable } from '@/components/equipment';
 import type { Inventory, Equipment } from '@/components/inventory';
+import { EventBus } from './event-bus';
 
 export class World {
   private nextId = 0;
+
+  events = new EventBus();
 
   positions = new Map<EntityId, Position>();
   renderables = new Map<EntityId, Renderable>();

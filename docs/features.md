@@ -19,5 +19,6 @@
 | ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles |
 | ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
 | System registration | ✅ | Formal System interface with turn-based loop: PlayerAction → AI → FOV → Render |
+| Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

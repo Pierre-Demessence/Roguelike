@@ -1,6 +1,5 @@
 import type { EntityId } from '@/components';
 import type { GameMap } from '@/map/game-map';
-import type { MessageLog } from '@/ui/message-log';
 import type { World } from '@/core/world';
 import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
 import type { System } from '@/types';
@@ -10,7 +9,6 @@ export function processAI(
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
-  log: MessageLog,
 ): void {
   const ai = world.ais.get(entityId);
   if (!ai || world.dead.has(entityId)) return;
@@ -31,7 +29,7 @@ export function processAI(
 
   switch (ai.type) {
     case 'basic':
-      basicAI(world, entityId, playerId, map, log, canSeePlayer);
+      basicAI(world, entityId, playerId, map, canSeePlayer);
       break;
     case 'confused':
       break;
@@ -43,7 +41,6 @@ function basicAI(
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
-  log: MessageLog,
   canSeePlayer: boolean,
 ): void {
   const pos = world.positions.get(entityId)!;
@@ -57,7 +54,7 @@ function basicAI(
     if (distance < 2) {
       const atkStats = computeCombatStats(world, entityId);
       const defStats = computeCombatStats(world, playerId);
-      meleeAttack(world, entityId, playerId, log, atkStats, defStats);
+      meleeAttack(world, entityId, playerId, atkStats, defStats);
       return;
     }
 
@@ -117,8 +114,14 @@ function tryMove(
   if (map.isBlocked(newX, newY)) return false;
   if (world.getBlockingAt(newX, newY)) return false;
 
+  const fromX = pos.x;
+  const fromY = pos.y;
   pos.x = newX;
   pos.y = newY;
+  world.events.emit({
+    type: 'EntityMoved', entityId,
+    fromX, fromY, toX: newX, toY: newY,
+  });
   return true;
 }
 
@@ -129,7 +132,7 @@ export const aiSystem: System = {
 
     for (const id of ctx.world.ais.keys()) {
       if (ctx.world.dead.has(id) || ctx.world.players.has(id)) continue;
-      processAI(ctx.world, id, ctx.playerId, ctx.map, ctx.log);
+      processAI(ctx.world, id, ctx.playerId, ctx.map);
     }
   },
 };

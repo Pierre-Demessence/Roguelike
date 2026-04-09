@@ -19,6 +19,7 @@ import { World } from './world';
 import {
   playerActionSystem, aiSystem, fovSystem, renderSystem,
 } from '@/systems';
+import { registerCombatLogListeners } from '@/systems/combat-log-listener';
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -47,6 +48,8 @@ export class GameEngine {
     this.addSystem(aiSystem);
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
+
+    registerCombatLogListeners(this.world.events, this.log);
 
     this.generateLevel();
     this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
@@ -86,6 +89,8 @@ export class GameEngine {
     }
     this.pendingAction = ctx.pendingAction;
 
+    this.world.events.flush();
+
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
     }
@@ -95,6 +100,7 @@ export class GameEngine {
     this.dungeonLevel++;
     this.generateLevel();
     this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, '#ff0');
+    this.world.events.emit({ type: 'LevelChanged', newLevel: this.dungeonLevel });
   }
 
   private generateLevel(): void {
@@ -107,9 +113,9 @@ export class GameEngine {
     };
 
     if (this.playerId >= 0) {
-      // Preserve player across levels — clear world but keep player components
       const oldWorld = this.world;
       this.world = new World();
+      this.world.events = oldWorld.events;
       this.world.transferPlayer(this.playerId, oldWorld);
       this.world.positions.set(this.playerId, spawnPos);
     } else {

@@ -5,9 +5,10 @@
 ```
 src/
 ├── core/                    # Engine foundation (orchestrator + ECS data)
-│   ├── engine.ts            — Thin game loop scheduler (system registration, turn dispatch)
-│   ├── world.ts             — World class (ECS component stores + tag sets)
-│   └── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
+│   ├── engine.ts            — Thin game loop scheduler (system registration, turn dispatch, event flush)
+│   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
+│   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
+│   └── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
 ├── components/              # ECS component types (1 file = 1 component)
 │   ├── ai.ts                — AI component (basic, confused)
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable
@@ -19,6 +20,7 @@ src/
 │   └── index.ts             — Barrel re-export for all components
 ├── types/                   # Non-component shared types
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
+│   ├── events.ts            — GameEvent discriminated union (7 event interfaces)
 │   ├── system.ts            — System interface, TurnContext, GameState type
 │   ├── templates.ts         — ItemTemplate, EnemyTemplate for data-driven spawning
 │   ├── tile.ts              — Tile, TileType
@@ -30,6 +32,7 @@ src/
 │   ├── ai.ts                — processAI logic + AISystem
 │   ├── fov.ts               — Recursive shadowcasting + FOVSystem
 │   ├── render.ts            — RenderSystem (delegates to renderer)
+│   ├── combat-log-listener.ts — Event→MessageLog bridge (combat messages)
 │   └── index.ts             — Barrel re-export for all systems
 ├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
@@ -57,8 +60,10 @@ src/
 - `as const` objects instead of enums (required by `erasableSyntaxOnly`)
 - Path alias: `@/` → `src/` (configured in tsconfig.json + vite.config.ts)
 - Barrel re-exports (`index.ts`) in `components/`, `types/`, and `systems/`
-- ECS: `World` class owns `Map<EntityId, Component>` stores and `Set<EntityId>` tags
+- ECS: `World` class owns `Map<EntityId, Component>` stores, `Set<EntityId>` tags, and `EventBus`
 - Formal system loop: `System` interface with `run(ctx: TurnContext)`; engine is thin scheduler
 - Turn order: PlayerAction → AI → FOV → Render (system registration order)
+- Event bus: queue-and-flush pattern — systems emit events during turn, engine flushes after all systems run
+- Combat decoupled from MessageLog: combat.ts emits events, combat-log-listener.ts formats messages
 - Game constants centralized in `config/constants.ts`
 - Content files contain only pure arrays; spawn logic lives in `core/entity.ts`

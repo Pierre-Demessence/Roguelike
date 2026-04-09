@@ -71,17 +71,17 @@ Decouple systems via a publish/subscribe event bus. Systems emit events instead 
 
 ### Subtasks
 
-- [ ] Define `GameEvent` union type and individual event interfaces
-- [ ] Create `EventBus` class with `emit`, `on`, `off`, `flush`
-- [ ] Attach `EventBus` to `World`
-- [ ] Emit `EntityDied` from combat system
-- [ ] Emit `EntityMoved` from player/AI movement
-- [ ] Emit `DamageTaken` from `meleeAttack`
-- [ ] Emit item events from engine pickup/use
-- [ ] Convert message log additions to event listeners
-- [ ] Verify no behavioral changes
-- [ ] Peer review
-- [ ] Update docs
+- [x] Define `GameEvent` union type and individual event interfaces
+- [x] Create `EventBus` class with `emit`, `on`, `off`, `flush`
+- [x] Attach `EventBus` to `World`
+- [x] Emit `EntityDied` from combat system
+- [x] Emit `EntityMoved` from player/AI movement
+- [x] Emit `DamageTaken` from `meleeAttack`
+- [x] Emit item events from player-action (pickup/use)
+- [x] Convert combat message log additions to event listeners
+- [x] Verify no behavioral changes (`tsc --noEmit` + `npm run build`)
+- [x] Peer review (LGTM with minor suggestions, fixes applied)
+- [x] Update docs
 
 ## Order of implementation
 

@@ -12,12 +12,18 @@ function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
   if (blockerId !== undefined) {
     const atkStats = computeCombatStats(ctx.world, ctx.playerId);
     const defStats = computeCombatStats(ctx.world, blockerId);
-    meleeAttack(ctx.world, ctx.playerId, blockerId, ctx.log, atkStats, defStats);
+    meleeAttack(ctx.world, ctx.playerId, blockerId, atkStats, defStats);
     return;
   }
 
+  const fromX = pos.x;
+  const fromY = pos.y;
   pos.x = nx;
   pos.y = ny;
+  ctx.world.events.emit({
+    type: 'EntityMoved', entityId: ctx.playerId,
+    fromX, fromY, toX: nx, toY: ny,
+  });
 }
 
 function pickup(ctx: TurnContext): void {
@@ -39,6 +45,9 @@ function pickup(ctx: TurnContext): void {
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
   ctx.log.add(`Picked up ${name}.`, '#0ff');
+  ctx.world.events.emit({
+    type: 'ItemPickedUp', entityId: ctx.playerId, itemId, itemName: name,
+  });
 }
 
 function useItem(ctx: TurnContext, index: number): void {
@@ -89,6 +98,9 @@ function useItem(ctx: TurnContext, index: number): void {
   }
 
   inv.items.splice(index, 1);
+  ctx.world.events.emit({
+    type: 'ItemUsed', entityId: ctx.playerId, itemId, effectType: effect.type,
+  });
   ctx.world.destroyEntity(itemId);
 }
 
