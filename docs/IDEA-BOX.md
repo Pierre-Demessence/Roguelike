@@ -96,14 +96,14 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 
 | Idea | Description | Scale |
 |------|-------------|-------|
-| Main menu screen | New Game, Continue, Settings, Quit | Short |
-| Pause menu | ESC → resume, settings, controls reference, quit | Short |
+| ✅ ~~Main menu screen~~ | ~~New Game, Continue, Settings, Quit~~ | ~~Short~~ |
+| ✅ ~~Pause menu~~ | ~~ESC → resume, settings, controls reference, quit~~ | ~~Short~~ |
 | Drag-and-drop inventory | Visual grid with clickable slots and item comparison | Mid |
 | Item tooltips | Hover to see stats and comparison with equipped gear | Short |
 | Equipment slot display | HUD showing what's in each slot with icons | Short |
 | Floating damage numbers | Numbers float above entities on hit/heal | Short |
 | Minimap | Corner overlay showing explored areas and current position | Mid |
-| Death screen summary | Final stats: kills, depth, items, time survived | Short |
+| ✅ ~~Death screen summary~~ | ~~Final stats: kills, depth, items, time survived~~ | ~~Short~~ |
 | Keybind reference panel | In-game controls cheat sheet (press ?) | Short |
 | Tutorial / onboarding | Interactive walkthrough of movement, combat, inventory | Mid |
 | Enemy info tooltip | Click/examine visible enemies to see HP, type, resistances | Short |
@@ -115,7 +115,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Smooth transitions | Fade/slide between screens, inventory open/close, level change | Short |
 | Responsive layout | HUD adapts to different screen sizes | Mid |
 | Mobile touch controls | On-screen D-pad and hotbar taps for mobile browsers | Mid |
-| Settings menu | Graphics, audio, gameplay speed, accessibility options | Mid |
+| ✅ ~~Settings menu~~ | ~~Graphics, audio, gameplay speed, accessibility options~~ (renderer toggle only for now) | ~~Mid~~ |
 | Fullscreen toggle | Seamless windowed ↔ fullscreen switch | Short |
 | Visual theme selector | Dark, light, retro, high-contrast UI themes | Short |
 
