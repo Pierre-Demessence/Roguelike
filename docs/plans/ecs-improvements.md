@@ -21,35 +21,36 @@ Migrated from composite Entity interface to `World` class with `Map<EntityId, Co
 - [x] Update `docs/features.md` with ECS note
 - [ ] Move this section to `docs/plans/done/` after commit
 
-## 2. System Registration
+## 2. System Registration — DONE
 
 Replace ad-hoc system calls in `engine.update()` with a formal system loop. The engine should maintain an ordered list of systems and tick them in sequence.
 
 ### Design
 
-- Create a `System` interface: `{ name: string; update(world: World, context: SystemContext): void }`
-- `SystemContext` provides shared read-only data: `playerId`, `map`, `log`, `dungeonLevel`
-- World or Engine owns a `systems: System[]` array
-- `engine.update()` becomes: iterate systems in order, call `system.update()`
+- Create a `System` interface: `{ name: string; run(ctx: TurnContext): void }`
+- `TurnContext` provides shared context: `world`, `playerId`, `map`, `log`, `renderer`, `dungeonLevel`, `gameState`, `pendingAction`, `requestDescend`
+- Engine owns a `systems: System[]` array
+- `runSystems()` iterates systems in order, detects world changes (descend), rebuilds context
 - Extract existing logic into discrete systems:
-  - `PlayerInputSystem` — processes queued input, moves player, attacks
+  - `PlayerActionSystem` — dispatches pending action (move/attack/pickup/use/descend)
   - `AISystem` — wraps existing `processAI()` loop
   - `FOVSystem` — wraps `computeFOV()` call
   - `RenderSystem` — wraps `renderer.render()` call
-- Turn order: PlayerInput → AI → FOV → Render
+- Turn order: PlayerAction → AI → FOV → Render
 
 ### Subtasks
 
-- [ ] Define `System` interface and `SystemContext` type
-- [ ] Create `PlayerInputSystem` (extract from `engine.handleAction`)
-- [ ] Create `AISystem` (extract from `engine.processEnemies`)
-- [ ] Create `FOVSystem` (extract from `engine.update` FOV call)
-- [ ] Create `RenderSystem` (extract from end of `engine.update`)
-- [ ] Add system registration to Engine (`addSystem`, `systems` array)
-- [ ] Replace procedural `update()` with system loop
-- [ ] Verify turn order and gameplay unchanged
-- [ ] Peer review
-- [ ] Update docs
+- [x] Define `System` interface and `TurnContext` type (`src/systems/types.ts`)
+- [x] Create `PlayerActionSystem` (extract from engine action handling)
+- [x] Create `AISystem` (extract from `engine.processEnemies`)
+- [x] Create `FOVSystem` (extract from engine FOV call)
+- [x] Create `RenderSystem` (extract from end of engine turn)
+- [x] Add system registration to Engine (`addSystem`, `systems` array)
+- [x] Replace procedural turn with system loop (`runSystems`)
+- [x] Handle stale context on descend (world-reference check + rebuild)
+- [x] Verify turn order and gameplay unchanged (`tsc --noEmit` + `npm run build`)
+- [x] Peer review (LGTM — no critical issues)
+- [x] Update docs (architecture, codebase, agent README)
 
 ## 3. Event Bus
 

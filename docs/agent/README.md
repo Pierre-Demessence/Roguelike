@@ -19,10 +19,15 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 ## Key Paths
 
 - `src/world.ts` — World class (ECS component stores + tag sets)
-- `src/engine.ts` — Main game loop, state orchestrator
+- `src/engine.ts` — Thin game loop scheduler (registers systems, dispatches turns)
+- `src/types/system.ts` — System interface, TurnContext, GameState type
+- `src/systems/player-action.ts` — PlayerActionSystem
+- `src/systems/ai.ts` — processAI logic + AISystem
+- `src/systems/fov.ts` — Shadowcasting + FOVSystem
+- `src/systems/render.ts` — RenderSystem
+- `src/systems/combat.ts` is now `src/logic/combat.ts` — Combat helper (used by PlayerActionSystem and AISystem)
 - `src/components/` — ECS component types (1 file = 1 component), barrel via `index.ts`
 - `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
-- `src/systems/` — Game systems: combat, AI, FOV
 - `src/map/game-map.ts` — Dungeon generation
 - `src/rendering/renderer.ts` — Dual-mode renderer (ASCII + tiles)
 - `src/data/` — Pure data arrays (enemy/item templates)
@@ -32,8 +37,9 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 - No enums — use `as const` objects (required by `erasableSyntaxOnly`)
 - No `private` constructor parameter properties (same reason)
-- Turn loop: player action → enemy AI → FOV → render
+- Formal system loop: `System` interface with `run(ctx: TurnContext)`
+- Turn order: PlayerAction → AI → FOV → Render
+- Engine is a thin scheduler — game logic lives in system files
 - ECS: `World` owns `Map<EntityId, Component>` stores + `Set<EntityId>` tags
-- Systems are functions taking `World` + context; no system owns entity data
 - Data files contain only pure arrays; spawn logic in `entity.ts`
 - Import components from `../components` (barrel), not individual files

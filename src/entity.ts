@@ -1,7 +1,7 @@
 import type { EntityId, Position } from './components';
 import { RenderOrder, EquipmentSlot } from './components';
 import type { EnemyTemplate, ItemTemplate } from './types';
-import { attributeModifier } from './dice';
+import { attributeModifier } from './logic/dice';
 import type { World } from './world';
 
 export function spawnItem(world: World, template: ItemTemplate, position: Position): EntityId {

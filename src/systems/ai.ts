@@ -2,7 +2,8 @@ import type { EntityId } from '../components';
 import type { GameMap } from '../map/game-map';
 import type { MessageLog } from '../ui/message-log';
 import type { World } from '../world';
-import { meleeAttack, computeCombatStats } from './combat';
+import { meleeAttack, computeCombatStats } from '../logic/combat';
+import type { System } from '../types';
 
 export function processAI(
   world: World,
@@ -120,3 +121,15 @@ function tryMove(
   pos.y = newY;
   return true;
 }
+
+export const aiSystem: System = {
+  name: 'AI',
+  run(ctx) {
+    if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId)) return;
+
+    for (const id of ctx.world.ais.keys()) {
+      if (ctx.world.dead.has(id) || ctx.world.players.has(id)) continue;
+      processAI(ctx.world, id, ctx.playerId, ctx.map, ctx.log);
+    }
+  },
+};

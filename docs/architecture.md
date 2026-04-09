@@ -73,12 +73,54 @@ All factories take `world: World` as first parameter and return `EntityId`:
 
 ## Systems
 
-Systems are standalone functions that take `World` + context parameters.
-No system owns data — all reads and writes go through `World` stores.
+The engine uses a formal **System Registration** pattern. Each system
+implements a `System` interface and is ticked in order by the engine.
 
-| System | File | Signature |
-|---|---|---|
-| Combat | `src/systems/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
+### System Interface (`src/types/system.ts`)
+
+```typescript
+interface System {
+  readonly name: string;
+  run(ctx: TurnContext): void;
+}
+```
+
+`TurnContext` is a per-turn bag containing `world`, `playerId`, `map`, `log`,
+`renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
+`requestDescend` callback.
+
+### Registered Systems (turn order)
+
+| # | System | File | Purpose |
+|---|--------|------|---------|
+| 1 | PlayerAction | `src/systems/player-action.ts` | Dispatches pending action (move/attack/pickup/use/descend) |
+| 2 | AI | `src/systems/ai.ts` | Iterates `world.ais`, calls `processAI` per enemy |
+| 3 | FOV | `src/systems/fov.ts` | Recursive shadowcast from player position |
+| 4 | Render | `src/systems/render.ts` | Delegates to `renderer.render()` |
+
+### Turn Flow
+
+```
+keydown → mapKeyToAction → pendingAction set → runSystems()
+  ├─ PlayerActionSystem consumes pendingAction
+  ├─ AISystem processes enemies (skipped if player dead)
+  ├─ FOVSystem recomputes visibility
+  └─ RenderSystem draws frame
+→ death check → state update
+```
+
+### Level Transition (Descend)
+
+When the player descends stairs, `PlayerActionSystem` calls
+`ctx.requestDescend()`. The engine's `handleDescend()` callback creates a
+new `World` and `GameMap`. After `handleDescend` returns, `runSystems()`
+detects the world reference changed and rebuilds `TurnContext` so
+subsequent systems (FOV, Render) operate on the new level.
+
+### Standalone Logic Functions
+
+These are utility functions that systems call — not systems themselves:
+| Combat | `src/logic/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
 | AI | `src/systems/ai.ts` | `processAI(world, entityId, playerId, map, log)` |
 | FOV | `src/systems/fov.ts` | `computeFOV(cx, cy, range, isBlocked)` — pure, no World dependency |
 

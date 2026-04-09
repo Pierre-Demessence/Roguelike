@@ -1,7 +1,7 @@
 import type { EntityId } from '../components';
 import { RenderOrder } from '../components';
 import type { MessageLog } from '../ui/message-log';
-import { rollDice, roll1d20, attributeModifier } from '../dice';
+import { rollDice, roll1d20, attributeModifier } from './dice';
 import type { World } from '../world';
 
 export interface CombatStats {
