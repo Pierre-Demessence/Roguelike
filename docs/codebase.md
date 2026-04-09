@@ -5,7 +5,7 @@
 ```
 src/
 ├── core/                    # Engine foundation (orchestrator + ECS data)
-│   ├── engine.ts            — Thin game loop scheduler (system registration, turn dispatch, event flush)
+│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), screen wiring
 │   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
@@ -47,12 +47,13 @@ src/
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface
 │   ├── input.ts             — Keyboard → action mapping
-│   └── message-log.ts       — Colored, stacking message log
+│   ├── message-log.ts       — Colored, stacking message log
+│   └── screens.ts           — HTML overlay show/hide (main menu, pause, settings, death)
 ├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays
 ├── main.ts                  — Entry point, canvas setup
-└── style.css                — Minimal page styling
+└── style.css                — Page styling + overlay/menu CSS
 ```
 
 ## Conventions

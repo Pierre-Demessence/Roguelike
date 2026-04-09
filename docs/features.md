@@ -20,5 +20,9 @@
 | ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
 | System registration | ✅ | Formal System interface with turn-based loop: PlayerAction → AI → FOV → Render |
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |
+| Main menu | ✅ | HTML overlay on launch with New Game and Settings buttons |
+| Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
+| Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence |
+| Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

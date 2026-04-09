@@ -5,7 +5,7 @@ import type { MessageLog } from '@/ui/message-log';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { World } from '@/core/world';
 
-export type GameState = 'playing' | 'dead';
+export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
 
 export interface TurnContext {
   world: World;

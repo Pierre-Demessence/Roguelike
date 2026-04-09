@@ -20,6 +20,9 @@ import {
   playerActionSystem, aiSystem, fovSystem, renderSystem,
 } from '@/systems';
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
+import { showScreen, hideScreen, hideAllScreens } from '@/ui/screens';
+
+const RENDERER_PREF_KEY = 'roguelike-renderer';
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -33,29 +36,28 @@ export class GameEngine {
   private renderer: BaseRenderer;
   private asciiRenderer: AsciiRenderer;
   private tileRenderer: TileRenderer;
-  private state: GameState = 'playing';
+  private state: GameState = 'menu';
   private dungeonLevel = 1;
   private systems: System[] = [];
   private pendingAction: ActionType | null = null;
+  private killCount = 0;
+  private settingsParent: 'menu' | 'paused' = 'menu';
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
     this.asciiRenderer = new AsciiRenderer(canvas);
     this.tileRenderer = new TileRenderer(canvas);
-    this.renderer = this.asciiRenderer;
+
+    const savedPref = localStorage.getItem(RENDERER_PREF_KEY);
+    this.renderer = savedPref === 'ascii' ? this.asciiRenderer : this.tileRenderer;
 
     this.addSystem(playerActionSystem);
     this.addSystem(aiSystem);
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
 
-    registerCombatLogListeners(this.world.events, this.log);
-
-    this.generateLevel();
-    this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
-    this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait', '#0ff');
-    this.runSystems();
-
+    showScreen('main-menu');
+    this.wireButtons();
     window.addEventListener('keydown', (e) => this.handleInput(e));
   }
 
@@ -93,6 +95,7 @@ export class GameEngine {
 
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
+      this.showDeathScreen();
     }
   }
 
@@ -167,22 +170,158 @@ export class GameEngine {
   }
 
   private handleInput(event: KeyboardEvent): void {
-    if (this.state === 'dead') return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.handleEscape();
+      return;
+    }
+
+    if (this.state !== 'playing') return;
 
     const action = mapKeyToAction(event);
     if (!action) return;
     event.preventDefault();
 
     if (action.type === 'toggleRenderer') {
-      this.renderer = this.renderer === this.asciiRenderer
-        ? this.tileRenderer
-        : this.asciiRenderer;
-      const ctx = this.buildContext();
-      renderSystem.run(ctx);
+      this.toggleRenderer();
       return;
     }
 
     this.pendingAction = action;
     this.runSystems();
+  }
+
+  private handleEscape(): void {
+    const settingsVisible = !document.getElementById('settings-screen')?.hasAttribute('hidden');
+    if (settingsVisible) {
+      hideScreen('settings-screen');
+      if (this.settingsParent === 'paused') {
+        showScreen('pause-menu');
+      } else {
+        showScreen('main-menu');
+      }
+      return;
+    }
+
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      showScreen('pause-menu');
+    } else if (this.state === 'paused') {
+      this.resumeGame();
+    }
+  }
+
+  private resumeGame(): void {
+    hideAllScreens();
+    this.state = 'playing';
+  }
+
+  private toggleRenderer(): void {
+    this.renderer = this.renderer === this.asciiRenderer
+      ? this.tileRenderer
+      : this.asciiRenderer;
+    localStorage.setItem(RENDERER_PREF_KEY, this.renderer === this.asciiRenderer ? 'ascii' : 'tiles');
+    this.updateRendererButtons();
+    const ctx = this.buildContext();
+    renderSystem.run(ctx);
+  }
+
+  private startNewGame(): void {
+    hideAllScreens();
+    this.world = new World();
+    this.playerId = -1;
+    this.dungeonLevel = 1;
+    this.killCount = 0;
+    this.log = new MessageLog();
+    this.pendingAction = null;
+
+    registerCombatLogListeners(this.world.events, this.log);
+    this.world.events.on('EntityDied', (e) => { if (!e.isPlayer) this.killCount++; });
+
+    this.generateLevel();
+    this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
+    this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait  ESC=pause', '#0ff');
+    this.state = 'playing';
+    this.runSystems();
+  }
+
+  private showDeathScreen(): void {
+    const depthEl = document.getElementById('death-depth');
+    const killsEl = document.getElementById('death-kills');
+    if (depthEl) depthEl.textContent = String(this.dungeonLevel);
+    if (killsEl) killsEl.textContent = String(this.killCount);
+    showScreen('death-screen');
+  }
+
+  private updateRendererButtons(): void {
+    const asciiBtn = document.getElementById('btn-renderer-ascii');
+    const tilesBtn = document.getElementById('btn-renderer-tiles');
+    if (asciiBtn) asciiBtn.classList.toggle('toggle-btn--active', this.renderer === this.asciiRenderer);
+    if (tilesBtn) tilesBtn.classList.toggle('toggle-btn--active', this.renderer === this.tileRenderer);
+  }
+
+  private wireButtons(): void {
+    document.getElementById('btn-new-game')?.addEventListener('click', () => {
+      this.startNewGame();
+    });
+
+    document.getElementById('btn-resume')?.addEventListener('click', () => {
+      this.resumeGame();
+    });
+
+    document.getElementById('btn-pause-settings')?.addEventListener('click', () => {
+      this.settingsParent = 'paused';
+      hideScreen('pause-menu');
+      this.updateRendererButtons();
+      showScreen('settings-screen');
+    });
+
+    document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
+      this.settingsParent = 'menu';
+      hideScreen('main-menu');
+      this.updateRendererButtons();
+      showScreen('settings-screen');
+    });
+
+    document.getElementById('btn-quit')?.addEventListener('click', () => {
+      hideAllScreens();
+      this.state = 'menu';
+      showScreen('main-menu');
+    });
+
+    document.getElementById('btn-settings-back')?.addEventListener('click', () => {
+      hideScreen('settings-screen');
+      if (this.settingsParent === 'paused') {
+        showScreen('pause-menu');
+      } else {
+        showScreen('main-menu');
+      }
+    });
+
+    document.getElementById('btn-renderer-ascii')?.addEventListener('click', () => {
+      this.renderer = this.asciiRenderer;
+      localStorage.setItem(RENDERER_PREF_KEY, 'ascii');
+      this.updateRendererButtons();
+      if (this.state === 'playing' || this.state === 'paused') {
+        const ctx = this.buildContext();
+        renderSystem.run(ctx);
+      }
+    });
+
+    document.getElementById('btn-renderer-tiles')?.addEventListener('click', () => {
+      this.renderer = this.tileRenderer;
+      localStorage.setItem(RENDERER_PREF_KEY, 'tiles');
+      this.updateRendererButtons();
+      if (this.state === 'playing' || this.state === 'paused') {
+        const ctx = this.buildContext();
+        renderSystem.run(ctx);
+      }
+    });
+
+    document.getElementById('btn-return-menu')?.addEventListener('click', () => {
+      hideAllScreens();
+      this.state = 'menu';
+      showScreen('main-menu');
+    });
   }
 }

@@ -10,6 +10,62 @@
 
 <body>
   <canvas id="game"></canvas>
+
+  <div id="main-menu" class="overlay overlay--opaque">
+    <div class="overlay__content">
+      <pre class="menu-title" aria-label="Roguelike">
+ ____                        _ _ _        
+|  _ \ ___   __ _ _   _  ___| (_) | _____ 
+| |_) / _ \ / _` | | | |/ _ \ | | |/ / _ \
+|  _ &lt; (_) | (_| | |_| |  __/ | |   &lt;  __/
+|_| \_\___/ \__, |\__,_|\___|_|_|_|\_\___|
+            |___/                          
+      </pre>
+      <button id="btn-new-game" class="menu-btn">New Game</button>
+      <button id="btn-menu-settings" class="menu-btn menu-btn--dim">Settings</button>
+    </div>
+  </div>
+
+  <div id="pause-menu" class="overlay overlay--translucent" hidden>
+    <div class="overlay__content">
+      <h2 class="overlay__heading">Paused</h2>
+      <button id="btn-resume" class="menu-btn">Resume</button>
+      <button id="btn-pause-settings" class="menu-btn menu-btn--dim">Settings</button>
+      <button id="btn-quit" class="menu-btn menu-btn--danger">Quit to Menu</button>
+    </div>
+  </div>
+
+  <div id="settings-screen" class="overlay overlay--translucent" hidden>
+    <div class="overlay__content">
+      <h2 class="overlay__heading">Settings</h2>
+      <div class="setting-row">
+        <span class="setting-label">Renderer</span>
+        <div class="setting-toggle">
+          <button id="btn-renderer-ascii" class="toggle-btn">ASCII</button>
+          <button id="btn-renderer-tiles" class="toggle-btn">Tiles</button>
+        </div>
+      </div>
+      <button id="btn-settings-back" class="menu-btn menu-btn--dim">Back</button>
+    </div>
+  </div>
+
+  <div id="death-screen" class="overlay overlay--opaque" hidden>
+    <div class="overlay__content">
+      <h2 class="overlay__heading overlay__heading--death">You Died</h2>
+      <div class="death-stats">
+        <div class="death-stat">
+          <span class="death-stat__label">Depth Reached</span>
+          <span id="death-depth" class="death-stat__value">1</span>
+        </div>
+        <div class="death-stat">
+          <span class="death-stat__label">Enemies Slain</span>
+          <span id="death-kills" class="death-stat__value">0</span>
+        </div>
+      </div>
+      <button id="btn-return-menu" class="menu-btn">Return to Menu</button>
+    </div>
+  </div>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 
