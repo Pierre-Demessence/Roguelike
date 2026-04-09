@@ -18,4 +18,6 @@
 | HP bar | ✅ | Visual health display |
 | ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles |
 | ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
+| System registration | ✅ | Formal System interface with turn-based loop: PlayerAction → AI → FOV → Render |
+| Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

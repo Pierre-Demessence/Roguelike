@@ -1,12 +1,12 @@
-import type { EntityId, Renderable } from '../components';
-import { EquipmentSlot } from '../components';
-import type { GameMap } from '../map/game-map';
-import type { MessageLog } from '../ui/message-log';
-import type { RenderMode } from '../types';
-import { TileType } from '../types';
+import type { EntityId, Renderable } from '@/components';
+import { EquipmentSlot } from '@/components';
+import type { GameMap } from '@/map/game-map';
+import type { MessageLog } from '@/ui/message-log';
+import type { RenderMode } from '@/types';
+import { TileType } from '@/types';
 import { generateSprites, TILE_SIZE } from './tiles';
 import type { SpriteMap } from './tiles';
-import type { World } from '../world';
+import type { World } from '@/core/world';
 
 const COLORS = {
   wallFg: '#826E32',

@@ -1,10 +1,10 @@
-import type { EntityId, Position } from './components/position';
-import type { Renderable } from './components/renderable';
-import type { Fighter } from './components/fighter';
-import type { AI } from './components/ai';
-import type { ItemComponent } from './components/item';
-import type { Equippable } from './components/equipment';
-import type { Inventory, Equipment } from './components/inventory';
+import type { EntityId, Position } from '@/components/position';
+import type { Renderable } from '@/components/renderable';
+import type { Fighter } from '@/components/fighter';
+import type { AI } from '@/components/ai';
+import type { ItemComponent } from '@/components/item';
+import type { Equippable } from '@/components/equipment';
+import type { Inventory, Equipment } from '@/components/inventory';
 
 export class World {
   private nextId = 0;

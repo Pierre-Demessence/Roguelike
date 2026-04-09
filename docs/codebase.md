@@ -4,6 +4,10 @@
 
 ```
 src/
+├── core/                    # Engine foundation (orchestrator + ECS data)
+│   ├── engine.ts            — Thin game loop scheduler (system registration, turn dispatch)
+│   ├── world.ts             — World class (ECS component stores + tag sets)
+│   └── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 ├── components/              # ECS component types (1 file = 1 component)
 │   ├── ai.ts                — AI component (basic, confused)
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable
@@ -20,12 +24,15 @@ src/
 │   ├── templates.ts         — ItemTemplate, EnemyTemplate for data-driven spawning
 │   ├── tile.ts              — Tile, TileType
 │   └── index.ts             — Barrel re-export for all shared types
-├── systems/                 # Game systems (logic)
+├── config/                  # Game constants and tuning parameters
+│   └── constants.ts         — Map dimensions, room counts, FOV radius, tile size
+├── systems/                 # Game systems (turn-loop participants)
 │   ├── player-action.ts     — PlayerActionSystem (move, attack, pickup, use, descend)
-│   ├── ai.ts                — processAI logic + AISystem wrapper
-│   ├── fov.ts               — Recursive shadowcasting + FOVSystem wrapper
-│   └── render.ts            — RenderSystem (delegates to renderer)
-├── logic/                   # Non-system game mechanics
+│   ├── ai.ts                — processAI logic + AISystem
+│   ├── fov.ts               — Recursive shadowcasting + FOVSystem
+│   ├── render.ts            — RenderSystem (delegates to renderer)
+│   └── index.ts             — Barrel re-export for all systems
+├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
 │   └── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
 ├── map/                     # Map layer
@@ -36,12 +43,9 @@ src/
 ├── ui/                      # User interface
 │   ├── input.ts             — Keyboard → action mapping
 │   └── message-log.ts       — Colored, stacking message log
-├── data/                    # Pure data arrays (no logic)
+├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays
-├── world.ts                 — World class (ECS component stores + tag sets)
-├── engine.ts                — Game engine, turn loop, state orchestrator
-├── entity.ts                — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 ├── main.ts                  — Entry point, canvas setup
 └── style.css                — Minimal page styling
 ```
@@ -49,9 +53,10 @@ src/
 ## Conventions
 
 - `as const` objects instead of enums (required by `erasableSyntaxOnly`)
-- ECS-aligned folder structure: `components/` for types, domain folders for logic
-- Barrel re-exports (`index.ts`) in `components/` and `types/` for clean imports
-- Data files contain only pure arrays, spawn logic lives in `entity.ts`
+- Path alias: `@/` → `src/` (configured in tsconfig.json + vite.config.ts)
+- Barrel re-exports (`index.ts`) in `components/`, `types/`, and `systems/`
 - ECS: `World` class owns `Map<EntityId, Component>` stores and `Set<EntityId>` tags
 - Formal system loop: `System` interface with `run(ctx: TurnContext)`; engine is thin scheduler
-- Turn-based loop: PlayerAction → AI → FOV → Render (system registration order)
+- Turn order: PlayerAction → AI → FOV → Render (system registration order)
+- Game constants centralized in `config/constants.ts`
+- Content files contain only pure arrays; spawn logic lives in `core/entity.ts`

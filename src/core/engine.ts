@@ -1,27 +1,22 @@
-import type { EntityId, Position } from './components';
-import { EquipmentSlot } from './components';
-import type { ActionType, System, TurnContext, GameState } from './types';
-import { generateDungeon } from './map/game-map';
-import type { GameMap } from './map/game-map';
+import type { EntityId, Position } from '@/components';
+import { EquipmentSlot } from '@/components';
+import type { ActionType, System, TurnContext, GameState } from '@/types';
+import {
+  MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX,
+  MAX_MONSTERS_PER_ROOM, MAX_ITEMS_PER_ROOM,
+} from '@/config/constants';
+import { generateDungeon } from '@/map/game-map';
+import type { GameMap } from '@/map/game-map';
 import { createPlayer, spawnItem, spawnEnemy } from './entity';
-import { ENEMY_TEMPLATES } from './data/enemies';
-import { EQUIPMENT_TEMPLATES, getItemTemplate } from './data/items';
-import { MessageLog } from './ui/message-log';
-import { Renderer } from './rendering/renderer';
-import { mapKeyToAction } from './ui/input';
+import { ENEMY_TEMPLATES } from '@/content/enemies';
+import { EQUIPMENT_TEMPLATES, getItemTemplate } from '@/content/items';
+import { MessageLog } from '@/ui/message-log';
+import { Renderer } from '@/rendering/renderer';
+import { mapKeyToAction } from '@/ui/input';
 import { World } from './world';
-import { playerActionSystem } from './systems/player-action';
-import { aiSystem } from './systems/ai';
-import { fovSystem } from './systems/fov';
-import { renderSystem } from './systems/render';
-
-const MAP_WIDTH = 80;
-const MAP_HEIGHT = 60;
-const MAX_ROOMS = 20;
-const ROOM_MIN = 6;
-const ROOM_MAX = 12;
-const MAX_MONSTERS_PER_ROOM = 2;
-const MAX_ITEMS_PER_ROOM = 2;
+import {
+  playerActionSystem, aiSystem, fovSystem, renderSystem,
+} from '@/systems';
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;

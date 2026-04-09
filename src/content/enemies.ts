@@ -1,4 +1,4 @@
-import type { EnemyTemplate } from '../types';
+import type { EnemyTemplate } from '@/types';
 
 export const ENEMY_TEMPLATES: EnemyTemplate[] = [
   // Orc: STR 12 (+1), DEX 10 (+0), INT 6 (-2) → HP = 8 + 1*4 = 12

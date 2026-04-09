@@ -1,8 +1,8 @@
-import type { EntityId } from '../components';
-import { RenderOrder } from '../components';
-import type { MessageLog } from '../ui/message-log';
+import type { EntityId } from '@/components';
+import { RenderOrder } from '@/components';
+import type { MessageLog } from '@/ui/message-log';
 import { rollDice, roll1d20, attributeModifier } from './dice';
-import type { World } from '../world';
+import type { World } from '@/core/world';
 
 export interface CombatStats {
   totalAc: number;

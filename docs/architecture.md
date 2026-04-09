@@ -7,7 +7,7 @@ class that owns all component data. Entities are plain numeric IDs (`EntityId`);
 components are stored in `Map<EntityId, Component>` stores; boolean flags are
 `Set<EntityId>` tags.
 
-## World Class (`src/world.ts`)
+## World Class (`src/core/world.ts`)
 
 The single source of truth for all entity data.
 
@@ -62,7 +62,7 @@ They are filtered out of `isOccupied()`, `getBlockingAt()`, and
 `getItemsAt()`. On level transition, a fresh `World` is created
 and only the player + inventory are transferred.
 
-## Entity Factories (`src/entity.ts`)
+## Entity Factories (`src/core/entity.ts`)
 
 All factories take `world: World` as first parameter and return `EntityId`:
 

@@ -1,7 +1,7 @@
-import type { ItemEffect } from '../components/item';
-import type { Equippable } from '../components/equipment';
-import type { Attributes } from '../components/fighter';
-import type { AI } from '../components/ai';
+import type { ItemEffect } from '@/components/item';
+import type { Equippable } from '@/components/equipment';
+import type { Attributes } from '@/components/fighter';
+import type { AI } from '@/components/ai';
 
 export interface ItemTemplate {
   id: string;

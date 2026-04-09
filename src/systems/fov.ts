@@ -1,5 +1,6 @@
-import type { GameMap } from '../map/game-map';
-import type { System } from '../types';
+import type { GameMap } from '@/map/game-map';
+import type { System } from '@/types';
+import { FOV_RADIUS } from '@/config/constants';
 
 // Recursive shadowcasting FOV — 8 octant multipliers
 // Ref: http://www.roguebasin.com/index.php/FOV_using_recursive_shadowcasting
@@ -71,8 +72,6 @@ function castLight(
     if (blocked) break;
   }
 }
-
-const FOV_RADIUS = 8;
 
 export const fovSystem: System = {
   name: 'FOV',

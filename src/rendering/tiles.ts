@@ -1,4 +1,4 @@
-const TILE_SIZE = 20;
+import { TILE_SIZE } from '@/config/constants';
 
 type SpriteMap = Record<string, HTMLCanvasElement>;
 

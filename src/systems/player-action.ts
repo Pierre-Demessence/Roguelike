@@ -1,5 +1,5 @@
-import { TileType, type System, type TurnContext } from '../types';
-import { meleeAttack, computeCombatStats } from '../logic/combat';
+import { TileType, type System, type TurnContext } from '@/types';
+import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
 
 function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;

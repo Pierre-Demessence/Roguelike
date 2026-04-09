@@ -1,9 +1,9 @@
-import type { EntityId } from '../components';
-import type { GameMap } from '../map/game-map';
-import type { MessageLog } from '../ui/message-log';
-import type { World } from '../world';
-import { meleeAttack, computeCombatStats } from '../logic/combat';
-import type { System } from '../types';
+import type { EntityId } from '@/components';
+import type { GameMap } from '@/map/game-map';
+import type { MessageLog } from '@/ui/message-log';
+import type { World } from '@/core/world';
+import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
+import type { System } from '@/types';
 
 export function processAI(
   world: World,
