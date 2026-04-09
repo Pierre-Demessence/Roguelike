@@ -22,11 +22,9 @@ import {
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
 import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
-  topScreen, rendererType, deathData,
+  topScreen, rendererType, deathData, RENDERER_PREF_KEY,
 } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
-
-const RENDERER_PREF_KEY = 'roguelike-renderer';
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -51,8 +49,7 @@ export class GameEngine {
     this.asciiRenderer = new AsciiRenderer(canvas);
     this.tileRenderer = new TileRenderer(canvas);
 
-    const savedPref = localStorage.getItem(RENDERER_PREF_KEY);
-    this.renderer = savedPref === 'ascii' ? this.asciiRenderer : this.tileRenderer;
+    this.renderer = rendererType.value === 'ascii' ? this.asciiRenderer : this.tileRenderer;
 
     this.addSystem(playerActionSystem);
     this.addSystem(aiSystem);
