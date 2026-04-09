@@ -1,31 +1,36 @@
-import type { Entity, EquipmentSlot } from '../components';
+import type { EntityId } from '../components';
 import type { GameMap } from '../map/game-map';
 import type { MessageLog } from '../ui/message-log';
+import type { World } from '../world';
 import { meleeAttack, computeCombatStats } from './combat';
 
 export function processAI(
-  entity: Entity,
-  player: Entity,
+  world: World,
+  entityId: EntityId,
+  playerId: EntityId,
   map: GameMap,
-  entities: Entity[],
   log: MessageLog,
-  playerEquipment: Partial<Record<EquipmentSlot, Entity | null>>,
 ): void {
-  if (!entity.ai || entity.isDead) return;
+  const ai = world.ais.get(entityId);
+  if (!ai || world.dead.has(entityId)) return;
 
-  const canSeePlayer = map.tiles[player.position.y]?.[player.position.x]?.visible
-    && map.tiles[entity.position.y]?.[entity.position.x]?.visible;
+  const pos = world.positions.get(entityId)!;
+  const playerPos = world.positions.get(playerId)!;
+
+  const canSeePlayer = map.isInBounds(playerPos.x, playerPos.y)
+    && map.isInBounds(pos.x, pos.y)
+    && !!map.tiles[playerPos.y][playerPos.x].visible
+    && !!map.tiles[pos.y][pos.x].visible;
 
   if (canSeePlayer) {
-    entity.ai.lastKnownPlayerPos = { ...player.position };
+    ai.lastKnownPlayerPos = { ...playerPos };
   }
 
-  // Act if they can see the player OR have a last known position to chase
-  if (!canSeePlayer && !entity.ai.lastKnownPlayerPos) return;
+  if (!canSeePlayer && !ai.lastKnownPlayerPos) return;
 
-  switch (entity.ai.type) {
+  switch (ai.type) {
     case 'basic':
-      basicAI(entity, player, map, entities, log, canSeePlayer, playerEquipment);
+      basicAI(world, entityId, playerId, map, log, canSeePlayer);
       break;
     case 'confused':
       break;
@@ -33,85 +38,85 @@ export function processAI(
 }
 
 function basicAI(
-  entity: Entity,
-  player: Entity,
+  world: World,
+  entityId: EntityId,
+  playerId: EntityId,
   map: GameMap,
-  entities: Entity[],
   log: MessageLog,
   canSeePlayer: boolean,
-  playerEquipment: Partial<Record<EquipmentSlot, Entity | null>>,
 ): void {
-  // If visible, chase the player directly
+  const pos = world.positions.get(entityId)!;
+  const playerPos = world.positions.get(playerId)!;
+
   if (canSeePlayer) {
-    const dx = player.position.x - entity.position.x;
-    const dy = player.position.y - entity.position.y;
+    const dx = playerPos.x - pos.x;
+    const dy = playerPos.y - pos.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance < 2) {
-      const atkStats = computeCombatStats(entity.fighter!, {});
-      const defStats = computeCombatStats(player.fighter!, playerEquipment);
-      meleeAttack(entity, player, log, atkStats, defStats, {});
+      const atkStats = computeCombatStats(world, entityId);
+      const defStats = computeCombatStats(world, playerId);
+      meleeAttack(world, entityId, playerId, log, atkStats, defStats);
       return;
     }
 
-    chaseTarget(entity, player.position.x, player.position.y, map, entities);
+    chaseTarget(world, entityId, playerPos.x, playerPos.y, map);
     return;
   }
 
-  // Can't see player — chase last known position
-  const target = entity.ai!.lastKnownPlayerPos;
+  const ai = world.ais.get(entityId)!;
+  const target = ai.lastKnownPlayerPos;
   if (!target) return;
 
-  if (entity.position.x === target.x && entity.position.y === target.y) {
-    // Reached last known position, player not here — give up
-    entity.ai!.lastKnownPlayerPos = undefined;
+  if (pos.x === target.x && pos.y === target.y) {
+    ai.lastKnownPlayerPos = undefined;
     return;
   }
 
-  chaseTarget(entity, target.x, target.y, map, entities);
+  chaseTarget(world, entityId, target.x, target.y, map);
 }
 
 function chaseTarget(
-  entity: Entity,
+  world: World,
+  entityId: EntityId,
   tx: number,
   ty: number,
   map: GameMap,
-  entities: Entity[],
 ): void {
-  const dx = tx - entity.position.x;
-  const dy = ty - entity.position.y;
+  const pos = world.positions.get(entityId)!;
+  const dx = tx - pos.x;
+  const dy = ty - pos.y;
   const stepX = Math.sign(dx);
   const stepY = Math.sign(dy);
 
-  // Diagonal first when both components are non-zero
   if (stepX !== 0 && stepY !== 0) {
-    if (tryMove(entity, stepX, stepY, map, entities)) return;
+    if (tryMove(world, entityId, stepX, stepY, map)) return;
   }
 
-  // Cardinal fallback
   if (Math.abs(dx) >= Math.abs(dy)) {
-    if (tryMove(entity, stepX, 0, map, entities)) return;
-    if (stepY !== 0 && tryMove(entity, 0, stepY, map, entities)) return;
+    if (tryMove(world, entityId, stepX, 0, map)) return;
+    if (stepY !== 0 && tryMove(world, entityId, 0, stepY, map)) return;
   } else {
-    if (tryMove(entity, 0, stepY, map, entities)) return;
-    if (stepX !== 0 && tryMove(entity, stepX, 0, map, entities)) return;
+    if (tryMove(world, entityId, 0, stepY, map)) return;
+    if (stepX !== 0 && tryMove(world, entityId, stepX, 0, map)) return;
   }
 }
 
 function tryMove(
-  entity: Entity,
+  world: World,
+  entityId: EntityId,
   dx: number,
   dy: number,
   map: GameMap,
-  entities: Entity[],
 ): boolean {
-  const newX = entity.position.x + dx;
-  const newY = entity.position.y + dy;
+  const pos = world.positions.get(entityId)!;
+  const newX = pos.x + dx;
+  const newY = pos.y + dy;
 
   if (map.isBlocked(newX, newY)) return false;
-  if (map.getBlockingEntityAt(newX, newY, entities)) return false;
+  if (world.getBlockingAt(newX, newY)) return false;
 
-  entity.position.x = newX;
-  entity.position.y = newY;
+  pos.x = newX;
+  pos.y = newY;
   return true;
 }

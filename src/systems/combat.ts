@@ -1,7 +1,8 @@
-import type { Entity, EquipmentSlot, Fighter } from '../components';
-import type { MessageLog } from '../ui/message-log';
+import type { EntityId } from '../components';
 import { RenderOrder } from '../components';
+import type { MessageLog } from '../ui/message-log';
 import { rollDice, roll1d20, attributeModifier } from '../dice';
+import type { World } from '../world';
 
 export interface CombatStats {
   totalAc: number;
@@ -10,55 +11,61 @@ export interface CombatStats {
   dexMod: number;
 }
 
-export function computeCombatStats(
-  fighter: Fighter,
-  equipment: Partial<Record<EquipmentSlot, Entity | null>>,
-): CombatStats {
+export function computeCombatStats(world: World, entityId: EntityId): CombatStats {
+  const fighter = world.fighters.get(entityId)!;
   const strMod = fighter.attributes ? attributeModifier(fighter.attributes.str) : 0;
   const dexMod = fighter.attributes ? attributeModifier(fighter.attributes.dex) : 0;
 
   let totalAc = fighter.baseAc;
   let totalEv = fighter.baseEv + dexMod;
 
-  for (const item of Object.values(equipment)) {
-    if (!item?.equippable?.armorStats) continue;
-    totalAc += item.equippable.armorStats.acBonus;
-    totalEv += item.equippable.armorStats.evBonus;
+  const equip = world.equipments.get(entityId);
+  if (equip) {
+    for (const itemId of Object.values(equip.slots)) {
+      if (itemId === null) continue;
+      const eq = world.equippables.get(itemId);
+      if (!eq?.armorStats) continue;
+      totalAc += eq.armorStats.acBonus;
+      totalEv += eq.armorStats.evBonus;
+    }
   }
 
   return { totalAc, totalEv, strMod, dexMod };
 }
 
 export function meleeAttack(
-  attacker: Entity,
-  defender: Entity,
+  world: World,
+  attackerId: EntityId,
+  defenderId: EntityId,
   log: MessageLog,
   attackerStats: CombatStats,
   defenderStats: CombatStats,
-  attackerEquipment: Partial<Record<EquipmentSlot, Entity | null>>,
 ): void {
-  if (!attacker.fighter || !defender.fighter || defender.isDead) return;
+  const atkFighter = world.fighters.get(attackerId);
+  const defFighter = world.fighters.get(defenderId);
+  if (!atkFighter || !defFighter || world.dead.has(defenderId)) return;
 
-  const atkName = attacker.renderable.name;
-  const defName = defender.renderable.name;
-  const isPlayer = attacker.isPlayer;
+  const atkName = world.renderables.get(attackerId)?.name ?? '?';
+  const defName = world.renderables.get(defenderId)?.name ?? '?';
+  const isPlayer = world.players.has(attackerId);
 
-  // Weapon stats from equipment or fighter defaults
-  let damageDice = attacker.fighter.damageDice ?? 1;
-  let damageSides = attacker.fighter.damageSides ?? 4;
-  let weaponAccuracy = attacker.fighter.accuracyBonus ?? 0;
+  let damageDice = atkFighter.damageDice ?? 1;
+  let damageSides = atkFighter.damageSides ?? 4;
+  let weaponAccuracy = atkFighter.accuracyBonus ?? 0;
   let weaponName = 'fists';
 
-  const mainHand = attackerEquipment.mainHand;
-  if (mainHand?.equippable?.weaponStats) {
-    const w = mainHand.equippable.weaponStats;
-    damageDice = w.damageDice;
-    damageSides = w.damageSides;
-    weaponAccuracy = w.accuracyBonus;
-    weaponName = mainHand.renderable.name;
+  const equip = world.equipments.get(attackerId);
+  const mainHandId = equip?.slots.mainHand ?? null;
+  if (mainHandId !== null) {
+    const weaponEq = world.equippables.get(mainHandId);
+    if (weaponEq?.weaponStats) {
+      damageDice = weaponEq.weaponStats.damageDice;
+      damageSides = weaponEq.weaponStats.damageSides;
+      weaponAccuracy = weaponEq.weaponStats.accuracyBonus;
+      weaponName = world.renderables.get(mainHandId)?.name ?? '?';
+    }
   }
 
-  // Phase 1: Hit roll — 1d20 + DEX_mod + weapon_accuracy vs EV
   const hitRoll = roll1d20();
   const totalHit = hitRoll + attackerStats.dexMod + weaponAccuracy;
   const targetEv = defenderStats.totalEv;
@@ -71,33 +78,35 @@ export function meleeAttack(
     return;
   }
 
-  // Phase 2: Damage roll — weapon_dice + STR_mod - AC (min 1)
-  const rawDamage = rollDice(damageDice, damageSides) + attackerStats.strMod + (attacker.fighter.damageBonus ?? 0);
+  const rawDamage = rollDice(damageDice, damageSides) + attackerStats.strMod + (atkFighter.damageBonus ?? 0);
   const damage = Math.max(1, rawDamage - defenderStats.totalAc);
 
-  defender.fighter.hp -= damage;
+  defFighter.hp -= damage;
   log.add(
     `${atkName} hits ${defName} for ${damage} damage. (${totalHit} vs EV ${targetEv})`,
     isPlayer ? '#fff' : '#faa',
   );
 
-  if (defender.fighter.hp <= 0) {
-    kill(defender, log);
+  if (defFighter.hp <= 0) {
+    kill(world, defenderId, log);
   }
 }
 
-function kill(entity: Entity, log: MessageLog): void {
-  if (entity.isPlayer) {
+function kill(world: World, entityId: EntityId, log: MessageLog): void {
+  const isPlayer = world.players.has(entityId);
+  const renderable = world.renderables.get(entityId)!;
+
+  if (isPlayer) {
     log.add('You died!', '#f00');
   } else {
-    log.add(`${entity.renderable.name} is dead!`, '#fa0');
+    log.add(`${renderable.name} is dead!`, '#fa0');
   }
 
-  entity.renderable.glyph = '%';
-  entity.renderable.fgColor = '#f00';
-  entity.renderable.renderOrder = RenderOrder.Corpse;
-  entity.renderable.name = `remains of ${entity.renderable.name}`;
-  entity.isDead = true;
-  entity.blocksMovement = false;
-  entity.ai = undefined;
+  renderable.glyph = '%';
+  renderable.fgColor = '#f00';
+  renderable.renderOrder = RenderOrder.Corpse;
+  renderable.name = `remains of ${renderable.name}`;
+  world.dead.add(entityId);
+  world.blockers.delete(entityId);
+  world.ais.delete(entityId);
 }

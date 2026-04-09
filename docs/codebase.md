@@ -6,9 +6,9 @@
 src/
 ├── components/              # ECS component types (1 file = 1 component)
 │   ├── ai.ts                — AI component (basic, confused)
-│   ├── entity.ts            — Entity composite interface
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable
 │   ├── fighter.ts           — Attributes (STR/DEX/INT), Fighter component
+│   ├── inventory.ts         — Inventory (items list), Equipment (slot map)
 │   ├── item.ts              — ItemComponent, ItemEffect
 │   ├── position.ts          — EntityId, Position
 │   ├── renderable.ts        — Renderable, RenderOrder
@@ -34,8 +34,9 @@ src/
 ├── data/                    # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays
+├── world.ts                 — World class (ECS component stores + tag sets)
 ├── engine.ts                — Game engine, turn loop, state orchestrator
-├── entity.ts                — Entity creation, spawn, and query functions
+├── entity.ts                — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 ├── dice.ts                  — Dice utilities (rollDice, roll1d20, attributeModifier)
 ├── main.ts                  — Entry point, canvas setup
 └── style.css                — Minimal page styling
@@ -47,5 +48,6 @@ src/
 - ECS-aligned folder structure: `components/` for types, domain folders for logic
 - Barrel re-exports (`index.ts`) in `components/` and `types/` for clean imports
 - Data files contain only pure arrays, spawn logic lives in `entity.ts`
-- Entities are plain objects conforming to the `Entity` interface
+- ECS: `World` class owns `Map<EntityId, Component>` stores and `Set<EntityId>` tags
+- Systems are functions that take `World` + context; no system owns data
 - Turn-based loop: player action → enemy turns → FOV update → render

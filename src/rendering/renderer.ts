@@ -1,11 +1,12 @@
-import type { Entity, EquipmentSlot } from '../components';
-import { EquipmentSlot as ES } from '../components';
+import type { EntityId, Renderable } from '../components';
+import { EquipmentSlot } from '../components';
 import type { GameMap } from '../map/game-map';
 import type { MessageLog } from '../ui/message-log';
 import type { RenderMode } from '../types';
 import { TileType } from '../types';
 import { generateSprites, TILE_SIZE } from './tiles';
 import type { SpriteMap } from './tiles';
+import type { World } from '../world';
 
 const COLORS = {
   wallFg: '#826E32',
@@ -111,22 +112,21 @@ export class Renderer {
   }
 
   render(
+    world: World,
+    playerId: EntityId,
     map: GameMap,
-    entities: Entity[],
-    player: Entity,
     log: MessageLog,
     dungeonLevel: number,
-    inventory: Entity[],
-    equipment?: Record<EquipmentSlot, Entity | null>,
   ): void {
     this.clear();
 
-    const camX = player.position.x - Math.floor(this.vpW / 2);
-    const camY = player.position.y - Math.floor(this.vpH / 2);
+    const playerPos = world.positions.get(playerId)!;
+    const camX = playerPos.x - Math.floor(this.vpW / 2);
+    const camY = playerPos.y - Math.floor(this.vpH / 2);
 
     this.renderMap(map, camX, camY);
-    this.renderEntities(entities, map, camX, camY);
-    this.renderHud(player, dungeonLevel, inventory, equipment);
+    this.renderEntities(world, map, camX, camY);
+    this.renderHud(world, playerId, dungeonLevel);
     this.renderLog(log);
   }
 
@@ -160,33 +160,35 @@ export class Renderer {
     }
   }
 
-  private renderEntities(entities: Entity[], map: GameMap, camX: number, camY: number): void {
-    const visible = entities
-      .filter((e) => {
-        const tile = map.tiles[e.position.y]?.[e.position.x];
-        return tile?.visible;
-      })
-      .sort((a, b) => a.renderable.renderOrder - b.renderable.renderOrder);
+  private renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
+    const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
 
-    for (const e of visible) {
-      const vx = e.position.x - camX;
-      const vy = e.position.y - camY;
+    for (const [id, pos] of world.positions) {
+      const tile = map.tiles[pos.y]?.[pos.x];
+      if (!tile?.visible) continue;
+      const r = world.renderables.get(id);
+      if (!r) continue;
+      const vx = pos.x - camX;
+      const vy = pos.y - camY;
       if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
+      visible.push({ id, vx, vy, r });
+    }
 
+    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+
+    for (const { vx, vy, r } of visible) {
       if (this.mode === 'tiles') {
-        const spriteKey = e.renderable.glyph;
-        if (this.sprites[spriteKey]) {
-          // Draw floor underneath entity
+        if (this.sprites[r.glyph]) {
           this.drawTileSprite(vx, vy, 'floor', true);
           const x = vx * this.cellW;
           const y = vy * this.cellH;
-          this.ctx.drawImage(this.sprites[spriteKey], x, y, this.cellW, this.cellH);
+          this.ctx.drawImage(this.sprites[r.glyph], x, y, this.cellW, this.cellH);
         } else {
           this.drawTileSprite(vx, vy, 'floor', true);
-          this.drawEntityFallback(vx, vy, e);
+          this.drawEntityFallback(vx, vy, r);
         }
       } else {
-        this.drawCell(vx, vy, e.renderable.glyph, e.renderable.fgColor);
+        this.drawCell(vx, vy, r.glyph, r.fgColor);
       }
     }
   }
@@ -210,33 +212,32 @@ export class Renderer {
     }
   }
 
-  private drawEntityFallback(col: number, row: number, entity: Entity): void {
+  private drawEntityFallback(col: number, row: number, r: Renderable): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
     this.ctx.save();
     this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-    this.ctx.fillStyle = entity.renderable.fgColor;
-    this.ctx.fillText(entity.renderable.glyph, x + 2, y + 2);
+    this.ctx.fillStyle = r.fgColor;
+    this.ctx.fillText(r.glyph, x + 2, y + 2);
     this.ctx.restore();
   }
 
   private renderHud(
-    player: Entity,
+    world: World,
+    playerId: EntityId,
     dungeonLevel: number,
-    inventory: Entity[],
-    equipment?: Record<EquipmentSlot, Entity | null>,
   ): void {
     const mapBottom = this.vpH * this.cellH;
-    if (!player.fighter) return;
+    const fighter = world.fighters.get(playerId);
+    if (!fighter) return;
 
     this.ctx.font = `${this.hudFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
 
-    const { hp, maxHp, mp, maxMp } = player.fighter;
+    const { hp, maxHp, mp, maxMp } = fighter;
     const barWidthPx = 150;
     let cursorX = 4;
 
-    // HP bar
     const hpFilled = Math.max(0, Math.round((hp / maxHp) * barWidthPx));
     this.ctx.fillStyle = COLORS.hpBarEmpty;
     this.ctx.fillRect(cursorX, mapBottom + 2, barWidthPx, this.hudLineH - 4);
@@ -246,7 +247,6 @@ export class Renderer {
     this.ctx.fillText(`HP:${hp}/${maxHp}`, cursorX + 4, mapBottom + 3);
     cursorX += barWidthPx + 8;
 
-    // MP bar
     const mpFilled = maxMp > 0 ? Math.max(0, Math.round((mp / maxMp) * barWidthPx)) : 0;
     this.ctx.fillStyle = '#006';
     this.ctx.fillRect(cursorX, mapBottom + 2, barWidthPx, this.hudLineH - 4);
@@ -256,28 +256,32 @@ export class Renderer {
     this.ctx.fillText(`MP:${mp}/${maxMp}`, cursorX + 4, mapBottom + 3);
     cursorX += barWidthPx + 8;
 
-    // Dungeon level
     this.ctx.fillStyle = COLORS.hudText;
     this.ctx.fillText(`Dlvl:${dungeonLevel}`, cursorX, mapBottom + 3);
     cursorX += 80;
 
-    // Equipment summary
-    if (equipment) {
-      const slotLabels: [EquipmentSlot, string][] = [
-        [ES.MainHand, 'MH'], [ES.OffHand, 'OH'],
-        [ES.Body, 'Bo'], [ES.Head, 'He'], [ES.Feet, 'Fe'],
+    const equip = world.equipments.get(playerId);
+    if (equip) {
+      const slotLabels: [string, string][] = [
+        [EquipmentSlot.MainHand, 'MH'], [EquipmentSlot.OffHand, 'OH'],
+        [EquipmentSlot.Body, 'Bo'], [EquipmentSlot.Head, 'He'], [EquipmentSlot.Feet, 'Fe'],
       ];
       const parts = slotLabels.map(([slot, label]) => {
-        const item = equipment[slot];
-        return item ? `${label}:${item.renderable.name}` : `${label}:-`;
+        const itemId = equip.slots[slot as keyof typeof equip.slots];
+        if (!itemId) return `${label}:-`;
+        const r = world.renderables.get(itemId);
+        return r ? `${label}:${r.name}` : `${label}:-`;
       });
       this.ctx.fillStyle = '#aaf';
       this.ctx.fillText(parts.join(' '), cursorX, mapBottom + 3);
     }
 
-    // Inventory (second line, below bars)
-    if (inventory.length > 0) {
-      const invParts = inventory.map((item, i) => `[${i + 1}]${item.renderable.name}`);
+    const inv = world.inventories.get(playerId);
+    if (inv && inv.items.length > 0) {
+      const invParts = inv.items.map((itemId, i) => {
+        const r = world.renderables.get(itemId);
+        return `[${i + 1}]${r?.name ?? '?'}`;
+      });
       this.ctx.fillStyle = '#aaf';
       this.ctx.fillText(invParts.join(' '), 4, mapBottom + 3 + this.hudLineH);
     }

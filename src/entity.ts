@@ -1,87 +1,77 @@
-import type { Entity, Position, Renderable } from './components';
-import { RenderOrder } from './components';
+import type { EntityId, Position } from './components';
+import { RenderOrder, EquipmentSlot } from './components';
 import type { EnemyTemplate, ItemTemplate } from './types';
 import { attributeModifier } from './dice';
+import type { World } from './world';
 
-let nextId = 0;
-
-export function createEntity(
-  position: Position,
-  renderable: Renderable,
-  options?: Partial<Omit<Entity, 'id' | 'position' | 'renderable'>>,
-): Entity {
-  return {
-    id: nextId++,
-    position,
-    renderable,
-    ...options,
-  };
+export function spawnItem(world: World, template: ItemTemplate, position: Position): EntityId {
+  const id = world.createEntity();
+  world.positions.set(id, { ...position });
+  world.renderables.set(id, {
+    glyph: template.glyph, fgColor: template.fgColor, name: template.name, renderOrder: RenderOrder.Item,
+  });
+  if (template.item) world.items.set(id, template.item);
+  if (template.equippable) world.equippables.set(id, template.equippable);
+  return id;
 }
 
-export function getItemsAt(entities: Entity[], x: number, y: number): Entity[] {
-  return entities.filter(
-    e => e.position.x === x && e.position.y === y && (e.item || e.equippable) && !e.isDead,
-  );
-}
-
-export function spawnItem(template: ItemTemplate, position: Position): Entity {
-  return createEntity(
-    position,
-    { glyph: template.glyph, fgColor: template.fgColor, name: template.name, renderOrder: RenderOrder.Item },
-    {
-      item: template.item,
-      equippable: template.equippable,
-    },
-  );
-}
-
-export function spawnEnemy(template: EnemyTemplate, position: Position): Entity {
+export function spawnEnemy(world: World, template: EnemyTemplate, position: Position): EntityId {
+  const id = world.createEntity();
   const strMod = attributeModifier(template.attributes.str);
   const maxHp = template.baseHp + strMod * template.hpPerStr;
-  return createEntity(
-    position,
-    { glyph: template.glyph, fgColor: template.fgColor, name: template.name, renderOrder: RenderOrder.Actor },
-    {
-      fighter: {
-        maxHp, hp: maxHp,
-        maxMp: 0, mp: 0,
-        baseAc: template.baseAc,
-        baseEv: template.baseEv,
-        attributes: template.attributes,
-        damageDice: template.damageDice,
-        damageSides: template.damageSides,
-        damageBonus: 0,
-        accuracyBonus: 0,
-      },
-      ai: { type: template.aiType },
-      blocksMovement: true,
-    },
-  );
+  world.positions.set(id, { ...position });
+  world.renderables.set(id, {
+    glyph: template.glyph, fgColor: template.fgColor, name: template.name, renderOrder: RenderOrder.Actor,
+  });
+  world.fighters.set(id, {
+    maxHp, hp: maxHp,
+    maxMp: 0, mp: 0,
+    baseAc: template.baseAc,
+    baseEv: template.baseEv,
+    attributes: template.attributes,
+    damageDice: template.damageDice,
+    damageSides: template.damageSides,
+    damageBonus: 0,
+    accuracyBonus: 0,
+  });
+  world.ais.set(id, { type: template.aiType });
+  world.blockers.add(id);
+  return id;
 }
 
-export function createPlayer(position: Position): Entity {
+export function createPlayer(world: World, position: Position): EntityId {
+  const id = world.createEntity();
   const attributes = { str: 12, dex: 12, int: 10 };
   const strMod = attributeModifier(attributes.str);
   const intMod = attributeModifier(attributes.int);
-  return createEntity(
-    position,
-    { glyph: '@', fgColor: '#fff', name: 'Player', renderOrder: RenderOrder.Actor },
-    {
-      fighter: {
-        maxHp: 20 + strMod * 5,
-        hp: 20 + strMod * 5,
-        maxMp: 10 + intMod * 5,
-        mp: 10 + intMod * 5,
-        baseAc: 0,
-        baseEv: 10,
-        attributes,
-        damageDice: 1,
-        damageSides: 4,
-        damageBonus: 0,
-        accuracyBonus: 0,
-      },
-      isPlayer: true,
-      blocksMovement: true,
+  world.positions.set(id, { ...position });
+  world.renderables.set(id, {
+    glyph: '@', fgColor: '#fff', name: 'Player', renderOrder: RenderOrder.Actor,
+  });
+  world.fighters.set(id, {
+    maxHp: 20 + strMod * 5,
+    hp: 20 + strMod * 5,
+    maxMp: 10 + intMod * 5,
+    mp: 10 + intMod * 5,
+    baseAc: 0,
+    baseEv: 10,
+    attributes,
+    damageDice: 1,
+    damageSides: 4,
+    damageBonus: 0,
+    accuracyBonus: 0,
+  });
+  world.players.add(id);
+  world.blockers.add(id);
+  world.inventories.set(id, { items: [] });
+  world.equipments.set(id, {
+    slots: {
+      [EquipmentSlot.MainHand]: null,
+      [EquipmentSlot.OffHand]: null,
+      [EquipmentSlot.Body]: null,
+      [EquipmentSlot.Head]: null,
+      [EquipmentSlot.Feet]: null,
     },
-  );
+  });
+  return id;
 }

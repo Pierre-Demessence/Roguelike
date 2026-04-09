@@ -6,4 +6,4 @@ export type { AI } from './ai';
 export type { ItemEffect, ItemComponent } from './item';
 export { EquipmentSlot } from './equipment';
 export type { WeaponStats, ArmorStats, Equippable } from './equipment';
-export type { Entity } from './entity';
+export type { Inventory, Equipment } from './inventory';

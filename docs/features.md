@@ -17,4 +17,5 @@
 | Message log | ✅ | Colored, stacking repeated messages |
 | HP bar | ✅ | Visual health display |
 | ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles |
+| ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

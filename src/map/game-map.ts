@@ -1,4 +1,4 @@
-import type { Entity, Position } from '../components';
+import type { Position } from '../components';
 import type { Tile } from '../types';
 import { TileType } from '../types';
 
@@ -86,11 +86,6 @@ export class GameMap {
     }
   }
 
-  getBlockingEntityAt(x: number, y: number, entities: Entity[]): Entity | undefined {
-    return entities.find(
-      e => e.position.x === x && e.position.y === y && e.blocksMovement && !e.isDead,
-    );
-  }
 }
 
 function carveRoom(map: GameMap, room: Rect): void {
