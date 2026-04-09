@@ -24,6 +24,7 @@
 | Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
 | Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence |
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
-| UI Manager | ✅ | Stack-based UIManager with screen registry, push/pop/replace navigation, lifecycle hooks (onShow/onHide) |
+| UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |
+| Preact UI layer | ✅ | Declarative UI overlays via Preact (3KB); engine state bridged through @preact/signals |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Drag & drop inventory | ⬜ | Planned modern UI element |

@@ -5,7 +5,7 @@
 ```
 src/
 ├── core/                    # Engine foundation (orchestrator + ECS data)
-│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), UIManager orchestration
+│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), signal-based UI bridge
 │   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
@@ -45,14 +45,15 @@ src/
 │   ├── tile-renderer.ts     — Sprite/tile rendering (Template Method subclass)
 │   ├── tiles.ts             — Programmatic sprite generation (13 sprites)
 │   └── index.ts             — Barrel re-export
-├── ui/                      # User interface
-│   ├── ui-screen.ts         — UIScreen interface (id, getElement, onShow/onHide lifecycle)
-│   ├── ui-manager.ts        — UIManager (screen registry, push/pop/replace stack navigation)
-│   ├── screens/             — Concrete screen implementations
-│   │   ├── main-menu.ts     — MainMenuScreen (New Game, Settings buttons)
-│   │   ├── pause-menu.ts    — PauseMenuScreen (Resume, Settings, Quit buttons)
-│   │   ├── settings.ts      — SettingsScreen (renderer toggle, localStorage persistence)
-│   │   └── death-screen.ts  — DeathScreen (depth + kills stats display)
+├── ui/                      # User interface (Preact + @preact/signals)
+│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, navigation helpers
+│   ├── App.tsx              — Root Preact component (reads topScreen signal, renders active screen)
+│   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
+│   ├── screens/             — Preact screen components
+│   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
+│   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)
+│   │   ├── Settings.tsx     — Renderer toggle (ASCII/Tiles), reads rendererType signal
+│   │   └── DeathScreen.tsx  — Death summary (depth + kills from deathData signal)
 │   ├── input.ts             — Keyboard → action mapping
 │   └── message-log.ts       — Colored, stacking message log
 ├── content/                 # Pure data arrays (no logic)

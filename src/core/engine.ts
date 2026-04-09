@@ -20,11 +20,11 @@ import {
   playerActionSystem, aiSystem, fovSystem, renderSystem,
 } from '@/systems';
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
-import { UIManager } from '@/ui/ui-manager';
-import { MainMenuScreen } from '@/ui/screens/main-menu';
-import { PauseMenuScreen } from '@/ui/screens/pause-menu';
-import { SettingsScreen } from '@/ui/screens/settings';
-import { DeathScreen } from '@/ui/screens/death-screen';
+import {
+  gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
+  topScreen, rendererType, deathData,
+} from '@/ui/store';
+import type { EngineActions } from '@/ui/UIContext';
 
 const RENDERER_PREF_KEY = 'roguelike-renderer';
 
@@ -45,7 +45,6 @@ export class GameEngine {
   private systems: System[] = [];
   private pendingAction: ActionType | null = null;
   private killCount = 0;
-  private ui: UIManager;
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
@@ -60,27 +59,16 @@ export class GameEngine {
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
 
-    this.ui = new UIManager();
-    this.ui.register(new MainMenuScreen({
-      onNewGame: () => this.startNewGame(),
-      onSettings: () => this.ui.push('settings-screen'),
-    }));
-    this.ui.register(new PauseMenuScreen({
-      onResume: () => this.resumeGame(),
-      onSettings: () => this.ui.push('settings-screen'),
-      onQuit: () => { this.ui.popAll(); this.state = 'menu'; this.ui.push('main-menu'); },
-    }));
-    this.ui.register(new SettingsScreen({
-      onBack: () => this.ui.pop(),
-      onToggleRenderer: (type) => this.setRenderer(type),
-      getRendererType: () => this.renderer === this.asciiRenderer ? 'ascii' : 'tiles',
-    }));
-    this.ui.register(new DeathScreen({
-      onReturnToMenu: () => { this.ui.popAll(); this.state = 'menu'; this.ui.push('main-menu'); },
-    }));
-
-    this.ui.push('main-menu');
     window.addEventListener('keydown', (e) => this.handleInput(e));
+  }
+
+  getActions(): EngineActions {
+    return {
+      onNewGame: () => this.startNewGame(),
+      onResume: () => this.resumeGame(),
+      onQuit: () => this.quitToMenu(),
+      onSetRenderer: (type) => this.setRenderer(type),
+    };
   }
 
   addSystem(system: System): void {
@@ -117,7 +105,8 @@ export class GameEngine {
 
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
-      this.ui.push('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
+      gameStateSignal.value = 'dead';
+      pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
     }
   }
 
@@ -215,10 +204,10 @@ export class GameEngine {
   }
 
   private handleEscape(): void {
-    const top = this.ui.peek();
+    const top = topScreen.value;
 
     if (top === 'settings-screen') {
-      this.ui.pop();
+      popScreen();
       return;
     }
 
@@ -229,18 +218,28 @@ export class GameEngine {
 
     if (this.state === 'playing' && !top) {
       this.state = 'paused';
-      this.ui.push('pause-menu');
+      gameStateSignal.value = 'paused';
+      pushScreen('pause-menu');
     }
   }
 
   private resumeGame(): void {
-    this.ui.popAll();
+    popAllScreens();
     this.state = 'playing';
+    gameStateSignal.value = 'playing';
+  }
+
+  private quitToMenu(): void {
+    popAllScreens();
+    this.state = 'menu';
+    gameStateSignal.value = 'menu';
+    pushScreen('main-menu');
   }
 
   private setRenderer(type: 'ascii' | 'tiles'): void {
     this.renderer = type === 'ascii' ? this.asciiRenderer : this.tileRenderer;
     localStorage.setItem(RENDERER_PREF_KEY, type);
+    rendererType.value = type;
     if (this.state === 'playing' || this.state === 'paused') {
       const ctx = this.buildContext();
       renderSystem.run(ctx);
@@ -248,7 +247,8 @@ export class GameEngine {
   }
 
   private startNewGame(): void {
-    this.ui.popAll();
+    popAllScreens();
+    deathData.value = null;
     this.world = new World();
     this.playerId = -1;
     this.dungeonLevel = 1;
@@ -263,6 +263,7 @@ export class GameEngine {
     this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
     this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait  ESC=pause', '#0ff');
     this.state = 'playing';
+    gameStateSignal.value = 'playing';
     this.runSystems();
   }
 }
