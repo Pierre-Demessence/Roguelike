@@ -5,7 +5,7 @@
 ```
 src/
 ├── core/                    # Engine foundation (orchestrator + ECS data)
-│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), screen wiring
+│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), UIManager orchestration
 │   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
@@ -46,9 +46,15 @@ src/
 │   ├── tiles.ts             — Programmatic sprite generation (13 sprites)
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface
+│   ├── ui-screen.ts         — UIScreen interface (id, getElement, onShow/onHide lifecycle)
+│   ├── ui-manager.ts        — UIManager (screen registry, push/pop/replace stack navigation)
+│   ├── screens/             — Concrete screen implementations
+│   │   ├── main-menu.ts     — MainMenuScreen (New Game, Settings buttons)
+│   │   ├── pause-menu.ts    — PauseMenuScreen (Resume, Settings, Quit buttons)
+│   │   ├── settings.ts      — SettingsScreen (renderer toggle, localStorage persistence)
+│   │   └── death-screen.ts  — DeathScreen (depth + kills stats display)
 │   ├── input.ts             — Keyboard → action mapping
-│   ├── message-log.ts       — Colored, stacking message log
-│   └── screens.ts           — HTML overlay show/hide (main menu, pause, settings, death)
+│   └── message-log.ts       — Colored, stacking message log
 ├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays

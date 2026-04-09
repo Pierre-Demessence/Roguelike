@@ -20,7 +20,11 @@ import {
   playerActionSystem, aiSystem, fovSystem, renderSystem,
 } from '@/systems';
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
-import { showScreen, hideScreen, hideAllScreens } from '@/ui/screens';
+import { UIManager } from '@/ui/ui-manager';
+import { MainMenuScreen } from '@/ui/screens/main-menu';
+import { PauseMenuScreen } from '@/ui/screens/pause-menu';
+import { SettingsScreen } from '@/ui/screens/settings';
+import { DeathScreen } from '@/ui/screens/death-screen';
 
 const RENDERER_PREF_KEY = 'roguelike-renderer';
 
@@ -41,7 +45,7 @@ export class GameEngine {
   private systems: System[] = [];
   private pendingAction: ActionType | null = null;
   private killCount = 0;
-  private settingsParent: 'menu' | 'paused' = 'menu';
+  private ui: UIManager;
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
@@ -56,8 +60,26 @@ export class GameEngine {
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
 
-    showScreen('main-menu');
-    this.wireButtons();
+    this.ui = new UIManager();
+    this.ui.register(new MainMenuScreen({
+      onNewGame: () => this.startNewGame(),
+      onSettings: () => this.ui.push('settings-screen'),
+    }));
+    this.ui.register(new PauseMenuScreen({
+      onResume: () => this.resumeGame(),
+      onSettings: () => this.ui.push('settings-screen'),
+      onQuit: () => { this.ui.popAll(); this.state = 'menu'; this.ui.push('main-menu'); },
+    }));
+    this.ui.register(new SettingsScreen({
+      onBack: () => this.ui.pop(),
+      onToggleRenderer: (type) => this.setRenderer(type),
+      getRendererType: () => this.renderer === this.asciiRenderer ? 'ascii' : 'tiles',
+    }));
+    this.ui.register(new DeathScreen({
+      onReturnToMenu: () => { this.ui.popAll(); this.state = 'menu'; this.ui.push('main-menu'); },
+    }));
+
+    this.ui.push('main-menu');
     window.addEventListener('keydown', (e) => this.handleInput(e));
   }
 
@@ -95,7 +117,7 @@ export class GameEngine {
 
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
-      this.showDeathScreen();
+      this.ui.push('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
     }
   }
 
@@ -183,7 +205,8 @@ export class GameEngine {
     event.preventDefault();
 
     if (action.type === 'toggleRenderer') {
-      this.toggleRenderer();
+      const newType = this.renderer === this.asciiRenderer ? 'tiles' : 'ascii';
+      this.setRenderer(newType);
       return;
     }
 
@@ -192,42 +215,40 @@ export class GameEngine {
   }
 
   private handleEscape(): void {
-    const settingsVisible = !document.getElementById('settings-screen')?.hasAttribute('hidden');
-    if (settingsVisible) {
-      hideScreen('settings-screen');
-      if (this.settingsParent === 'paused') {
-        showScreen('pause-menu');
-      } else {
-        showScreen('main-menu');
-      }
+    const top = this.ui.peek();
+
+    if (top === 'settings-screen') {
+      this.ui.pop();
       return;
     }
 
-    if (this.state === 'playing') {
-      this.state = 'paused';
-      showScreen('pause-menu');
-    } else if (this.state === 'paused') {
+    if (top === 'pause-menu') {
       this.resumeGame();
+      return;
+    }
+
+    if (this.state === 'playing' && !top) {
+      this.state = 'paused';
+      this.ui.push('pause-menu');
     }
   }
 
   private resumeGame(): void {
-    hideAllScreens();
+    this.ui.popAll();
     this.state = 'playing';
   }
 
-  private toggleRenderer(): void {
-    this.renderer = this.renderer === this.asciiRenderer
-      ? this.tileRenderer
-      : this.asciiRenderer;
-    localStorage.setItem(RENDERER_PREF_KEY, this.renderer === this.asciiRenderer ? 'ascii' : 'tiles');
-    this.updateRendererButtons();
-    const ctx = this.buildContext();
-    renderSystem.run(ctx);
+  private setRenderer(type: 'ascii' | 'tiles'): void {
+    this.renderer = type === 'ascii' ? this.asciiRenderer : this.tileRenderer;
+    localStorage.setItem(RENDERER_PREF_KEY, type);
+    if (this.state === 'playing' || this.state === 'paused') {
+      const ctx = this.buildContext();
+      renderSystem.run(ctx);
+    }
   }
 
   private startNewGame(): void {
-    hideAllScreens();
+    this.ui.popAll();
     this.world = new World();
     this.playerId = -1;
     this.dungeonLevel = 1;
@@ -243,85 +264,5 @@ export class GameEngine {
     this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait  ESC=pause', '#0ff');
     this.state = 'playing';
     this.runSystems();
-  }
-
-  private showDeathScreen(): void {
-    const depthEl = document.getElementById('death-depth');
-    const killsEl = document.getElementById('death-kills');
-    if (depthEl) depthEl.textContent = String(this.dungeonLevel);
-    if (killsEl) killsEl.textContent = String(this.killCount);
-    showScreen('death-screen');
-  }
-
-  private updateRendererButtons(): void {
-    const asciiBtn = document.getElementById('btn-renderer-ascii');
-    const tilesBtn = document.getElementById('btn-renderer-tiles');
-    if (asciiBtn) asciiBtn.classList.toggle('toggle-btn--active', this.renderer === this.asciiRenderer);
-    if (tilesBtn) tilesBtn.classList.toggle('toggle-btn--active', this.renderer === this.tileRenderer);
-  }
-
-  private wireButtons(): void {
-    document.getElementById('btn-new-game')?.addEventListener('click', () => {
-      this.startNewGame();
-    });
-
-    document.getElementById('btn-resume')?.addEventListener('click', () => {
-      this.resumeGame();
-    });
-
-    document.getElementById('btn-pause-settings')?.addEventListener('click', () => {
-      this.settingsParent = 'paused';
-      hideScreen('pause-menu');
-      this.updateRendererButtons();
-      showScreen('settings-screen');
-    });
-
-    document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
-      this.settingsParent = 'menu';
-      hideScreen('main-menu');
-      this.updateRendererButtons();
-      showScreen('settings-screen');
-    });
-
-    document.getElementById('btn-quit')?.addEventListener('click', () => {
-      hideAllScreens();
-      this.state = 'menu';
-      showScreen('main-menu');
-    });
-
-    document.getElementById('btn-settings-back')?.addEventListener('click', () => {
-      hideScreen('settings-screen');
-      if (this.settingsParent === 'paused') {
-        showScreen('pause-menu');
-      } else {
-        showScreen('main-menu');
-      }
-    });
-
-    document.getElementById('btn-renderer-ascii')?.addEventListener('click', () => {
-      this.renderer = this.asciiRenderer;
-      localStorage.setItem(RENDERER_PREF_KEY, 'ascii');
-      this.updateRendererButtons();
-      if (this.state === 'playing' || this.state === 'paused') {
-        const ctx = this.buildContext();
-        renderSystem.run(ctx);
-      }
-    });
-
-    document.getElementById('btn-renderer-tiles')?.addEventListener('click', () => {
-      this.renderer = this.tileRenderer;
-      localStorage.setItem(RENDERER_PREF_KEY, 'tiles');
-      this.updateRendererButtons();
-      if (this.state === 'playing' || this.state === 'paused') {
-        const ctx = this.buildContext();
-        renderSystem.run(ctx);
-      }
-    });
-
-    document.getElementById('btn-return-menu')?.addEventListener('click', () => {
-      hideAllScreens();
-      this.state = 'menu';
-      showScreen('main-menu');
-    });
   }
 }
