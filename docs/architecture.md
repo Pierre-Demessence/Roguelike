@@ -120,9 +120,40 @@ subsequent systems (FOV, Render) operate on the new level.
 ### Standalone Logic Functions
 
 These are utility functions that systems call — not systems themselves:
-| Combat | `src/logic/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
+| Combat | `src/mechanics/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
 | AI | `src/systems/ai.ts` | `processAI(world, entityId, playerId, map, log)` |
 | FOV | `src/systems/fov.ts` | `computeFOV(cx, cy, range, isBlocked)` — pure, no World dependency |
+
+## Rendering
+
+The renderer uses a **Template Method** pattern with an abstract base class
+and two concrete implementations.
+
+### Class Hierarchy
+
+```
+BaseRenderer (abstract)  — src/rendering/base-renderer.ts
+├── AsciiRenderer         — src/rendering/ascii-renderer.ts
+└── TileRenderer          — src/rendering/tile-renderer.ts
+```
+
+- **`BaseRenderer`**: Shared logic — canvas init, viewport sizing, `render()`
+  orchestrator, HUD bars, message log. Declares abstract `clear()`,
+  `renderMap()`, `renderEntities()`.
+- **`AsciiRenderer`**: Monospace glyphs with character-centering offsets.
+- **`TileRenderer`**: Pre-rendered sprites via `tiles.ts`, with glyph fallback
+  for entities without a sprite.
+
+### Toggle Mechanism
+
+The engine holds both renderer instances and swaps the active reference on
+F5 (both share the same canvas and identical viewport dimensions):
+
+```
+engine.asciiRenderer  ──┐
+                        ├─→ engine.renderer (active)
+engine.tileRenderer   ──┘
+```
 
 ## Invariants
 

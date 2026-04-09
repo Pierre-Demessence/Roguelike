@@ -2,7 +2,7 @@ import type { EntityId } from '@/components';
 import type { ActionType } from './actions';
 import type { GameMap } from '@/map/game-map';
 import type { MessageLog } from '@/ui/message-log';
-import type { Renderer } from '@/rendering/renderer';
+import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { World } from '@/core/world';
 
 export type GameState = 'playing' | 'dead';
@@ -12,7 +12,7 @@ export interface TurnContext {
   playerId: EntityId;
   map: GameMap;
   log: MessageLog;
-  renderer: Renderer;
+  renderer: BaseRenderer;
   dungeonLevel: number;
   gameState: GameState;
   pendingAction: ActionType | null;

@@ -1,0 +1,100 @@
+import type { EntityId, Renderable } from '@/components';
+import type { GameMap } from '@/map/game-map';
+import { TileType } from '@/types';
+import type { World } from '@/core/world';
+import { generateSprites } from './tiles';
+import type { SpriteMap } from './tiles';
+import { BaseRenderer, COLORS } from './base-renderer';
+
+const TILE_SPRITE_KEYS: Record<TileType, string> = {
+  [TileType.Wall]: 'wall',
+  [TileType.Floor]: 'floor',
+  [TileType.StairsDown]: 'stairsDown',
+};
+
+export class TileRenderer extends BaseRenderer {
+  private sprites: SpriteMap;
+
+  constructor(canvas: HTMLCanvasElement) {
+    super(canvas);
+    this.sprites = generateSprites();
+  }
+
+  protected clear(): void {
+    this.ctx.fillStyle = COLORS.background;
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.textBaseline = 'top';
+  }
+
+  protected renderMap(map: GameMap, camX: number, camY: number): void {
+    for (let vy = 0; vy < this.vpH; vy++) {
+      for (let vx = 0; vx < this.vpW; vx++) {
+        const mx = vx + camX;
+        const my = vy + camY;
+        if (!map.isInBounds(mx, my)) continue;
+
+        const tile = map.tiles[my][mx];
+        if (!tile.explored) continue;
+
+        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
+      }
+    }
+  }
+
+  protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
+    const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
+
+    for (const [id, pos] of world.positions) {
+      const tile = map.tiles[pos.y]?.[pos.x];
+      if (!tile?.visible) continue;
+      const r = world.renderables.get(id);
+      if (!r) continue;
+      const vx = pos.x - camX;
+      const vy = pos.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
+      visible.push({ id, vx, vy, r });
+    }
+
+    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+
+    for (const { vx, vy, r } of visible) {
+      if (this.sprites[r.glyph]) {
+        this.drawTileSprite(vx, vy, 'floor', true);
+        const x = vx * this.cellW;
+        const y = vy * this.cellH;
+        this.ctx.drawImage(this.sprites[r.glyph], x, y, this.cellW, this.cellH);
+      } else {
+        this.drawTileSprite(vx, vy, 'floor', true);
+        this.drawEntityFallback(vx, vy, r);
+      }
+    }
+  }
+
+  private drawTileSprite(col: number, row: number, key: string, visible: boolean): void {
+    const x = col * this.cellW;
+    const y = row * this.cellH;
+    const sprite = this.sprites[key];
+
+    if (sprite) {
+      this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
+    } else {
+      this.ctx.fillStyle = '#f0f';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+    }
+
+    if (!visible) {
+      this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+    }
+  }
+
+  private drawEntityFallback(col: number, row: number, r: Renderable): void {
+    const x = col * this.cellW;
+    const y = row * this.cellH;
+    this.ctx.save();
+    this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+    this.ctx.fillStyle = r.fgColor;
+    this.ctx.fillText(r.glyph, x + 2, y + 2);
+    this.ctx.restore();
+  }
+}

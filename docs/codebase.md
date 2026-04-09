@@ -19,7 +19,6 @@ src/
 │   └── index.ts             — Barrel re-export for all components
 ├── types/                   # Non-component shared types
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
-│   ├── render-mode.ts       — RenderMode ('ascii' | 'tiles')
 │   ├── system.ts            — System interface, TurnContext, GameState type
 │   ├── templates.ts         — ItemTemplate, EnemyTemplate for data-driven spawning
 │   ├── tile.ts              — Tile, TileType
@@ -38,8 +37,11 @@ src/
 ├── map/                     # Map layer
 │   └── game-map.ts          — GameMap class, dungeon generation
 ├── rendering/               # Display layer
-│   ├── renderer.ts          — Dual-mode renderer (ASCII + tiles), 2-line HUD
-│   └── tiles.ts             — Programmatic sprite generation (13 sprites)
+│   ├── base-renderer.ts     — Abstract base (shared: viewport, HUD, log, canvas sizing)
+│   ├── ascii-renderer.ts    — ASCII/glyph rendering (Template Method subclass)
+│   ├── tile-renderer.ts     — Sprite/tile rendering (Template Method subclass)
+│   ├── tiles.ts             — Programmatic sprite generation (13 sprites)
+│   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface
 │   ├── input.ts             — Keyboard → action mapping
 │   └── message-log.ts       — Colored, stacking message log

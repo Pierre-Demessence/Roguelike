@@ -11,7 +11,9 @@ import { createPlayer, spawnItem, spawnEnemy } from './entity';
 import { ENEMY_TEMPLATES } from '@/content/enemies';
 import { EQUIPMENT_TEMPLATES, getItemTemplate } from '@/content/items';
 import { MessageLog } from '@/ui/message-log';
-import { Renderer } from '@/rendering/renderer';
+import { AsciiRenderer } from '@/rendering/ascii-renderer';
+import { TileRenderer } from '@/rendering/tile-renderer';
+import type { BaseRenderer } from '@/rendering/base-renderer';
 import { mapKeyToAction } from '@/ui/input';
 import { World } from './world';
 import {
@@ -27,7 +29,9 @@ export class GameEngine {
   private world = new World();
   private playerId: EntityId = -1;
   private log: MessageLog;
-  private renderer: Renderer;
+  private renderer: BaseRenderer;
+  private asciiRenderer: AsciiRenderer;
+  private tileRenderer: TileRenderer;
   private state: GameState = 'playing';
   private dungeonLevel = 1;
   private systems: System[] = [];
@@ -35,7 +39,9 @@ export class GameEngine {
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
-    this.renderer = new Renderer(canvas);
+    this.asciiRenderer = new AsciiRenderer(canvas);
+    this.tileRenderer = new TileRenderer(canvas);
+    this.renderer = this.asciiRenderer;
 
     this.addSystem(playerActionSystem);
     this.addSystem(aiSystem);
@@ -162,7 +168,9 @@ export class GameEngine {
     event.preventDefault();
 
     if (action.type === 'toggleRenderer') {
-      this.renderer.toggleMode();
+      this.renderer = this.renderer === this.asciiRenderer
+        ? this.tileRenderer
+        : this.asciiRenderer;
       const ctx = this.buildContext();
       renderSystem.run(ctx);
       return;
