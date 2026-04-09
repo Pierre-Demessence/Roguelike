@@ -203,6 +203,22 @@ engine.asciiRenderer  ──┐
 engine.tileRenderer   ──┘
 ```
 
+### UI Layer Strategy
+
+**Decision: Canvas for game world, HTML/CSS for interactive UI.**
+
+The canvas handles the game map viewport and basic HUD (HP/MP bars, stats,
+message log). All interactive UI — inventory, tooltips, menus, modals,
+settings — should be HTML/CSS elements overlaid on the canvas.
+
+Rationale:
+
+- **No duplication**: UI works identically in ASCII and Tile mode.
+- **F5 toggle** only changes how the map renders; UI stays the same.
+- **HTML/CSS** is better suited for scrollable lists, hover states, modals,
+  focus management, and accessibility than canvas drawing.
+- Common pattern in browser roguelikes (Brogue CE web, DCSS webtiles).
+
 ## Invariants
 
 - Player entity always has: position, renderable, fighter, inventory, equipment
