@@ -23,8 +23,8 @@ export abstract class BaseRenderer {
   protected logLines = 7;
   protected canvas: HTMLCanvasElement;
 
-  protected hudFontSize = 14;
-  protected hudLineH = 18;
+  protected logFontSize = 14;
+  protected logLineH = 18;
   protected fixedBottomPx: number;
 
   // Must match .status-panel width (220px) + border-left (1px) in style.css
@@ -43,7 +43,7 @@ export abstract class BaseRenderer {
     this.vpW = Math.max(10, Math.floor(availableW / TILE_SIZE));
     if (this.vpW > 80) this.vpW = 80;
 
-    this.fixedBottomPx = (1 + this.logLines) * this.hudLineH;
+    this.fixedBottomPx = (1 + this.logLines) * this.logLineH;
     this.vpH = this.calcViewportHeight();
     this.sizeCanvas();
   }
@@ -63,7 +63,6 @@ export abstract class BaseRenderer {
     playerId: EntityId,
     map: GameMap,
     log: MessageLog,
-    _dungeonLevel: number,
   ): void {
     this.clear();
 
@@ -90,15 +89,15 @@ export abstract class BaseRenderer {
       const r = world.renderables.get(itemId);
       return `[${i + 1}]${r?.name ?? '?'}`;
     });
-    this.ctx.font = `${this.hudFontSize}px monospace`;
+    this.ctx.font = `${this.logFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
     this.ctx.fillStyle = '#aaf';
     this.ctx.fillText(parts.join(' '), 4, y + 3);
   }
 
   private renderLog(log: MessageLog): void {
-    const logTop = this.vpH * this.cellH + this.hudLineH;
-    this.ctx.font = `${this.hudFontSize}px monospace`;
+    const logTop = this.vpH * this.cellH + this.logLineH;
+    this.ctx.font = `${this.logFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
 
     const messages = log.getRecent(this.logLines);
@@ -106,7 +105,7 @@ export abstract class BaseRenderer {
       const msg = messages[i];
       const text = msg.count > 1 ? `${msg.text} (x${msg.count})` : msg.text;
       this.ctx.fillStyle = msg.color;
-      this.ctx.fillText(text, 8, logTop + i * this.hudLineH);
+      this.ctx.fillText(text, 8, logTop + i * this.logLineH);
     }
   }
 }
