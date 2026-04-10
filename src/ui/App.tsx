@@ -7,6 +7,8 @@ import { Settings } from './screens/Settings';
 import { DeathScreen } from './screens/DeathScreen';
 import { StatusPanel } from './panels/StatusPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
+import { MessageLogPanel } from './panels/MessageLogPanel';
+import { HudStrip } from './components/HudStrip';
 
 interface AppProps {
   actions: EngineActions;
@@ -15,16 +17,14 @@ interface AppProps {
 export function App({ actions }: AppProps) {
   const screen = topScreen.value;
   const state = gameState.value;
-  const showStatus = state === 'playing' || state === 'paused';
+  const showPanels = state === 'playing' || state === 'paused';
 
   return (
     <UIContext.Provider value={actions}>
-      {showStatus && (
-        <div class="sidebar">
-          <StatusPanel />
-          <InventoryPanel />
-        </div>
-      )}
+      {showPanels && <StatusPanel />}
+      {showPanels && <InventoryPanel />}
+      {showPanels && <MessageLogPanel />}
+      {showPanels && <HudStrip />}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}

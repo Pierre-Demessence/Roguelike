@@ -5,6 +5,7 @@ import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EquipmentSlot } from '@/components/equipment';
 import { getSpriteUrl } from '@/rendering/sprite-urls';
 import { useEngine } from '@/ui/UIContext';
+import { FloatingPanel } from '@/ui/components/FloatingPanel';
 
 // Tracks the equippable slot of the currently-dragged item (set by InvSlot, read by EquipCell)
 const activeDragSlot = signal<EquipmentSlot | null>(null);
@@ -203,31 +204,33 @@ export function InventoryPanel() {
   }, [submitAction]);
 
   return (
-    <section class="inventory-panel">
-      <div class="inventory-panel__heading">Equipment</div>
-      <div class="equip-grid">
-        <EquipCell slot={'head' as EquipmentSlot} label="He" info={eq.head} gridArea="head" />
-        <EquipCell slot={'mainHand' as EquipmentSlot} label="MH" info={eq.mainHand} gridArea="mh" />
-        <EquipCell slot={'body' as EquipmentSlot} label="Bo" info={eq.body} gridArea="body" />
-        <EquipCell slot={'offHand' as EquipmentSlot} label="OH" info={eq.offHand} gridArea="oh" />
-        <EquipCell slot={'feet' as EquipmentSlot} label="Fe" info={eq.feet} gridArea="feet" />
-      </div>
+    <FloatingPanel id="inventory" title="Inventory (i)" minW={160} minH={120}>
+      <section class="inventory-panel">
+        <div class="inventory-panel__heading">Equipment</div>
+        <div class="equip-grid">
+          <EquipCell slot={'head' as EquipmentSlot} label="He" info={eq.head} gridArea="head" />
+          <EquipCell slot={'mainHand' as EquipmentSlot} label="MH" info={eq.mainHand} gridArea="mh" />
+          <EquipCell slot={'body' as EquipmentSlot} label="Bo" info={eq.body} gridArea="body" />
+          <EquipCell slot={'offHand' as EquipmentSlot} label="OH" info={eq.offHand} gridArea="oh" />
+          <EquipCell slot={'feet' as EquipmentSlot} label="Fe" info={eq.feet} gridArea="feet" />
+        </div>
 
-      <div class="inventory-panel__heading">Inventory</div>
-      <div
-        class={`inv-container ${invContainerOver ? 'drag-over' : ''}`}
-        onDragOver={onInvContainerDragOver}
-        onDragEnter={onInvContainerDragEnter}
-        onDragLeave={onInvContainerDragLeave}
-        onDrop={onInvContainerDrop}
-      >
-        {status.inventoryItems.map((item, i) => (
-          <InvSlot key={item.entityId} item={item} index={i} />
-        ))}
-        {status.inventoryItems.length === 0 && (
-          <span class="inv-container__empty">Empty</span>
-        )}
-      </div>
-    </section>
+        <div class="inventory-panel__heading">Inventory</div>
+        <div
+          class={`inv-container ${invContainerOver ? 'drag-over' : ''}`}
+          onDragOver={onInvContainerDragOver}
+          onDragEnter={onInvContainerDragEnter}
+          onDragLeave={onInvContainerDragLeave}
+          onDrop={onInvContainerDrop}
+        >
+          {status.inventoryItems.map((item, i) => (
+            <InvSlot key={item.entityId} item={item} index={i} />
+          ))}
+          {status.inventoryItems.length === 0 && (
+            <span class="inv-container__empty">Empty</span>
+          )}
+        </div>
+      </section>
+    </FloatingPanel>
   );
 }

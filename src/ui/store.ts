@@ -52,6 +52,13 @@ export interface PlayerStatus {
   inventoryItems: InventoryItemInfo[];
 }
 
+export interface LogEntry {
+  id: number;
+  text: string;
+  color: string;
+  count: number;
+}
+
 export const RENDERER_PREF_KEY = 'roguelike-renderer';
 
 export const screenStack = signal<ScreenId[]>(['main-menu']);
@@ -61,6 +68,7 @@ export const rendererType = signal<'ascii' | 'tiles'>(
 );
 export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
+export const logMessages = signal<LogEntry[]>([]);
 
 export const topScreen = computed(() => screenStack.value.at(-1) ?? null);
 

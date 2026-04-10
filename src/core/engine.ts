@@ -22,7 +22,7 @@ import {
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
 import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
-  topScreen, rendererType, deathData, playerStatus, RENDERER_PREF_KEY,
+  topScreen, rendererType, deathData, playerStatus, logMessages, RENDERER_PREF_KEY,
 } from '@/ui/store';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
@@ -102,6 +102,7 @@ export class GameEngine {
 
     this.world.events.flush();
     this.syncPlayerStatus();
+    this.syncLogMessages();
 
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
@@ -157,6 +158,13 @@ export class GameEngine {
       },
       inventoryItems,
     };
+  }
+
+  private logEntryId = 0;
+
+  private syncLogMessages(): void {
+    const recent = this.log.getRecent(50);
+    logMessages.value = recent.map(m => ({ id: this.logEntryId++, text: m.text, color: m.color, count: m.count }));
   }
 
   private handleDescend(): void {
@@ -317,8 +325,8 @@ export class GameEngine {
     this.world.events.on('EntityDied', (e) => { if (!e.isPlayer) this.killCount++; });
 
     this.generateLevel();
-    this.log.add('Welcome to the dungeon! Arrow keys / vi keys to move.', '#0ff');
-    this.log.add('g=pickup  1-9=use item  >=descend stairs  .=wait  ESC=pause', '#0ff');
+    this.log.add('Welcome to the dungeon! Arrow keys to move.', '#0ff');
+    this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  ESC=pause', '#0ff');
     this.state = 'playing';
     gameStateSignal.value = 'playing';
     this.runSystems();

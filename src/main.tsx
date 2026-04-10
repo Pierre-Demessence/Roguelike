@@ -1,11 +1,16 @@
 import { render } from 'preact';
 import { GameEngine } from '@/core/engine';
 import { App } from '@/ui/App';
+import { initPanelKeys } from '@/ui/panel-keys';
+import { initPanelManager } from '@/ui/panel-manager';
 import './style.css';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const engine = new GameEngine(canvas);
 const actions = engine.getActions();
+
+initPanelKeys();
+initPanelManager();
 
 canvas.addEventListener('dragover', (e) => {
   e.preventDefault();

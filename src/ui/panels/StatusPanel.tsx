@@ -1,5 +1,6 @@
 import { playerStatus } from '@/ui/store';
 import { attributeModifier } from '@/mechanics/dice';
+import { FloatingPanel } from '@/ui/components/FloatingPanel';
 
 function StatBar({ label, value, max, fillClass }: {
   label: string;
@@ -43,34 +44,36 @@ export function StatusPanel() {
   if (!status) return null;
 
   return (
-    <aside class="status-panel">
-      <div class="status-panel__section">
-        <StatBar label="HP" value={status.hp} max={status.maxHp} fillClass="stat-bar__fill--hp" />
-        <StatBar label="MP" value={status.mp} max={status.maxMp} fillClass="stat-bar__fill--mp" />
-      </div>
-
-      <div class="status-panel__section">
-        <div class="depth-display">Depth {status.dungeonLevel}</div>
-      </div>
-
-      <div class="status-panel__section">
-        <div class="status-panel__heading">Attributes</div>
-        <AttrRow name="STR" value={status.str} />
-        <AttrRow name="DEX" value={status.dex} />
-        <AttrRow name="INT" value={status.int} />
-      </div>
-
-      <div class="status-panel__section">
-        <div class="status-panel__heading">Defense</div>
-        <div class="attr-row">
-          <span class="attr-row__name">AC</span>
-          <span class="attr-row__value">{status.effectiveAc}</span>
+    <FloatingPanel id="status" title="Status (c)" minW={160} minH={100}>
+      <div class="status-panel">
+        <div class="status-panel__section">
+          <StatBar label="HP" value={status.hp} max={status.maxHp} fillClass="stat-bar__fill--hp" />
+          <StatBar label="MP" value={status.mp} max={status.maxMp} fillClass="stat-bar__fill--mp" />
         </div>
-        <div class="attr-row">
-          <span class="attr-row__name">EV</span>
-          <span class="attr-row__value">{status.effectiveEv}</span>
+
+        <div class="status-panel__section">
+          <div class="depth-display">Depth {status.dungeonLevel}</div>
+        </div>
+
+        <div class="status-panel__section">
+          <div class="status-panel__heading">Attributes</div>
+          <AttrRow name="STR" value={status.str} />
+          <AttrRow name="DEX" value={status.dex} />
+          <AttrRow name="INT" value={status.int} />
+        </div>
+
+        <div class="status-panel__section">
+          <div class="status-panel__heading">Defense</div>
+          <div class="attr-row">
+            <span class="attr-row__name">AC</span>
+            <span class="attr-row__value">{status.effectiveAc}</span>
+          </div>
+          <div class="attr-row">
+            <span class="attr-row__name">EV</span>
+            <span class="attr-row__value">{status.effectiveEv}</span>
+          </div>
         </div>
       </div>
-    </aside>
+    </FloatingPanel>
   );
 }

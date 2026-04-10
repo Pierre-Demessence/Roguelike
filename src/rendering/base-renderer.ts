@@ -1,6 +1,5 @@
 import type { EntityId } from '@/components';
 import type { GameMap } from '@/map/game-map';
-import type { MessageLog } from '@/ui/message-log';
 import { TILE_SIZE } from '@/config/constants';
 import type { World } from '@/core/world';
 
@@ -20,15 +19,7 @@ export abstract class BaseRenderer {
   protected cellH: number;
   protected vpW: number;
   protected vpH: number;
-  protected logLines = 7;
   protected canvas: HTMLCanvasElement;
-
-  protected logFontSize = 14;
-  protected logLineH = 18;
-  protected fixedBottomPx: number;
-
-  // Must match .status-panel width (220px) + border-left (1px) in style.css
-  private static readonly SIDEBAR_PX = 221;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -39,30 +30,26 @@ export abstract class BaseRenderer {
 
     this.cellW = TILE_SIZE;
     this.cellH = TILE_SIZE;
-    const availableW = window.innerWidth - BaseRenderer.SIDEBAR_PX;
-    this.vpW = Math.max(10, Math.floor(availableW / TILE_SIZE));
+    this.vpW = Math.max(10, Math.floor(window.innerWidth / TILE_SIZE));
     if (this.vpW > 80) this.vpW = 80;
 
-    this.fixedBottomPx = this.logLines * this.logLineH;
     this.vpH = this.calcViewportHeight();
     this.sizeCanvas();
   }
 
   protected calcViewportHeight(): number {
-    const mapAreaH = window.innerHeight - this.fixedBottomPx;
-    return Math.max(10, Math.floor(mapAreaH / this.cellH));
+    return Math.max(10, Math.floor(window.innerHeight / this.cellH));
   }
 
   protected sizeCanvas(): void {
     this.canvas.width = this.vpW * this.cellW;
-    this.canvas.height = this.vpH * this.cellH + this.fixedBottomPx;
+    this.canvas.height = this.vpH * this.cellH;
   }
 
   render(
     world: World,
     playerId: EntityId,
     map: GameMap,
-    log: MessageLog,
   ): void {
     this.clear();
 
@@ -72,24 +59,9 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
-    this.renderLog(log);
   }
 
   protected abstract clear(): void;
   protected abstract renderMap(map: GameMap, camX: number, camY: number): void;
   protected abstract renderEntities(world: World, map: GameMap, camX: number, camY: number): void;
-
-  private renderLog(log: MessageLog): void {
-    const logTop = this.vpH * this.cellH;
-    this.ctx.font = `${this.logFontSize}px monospace`;
-    this.ctx.textBaseline = 'top';
-
-    const messages = log.getRecent(this.logLines);
-    for (let i = 0; i < messages.length; i++) {
-      const msg = messages[i];
-      const text = msg.count > 1 ? `${msg.text} (x${msg.count})` : msg.text;
-      this.ctx.fillStyle = msg.color;
-      this.ctx.fillText(text, 8, logTop + i * this.logLineH);
-    }
-  }
 }

@@ -47,19 +47,25 @@ src/
 │   ├── sprite-urls.ts       — Lazy-init sprite data URL cache (toDataURL) for Preact <img> icons
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface (Preact + @preact/signals)
-│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, navigation helpers
-│   ├── App.tsx              — Root Preact component (screen routing + StatusPanel visibility)
+│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, navigation helpers
+│   ├── App.tsx              — Root Preact component (screen routing + floating panels + HUD)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
-│   ├── panels/              — Always-visible Preact panels (not screen-stack screens)
-│   │   ├── StatusPanel.tsx  — Right sidebar: HP/MP bars, attributes, AC/EV, dungeon depth
-│   │   └── InventoryPanel.tsx — Paper-doll equipment grid + flex-wrap inventory, HTML5 DnD, renderer-mode-aware icons
-│   ├── screens/             — Preact screen components (modal overlays via screen stack)
+│   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, debounced localStorage
+│   ├── panel-keys.ts        — Keyboard shortcuts for panel toggles (i/c/`), separate from game input
+│   ├── components/          — Reusable UI components
+│   │   ├── FloatingPanel.tsx — Generic drag/resize/collapse/close wrapper with opacity control
+│   │   └── HudStrip.tsx      — Always-visible compact HP/MP/Depth bar (fixed bottom)
+│   ├── panels/              — Floating panel content components
+│   │   ├── StatusPanel.tsx  — HP/MP bars, attributes, AC/EV, dungeon depth
+│   │   ├── InventoryPanel.tsx — Paper-doll equipment grid + flex-wrap inventory, HTML5 DnD, renderer-mode-aware icons
+│   │   └── MessageLogPanel.tsx — Colored, stacking game messages from logMessages signal
+│   ├── screens/             — Preact screen components (modal overlays via screen stack, z-index 10+)
 │   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
-│   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)
+│   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit, Reset UI Layout)
 │   │   ├── Settings.tsx     — Renderer toggle (ASCII/Tiles), reads rendererType signal
 │   │   └── DeathScreen.tsx  — Death summary (depth + kills from deathData signal)
-│   ├── input.ts             — Keyboard → action mapping
-│   └── message-log.ts       — Colored, stacking message log
+│   ├── input.ts             — Keyboard → action mapping (arrow keys only)
+│   └── message-log.ts       — Colored, stacking message log (data model)
 ├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays

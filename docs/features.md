@@ -3,7 +3,7 @@
 | Feature | Status | Description |
 |---------|--------|-------------|
 | Procedural dungeon generation | ✅ | Random rooms + corridor tunneling |
-| Turn-based movement | ✅ | Cardinal + diagonal via arrows/vi/numpad |
+| Turn-based movement | ✅ | Cardinal movement via arrow keys |
 | Field of view | ✅ | Recursive shadowcasting, fog of war |
 | Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
 | Monster AI | ✅ | Chase behavior when visible to player |
@@ -26,6 +26,9 @@
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |
 | Preact UI layer | ✅ | Declarative UI overlays via Preact (3KB); engine state bridged through @preact/signals |
-| Status panel | ✅ | Right sidebar showing HP/MP bars, attributes (STR/DEX/INT), AC/EV, dungeon depth |
-| Inventory panel | ✅ | Sidebar panel with paper-doll equipment grid, flex-wrap inventory, HTML5 drag-and-drop (equip/unequip/reorder/drop), renderer-mode-aware tile sprite or ASCII glyph icons |
+| Floating panel system | ✅ | Draggable, resizable, collapsible floating panels with background opacity control, z-ordering, localStorage persistence, keyboard shortcuts (i/c/`) |
+| Status panel | ✅ | Floating panel showing HP/MP bars, attributes (STR/DEX/INT), AC/EV, dungeon depth |
+| Inventory panel | ✅ | Floating panel with paper-doll equipment grid, flex-wrap inventory, HTML5 drag-and-drop (equip/unequip/reorder/drop), renderer-mode-aware tile sprite or ASCII glyph icons |
+| HUD strip | ✅ | Always-visible compact HP/MP/Depth bar at bottom of viewport |
+| Message log panel | ✅ | Floating panel showing colored, stacking game messages (replaces on-canvas log) |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
