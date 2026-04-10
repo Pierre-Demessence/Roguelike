@@ -32,7 +32,7 @@ src/
 │   ├── ai.ts                — processAI logic + AISystem
 │   ├── fov.ts               — Recursive shadowcasting + FOVSystem
 │   ├── render.ts            — RenderSystem (delegates to renderer)
-│   ├── combat-log-listener.ts — Event→MessageLog bridge (combat messages)
+│   ├── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 │   └── index.ts             — Barrel re-export for all systems
 ├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
@@ -47,7 +47,7 @@ src/
 │   ├── sprite-urls.ts       — Lazy-init sprite data URL cache (toDataURL) for Preact <img> icons
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface (Preact + @preact/signals)
-│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, navigation helpers
+│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, logFilters, logSearchQuery, logViewMode, filteredLogMessages, navigation helpers
 │   ├── App.tsx              — Root Preact component (screen routing + floating panels + HUD)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
 │   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, debounced localStorage, status→character migration
@@ -60,14 +60,14 @@ src/
 │   ├── panels/              — Floating panel content components
 │   │   ├── CharacterPanel.tsx — Equipment grid + stats (HP/MP text, attributes, AC/EV, depth)
 │   │   ├── InventoryPanel.tsx — Flex-wrap backpack items, HTML5 DnD, cross-panel drag to CharacterPanel
-│   │   └── MessageLogPanel.tsx — Colored, stacking game messages from logMessages signal
+│   │   └── MessageLogPanel.tsx — Enhanced log: category filters, search, compact/detailed modes, turn separators, expandable detail, importance styling, clipboard export
 │   ├── screens/             — Preact screen components (modal overlays via screen stack, z-index 10+)
 │   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
 │   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)
 │   │   ├── Settings.tsx     — Renderer toggle (ASCII/Tiles), Reset UI Layout, reads rendererType signal
 │   │   └── DeathScreen.tsx  — Death summary (depth + kills from deathData signal)
 │   ├── input.ts             — Keyboard → action mapping (arrow keys only)
-│   └── message-log.ts       — Colored, stacking message log (data model)
+│   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text
 ├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays

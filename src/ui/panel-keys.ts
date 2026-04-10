@@ -11,6 +11,7 @@ const PANEL_KEYS: Record<string, PanelId> = {
 function handlePanelKey(e: KeyboardEvent): void {
   if (gameState.value !== 'playing') return;
   if (topScreen.value !== null) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
   const panelId = PANEL_KEYS[e.key];
   if (!panelId) return;

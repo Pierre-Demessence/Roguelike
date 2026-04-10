@@ -31,7 +31,7 @@ function pickup(ctx: TurnContext): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const itemIds = ctx.world.getItemsAt(pos.x, pos.y);
   if (itemIds.length === 0) {
-    ctx.log.add('Nothing to pick up here.', '#aaa');
+    ctx.log.add('Nothing to pick up here.', { color: '#aaa', category: 'loot', importance: 'minor' });
     return;
   }
 
@@ -41,7 +41,7 @@ function pickup(ctx: TurnContext): void {
   inv.items.push(itemId);
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`Picked up ${name}.`, '#0ff');
+  ctx.log.add(`Picked up ${name}.`, { color: '#0ff', category: 'loot' });
   ctx.world.events.emit({
     type: 'ItemPickedUp', entityId: ctx.playerId, itemId, itemName: name,
   });
@@ -61,13 +61,13 @@ function useItem(ctx: TurnContext, index: number): void {
     if (currentId !== null) {
       inv.items.splice(index, 1, currentId);
       const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
-      ctx.log.add(`You unequip ${currentName}.`, '#aaa');
+      ctx.log.add(`You unequip ${currentName}.`, { color: '#aaa', category: 'loot' });
     } else {
       inv.items.splice(index, 1);
     }
     equip.slots[slot] = itemId;
     const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-    ctx.log.add(`You equip ${itemName}.`, '#0ff');
+    ctx.log.add(`You equip ${itemName}.`, { color: '#0ff', category: 'loot' });
     return;
   }
 
@@ -83,13 +83,9 @@ function useItem(ctx: TurnContext, index: number): void {
         effect.amount,
         fighter.maxHp - fighter.hp,
       );
-      if (healed <= 0) {
-        ctx.log.add('You are already at full health.', '#aaa');
-        return;
-      }
       fighter.hp += healed;
       const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-      ctx.log.add(`You drink the ${itemName}, healing ${healed} HP.`, '#0f0');
+      ctx.log.add(`You drink the ${itemName}, healing ${healed} HP.`, { color: '#0f0', category: 'combat', importance: 'important' });
       break;
     }
   }
@@ -108,7 +104,7 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
   const itemId = inv.items[itemIndex];
   const equippable = ctx.world.equippables.get(itemId);
   if (!equippable || equippable.slot !== slot) {
-    ctx.log.add('That item cannot go in that slot.', '#aaa');
+    ctx.log.add('That item cannot go in that slot.', { color: '#aaa', category: 'loot', importance: 'minor' });
     return;
   }
 
@@ -117,13 +113,13 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
   if (currentId !== null) {
     inv.items.splice(itemIndex, 1, currentId);
     const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
-    ctx.log.add(`You unequip ${currentName}.`, '#aaa');
+    ctx.log.add(`You unequip ${currentName}.`, { color: '#aaa', category: 'loot' });
   } else {
     inv.items.splice(itemIndex, 1);
   }
   equip.slots[slot] = itemId;
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You equip ${itemName}.`, '#0ff');
+  ctx.log.add(`You equip ${itemName}.`, { color: '#0ff', category: 'loot' });
 }
 
 function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
@@ -135,7 +131,7 @@ function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
   equip.slots[slot] = null;
   inv.items.push(itemId);
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You unequip ${itemName}.`, '#aaa');
+  ctx.log.add(`You unequip ${itemName}.`, { color: '#aaa', category: 'loot' });
 }
 
 function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number): void {
@@ -157,14 +153,14 @@ function dropItem(ctx: TurnContext, itemIndex: number): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You drop ${itemName}.`, '#aaa');
+  ctx.log.add(`You drop ${itemName}.`, { color: '#aaa', category: 'loot' });
 }
 
 function descend(ctx: TurnContext): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const tile = ctx.map.tiles[pos.y][pos.x];
   if (tile.type !== TileType.StairsDown) {
-    ctx.log.add('There are no stairs here.', '#aaa');
+    ctx.log.add('There are no stairs here.', { color: '#aaa', category: 'system', importance: 'minor' });
     return;
   }
 

@@ -45,6 +45,7 @@ export class GameEngine {
   private systems: System[] = [];
   private pendingAction: ActionType | null = null;
   private killCount = 0;
+  private turnNumber = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
@@ -92,6 +93,9 @@ export class GameEngine {
   }
 
   private runSystems(): void {
+    this.turnNumber++;
+    this.log.turn = this.turnNumber;
+
     let ctx = this.buildContext();
     for (const system of this.systems) {
       system.run(ctx);
@@ -166,13 +170,26 @@ export class GameEngine {
 
   private syncLogMessages(): void {
     const recent = this.log.getRecent(50);
-    logMessages.value = recent.map(m => ({ id: this.logEntryId++, text: m.text, color: m.color, count: m.count }));
+    logMessages.value = recent.map(m => ({
+      id: this.logEntryId++,
+      text: m.text,
+      color: m.color,
+      count: m.count,
+      turn: m.turn,
+      category: m.category,
+      importance: m.importance,
+      detail: m.detail,
+    }));
   }
 
   private handleDescend(): void {
     this.dungeonLevel++;
     this.generateLevel();
-    this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, '#ff0');
+    this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
+      color: '#ff0',
+      category: 'system',
+      importance: 'important',
+    });
     this.world.events.emit({ type: 'LevelChanged', newLevel: this.dungeonLevel });
   }
 
@@ -252,6 +269,8 @@ export class GameEngine {
   }
 
   private handleInput(event: KeyboardEvent): void {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+
     if (event.key === 'Escape') {
       event.preventDefault();
       this.handleEscape();
@@ -326,6 +345,8 @@ export class GameEngine {
     this.playerId = -1;
     this.dungeonLevel = 1;
     this.killCount = 0;
+    this.turnNumber = 0;
+    this.logEntryId = 0;
     this.log = new MessageLog();
     this.pendingAction = null;
 
@@ -333,8 +354,8 @@ export class GameEngine {
     this.world.events.on('EntityDied', (e) => { if (!e.isPlayer) this.killCount++; });
 
     this.generateLevel();
-    this.log.add('Welcome to the dungeon! Arrow keys to move.', '#0ff');
-    this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  ESC=pause', '#0ff');
+    this.log.add('Welcome to the dungeon! Arrow keys to move.', { color: '#0ff', category: 'system' });
+    this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  ESC=pause', { color: '#0ff', category: 'system' });
     this.state = 'playing';
     gameStateSignal.value = 'playing';
     this.runSystems();

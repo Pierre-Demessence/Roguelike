@@ -30,7 +30,7 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   },
   'message-log': {
     x: 8, y: window.innerHeight - 180,
-    w: 400, h: 170,
+    w: 420, h: 220,
     open: true, collapsed: false, zIndex: 3, bgOpacity: 0.85,
   },
 };

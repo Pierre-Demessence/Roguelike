@@ -30,7 +30,7 @@
 | Character panel | ✅ | Floating panel with paper-doll equipment grid + stats (HP, MP, Depth as text, STR/DEX/INT, AC/EV) |
 | Inventory panel | ✅ | Floating panel with flex-wrap backpack items, HTML5 drag-and-drop (equip/unequip/reorder/drop), cross-panel DnD to Character panel |
 | HUD strip | ✅ | Always-visible compact HP/MP/Depth bar at bottom of viewport |
-| Message log panel | ✅ | Floating panel showing colored, stacking game messages (replaces on-canvas log) |
+| Message log panel | ✅ | Enhanced floating log panel: 7 message categories (combat/loot/discovery/system/dialogue/status/environment), toggleable filter pills, text search, compact/detailed view modes, turn-based grouping with separators, expandable dice-roll detail on combat messages, importance styling (minor/normal/important/critical with pulse animation), scroll-to-bottom "New messages" button, clipboard export, localStorage-persisted filter & view preferences |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Tile hover highlight | ✅ | Semi-transparent overlay on the tile under the mouse cursor; bright on visible tiles, dim on explored-only |
 | Mouse click-to-move | ✅ | Click any tile to move one step toward it (or attack an adjacent enemy); same-tile click waits |
