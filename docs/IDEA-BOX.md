@@ -30,6 +30,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Rest & recovery | Spend a turn resting to heal slowly, but enemies may close in | Short |
 | **Dual progression: Character XP + Skill XP** | **Character XP from kills → character levels → attribute points or perk unlocks. Skill XP from usage (swing sword → sword XP, take hit → armor/dodge XP). Scale skill XP by impact magnitude (harder hit = more XP) to prevent conflict where fast kills starve skill growth.** | **Mid** |
 | **Skill system** | **Skills: Sword, Axe, Melee Fighting, Dodging, Blocking, Spellcasting, Fire Magic, etc. Every action tied to 1+ skills. XP-on-use. Skill levels provide passive bonuses. Perks unlockable at thresholds or via character level.** | **Mid** |
+| **Race & Class system** | **Two separate, composable axes for all entities (players AND enemies). Race (mandatory): base stat mods, passive traits (darkvision, poison resist, horn slot restriction), physical properties (glyph/sprite). Class (optional): active abilities, skill bonuses, combat techniques. Classless entities (wolves, slimes) are race-only. Compatibility matrix same architecture as material compat — races define allowed class categories + optional per-class exclusions. `playable` flag: some races/classes enemy-only; some unlockable via achievements. Slot restrictions: physical traits (horns) remove equip slots — doesn't affect loot drops, only equip-time check. Player-enemy symmetry: same system for all entities; adding a Troll race for enemies makes it player-available if flagged. Enemies become race+class combos (Orc Warrior, Orc Shaman). Risk: many modifier layers — prefer additive bonuses over multiplicative. Depends on expanded attributes + power budget.** | **Long** |
 | Hunger clock | Food items manage hunger; starvation weakens stats | Mid |
 | Armor degradation | Durability stat; gear weakens over many hits, needs repair | Mid |
 | Fortitude saves | Resist status effects via CON-like attribute | Short |
@@ -38,7 +39,9 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 
 | Idea | Description | Scale |
 |------|-------------|-------|
-| Enchantments | Magical modifiers layered on items (Flaming +2, Thorns) | Mid |
+| **Material × Base Type system** | **Decompose items into orthogonal axes: base type (sword, axe, helm, boots) × material (wood, iron, steel, silver, leather, bone…). Stats computed from material × type tables. Two-tier compat: materials define allowed categories (weapon, armor, shield) with optional per-type exclusions. Material drives glyph color; base type drives glyph character. Material properties: weight mod, damage/AC mod, special bonuses (silver → bonus vs undead). Materials are depth-gated (wood early, mithril late). Depends on power budget for balance.** | **Long** |
+| **Two-tier enchantment** | **Replaces simple "Enchantments" idea. (1) Enhancement (+N): flat stat upgrades (+damage, +AC, +accuracy); represents refinement/quality; depth-gated independently. (2) Named enchantment (Flaming, Vampiric, Frost): special effect properties. Both axes are independent — "Flaming Iron Sword +3" is valid. Combined with material system gives 4-axis item identity: `{Enchant?} {Material} {Type} {+N?}`. Cursed items may have negative +N or harmful named enchants.** | **Mid** |
+| **Unique / legendary items** | **Hand-authored named items that bypass the material × type formula. Fixed stats, potentially unique abilities (e.g. "Moonblade" — a specific longsword with special powers). Serve as memorable loot punctuation (~5% of drops). Tie into holy relics and artifact armor sets. Whether uniques can be further enchanted or enhanced (+N) is TBD — design space is open.** | **Mid** |
 | Cursed items | Bonus stats but inflict DoT or stat drain until uncursed | Short |
 | **Unidentified potions & scrolls** | **Classic roguelike identity randomization. "Purple potion", "Red potion" — color-to-effect mapping randomized per run. Drinking/reading reveals identity for the rest of the run. Scrolls have random names ("A scroll named Akzab") until used. Adds mystery and risk.** | **Mid** |
 | **Equipment identification** | **Enchanted items start unidentified. INT-gated: high INT identifies on pickup (inspect); low INT requires equipping to learn effects — or never learns if INT too low. Cursed items have negative enchantments that can't be unequipped. You know it's cursed (stuck), but without enough INT you don't know what the curse does. Design still open — capture the space.** | **Mid** || Artifact armor sets | 3–5 piece sets that grant synergy bonus when all equipped | Mid |
@@ -66,6 +69,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Behavior tree AI | Composable behavior trees replacing switch-based AI | Mid |
 | A* pathfinding | Smart enemy movement; tactical positioning | Mid |
 | Boss encounters | Unique enemies on set levels with special AI and guaranteed drops | Mid |
+| **Unique / named enemies** | **Hand-authored enemies that bypass the race × class formula — analogous to unique items. Fixed stats, unique abilities, guaranteed drops, custom AI. Serve as memorable encounters (floor bosses, quest targets, lore characters). Complement the procedural race+class system with authored punctuation.** | **Mid** |
 | Pet / summon system | Spells or items to spawn temporary combat allies | Mid |
 | Ally NPCs | Recruit fallen enemies or NPCs as followers | Mid |
 
@@ -78,7 +82,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | **Depth-based difficulty scaling** | **Each floor has a difficulty score (base + depth modifier). Drives spawn budgets and gates content. More traps, stronger enemies, and better loot as depth increases.** | **Mid** |
 | **Smart item generation** | **When generating loot, pick base item + enchantments that fit the floor's difficulty budget. Strong base + no enchants OR weak base + powerful enchants — keeps loot varied but balanced.** | **Mid** |
 | **Difficulty-gated content** | **Certain enemies, traps, and items only appear above a difficulty threshold. No fire traps on floor 1; no legendary swords on floor 2.** | **Short** |
-| **Enemy equipment system** | **Enemies are base templates that get procedurally equipped with items/enchantments scaled to floor difficulty. Naked goblins on floor 1, fully enchanted goblins on floor 10. Drop all equipment on death. _Trigger for unifying `enemy()` + `player()` builders into a shared `creature()` builder (see architecture-roadmap.md 2.2)._** | **Mid** |
+| **Enemy equipment system** | **Enemies are base templates (race+class) that get procedurally equipped with items/enchantments scaled to floor difficulty. Naked goblins on floor 1, fully enchanted goblins on floor 10. Drop all equipment on death — equipped-enemy loot is emergent (kill the Iron Helm Orc → get an Iron Helm). Traditional loot tables still used for chests, quest rewards, shops, and non-equipped bonus drops. _Trigger for unifying `enemy()` + `player()` builders into a shared `creature()` builder (see architecture-roadmap.md 2.2)._** | **Mid** |
 | Dungeon themes / biomes | Cavern, Crypt, Goblin Warren, Fungal Grove, Lava Pit, Library, Prison | Mid |
 | Special rooms | Shrines, trap gauntlets, armoury caches, ritual chambers | Mid |
 | Environmental hazards | Acid pools, fire traps, spike traps, gas vents, crumbling floors | Mid |
@@ -181,4 +185,4 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 
 ---
 
-*Last updated: brainstorm session. Add your own ideas below or tag existing ones.*
+_Last updated: brainstorm session. Add your own ideas below or tag existing ones._
