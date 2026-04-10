@@ -64,39 +64,17 @@ export interface LogEntry {
   detail?: string;
 }
 
-export const LOG_FILTERS_KEY = 'roguelike-log-filters';
-export const LOG_VIEW_MODE_KEY = 'roguelike-log-view-mode';
-
-export const RENDERER_PREF_KEY = 'roguelike-renderer';
-
 export const screenStack = signal<ScreenId[]>(['main-menu']);
 export const gameState = signal<GameState>('menu');
-export const rendererType = signal<'ascii' | 'tiles'>(
-  (localStorage.getItem(RENDERER_PREF_KEY) as 'ascii' | 'tiles') ?? 'tiles',
-);
+export const rendererType = signal<'ascii' | 'tiles'>('tiles');
 export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 
-function loadLogFilters(): Set<LogCategory> {
-  try {
-    const raw = localStorage.getItem(LOG_FILTERS_KEY);
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw) as LogCategory[]);
-  } catch {
-    return new Set();
-  }
-}
-
-function loadLogViewMode(): 'compact' | 'detailed' {
-  const raw = localStorage.getItem(LOG_VIEW_MODE_KEY);
-  return raw === 'compact' ? 'compact' : 'detailed';
-}
-
-export const logFilters = signal<Set<LogCategory>>(loadLogFilters());
+export const logFilters = signal<Set<LogCategory>>(new Set());
 export const logSearchQuery = signal('');
-export const logViewMode = signal<'compact' | 'detailed'>(loadLogViewMode());
+export const logViewMode = signal<'compact' | 'detailed'>('detailed');
 
 export const filteredLogMessages = computed(() => {
   const msgs = logMessages.value;
@@ -115,17 +93,11 @@ export function toggleLogFilter(cat: LogCategory): void {
   if (next.has(cat)) next.delete(cat);
   else next.add(cat);
   logFilters.value = next;
-  try {
-    localStorage.setItem(LOG_FILTERS_KEY, JSON.stringify([...next]));
-  } catch { /* quota exceeded — non-critical */ }
 }
 
 export function toggleLogViewMode(): void {
   const next = logViewMode.value === 'compact' ? 'detailed' : 'compact';
   logViewMode.value = next;
-  try {
-    localStorage.setItem(LOG_VIEW_MODE_KEY, next);
-  } catch { /* quota exceeded — non-critical */ }
 }
 
 export const topScreen = computed(() => screenStack.value.at(-1) ?? null);

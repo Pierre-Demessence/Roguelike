@@ -35,11 +35,12 @@ import {
 } from '@/persistence/save-slots';
 import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
-  topScreen, rendererType, deathData, playerStatus, logMessages, RENDERER_PREF_KEY,
+  topScreen, rendererType, deathData, playerStatus, logMessages,
 } from '@/ui/store';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
 import { computeCombatStats } from '@/mechanics/combat';
+import { collectSessionSettings, applySessionSettings } from '@/persistence/settings';
 
 const AUTO_SAVE_INTERVAL_MS = 60000;
 
@@ -380,7 +381,6 @@ export class GameEngine {
 
   private setRenderer(type: 'ascii' | 'tiles'): void {
     this.renderer = type === 'ascii' ? this.asciiRenderer : this.tileRenderer;
-    localStorage.setItem(RENDERER_PREF_KEY, type);
     rendererType.value = type;
     if (this.state === 'playing' || this.state === 'paused') {
       const ctx = this.buildContext();
@@ -429,6 +429,7 @@ export class GameEngine {
       world: this.world.toJSON(),
       map: this.map.toJSON(),
       log: this.log.toJSON(),
+      session: collectSessionSettings(),
     };
   }
 
@@ -471,6 +472,11 @@ export class GameEngine {
     this.enterPlayingState();
     this.syncPlayerStatus();
     this.syncLogMessages();
+
+    if (blob.session) {
+      applySessionSettings(blob.session);
+      this.renderer = blob.session.renderer === 'ascii' ? this.asciiRenderer : this.tileRenderer;
+    }
 
     const ctx = this.buildContext();
     fovSystem.run(ctx);

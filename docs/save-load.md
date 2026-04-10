@@ -31,11 +31,13 @@
 - World state stores ECS component maps, tag sets, and the next entity id.
 - Map state stores tile type and exploration state; tile visibility is recalculated after load.
 - Message log state stores the visible history and current turn index.
+- Session settings (optional, v2+) store renderer type, log category filters, log view mode, and panel layout.
 
 ## Compatibility
 
-- Save files include a `version` field.
-- The current implementation accepts only the current version and rejects newer or older incompatible blobs.
+- Save files include a `version` field. The current version is 2.
+- Version 1 saves (without session settings) are accepted; per-save settings default to hardcoded values.
+- Version 2 saves include an optional `session` field with per-save settings (renderer type, log filters, log view mode, panel layout).
 - Future schema changes should add explicit migration steps before increasing the save version.
 
 ## Failure Modes

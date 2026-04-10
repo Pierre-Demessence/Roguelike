@@ -37,6 +37,7 @@ src/
 ├── persistence/             # Save/load serialization and slot management
 │   ├── save-load.ts         — Save format types (SaveBlob, SavedWorldData, etc.) + parse/validate helpers
 │   ├── save-slots.ts        — localStorage slot CRUD (saveToSlot, loadFromSlot, listSlots, deleteSlot)
+│   ├── settings.ts          — Consolidated settings: SessionSettings/GlobalPreferences types, collect/apply session, migration, global prefs load/save
 │   └── index.ts             — Barrel re-export
 ├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
@@ -54,7 +55,7 @@ src/
 │   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, logFilters, logSearchQuery, logViewMode, filteredLogMessages, navigation helpers
 │   ├── App.tsx              — Root Preact component (screen routing + floating panels + HUD)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
-│   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, debounced localStorage, status→character migration
+│   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, viewport clamping
 │   ├── panel-keys.ts        — Keyboard shortcuts for panel toggles (i/c/l), separate from game input
 │   ├── snap.ts              — Edge-snapping utility: computeSnap() checks viewport + other panel edges with hysteresis
 │   ├── components/          — Reusable UI components
@@ -68,7 +69,7 @@ src/
 │   ├── screens/             — Preact screen components (modal overlays via screen stack, z-index 10+)
 │   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
 │   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)
-│   │   ├── Settings.tsx     — Renderer toggle (ASCII/Tiles), Reset UI Layout, reads rendererType signal
+│   │   ├── Settings.tsx     — Context-aware settings: per-save settings (renderer, reset layout) shown only in-game; global preferences on main menu
 │   │   └── DeathScreen.tsx  — Death summary (depth + kills from deathData signal)
 │   ├── input.ts             — Keyboard → action mapping (arrow keys only)
 │   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text

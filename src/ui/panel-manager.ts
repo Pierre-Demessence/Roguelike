@@ -1,4 +1,4 @@
-import { signal, effect } from '@preact/signals';
+import { signal } from '@preact/signals';
 
 export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
 
@@ -13,9 +13,7 @@ export interface PanelState {
   bgOpacity: number;
 }
 
-const STORAGE_KEY = 'roguelike-panel-layout';
 const MAX_Z = 9;
-const DEBOUNCE_MS = 500;
 
 const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   character: {
@@ -42,31 +40,6 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
 
 let nextZ = 5;
 
-function loadLayout(): Record<PanelId, PanelState> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_PANELS);
-    const parsed = JSON.parse(raw) as Record<string, PanelState>;
-    // Migrate old 'status' key → 'character'
-    if (parsed['status'] && !parsed['character']) {
-      parsed['character'] = parsed['status'];
-    }
-    delete parsed['status'];
-    const result = structuredClone(DEFAULT_PANELS);
-    let maxZ = 0;
-    for (const id of Object.keys(result) as PanelId[]) {
-      if (parsed[id]) {
-        result[id] = { ...result[id], ...parsed[id] };
-        if (result[id].zIndex > maxZ) maxZ = result[id].zIndex;
-      }
-    }
-    nextZ = maxZ + 1;
-    return clampAll(result);
-  } catch {
-    return structuredClone(DEFAULT_PANELS);
-  }
-}
-
 function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelState> {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -79,7 +52,7 @@ function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelSta
   return layout;
 }
 
-export const panels = signal<Record<PanelId, PanelState>>(loadLayout());
+export const panels = signal<Record<PanelId, PanelState>>(structuredClone(DEFAULT_PANELS));
 
 export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
   const current = panels.value[id];
@@ -118,26 +91,6 @@ export function resetLayout(): void {
 export function clampPanelsToViewport(): void {
   panels.value = clampAll({ ...panels.value });
 }
-
-// Debounced persistence
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-
-function saveLayout(): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(panels.value));
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'QuotaExceededError') {
-      console.warn('Panel layout: localStorage quota exceeded; layout will not persist.');
-    }
-  }
-}
-
-effect(() => {
-  const _layout = panels.value;
-  void _layout;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveLayout, DEBOUNCE_MS);
-});
 
 // Re-clamp on window resize (guarded for HMR safety)
 let resizeListenerAttached = false;

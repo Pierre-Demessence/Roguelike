@@ -23,15 +23,15 @@
 | Main menu | ✅ | HTML overlay on launch with New Game and Settings buttons |
 | Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
 | Save / load system | ✅ | JSON localStorage saves with versioned blobs, 1 auto-save slot + 4 manual slots, continue/load/delete flows |
-| Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence, Reset UI Layout button |
+| Settings screen | ✅ | Context-aware: per-save settings (renderer toggle, reset layout) shown in-game only; global preferences placeholder on main menu |
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |
 | Preact UI layer | ✅ | Declarative UI overlays via Preact (3KB); engine state bridged through @preact/signals |
-| Floating panel system | ✅ | Draggable, resizable, collapsible floating panels with background opacity, edge snapping, z-ordering, localStorage persistence, keyboard shortcuts (i/c/l) |
+| Floating panel system | ✅ | Draggable, resizable, collapsible floating panels with background opacity, edge snapping, z-ordering, per-save persistence, keyboard shortcuts (i/c/l) |
 | Character panel | ✅ | Floating panel with paper-doll equipment grid + stats (HP, MP, Depth as text, STR/DEX/INT, AC/EV) |
 | Inventory panel | ✅ | Floating panel with flex-wrap backpack items, HTML5 drag-and-drop (equip/unequip/reorder/drop), cross-panel DnD to Character panel |
 | HUD strip | ✅ | Always-visible compact HP/MP/Depth bar at bottom of viewport |
-| Message log panel | ✅ | Enhanced floating log panel: 7 message categories (combat/loot/discovery/system/dialogue/status/environment), toggleable filter pills, text search, compact/detailed view modes, turn-based grouping with separators, expandable dice-roll detail on combat messages, importance styling (minor/normal/important/critical with pulse animation), scroll-to-bottom "New messages" button, clipboard export, localStorage-persisted filter & view preferences |
+| Message log panel | ✅ | Enhanced floating log panel: 7 message categories (combat/loot/discovery/system/dialogue/status/environment), toggleable filter pills, text search, compact/detailed view modes, turn-based grouping with separators, expandable dice-roll detail on combat messages, importance styling (minor/normal/important/critical with pulse animation), scroll-to-bottom "New messages" button, clipboard export, per-save filter & view preferences |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Tile hover highlight | ✅ | Semi-transparent overlay on the tile under the mouse cursor; bright on visible tiles, dim on explored-only |
 | Mouse click-to-move | ✅ | Click any tile to move one step toward it (or attack an adjacent enemy); same-tile click waits |

@@ -4,7 +4,10 @@ import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
 import { hoveredTile, gameState } from '@/ui/store';
+import { migrateOldKeys } from '@/persistence/settings';
 import './style.css';
+
+migrateOldKeys();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const engine = new GameEngine(canvas);

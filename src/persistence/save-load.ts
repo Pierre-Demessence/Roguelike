@@ -12,8 +12,9 @@ import type {
 import type { Message } from '@/ui/message-log';
 import type { GameState } from '@/types';
 import type { TileType } from '@/types';
+import type { SessionSettings } from '@/persistence/settings';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SavedWorldData {
   nextId: number;
@@ -71,6 +72,7 @@ export interface SaveBlob {
   world: SavedWorldData;
   map: SavedMapData;
   log: SavedLogData;
+  session?: SessionSettings;
 }
 
 type JsonObject = Record<string, unknown>;
@@ -126,8 +128,7 @@ export function parseSaveBlob(raw: string): SaveBlob {
 
   const root = asObject(parsed, 'Save blob');
   const version = asNumber(root.version, 'Save blob version');
-  // Future schema bumps should migrate compatible older blobs here before rejecting them.
-  if (version !== SAVE_VERSION) {
+  if (version !== 1 && version !== 2) {
     throw new Error(`Unsupported save version: ${version}.`);
   }
 
@@ -137,5 +138,8 @@ export function parseSaveBlob(raw: string): SaveBlob {
   asObject(root.map, 'Save map payload');
   asObject(root.log, 'Save log payload');
 
-  return root as unknown as SaveBlob;
+  // v1 blobs have no session field — that's fine, the field is optional
+  const blob = root as unknown as SaveBlob;
+  blob.version = SAVE_VERSION;
+  return blob;
 }
