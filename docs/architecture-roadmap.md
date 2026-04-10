@@ -104,12 +104,12 @@ entities, and frequent content changes.
 | **Complexity** | Mid — ~100 lines. Migration registry + chain runner. |
 | **Dependencies** | Generic component store (done) |
 
-#### 2.4 Event System Enhancements
+#### 2.4 Event System Enhancements ✅ DONE
 
 | | |
 |---|---|
 | **Problem** | (a) No event priorities — handlers fire in registration order. (b) No event consumption — all handlers always run. (c) Events emitted inside handlers queue for next flush, creating multi-turn delays for chain reactions. |
-| **Solution** | (a) Priority field on handlers. (b) `event.stopPropagation()` or `consume()`. (c) Nested flush option: handlers can emit events that flush within the same cycle (with depth limit to prevent infinite recursion). |
+| **Solution** | (a) Priority field on handlers (higher = first, default 0). (b) `ctx.stopPropagation()` via EventContext. (c) Nested flush: handler-emitted events drain in subsequent batches within the same flush, depth-limited (default 3). Handler signature: `(event, ctx)`. `on()` returns unsubscribe function. |
 | **Unlocks** | Complex event chains (attack → death → loot drop → quest check) in a single turn, event-driven AI reactions |
 | **Complexity** | Mid — ~80 lines of changes to EventBus. |
 | **Dependencies** | None (standalone) |

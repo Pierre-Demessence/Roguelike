@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-04-11
+last-updated: 2026-07-14
 applicable: ["src/**"]
 owner: agent
 ---
@@ -22,7 +22,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 ## Key Paths
 
 - `src/ecs/component-store.ts` — Project-agnostic ECS primitives (ComponentDef, TagDef, ComponentStore, TagStore)
-- `src/ecs/event-bus.ts` — Generic EventBus (queue-and-flush, typed handlers)
+- `src/ecs/event-bus.ts` — Generic EventBus (priorities, stopPropagation, nested flush, typed handlers)
 - `src/ecs/spatial.ts` — SpatialIndex: hash grid for O(1) position lookups
 - `src/ecs/query.ts` — QueryBuilder: fluent typed entity queries with tag filters
 - `src/ecs/scheduler.ts` — Scheduler: DAG-based system ordering with topological sort

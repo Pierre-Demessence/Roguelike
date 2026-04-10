@@ -7,7 +7,8 @@ src/
 ├── ecs/                     # Project-agnostic ECS primitives (no game imports)
 │   ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
 │   ├── entity-id.ts         — EntityId type definition
-│   ├── event-bus.ts         — Generic EventBus<TEvent> (queue-and-flush, typed handlers)
+│   ├── event-bus.ts         — Generic EventBus<TEvent> (priorities, stopPropagation, nested flush with depth limit)
+│   ├── event-bus.test.ts    — EventBus tests (priorities, consumption, nested flush, edge cases)
 │   ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
 │   ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
 │   ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
