@@ -4,43 +4,59 @@
 
 The game uses an Entity-Component-System (ECS) pattern centered on a `World`
 class that owns all component data. Entities are plain numeric IDs (`EntityId`);
-components are stored in `Map<EntityId, Component>` stores; boolean flags are
-`Set<EntityId>` tags.
+components are stored in typed `ComponentStore<T>` instances; boolean flags are
+`TagStore` instances. Both are managed via a generic registration system.
+
+## Generic Store Layer (`src/core/component-store.ts`)
+
+- **`ComponentDef<T>`** — defines a component type: `name` (JSON key), `serialize`, `deserialize`.
+- **`TagDef`** — defines a tag type: `name` (JSON key).
+- **`ComponentStore<T>`** — typed wrapper over `Map<EntityId, T>` with the same API (get/set/delete/has/entries/keys/iterator).
+- **`TagStore`** — typed wrapper over `Set<EntityId>` with the same API (add/delete/has/iterator).
+
+Each component file in `src/components/` exports its `ComponentDef` alongside its type,
+co-locating the data shape and its serialization logic.
+
+To add a new component: define the interface + `ComponentDef` in a new file,
+register it in World's constructor, and add a typed getter. ~5 lines total.
 
 ## World Class (`src/core/world.ts`)
 
-The single source of truth for all entity data.
+The single source of truth for all entity data. Uses a generic registry
+internally but exposes typed getters for backward compatibility.
 
 ### Component Stores
 
-| Store | Type | Purpose |
+| Getter | Type | Purpose |
 |---|---|---|
-| `positions` | `Map<EntityId, Position>` | Grid coordinates |
-| `renderables` | `Map<EntityId, Renderable>` | Display info (glyph, color, name) |
-| `fighters` | `Map<EntityId, Fighter>` | HP, MP, attributes, damage |
-| `ais` | `Map<EntityId, AI>` | Monster behavior type |
-| `items` | `Map<EntityId, ItemComponent>` | Consumable effects |
-| `equippables` | `Map<EntityId, Equippable>` | Weapon/armor stats and slot |
-| `inventories` | `Map<EntityId, Inventory>` | Carried item list |
-| `equipments` | `Map<EntityId, Equipment>` | Equipped slot map |
+| `positions` | `ComponentStore<Position>` | Grid coordinates |
+| `renderables` | `ComponentStore<Renderable>` | Display info (glyph, color, name) |
+| `fighters` | `ComponentStore<Fighter>` | HP, MP, attributes, damage |
+| `ais` | `ComponentStore<AI>` | Monster behavior type |
+| `items` | `ComponentStore<ItemComponent>` | Consumable effects |
+| `equippables` | `ComponentStore<Equippable>` | Weapon/armor stats and slot |
+| `inventories` | `ComponentStore<Inventory>` | Carried item list |
+| `equipments` | `ComponentStore<Equipment>` | Equipped slot map |
 
 ### Tag Sets
 
-| Set | Purpose |
-|---|---|
-| `players` | Marks the player entity |
-| `blockers` | Entities that block movement |
-| `dead` | Entities that have been killed |
+| Getter | Type | Purpose |
+|---|---|---|
+| `players` | `TagStore` | Marks the player entity |
+| `blockers` | `TagStore` | Entities that block movement |
+| `dead` | `TagStore` | Entities that have been killed |
 
 ### Key Methods
 
 - `createEntity()` — allocates next ID, returns `EntityId`
-- `destroyEntity(id)` — removes entity from all stores and tags
+- `destroyEntity(id)` — removes entity from **all** registered stores and tags (generic loop)
 - `getBlockingAt(x, y)` — first live blocker at position (filters `dead`)
 - `getItemsAt(x, y)` — all pickupable items at position (filters `dead`)
 - `isOccupied(x, y)` — any live entity at position (filters `dead`)
 - `transferPlayer(playerId, fromWorld)` — copies player + inventory +
   equipment across worlds (used for level transitions)
+- `toJSON()` / `fromJSON()` — generic serialization: iterates all registered
+  component/tag defs, calling each def's `serialize`/`deserialize`
 
 ## Entity Lifecycle
 

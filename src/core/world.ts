@@ -1,13 +1,22 @@
 import type { EntityId, Position } from '@/components/position';
+import { PositionDef } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
+import { RenderableDef } from '@/components/renderable';
 import type { Fighter } from '@/components/fighter';
+import { FighterDef } from '@/components/fighter';
 import type { AI } from '@/components/ai';
+import { AIDef } from '@/components/ai';
 import type { ItemComponent } from '@/components/item';
-import { EquipmentSlot, type Equippable } from '@/components/equipment';
+import { ItemDef } from '@/components/item';
+import type { Equippable } from '@/components/equipment';
+import { EquippableDef } from '@/components/equipment';
 import type { Inventory, Equipment } from '@/components/inventory';
+import { InventoryDef, EquipmentDef } from '@/components/inventory';
+import { PlayerTag, BlockerTag, DeadTag } from '@/components/tags';
+import { ComponentStore, TagStore } from './component-store';
+import type { ComponentDef, TagDef } from './component-store';
 import { EventBus } from './event-bus';
 import {
-  asArray,
   asNumber,
   asObject,
   type SavedWorldData,
@@ -18,35 +27,69 @@ export class World {
 
   events = new EventBus();
 
-  positions = new Map<EntityId, Position>();
-  renderables = new Map<EntityId, Renderable>();
-  fighters = new Map<EntityId, Fighter>();
-  ais = new Map<EntityId, AI>();
-  items = new Map<EntityId, ItemComponent>();
-  equippables = new Map<EntityId, Equippable>();
-  inventories = new Map<EntityId, Inventory>();
-  equipments = new Map<EntityId, Equipment>();
+  private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
+  private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
 
-  players = new Set<EntityId>();
-  blockers = new Set<EntityId>();
-  dead = new Set<EntityId>();
+  private _positions: ComponentStore<Position>;
+  private _renderables: ComponentStore<Renderable>;
+  private _fighters: ComponentStore<Fighter>;
+  private _ais: ComponentStore<AI>;
+  private _items: ComponentStore<ItemComponent>;
+  private _equippables: ComponentStore<Equippable>;
+  private _inventories: ComponentStore<Inventory>;
+  private _equipments: ComponentStore<Equipment>;
+
+  private _players: TagStore;
+  private _blockers: TagStore;
+  private _dead: TagStore;
+
+  constructor() {
+    this._positions = this.registerComponent(PositionDef);
+    this._renderables = this.registerComponent(RenderableDef);
+    this._fighters = this.registerComponent(FighterDef);
+    this._ais = this.registerComponent(AIDef);
+    this._items = this.registerComponent(ItemDef);
+    this._equippables = this.registerComponent(EquippableDef);
+    this._inventories = this.registerComponent(InventoryDef);
+    this._equipments = this.registerComponent(EquipmentDef);
+
+    this._players = this.registerTag(PlayerTag);
+    this._blockers = this.registerTag(BlockerTag);
+    this._dead = this.registerTag(DeadTag);
+  }
+
+  private registerComponent<T>(def: ComponentDef<T>): ComponentStore<T> {
+    const store = new ComponentStore<T>();
+    this.componentRegistry.push({ def: def as ComponentDef<unknown>, store: store as ComponentStore<unknown> });
+    return store;
+  }
+
+  private registerTag(def: TagDef): TagStore {
+    const store = new TagStore();
+    this.tagRegistry.push({ def, store });
+    return store;
+  }
+
+  get positions() { return this._positions; }
+  get renderables() { return this._renderables; }
+  get fighters() { return this._fighters; }
+  get ais() { return this._ais; }
+  get items() { return this._items; }
+  get equippables() { return this._equippables; }
+  get inventories() { return this._inventories; }
+  get equipments() { return this._equipments; }
+
+  get players() { return this._players; }
+  get blockers() { return this._blockers; }
+  get dead() { return this._dead; }
 
   createEntity(): EntityId {
     return this.nextId++;
   }
 
   destroyEntity(id: EntityId): void {
-    this.positions.delete(id);
-    this.renderables.delete(id);
-    this.fighters.delete(id);
-    this.ais.delete(id);
-    this.items.delete(id);
-    this.equippables.delete(id);
-    this.inventories.delete(id);
-    this.equipments.delete(id);
-    this.players.delete(id);
-    this.blockers.delete(id);
-    this.dead.delete(id);
+    for (const { store } of this.componentRegistry) store.delete(id);
+    for (const { store } of this.tagRegistry) store.delete(id);
   }
 
   transferPlayer(playerId: EntityId, from: World): void {
@@ -112,193 +155,36 @@ export class World {
   }
 
   toJSON(): SavedWorldData {
-    return {
-      nextId: this.nextId,
-      positions: [...this.positions.entries()].map(([id, value]) => [id, { ...value }]),
-      renderables: [...this.renderables.entries()].map(([id, value]) => [id, { ...value }]),
-      fighters: [...this.fighters.entries()].map(([id, value]) => [id, structuredClone(value)]),
-      ais: [...this.ais.entries()].map(([id, value]) => [id, structuredClone(value)]),
-      items: [...this.items.entries()].map(([id, value]) => [id, structuredClone(value)]),
-      equippables: [...this.equippables.entries()].map(([id, value]) => [id, structuredClone(value)]),
-      inventories: [...this.inventories.entries()].map(([id, value]) => [id, { items: [...value.items] }]),
-      equipments: [...this.equipments.entries()].map(([id, value]) => [id, { slots: { ...value.slots } }]),
-      players: [...this.players],
-      blockers: [...this.blockers],
-      dead: [...this.dead],
-    };
+    const result: Record<string, unknown> = { nextId: this.nextId };
+    for (const { def, store } of this.componentRegistry) {
+      result[def.name] = store.toSerialized(def as ComponentDef<unknown>);
+    }
+    for (const { def, store } of this.tagRegistry) {
+      result[def.name] = store.toSerialized();
+    }
+    return result as unknown as SavedWorldData;
   }
 
   static fromJSON(data: SavedWorldData): World {
     const source = asObject(data, 'World save payload');
     const world = new World();
     world.nextId = asNumber(source.nextId, 'World.nextId');
-    world.positions = createMap(source.positions, 'World.positions', parsePosition);
-    world.renderables = createMap(source.renderables, 'World.renderables', parseRenderable);
-    world.fighters = createMap(source.fighters, 'World.fighters', parseFighter);
-    world.ais = createMap(source.ais, 'World.ais', parseAi);
-    world.items = createMap(source.items, 'World.items', parseItem);
-    world.equippables = createMap(source.equippables, 'World.equippables', parseEquippable);
-    world.inventories = createMap(source.inventories, 'World.inventories', parseInventory);
-    world.equipments = createMap(source.equipments, 'World.equipments', parseEquipment);
-    world.players = createSet(source.players, 'World.players');
-    world.blockers = createSet(source.blockers, 'World.blockers');
-    world.dead = createSet(source.dead, 'World.dead');
-    return world;
-  }
-}
 
-function createMap<T>(
-  value: unknown,
-  label: string,
-  parseEntryValue: (entry: unknown, label: string) => T,
-): Map<EntityId, T> {
-  const entries = asArray(value, label);
-  const result = new Map<EntityId, T>();
-
-  entries.forEach((entry, index) => {
-    const tuple = asArray(entry, `${label}[${index}]`);
-    if (tuple.length !== 2) {
-      throw new Error(`${label}[${index}] must contain an id and value.`);
+    for (const { def, store } of world.componentRegistry) {
+      const loaded = ComponentStore.fromSerialized(source[def.name], `World.${def.name}`, def as ComponentDef<unknown>);
+      store.clear();
+      for (const [id, value] of loaded) {
+        store.set(id, value);
+      }
+    }
+    for (const { def, store } of world.tagRegistry) {
+      const loaded = TagStore.fromSerialized(source[def.name], `World.${def.name}`);
+      store.clear();
+      for (const id of loaded) {
+        store.add(id);
+      }
     }
 
-    const id = asNumber(tuple[0], `${label}[${index}].id`);
-    result.set(id, parseEntryValue(tuple[1], `${label}[${index}].value`));
-  });
-
-  return result;
-}
-
-function createSet(value: unknown, label: string): Set<EntityId> {
-  return new Set(asArray(value, label).map((entry, index) => asNumber(entry, `${label}[${index}]`)));
-}
-
-function parsePosition(value: unknown, label: string): Position {
-  const parsed = asObject(value, label);
-  return {
-    x: asNumber(parsed.x, `${label}.x`),
-    y: asNumber(parsed.y, `${label}.y`),
-  };
-}
-
-function parseRenderable(value: unknown, label: string): Renderable {
-  const parsed = asObject(value, label);
-  return {
-    glyph: String(parsed.glyph ?? '?'),
-    fgColor: String(parsed.fgColor ?? '#fff'),
-    bgColor: typeof parsed.bgColor === 'string' ? parsed.bgColor : undefined,
-    name: String(parsed.name ?? '?'),
-    renderOrder: asNumber(parsed.renderOrder, `${label}.renderOrder`) as Renderable['renderOrder'],
-  };
-}
-
-function parseFighter(value: unknown, label: string): Fighter {
-  const parsed = asObject(value, label);
-  const attributes = parsed.attributes ? parseAttributes(parsed.attributes, `${label}.attributes`) : undefined;
-
-  return {
-    maxHp: asNumber(parsed.maxHp, `${label}.maxHp`),
-    hp: asNumber(parsed.hp, `${label}.hp`),
-    maxMp: asNumber(parsed.maxMp, `${label}.maxMp`),
-    mp: asNumber(parsed.mp, `${label}.mp`),
-    baseAc: asNumber(parsed.baseAc, `${label}.baseAc`),
-    baseEv: asNumber(parsed.baseEv, `${label}.baseEv`),
-    attributes,
-    damageDice: parsed.damageDice === undefined ? undefined : asNumber(parsed.damageDice, `${label}.damageDice`),
-    damageSides: parsed.damageSides === undefined ? undefined : asNumber(parsed.damageSides, `${label}.damageSides`),
-    damageBonus: parsed.damageBonus === undefined ? undefined : asNumber(parsed.damageBonus, `${label}.damageBonus`),
-    accuracyBonus: parsed.accuracyBonus === undefined ? undefined : asNumber(parsed.accuracyBonus, `${label}.accuracyBonus`),
-  };
-}
-
-function parseAttributes(value: unknown, label: string): Fighter['attributes'] {
-  const parsed = asObject(value, label);
-  return {
-    str: asNumber(parsed.str, `${label}.str`),
-    dex: asNumber(parsed.dex, `${label}.dex`),
-    int: asNumber(parsed.int, `${label}.int`),
-  };
-}
-
-function parseAi(value: unknown, label: string): AI {
-  const parsed = asObject(value, label);
-  const type = String(parsed.type);
-  if (type !== 'basic' && type !== 'confused') {
-    throw new Error(`${label}.type is not a supported AI type.`);
+    return world;
   }
-
-  return {
-    type,
-    turnsRemaining: parsed.turnsRemaining === undefined ? undefined : asNumber(parsed.turnsRemaining, `${label}.turnsRemaining`),
-    lastKnownPlayerPos: parsed.lastKnownPlayerPos
-      ? parsePosition(parsed.lastKnownPlayerPos, `${label}.lastKnownPlayerPos`)
-      : undefined,
-  };
-}
-
-function parseItem(value: unknown, label: string): ItemComponent {
-  const parsed = asObject(value, label);
-  const effect = asObject(parsed.effect, `${label}.effect`);
-  const type = String(effect.type);
-  if (type !== 'heal') {
-    throw new Error(`${label}.effect.type is not a supported item effect.`);
-  }
-
-  return {
-    effect: {
-      type,
-      amount: asNumber(effect.amount, `${label}.effect.amount`),
-    },
-  };
-}
-
-function parseEquippable(value: unknown, label: string): Equippable {
-  const parsed = asObject(value, label);
-  const slot = String(parsed.slot);
-  if (!Object.values(EquipmentSlot).includes(slot as Equippable['slot'])) {
-    throw new Error(`${label}.slot is not a supported equipment slot.`);
-  }
-
-  return {
-    slot: slot as Equippable['slot'],
-    weaponStats: parsed.weaponStats ? parseWeaponStats(parsed.weaponStats, `${label}.weaponStats`) : undefined,
-    armorStats: parsed.armorStats ? parseArmorStats(parsed.armorStats, `${label}.armorStats`) : undefined,
-  };
-}
-
-function parseWeaponStats(value: unknown, label: string): Equippable['weaponStats'] {
-  const parsed = asObject(value, label);
-  return {
-    damageDice: asNumber(parsed.damageDice, `${label}.damageDice`),
-    damageSides: asNumber(parsed.damageSides, `${label}.damageSides`),
-    accuracyBonus: asNumber(parsed.accuracyBonus, `${label}.accuracyBonus`),
-  };
-}
-
-function parseArmorStats(value: unknown, label: string): Equippable['armorStats'] {
-  const parsed = asObject(value, label);
-  return {
-    acBonus: asNumber(parsed.acBonus, `${label}.acBonus`),
-    evBonus: asNumber(parsed.evBonus, `${label}.evBonus`),
-  };
-}
-
-function parseInventory(value: unknown, label: string): Inventory {
-  const parsed = asObject(value, label);
-  return {
-    items: asArray(parsed.items, `${label}.items`).map((entry, index) => asNumber(entry, `${label}.items[${index}]`)),
-  };
-}
-
-function parseEquipment(value: unknown, label: string): Equipment {
-  const parsed = asObject(value, label);
-  const slots = asObject(parsed.slots, `${label}.slots`);
-  return {
-    slots: {
-      mainHand: slots.mainHand === null ? null : asNumber(slots.mainHand, `${label}.slots.mainHand`),
-      offHand: slots.offHand === null ? null : asNumber(slots.offHand, `${label}.slots.offHand`),
-      body: slots.body === null ? null : asNumber(slots.body, `${label}.slots.body`),
-      head: slots.head === null ? null : asNumber(slots.head, `${label}.slots.head`),
-      feet: slots.feet === null ? null : asNumber(slots.feet, `${label}.slots.feet`),
-    },
-  };
 }

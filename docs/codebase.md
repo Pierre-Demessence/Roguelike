@@ -6,19 +6,21 @@
 src/
 ├── core/                    # Engine foundation (orchestrator + ECS data)
 │   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), signal-based UI bridge
-│   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
+│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus)
+│   ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   ├── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
-├── components/              # ECS component types (1 file = 1 component)
-│   ├── ai.ts                — AI component (basic, confused)
-│   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable
-│   ├── fighter.ts           — Attributes (STR/DEX/INT), Fighter component
-│   ├── inventory.ts         — Inventory (items list), Equipment (slot map)
-│   ├── item.ts              — ItemComponent, ItemEffect
-│   ├── position.ts          — EntityId, Position
-│   ├── renderable.ts        — Renderable, RenderOrder
-│   └── index.ts             — Barrel re-export for all components
+├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)
+│   ├── ai.ts                — AI component (basic, confused) + AIDef
+│   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable + EquippableDef
+│   ├── fighter.ts           — Attributes (STR/DEX/INT), Fighter component + FighterDef
+│   ├── inventory.ts         — Inventory (items list) + InventoryDef, Equipment (slot map) + EquipmentDef
+│   ├── item.ts              — ItemComponent, ItemEffect + ItemDef
+│   ├── position.ts          — EntityId, Position + PositionDef
+│   ├── renderable.ts        — Renderable, RenderOrder + RenderableDef
+│   ├── tags.ts              — Tag definitions (PlayerTag, BlockerTag, DeadTag)
+│   └── index.ts             — Barrel re-export for all components and defs
 ├── types/                   # Non-component shared types
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
 │   ├── events.ts            — GameEvent discriminated union (7 event interfaces)

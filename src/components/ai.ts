@@ -1,7 +1,28 @@
-import type { Position } from './position';
+import type { ComponentDef } from '@/core/component-store';
+import { asNumber, asObject } from '@/persistence/save-load';
+import { PositionDef, type Position } from './position';
 
 export interface AI {
   type: 'basic' | 'confused';
   turnsRemaining?: number;
   lastKnownPlayerPos?: Position;
 }
+
+export const AIDef: ComponentDef<AI> = {
+  name: 'ais',
+  serialize: (v) => structuredClone(v),
+  deserialize(raw, label) {
+    const p = asObject(raw, label);
+    const type = String(p.type);
+    if (type !== 'basic' && type !== 'confused') {
+      throw new Error(`${label}.type is not a supported AI type.`);
+    }
+    return {
+      type,
+      turnsRemaining: p.turnsRemaining == null ? undefined : asNumber(p.turnsRemaining, `${label}.turnsRemaining`),
+      lastKnownPlayerPos: p.lastKnownPlayerPos
+        ? PositionDef.deserialize(p.lastKnownPlayerPos, `${label}.lastKnownPlayerPos`)
+        : undefined,
+    };
+  },
+};

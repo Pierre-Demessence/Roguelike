@@ -1,9 +1,17 @@
 export type { EntityId, Position } from './position';
+export { PositionDef } from './position';
 export { RenderOrder } from './renderable';
 export type { Renderable } from './renderable';
+export { RenderableDef } from './renderable';
 export type { Attributes, Fighter } from './fighter';
+export { FighterDef } from './fighter';
 export type { AI } from './ai';
+export { AIDef } from './ai';
 export type { ItemEffect, ItemComponent } from './item';
+export { ItemDef } from './item';
 export { EquipmentSlot } from './equipment';
 export type { WeaponStats, ArmorStats, Equippable } from './equipment';
+export { EquippableDef } from './equipment';
 export type { Inventory, Equipment } from './inventory';
+export { InventoryDef, EquipmentDef } from './inventory';
+export { PlayerTag, BlockerTag, DeadTag } from './tags';
