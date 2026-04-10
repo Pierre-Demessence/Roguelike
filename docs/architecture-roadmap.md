@@ -168,12 +168,12 @@ maps with complex systems.
 Infrastructure that improves the development workflow and enables
 modding/plugin support.
 
-#### 4.1 Testing Utilities
+#### 4.1 Testing Utilities ✅ DONE
 
 | | |
 |---|---|
 | **Problem** | No unit test infrastructure. Can't test a system in isolation without wiring up a full World + Map + Renderer. |
-| **Solution** | `WorldBuilder` (register only the defs you need), `EntityBuilder` (fluent entity assembly), `MockRenderer` (no-op), `MockMap` (flat grid). |
+| **Solution** | Vitest + test helpers: `EntityBuilder` (fluent entity assembly), `createTestMap` (flat grid), `createMockRenderer` (no-op), `createTestContext` (TurnContext factory). |
 | **Unlocks** | Unit tests for systems, regression tests for combat math, CI validation |
 | **Complexity** | Short — ~100 lines of test helpers. |
 | **Dependencies** | Generic component store (done), entity templates (2.2 — nice-to-have) |
@@ -260,7 +260,7 @@ A pragmatic order that maximizes value at each step:
 4. ✅ **Dirty Flags** (3.3) — tiny effort, skips unnecessary work
 5. ✅ **Entity Templates** (2.2) — data-driven entities
 6. ✅ **System Scheduler** (1.3) — needed before 10+ systems
-7. **Testing Utilities** (4.1) — enables CI
+7. ✅ **Testing Utilities** (4.1) — enables CI
 8. **Event Enhancements** (2.4) — needed for complex chains
 9. **Serialization Evolution** (2.3) — fearless refactoring
 10. **Keybinding Registry** (4.5) — plan already written

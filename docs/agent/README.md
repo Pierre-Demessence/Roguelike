@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-04-09
+last-updated: 2026-04-11
 applicable: ["src/**"]
 owner: agent
 ---
@@ -14,6 +14,9 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 - `npm run dev` — Vite dev server
 - `npm run build` — TypeScript check + Vite build
+- `npm test` — Run Vitest tests (`vitest run`)
+- `npm run test:watch` — Vitest in watch mode
+- `npm run test:coverage` — Tests with V8 coverage report
 - `npx tsc --noEmit` — Type-check only
 
 ## Key Paths
@@ -36,6 +39,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/components/` — ECS component types (1 file = 1 component + ComponentDef), barrel via `index.ts`
 - `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
 - `src/mechanics/` — Non-system game mechanics (combat, dice)
+- `src/test/helpers.ts` — Test utilities: EntityBuilder, createTestMap, createMockRenderer, createTestContext
 - `src/content/` — Data-driven content definitions (templates via builders)
 - `src/map/game-map.ts` — Dungeon generation
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)

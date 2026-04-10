@@ -116,16 +116,26 @@ export class World {
 
   spawn(template: EntityTemplate, overrides?: Record<string, unknown>): EntityId {
     const id = this.createEntity();
+
+    const allComponentNames = new Set<string>();
     if (template.components) {
-      for (const [name, data] of Object.entries(template.components)) {
-        const merged = overrides?.[name]
-          ? { ...(data as object), ...(overrides[name] as object) }
-          : data;
-        const store = this.storeByName.get(name);
-        if (!store) throw new Error(`Component "${name}" not registered`);
-        store.set(id, merged);
-      }
+      for (const name of Object.keys(template.components)) allComponentNames.add(name);
     }
+    if (overrides) {
+      for (const name of Object.keys(overrides)) allComponentNames.add(name);
+    }
+
+    for (const name of allComponentNames) {
+      const templateData = template.components?.[name];
+      const overrideData = overrides?.[name];
+      const merged = templateData && overrideData
+        ? { ...(templateData as object), ...(overrideData as object) }
+        : overrideData ?? templateData;
+      const store = this.storeByName.get(name);
+      if (!store) throw new Error(`Component "${name}" not registered`);
+      store.set(id, merged);
+    }
+
     if (template.tags) {
       for (const tagName of template.tags) {
         const store = this.tagByName.get(tagName);

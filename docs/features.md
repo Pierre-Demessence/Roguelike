@@ -36,3 +36,4 @@
 | Tile hover highlight | ✅ | Semi-transparent overlay on the tile under the mouse cursor; bright on visible tiles, dim on explored-only |
 | Mouse click-to-move | ✅ | Click any tile to move one step toward it (or attack an adjacent enemy); same-tile click waits |
 | Panel launcher | ✅ | Non-closable floating toolbar with icon buttons to toggle Character, Inventory, Log panels and open the Main Menu; active-state highlighting for open panels |
+| Testing utilities | ✅ | Vitest test runner + helpers: EntityBuilder (fluent entity assembly), createTestMap, createMockRenderer, createTestContext; collocated tests (*.test.ts next to source) |

@@ -16,6 +16,7 @@ src/
 ├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
 │   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus + SpatialIndex)
+│   ├── world.test.ts        — World class tests (spawn, query, spatial, dirty flags)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 ├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)
@@ -49,6 +50,7 @@ src/
 │   └── index.ts             — Barrel re-export
 ├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
+│   ├── combat.test.ts       — Combat math tests (attributeModifier, computeCombatStats, meleeAttack)
 │   └── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
 ├── map/                     # Map layer
 │   └── game-map.ts          — GameMap class, dungeon generation
@@ -86,6 +88,8 @@ src/
 │   ├── enemies.ts           — ENEMY_TEMPLATES array (uses builders)
 │   ├── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
 │   └── player.ts            — PLAYER_TEMPLATE (uses player builder)
+├── test/                    # Shared test infrastructure
+│   └── helpers.ts           — Test utilities: EntityBuilder, createTestMap, createMockRenderer, createTestContext
 ├── main.tsx                 — Entry point, canvas setup, Preact mount
 └── style.css                — Page styling, overlay/menu CSS, status panel CSS
 ```
