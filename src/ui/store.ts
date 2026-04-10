@@ -1,5 +1,6 @@
 import { signal, computed } from '@preact/signals';
 import type { GameState } from '@/types/system';
+import type { EquipmentSlot } from '@/components/equipment';
 
 export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen';
 
@@ -17,6 +18,17 @@ type ScreenWithoutData = Exclude<ScreenId, ScreenWithData>;
 
 export interface EquipmentSlotInfo {
   name: string | null;
+  glyph: string | null;
+  fgColor: string | null;
+  entityId: number | null;
+}
+
+export interface InventoryItemInfo {
+  entityId: number;
+  name: string;
+  glyph: string;
+  fgColor: string;
+  equippableSlot: EquipmentSlot | null;
 }
 
 export interface PlayerStatus {
@@ -37,6 +49,7 @@ export interface PlayerStatus {
     head: EquipmentSlotInfo;
     feet: EquipmentSlotInfo;
   };
+  inventoryItems: InventoryItemInfo[];
 }
 
 export const RENDERER_PREF_KEY = 'roguelike-renderer';

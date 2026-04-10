@@ -24,6 +24,7 @@ import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
   topScreen, rendererType, deathData, playerStatus, RENDERER_PREF_KEY,
 } from '@/ui/store';
+import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
 import { computeCombatStats } from '@/mechanics/combat';
 
@@ -66,6 +67,7 @@ export class GameEngine {
       onResume: () => this.resumeGame(),
       onQuit: () => this.quitToMenu(),
       onSetRenderer: (type) => this.setRenderer(type),
+      submitAction: (action) => this.submitAction(action),
     };
   }
 
@@ -115,11 +117,25 @@ export class GameEngine {
     const stats = computeCombatStats(this.world, this.playerId);
     const equip = this.world.equipments.get(this.playerId);
 
-    const slotName = (slot: string): string | null => {
+    const slotInfo = (slot: string): EquipmentSlotInfo => {
       const itemId = equip?.slots[slot as keyof typeof equip.slots] ?? null;
-      if (itemId === null) return null;
-      return this.world.renderables.get(itemId)?.name ?? null;
+      if (itemId === null) return { name: null, glyph: null, fgColor: null, entityId: null };
+      const r = this.world.renderables.get(itemId);
+      return { name: r?.name ?? null, glyph: r?.glyph ?? null, fgColor: r?.fgColor ?? null, entityId: itemId };
     };
+
+    const inv = this.world.inventories.get(this.playerId);
+    const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
+      const r = this.world.renderables.get(itemId);
+      const eq = this.world.equippables.get(itemId);
+      return {
+        entityId: itemId,
+        name: r?.name ?? '?',
+        glyph: r?.glyph ?? '?',
+        fgColor: r?.fgColor ?? '#fff',
+        equippableSlot: eq?.slot ?? null,
+      };
+    });
 
     playerStatus.value = {
       hp: fighter.hp,
@@ -133,12 +149,13 @@ export class GameEngine {
       effectiveEv: stats.totalEv,
       dungeonLevel: this.dungeonLevel,
       equipment: {
-        mainHand: { name: slotName(EquipmentSlot.MainHand) },
-        offHand: { name: slotName(EquipmentSlot.OffHand) },
-        body: { name: slotName(EquipmentSlot.Body) },
-        head: { name: slotName(EquipmentSlot.Head) },
-        feet: { name: slotName(EquipmentSlot.Feet) },
+        mainHand: slotInfo(EquipmentSlot.MainHand),
+        offHand: slotInfo(EquipmentSlot.OffHand),
+        body: slotInfo(EquipmentSlot.Body),
+        head: slotInfo(EquipmentSlot.Head),
+        feet: slotInfo(EquipmentSlot.Feet),
       },
+      inventoryItems,
     };
   }
 
@@ -210,6 +227,12 @@ export class GameEngine {
       x: randomInt(room.x1 + 1, room.x2 - 1),
       y: randomInt(room.y1 + 1, room.y2 - 1),
     };
+  }
+
+  private submitAction(action: ActionType): void {
+    if (this.state !== 'playing') return;
+    this.pendingAction = action;
+    this.runSystems();
   }
 
   private handleInput(event: KeyboardEvent): void {

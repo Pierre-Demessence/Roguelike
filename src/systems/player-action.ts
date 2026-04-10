@@ -1,4 +1,5 @@
 import { TileType, type System, type TurnContext } from '@/types';
+import type { EquipmentSlot } from '@/components/equipment';
 import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
 
 function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
@@ -35,10 +36,6 @@ function pickup(ctx: TurnContext): void {
   }
 
   const inv = ctx.world.inventories.get(ctx.playerId)!;
-  if (inv.items.length >= 9) {
-    ctx.log.add('Inventory is full!', '#fa0');
-    return;
-  }
 
   const itemId = itemIds[0];
   inv.items.push(itemId);
@@ -104,6 +101,65 @@ function useItem(ctx: TurnContext, index: number): void {
   ctx.world.destroyEntity(itemId);
 }
 
+function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): void {
+  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  if (itemIndex < 0 || itemIndex >= inv.items.length) return;
+
+  const itemId = inv.items[itemIndex];
+  const equippable = ctx.world.equippables.get(itemId);
+  if (!equippable || equippable.slot !== slot) {
+    ctx.log.add('That item cannot go in that slot.', '#aaa');
+    return;
+  }
+
+  const equip = ctx.world.equipments.get(ctx.playerId)!;
+  const currentId = equip.slots[slot];
+  if (currentId !== null) {
+    inv.items.splice(itemIndex, 1, currentId);
+    const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
+    ctx.log.add(`You unequip ${currentName}.`, '#aaa');
+  } else {
+    inv.items.splice(itemIndex, 1);
+  }
+  equip.slots[slot] = itemId;
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.log.add(`You equip ${itemName}.`, '#0ff');
+}
+
+function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
+  const equip = ctx.world.equipments.get(ctx.playerId)!;
+  const itemId = equip.slots[slot];
+  if (itemId === null) return;
+
+  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  equip.slots[slot] = null;
+  inv.items.push(itemId);
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.log.add(`You unequip ${itemName}.`, '#aaa');
+}
+
+function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number): void {
+  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  if (fromIndex < 0 || fromIndex >= inv.items.length) return;
+  if (toIndex < 0 || toIndex >= inv.items.length) return;
+  if (fromIndex === toIndex) return;
+
+  const [item] = inv.items.splice(fromIndex, 1);
+  inv.items.splice(toIndex, 0, item);
+}
+
+function dropItem(ctx: TurnContext, itemIndex: number): void {
+  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  if (itemIndex < 0 || itemIndex >= inv.items.length) return;
+
+  const itemId = inv.items[itemIndex];
+  inv.items.splice(itemIndex, 1);
+  const pos = ctx.world.positions.get(ctx.playerId)!;
+  ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.log.add(`You drop ${itemName}.`, '#aaa');
+}
+
 function descend(ctx: TurnContext): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const tile = ctx.map.tiles[pos.y][pos.x];
@@ -136,6 +192,18 @@ export const playerActionSystem: System = {
         break;
       case 'descend':
         descend(ctx);
+        break;
+      case 'equipToSlot':
+        equipToSlot(ctx, action.itemIndex, action.slot);
+        break;
+      case 'unequip':
+        unequipToInventory(ctx, action.slot);
+        break;
+      case 'reorderInventory':
+        reorderInventory(ctx, action.fromIndex, action.toIndex);
+        break;
+      case 'dropItem':
+        dropItem(ctx, action.itemIndex);
         break;
     }
   },

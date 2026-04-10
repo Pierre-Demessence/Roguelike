@@ -38,17 +38,6 @@ function AttrRow({ name, value }: { name: string; value: number }) {
   );
 }
 
-function EquipSlot({ label, itemName }: { label: string; itemName: string | null }) {
-  return (
-    <div class="equip-slot">
-      <span class="equip-slot__label">{label}</span>
-      <span class={itemName ? 'equip-slot__item' : 'equip-slot__item equip-slot__item--empty'}>
-        {itemName ?? '---'}
-      </span>
-    </div>
-  );
-}
-
 export function StatusPanel() {
   const status = playerStatus.value;
   if (!status) return null;
@@ -81,15 +70,6 @@ export function StatusPanel() {
           <span class="attr-row__name">EV</span>
           <span class="attr-row__value">{status.effectiveEv}</span>
         </div>
-      </div>
-
-      <div class="status-panel__section">
-        <div class="status-panel__heading">Equipment</div>
-        <EquipSlot label="Main" itemName={status.equipment.mainHand.name} />
-        <EquipSlot label="Off" itemName={status.equipment.offHand.name} />
-        <EquipSlot label="Body" itemName={status.equipment.body.name} />
-        <EquipSlot label="Head" itemName={status.equipment.head.name} />
-        <EquipSlot label="Feet" itemName={status.equipment.feet.name} />
       </div>
     </aside>
   );

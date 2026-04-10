@@ -44,13 +44,15 @@ src/
 │   ├── ascii-renderer.ts    — ASCII/glyph rendering (Template Method subclass)
 │   ├── tile-renderer.ts     — Sprite/tile rendering (Template Method subclass)
 │   ├── tiles.ts             — Programmatic sprite generation (13 sprites)
+│   ├── sprite-urls.ts       — Lazy-init sprite data URL cache (toDataURL) for Preact <img> icons
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface (Preact + @preact/signals)
 │   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, navigation helpers
 │   ├── App.tsx              — Root Preact component (screen routing + StatusPanel visibility)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
 │   ├── panels/              — Always-visible Preact panels (not screen-stack screens)
-│   │   └── StatusPanel.tsx  — Right sidebar: HP/MP bars, attributes, AC/EV, equipment slots, dungeon depth
+│   │   ├── StatusPanel.tsx  — Right sidebar: HP/MP bars, attributes, AC/EV, dungeon depth
+│   │   └── InventoryPanel.tsx — Paper-doll equipment grid + flex-wrap inventory, HTML5 DnD, renderer-mode-aware icons
 │   ├── screens/             — Preact screen components (modal overlays via screen stack)
 │   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
 │   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)

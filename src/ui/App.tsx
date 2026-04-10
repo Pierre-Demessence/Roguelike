@@ -6,6 +6,7 @@ import { PauseMenu } from './screens/PauseMenu';
 import { Settings } from './screens/Settings';
 import { DeathScreen } from './screens/DeathScreen';
 import { StatusPanel } from './panels/StatusPanel';
+import { InventoryPanel } from './panels/InventoryPanel';
 
 interface AppProps {
   actions: EngineActions;
@@ -18,7 +19,12 @@ export function App({ actions }: AppProps) {
 
   return (
     <UIContext.Provider value={actions}>
-      {showStatus && <StatusPanel />}
+      {showStatus && (
+        <div class="sidebar">
+          <StatusPanel />
+          <InventoryPanel />
+        </div>
+      )}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}

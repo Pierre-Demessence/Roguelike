@@ -215,16 +215,23 @@ body {
   color: #c99;
 }
 
-/* ── Status panel (right sidebar) ── */
+/* ── Sidebar (right column) ── */
 
 /* width + border-left must equal SIDEBAR_PX in base-renderer.ts */
-.status-panel {
+.sidebar {
   width: 220px;
   height: 100vh;
   background: #0a0a0a;
   border-left: 1px solid #222;
-  padding: 0.75rem;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Status panel ── */
+
+.status-panel {
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -315,30 +322,117 @@ body {
   color: #c66;
 }
 
-/* Equipment */
+/* ── Inventory Panel ─────────────────────────────────────────── */
+/* Sits below StatusPanel in the sidebar */
 
-.equip-slot {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  padding: 2px 0;
+.inventory-panel {
+  padding: 0.5rem 0.6rem;
+  border-top: 1px solid #333;
 }
 
-.equip-slot__label {
+.inventory-panel__heading {
+  font-size: 0.7rem;
   color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.35rem;
 }
 
-.equip-slot__item {
-  color: #aaf;
-  text-align: right;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Paper-doll equipment grid (3×3, 5 occupied cells) */
+.equip-grid {
+  display: grid;
+  grid-template-areas:
+    ".    head ."
+    "mh   body oh"
+    ".    feet .";
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(3, 40px);
+  gap: 3px;
+  justify-content: center;
+  margin-bottom: 0.5rem;
 }
 
-.equip-slot__item--empty {
+/* Flex-wrap inventory container */
+.inv-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+/* Shared square item slot */
+.item-slot {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #444;
+  border-radius: 3px;
+  background: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  position: relative;
+  user-select: none;
+}
+
+.item-slot:active {
+  cursor: grabbing;
+}
+
+.item-slot--equip {
+  background: #1e1e2a;
+}
+
+.item-slot--empty {
+  background: #111;
+  border-style: dashed;
+  border-color: #333;
+  cursor: default;
+}
+
+.item-slot__label {
+  font-size: 0.6rem;
+  color: #444;
+}
+
+.item-slot__icon {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+
+.item-slot__glyph {
+  font-size: 1.3rem;
+  font-family: monospace;
+  line-height: 1;
+}
+
+/* DnD visual feedback */
+.item-slot.drag-compatible {
+  border-color: #6a6;
+  border-style: solid;
+  background: #1a2a1a;
+}
+
+.item-slot.drag-over,
+.inv-container.drag-over {
+  border-color: #6af;
+  background: #1a2a3a;
+}
+
+/* Empty inventory placeholder */
+.inv-container__empty {
+  font-size: 0.7rem;
   color: #333;
+  padding: 0.5rem;
+}
+
+/* Inv container minimum height so it's always a drop target */
+.inv-container {
+  min-height: 44px;
+  border: 1px dashed transparent;
+  border-radius: 3px;
+  padding: 2px;
 }
 
 /* Depth */

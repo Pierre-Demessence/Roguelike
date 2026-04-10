@@ -98,7 +98,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 |------|-------------|-------|
 | ✅ ~~Main menu screen~~ | ~~New Game, Continue, Settings, Quit~~ | ~~Short~~ |
 | ✅ ~~Pause menu~~ | ~~ESC → resume, settings, controls reference, quit~~ | ~~Short~~ |
-| Drag-and-drop inventory | Visual grid with clickable slots and item comparison | Mid |
+| ✅ ~~Drag-and-drop inventory~~ | ~~Visual grid with clickable slots and item comparison~~ | ~~Mid~~ |
 | Item tooltips | Hover to see stats and comparison with equipped gear | Short |
 | ✅ ~~Equipment slot display~~ | ~~HUD showing what's in each slot with icons~~ | ~~Short~~ |
 | Floating damage numbers | Numbers float above entities on hit/heal | Short |

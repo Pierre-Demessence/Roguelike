@@ -43,7 +43,7 @@ export abstract class BaseRenderer {
     this.vpW = Math.max(10, Math.floor(availableW / TILE_SIZE));
     if (this.vpW > 80) this.vpW = 80;
 
-    this.fixedBottomPx = (1 + this.logLines) * this.logLineH;
+    this.fixedBottomPx = this.logLines * this.logLineH;
     this.vpH = this.calcViewportHeight();
     this.sizeCanvas();
   }
@@ -72,7 +72,6 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
-    this.renderInventory(world, playerId);
     this.renderLog(log);
   }
 
@@ -80,23 +79,8 @@ export abstract class BaseRenderer {
   protected abstract renderMap(map: GameMap, camX: number, camY: number): void;
   protected abstract renderEntities(world: World, map: GameMap, camX: number, camY: number): void;
 
-  private renderInventory(world: World, playerId: EntityId): void {
-    const inv = world.inventories.get(playerId);
-    if (!inv || inv.items.length === 0) return;
-
-    const y = this.vpH * this.cellH;
-    const parts = inv.items.map((itemId, i) => {
-      const r = world.renderables.get(itemId);
-      return `[${i + 1}]${r?.name ?? '?'}`;
-    });
-    this.ctx.font = `${this.logFontSize}px monospace`;
-    this.ctx.textBaseline = 'top';
-    this.ctx.fillStyle = '#aaf';
-    this.ctx.fillText(parts.join(' '), 4, y + 3);
-  }
-
   private renderLog(log: MessageLog): void {
-    const logTop = this.vpH * this.cellH + this.logLineH;
+    const logTop = this.vpH * this.cellH;
     this.ctx.font = `${this.logFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
 
