@@ -140,8 +140,8 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 
 | Idea | Description | Scale |
 |------|-------------|-------|
-| Save / load system | JSON serialization of World state to localStorage; version tags | Mid |
-| Save slot manager | Multiple named saves with metadata (level, playtime, date) | Mid |
+| ✅ ~~Save / load system~~ | ~~JSON serialization of World state to localStorage; version tags~~ | ~~Mid~~ |
+| ✅ ~~Save slot manager~~ | ~~Multiple named saves with metadata (level, playtime, date)~~ | ~~Mid~~ |
 | Spatial index | Spatial hash grid for O(1) position queries instead of O(n) iteration | Mid |
 | Entity query DSL | Type-safe `world.query().with([Position, Fighter]).build()` API | Mid |
 | Deterministic seeding | Hash-based RNG seeding for reproducible dungeon gen and combat | Short |
