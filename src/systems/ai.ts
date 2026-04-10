@@ -1,4 +1,5 @@
 import type { EntityId } from '@/components';
+import { AIDef } from '@/components/ai';
 import type { GameMap } from '@/map/game-map';
 import type { World } from '@/game/world';
 import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
@@ -129,8 +130,7 @@ export const aiSystem: System = {
   run(ctx) {
     if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId)) return;
 
-    for (const id of ctx.world.ais.keys()) {
-      if (ctx.world.dead.has(id) || ctx.world.players.has(id)) continue;
+    for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players)) {
       processAI(ctx.world, id, ctx.playerId, ctx.map);
     }
   },

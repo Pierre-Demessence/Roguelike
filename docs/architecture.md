@@ -132,6 +132,38 @@ Lives on `World.spatial`.
 - `getInRect(x1, y1, x2, y2)` — returns entities in a rectangular area (for viewport culling)
 - `add(id, x, y)` / `remove(id, x, y)` / `move(id, oldX, oldY, newX, newY)` — mutation methods (used by hooks)
 
+## Entity Query DSL (`src/ecs/query.ts`)
+
+A **fluent query builder** for typed component iteration with tag filters.
+Lives on `World.query()`.
+
+### How It Works
+
+- `world.query(PositionDef, FighterDef)` resolves defs to stores via an internal
+  `storeByName` map, returns a `QueryBuilder<[Position, Fighter]>`.
+- QueryBuilder iterates the **smallest** store for intersection efficiency,
+  then checks all other stores have the entity.
+- `.without(tagStore)` excludes entities present in a TagStore.
+- `.withTag(tagStore)` requires entities to be present in a TagStore.
+
+### API
+
+- `world.query(Def1, Def2, ...)` — typed overloads for 1-4 component defs
+- `.without(...TagStore[])` — exclude entities with tag
+- `.withTag(...TagStore[])` — require entities with tag
+- `[Symbol.iterator]()` — yields `[EntityId, ...Components]` tuples
+- `.run()` — collect to array
+- `.first()` — first matching tuple or undefined
+- `.count()` — count matches without allocating
+
+### Example
+
+```typescript
+for (const [id, pos, fighter] of world.query(PositionDef, FighterDef).without(world.dead)) {
+  // pos: Position, fighter: Fighter — fully typed
+}
+```
+
 ## Event Bus (`src/ecs/event-bus.ts`)
 
 A **queue-and-flush** pub/sub system that decouples event producers from

@@ -44,7 +44,7 @@ scalability wall and makes every subsequent feature cheaper to build.
 | **Complexity** | Short — ~150 lines. Wire into position store's set/delete. |
 | **Dependencies** | None (standalone) |
 
-#### 1.2 Entity Query DSL
+#### 1.2 Entity Query DSL ✅ DONE
 
 | | |
 |---|---|

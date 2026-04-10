@@ -16,6 +16,7 @@ import { PlayerTag, BlockerTag, DeadTag } from '@/components/tags';
 import { ComponentStore, TagStore } from '@/ecs/component-store';
 import type { ComponentDef, TagDef } from '@/ecs/component-store';
 import { EventBus } from '@/ecs/event-bus';
+import { QueryBuilder } from '@/ecs/query';
 import { SpatialIndex } from '@/ecs/spatial';
 import { asNumber, asObject } from '@/ecs/validation';
 import type { GameEvent } from '@/types/events';
@@ -29,6 +30,7 @@ export class World {
 
   private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
   private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
+  private storeByName = new Map<string, ComponentStore<unknown>>();
 
   private _positions: ComponentStore<Position>;
   private _renderables: ComponentStore<Renderable>;
@@ -68,6 +70,7 @@ export class World {
   private registerComponent<T>(def: ComponentDef<T>): ComponentStore<T> {
     const store = new ComponentStore<T>();
     this.componentRegistry.push({ def: def as ComponentDef<unknown>, store: store as ComponentStore<unknown> });
+    this.storeByName.set(def.name, store as ComponentStore<unknown>);
     return store;
   }
 
@@ -90,6 +93,19 @@ export class World {
   get blockers() { return this._blockers; }
   get dead() { return this._dead; }
   get spatial(): SpatialIndex { return this._spatial; }
+
+  query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;
+  query<A, B>(d1: ComponentDef<A>, d2: ComponentDef<B>): QueryBuilder<[A, B]>;
+  query<A, B, C>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>): QueryBuilder<[A, B, C]>;
+  query<A, B, C, D>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>, d4: ComponentDef<D>): QueryBuilder<[A, B, C, D]>;
+  query(...defs: ComponentDef<unknown>[]): QueryBuilder<unknown[]> {
+    const stores = defs.map(def => {
+      const store = this.storeByName.get(def.name);
+      if (!store) throw new Error(`Component "${def.name}" not registered`);
+      return store;
+    });
+    return new QueryBuilder(stores);
+  }
 
   createEntity(): EntityId {
     return this.nextId++;

@@ -1,4 +1,6 @@
 import type { EntityId, Renderable } from '@/components';
+import { PositionDef } from '@/components/position';
+import { RenderableDef } from '@/components/renderable';
 import type { GameMap } from '@/map/game-map';
 import { TileType } from '@/types';
 import type { World } from '@/game/world';
@@ -44,11 +46,9 @@ export class TileRenderer extends BaseRenderer {
   protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
     const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
 
-    for (const [id, pos] of world.positions) {
+    for (const [id, pos, r] of world.query(PositionDef, RenderableDef)) {
       const tile = map.tiles[pos.y]?.[pos.x];
       if (!tile?.visible) continue;
-      const r = world.renderables.get(id);
-      if (!r) continue;
       const vx = pos.x - camX;
       const vy = pos.y - camY;
       if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
