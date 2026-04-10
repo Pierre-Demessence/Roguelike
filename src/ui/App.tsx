@@ -5,6 +5,8 @@ import { MainMenu } from './screens/MainMenu';
 import { PauseMenu } from './screens/PauseMenu';
 import { Settings } from './screens/Settings';
 import { DeathScreen } from './screens/DeathScreen';
+import { SaveScreen } from './screens/SaveScreen';
+import { LoadScreen } from './screens/LoadScreen';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
@@ -29,6 +31,8 @@ export function App({ actions }: AppProps) {
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}
       {screen === 'death-screen' && <DeathScreen />}
+      {screen === 'save-screen' && <SaveScreen />}
+      {screen === 'load-screen' && <LoadScreen />}
     </UIContext.Provider>
   );
 }

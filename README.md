@@ -22,6 +22,13 @@ npm run dev
 | `1`-`9` | Use inventory item |
 | `>` (Shift+.) | Descend stairs |
 | `F5` | Toggle ASCII/Tiles renderer |
+| `F6` | Open save screen |
+
+## Save / Load
+
+- Auto-save writes to slot 0 when you descend and during play at regular intervals.
+- Manual saves use slots 1-4 from the pause menu or the `F6` save shortcut.
+- The main menu includes `Continue` for the most recent save and `Load Game` for direct slot selection.
 
 ## Documentation
 

@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { useEngine } from '../UIContext';
 import { pushScreen } from '../store';
 
@@ -9,7 +10,23 @@ const TITLE_ART = ` ____                        _ _ _
             |___/                          `;
 
 export function MainMenu() {
-  const { onNewGame } = useEngine();
+  const { onNewGame, onLoadFromSlot, getMostRecentSave } = useEngine();
+  const [error, setError] = useState<string | null>(null);
+  const mostRecentSave = getMostRecentSave();
+  const preview = mostRecentSave?.metadata;
+
+  function handleContinue(): void {
+    if (!mostRecentSave) {
+      return;
+    }
+
+    try {
+      setError(null);
+      onLoadFromSlot(mostRecentSave.index);
+    } catch (loadError) {
+      setError(getErrorMessage(loadError));
+    }
+  }
 
   return (
     <div class="overlay overlay--opaque">
@@ -17,8 +34,24 @@ export function MainMenu() {
         <pre class="menu-title" aria-label="Roguelike">
           {TITLE_ART}
         </pre>
+        <button
+          class={`menu-btn ${preview ? '' : 'menu-btn--disabled'}`}
+          disabled={!preview}
+          onClick={handleContinue}
+        >
+          Continue
+        </button>
+        {preview && (
+          <p class="menu-preview">
+            Depth {preview.dungeonLevel} | {formatElapsedTime(preview.elapsedTime)} | {formatTimestamp(preview.savedAt)}
+          </p>
+        )}
+        {error && <p class="screen-error">{error}</p>}
         <button class="menu-btn" onClick={onNewGame}>
           New Game
+        </button>
+        <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('load-screen')}>
+          Load Game
         </button>
         <button
           class="menu-btn menu-btn--dim"
@@ -29,4 +62,20 @@ export function MainMenu() {
       </div>
     </div>
   );
+}
+
+function formatElapsedTime(elapsedTime: number): string {
+  const totalMinutes = Math.floor(elapsedTime / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+}
+
+function formatTimestamp(savedAt: string): string {
+  const parsed = new Date(savedAt);
+  return Number.isNaN(parsed.getTime()) ? savedAt : parsed.toLocaleString();
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Load failed.';
 }

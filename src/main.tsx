@@ -83,3 +83,9 @@ function tileToAction(tx: number, ty: number): import('@/types/actions').ActionT
 
 const uiRoot = document.getElementById('ui-root')!;
 render(<App actions={actions} />, uiRoot);
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    engine.dispose();
+  });
+}

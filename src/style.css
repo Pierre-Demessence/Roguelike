@@ -67,6 +67,10 @@ body {
   padding: 2rem;
 }
 
+.overlay__content--wide {
+  width: min(56rem, calc(100vw - 2rem));
+}
+
 .overlay__heading {
   font-family: monospace;
   font-size: 1.5rem;
@@ -116,6 +120,23 @@ body {
   border-color: #4a9;
   color: #fff;
   outline: none;
+}
+
+.menu-btn:disabled,
+.menu-btn--disabled {
+  color: #555;
+  border-color: #222;
+  background: #090909;
+  cursor: not-allowed;
+}
+
+.menu-btn:disabled:hover,
+.menu-btn:disabled:focus-visible,
+.menu-btn--disabled:hover,
+.menu-btn--disabled:focus-visible {
+  color: #555;
+  border-color: #222;
+  background: #090909;
 }
 
 .menu-btn--dim {
@@ -219,6 +240,102 @@ body {
   font-family: monospace;
   font-size: 2rem;
   color: #c99;
+}
+
+.menu-preview,
+.screen-note,
+.screen-error {
+  font-size: 0.9rem;
+  color: #7a7a7a;
+  text-align: center;
+}
+
+.screen-error {
+  color: #d77;
+}
+
+.slot-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.slot-card {
+  border: 1px solid #2a2a2a;
+  background: rgba(10, 10, 10, 0.92);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-height: 14rem;
+}
+
+.slot-card--disabled {
+  border-color: #1d1d1d;
+}
+
+.slot-card--empty-card {
+  opacity: 0.72;
+}
+
+.slot-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.slot-card__title {
+  font-size: 1rem;
+  color: #ddd;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.slot-card__subtitle {
+  font-size: 0.8rem;
+  color: #666;
+  margin-top: 0.2rem;
+}
+
+.slot-card__badge {
+  border: 1px solid #4a9;
+  color: #4a9;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.slot-card__meta {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #9a9a9a;
+}
+
+.slot-card__empty {
+  color: #555;
+  font-size: 0.9rem;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.slot-card__actions {
+  margin-top: auto;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.slot-card__actions .menu-btn {
+  min-width: 0;
+  width: 100%;
+}
+
+.slot-card__actions--dual .menu-btn {
+  padding-inline: 1rem;
 }
 
 
@@ -777,8 +894,15 @@ body {
 }
 
 @keyframes log-pulse {
-  0%, 100% { text-shadow: 0 0 2px currentColor; }
-  50% { text-shadow: 0 0 10px currentColor, 0 0 20px currentColor; }
+
+  0%,
+  100% {
+    text-shadow: 0 0 2px currentColor;
+  }
+
+  50% {
+    text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+  }
 }
 
 .msg-log__icon {

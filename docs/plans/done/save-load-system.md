@@ -245,37 +245,38 @@ Save data key per slot: `roguelike_save_0`, `roguelike_save_1`, etc.
 
 ## Tasks
 
-- [ ] **T1 — World serialization**: Add `toJSON()` / `static fromJSON()` to `World`.
+- [x] **T1 — World serialization**: Add `toJSON()` / `static fromJSON()` to `World`.
   Write unit-friendly pure functions. Serialize all 8 component stores + 3 tag
   sets + `nextId`.
-- [ ] **T2 — GameMap serialization**: Add `toJSON()` / `static fromJSON()` to
+- [x] **T2 — GameMap serialization**: Add `toJSON()` / `static fromJSON()` to
   `GameMap`. Tiles serialize compactly (type + explored only). Rooms as
   `{x,y,w,h}` arrays.
-- [ ] **T3 — MessageLog serialization**: Add `toJSON()` / `static fromJSON()` to
+- [x] **T3 — MessageLog serialization**: Add `toJSON()` / `static fromJSON()` to
   `MessageLog`.
-- [ ] **T4 — Engine serialize/deserialize methods**: Add `getSerializableState()`
+- [x] **T4 — Engine serialize/deserialize methods**: Add `getSerializableState()`
   returning the full blob, and `loadFromState(blob)` reconstructing everything.
   Add `elapsedTime` tracking. Add version constant.
-- [ ] **T5 — Save slot manager**: Create `src/systems/save-slots.ts` with
+- [x] **T5 — Save slot manager**: Create `src/systems/save-slots.ts` with
   `listSlots()`, `saveToSlot(index, engine)`, `loadFromSlot(index)`,
   `deleteSlot(index)`, `getMostRecentSlot()`. Manages metadata key + per-slot
   data keys in localStorage. Slot 0 is reserved for auto-save.
-- [ ] **T6 — Save Screen UI**: Create `SaveScreen.tsx` — lists 5 slots, shows
+- [x] **T6 — Save Screen UI**: Create `SaveScreen.tsx` — lists 5 slots, shows
   metadata for occupied ones, confirm-overwrite dialog, save action.
-- [ ] **T7 — Load Screen UI**: Create `LoadScreen.tsx` — lists occupied slots with
+- [x] **T7 — Load Screen UI**: Create `LoadScreen.tsx` — lists occupied slots with
   metadata, load action, delete action.
-- [ ] **T8 — Menu integration**: Add "Continue" + "Load Game" to MainMenu.
+- [x] **T8 — Menu integration**: Add "Continue" + "Load Game" to MainMenu.
   "Continue" loads most recent save (greyed out if none; shows brief preview).
   "Load Game" always opens LoadScreen (shows empty slots if none).
   Add "Save Game" to PauseMenu. Register new screen IDs in store.
-- [ ] **T9 — Auto-save**: Auto-save to slot 0 on floor descent and on a
+- [x] **T9 — Auto-save**: Auto-save to slot 0 on floor descent and on a
   configurable interval (default 60 s). Auto-save slot is read-only in SaveScreen
   but loadable/deletable in LoadScreen.
 - [ ] **T10 — Keybind (optional)**: Add quicksave/quickload keybinds (e.g., F5/F9)
   that save/load to slot 1 without opening UI.
-- [ ] **T11 — Validation & error handling**: Version check on load. Graceful
+  Not implemented in this change. `F6` opens the Save screen instead of performing a silent quicksave.
+- [x] **T11 — Validation & error handling**: Version check on load. Graceful
   failure with user-facing error message. Guard against corrupted/truncated blobs.
-- [ ] **T12 — Manual testing & edge cases**: Save → load round-trip. Save on floor
+- [x] **T12 — Manual testing & edge cases**: Save → load round-trip. Save on floor
   3 → load → verify dungeon level, player HP, inventory, equipment, enemy
   positions, explored tiles, message log. Overwrite existing save. Delete save
   (with confirmation). Continue from main menu. Load from main menu. Auto-save

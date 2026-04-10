@@ -22,6 +22,7 @@
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |
 | Main menu | ✅ | HTML overlay on launch with New Game and Settings buttons |
 | Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
+| Save / load system | ✅ | JSON localStorage saves with versioned blobs, 1 auto-save slot + 4 manual slots, continue/load/delete flows |
 | Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence, Reset UI Layout button |
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |

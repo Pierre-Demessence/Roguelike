@@ -11,6 +11,9 @@ export function PauseMenu() {
         <button class="menu-btn" onClick={onResume}>
           Resume
         </button>
+        <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('save-screen')}>
+          Save Game
+        </button>
         <button
           class="menu-btn menu-btn--dim"
           onClick={() => pushScreen('settings-screen')}
@@ -18,7 +21,7 @@ export function PauseMenu() {
           Settings
         </button>
         <button class="menu-btn menu-btn--danger" onClick={onQuit}>
-          Quit to Menu
+          Save and Quit
         </button>
       </div>
     </div>

@@ -1,4 +1,11 @@
 import type { Position } from '@/components';
+import {
+  asArray,
+  asBoolean,
+  asNumber,
+  asObject,
+  type SavedMapData,
+} from '@/systems/save-load';
 import type { Tile } from '@/types';
 import { TileType } from '@/types';
 
@@ -86,6 +93,76 @@ export class GameMap {
     }
   }
 
+  toJSON(): SavedMapData {
+    return {
+      width: this.width,
+      height: this.height,
+      tiles: this.tiles.map(row => row.map(tile => ({ type: tile.type, explored: tile.explored }))),
+      rooms: this.rooms.map(room => ({
+        x: room.x1,
+        y: room.y1,
+        w: room.x2 - room.x1,
+        h: room.y2 - room.y1,
+      })),
+    };
+  }
+
+  static fromJSON(data: SavedMapData): GameMap {
+    const source = asObject(data, 'Map save payload');
+    const width = asNumber(source.width, 'Map.width');
+    const height = asNumber(source.height, 'Map.height');
+    const map = new GameMap(width, height);
+    const tiles = asArray(source.tiles, 'Map.tiles');
+
+    if (tiles.length !== height) {
+      throw new Error('Map.tiles height does not match Map.height.');
+    }
+
+    tiles.forEach((row, y) => {
+      const parsedRow = asArray(row, `Map.tiles[${y}]`);
+      if (parsedRow.length !== width) {
+        throw new Error(`Map.tiles[${y}] width does not match Map.width.`);
+      }
+
+      parsedRow.forEach((tile, x) => {
+        const parsedTile = asObject(tile, `Map.tiles[${y}][${x}]`);
+        const type = parseTileType(asNumber(parsedTile.type, `Map.tiles[${y}][${x}].type`), `Map.tiles[${y}][${x}].type`);
+        map.setTile(x, y, type);
+        map.tiles[y][x].explored = asBoolean(parsedTile.explored, `Map.tiles[${y}][${x}].explored`);
+        map.tiles[y][x].visible = false;
+      });
+    });
+
+    map.rooms = asArray(source.rooms, 'Map.rooms').map((room, index) => parseRoom(room, `Map.rooms[${index}]`));
+    return map;
+  }
+
+}
+
+function parseRoom(value: unknown, label: string): Rect {
+  const room = asObject(value, label);
+  const x = asNumber(room.x, `${label}.x`);
+  const y = asNumber(room.y, `${label}.y`);
+  const w = asNumber(room.w, `${label}.w`);
+  const h = asNumber(room.h, `${label}.h`);
+  if (w <= 0 || h <= 0) {
+    throw new Error(`${label} must have positive width and height.`);
+  }
+
+  return {
+    x1: x,
+    y1: y,
+    x2: x + w,
+    y2: y + h,
+  };
+}
+
+function parseTileType(value: number, label: string): TileType {
+  if (Object.values(TileType).includes(value as TileType)) {
+    return value as TileType;
+  }
+
+  throw new Error(`${label} is not a supported tile type.`);
 }
 
 function carveRoom(map: GameMap, room: Rect): void {

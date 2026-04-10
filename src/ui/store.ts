@@ -3,7 +3,7 @@ import type { GameState } from '@/types/system';
 import type { EquipmentSlot } from '@/components/equipment';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
 
-export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen';
+export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen' | 'save-screen' | 'load-screen';
 
 export interface DeathData {
   depth: number;
