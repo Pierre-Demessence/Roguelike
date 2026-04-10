@@ -14,12 +14,17 @@ export interface TagDef {
 
 export class ComponentStore<T> implements Iterable<[EntityId, T]> {
   private readonly map = new Map<EntityId, T>();
+  private readonly dirty = new Set<EntityId>();
 
   onSet?: (id: EntityId, value: T) => void;
   onDelete?: (id: EntityId, oldValue: T) => void;
   onValidate?: (id: EntityId) => void;
 
   get size(): number { return this.map.size; }
+  isDirty(id: EntityId): boolean { return this.dirty.has(id); }
+  hasChanges(): boolean { return this.dirty.size > 0; }
+  clearDirty(): void { this.dirty.clear(); }
+  markDirty(id: EntityId): void { this.dirty.add(id); }
 
   get(id: EntityId): T | undefined { return this.map.get(id); }
 
@@ -30,6 +35,7 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
       if (old !== undefined) this.onDelete(id, old);
     }
     this.map.set(id, value);
+    this.dirty.add(id);
     this.onSet?.(id, value);
     return this;
   }
@@ -39,7 +45,10 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
   delete(id: EntityId): boolean {
     const old = this.map.get(id);
     const deleted = this.map.delete(id);
-    if (deleted && old !== undefined) this.onDelete?.(id, old);
+    if (deleted) {
+      this.dirty.add(id);
+      if (old !== undefined) this.onDelete?.(id, old);
+    }
     return deleted;
   }
 
@@ -52,6 +61,7 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
       for (const [id, value] of this.map) this.onDelete(id, value);
     }
     this.map.clear();
+    this.dirty.clear();
   }
 
   toSerialized(def: ComponentDef<T>): Array<[EntityId, unknown]> {
@@ -81,14 +91,18 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
 
 export class TagStore implements Iterable<EntityId> {
   private readonly set = new Set<EntityId>();
+  private readonly dirty = new Set<EntityId>();
 
   get size(): number { return this.set.size; }
+  isDirty(id: EntityId): boolean { return this.dirty.has(id); }
+  hasChanges(): boolean { return this.dirty.size > 0; }
+  clearDirty(): void { this.dirty.clear(); }
 
-  add(id: EntityId): this { this.set.add(id); return this; }
+  add(id: EntityId): this { this.set.add(id); this.dirty.add(id); return this; }
   has(id: EntityId): boolean { return this.set.has(id); }
-  delete(id: EntityId): boolean { return this.set.delete(id); }
+  delete(id: EntityId): boolean { const ok = this.set.delete(id); if (ok) this.dirty.add(id); return ok; }
   [Symbol.iterator](): SetIterator<EntityId> { return this.set[Symbol.iterator](); }
-  clear(): void { this.set.clear(); }
+  clear(): void { this.set.clear(); this.dirty.clear(); }
 
   toSerialized(): EntityId[] {
     return [...this.set];

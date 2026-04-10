@@ -21,8 +21,41 @@
 | `onDelete` | After map removal | Cleanup (e.g., spatial index removal) |
 | `onValidate` | Before map insertion | Dev-mode dependency checks |
 
-`set()` calls `onDelete` for the old value (if replacing), then `onValidate`,
-then inserts, then `onSet`.
+`set()` calls `onValidate` first, then `onDelete` for the old value
+(if replacing), then inserts, then `onSet`.
+
+## Dirty Flags (Change Detection)
+
+Both `ComponentStore` and `TagStore` track per-turn mutations via an internal
+`dirty: Set<EntityId>`:
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `isDirty(id)` | `boolean` | Entity was set/deleted this turn |
+| `hasChanges()` | `boolean` | Any entity was mutated this turn |
+| `clearDirty()` | `void` | Reset (called by `World.clearAllDirty()` at end of turn) |
+| `markDirty(id)` | `void` | Manually mark an entity dirty (e.g., after in-place mutation) |
+
+`set()` / `add()` / `delete()` automatically mark the entity as dirty.
+`clear()` also clears the dirty set.
+
+`World.clearAllDirty()` iterates all registered component and tag stores and
+calls `clearDirty()`. This is called at the end of each turn in
+`Game.runSystems()`, after events are flushed.
+
+### System opt-in example (FOV)
+
+```ts
+if (!ctx.world.positions.isDirty(ctx.playerId)) return;
+```
+
+Skips shadowcasting entirely when the player didn't move.
+
+**Limitation:** In-place mutations to component objects (e.g.,
+`fighter.hp += x`) are not tracked — only `store.set()`,
+`store.delete()`, and `store.markDirty()` set the dirty flag.
+`World.move()` calls `markDirty()` explicitly since it mutates
+position data in place.
 
 ## Component Validation (dev-mode only)
 

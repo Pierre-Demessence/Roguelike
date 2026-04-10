@@ -147,6 +147,7 @@ export class Game {
     this.pendingAction = ctx.pendingAction;
 
     this.world.events.flush();
+    this.world.clearAllDirty();
     this.syncPlayerStatus();
     this.syncLogMessages();
 

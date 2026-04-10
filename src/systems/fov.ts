@@ -77,6 +77,7 @@ export const fovSystem: System = {
   name: 'FOV',
   runAfter: ['AI'],
   run(ctx) {
+    if (!ctx.world.positions.isDirty(ctx.playerId)) return;
     const pos = ctx.world.positions.get(ctx.playerId)!;
     computeFov(ctx.map, pos.x, pos.y, FOV_RADIUS);
   },

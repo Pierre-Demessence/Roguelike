@@ -106,6 +106,11 @@ export class World {
   get dead() { return this._dead; }
   get spatial(): SpatialIndex { return this._spatial; }
 
+  clearAllDirty(): void {
+    for (const { store } of this.componentRegistry) store.clearDirty();
+    for (const { store } of this.tagRegistry) store.clearDirty();
+  }
+
   query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;
   query<A, B>(d1: ComponentDef<A>, d2: ComponentDef<B>): QueryBuilder<[A, B]>;
   query<A, B, C>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>): QueryBuilder<[A, B, C]>;
@@ -129,6 +134,7 @@ export class World {
     this._spatial.move(id, pos.x, pos.y, x, y);
     pos.x = x;
     pos.y = y;
+    this._positions.markDirty(id);
   }
 
   destroyEntity(id: EntityId): void {
