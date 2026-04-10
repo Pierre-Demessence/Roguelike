@@ -1,4 +1,4 @@
-# ECS Architecture
+# Game Architecture
 
 ## Overview
 
@@ -7,32 +7,7 @@ class that owns all component data. Entities are plain numeric IDs (`EntityId`);
 components are stored in typed `ComponentStore<T>` instances; boolean flags are
 `TagStore` instances. Both are managed via a generic registration system.
 
-## Generic Store Layer (`src/ecs/component-store.ts`)
-
-- **`ComponentDef<T>`** — defines a component type: `name` (JSON key), optional `requires` (names of prerequisite components), `serialize`, `deserialize`.
-- **`TagDef`** — defines a tag type: `name` (JSON key).
-- **`ComponentStore<T>`** — typed wrapper over `Map<EntityId, T>` with the same API (get/set/delete/has/entries/keys/iterator).
-- **`TagStore`** — typed wrapper over `Set<EntityId>` with the same API (add/delete/has/iterator).
-
-Each component file in `src/components/` exports its `ComponentDef` alongside its type,
-co-locating the data shape and its serialization logic.
-
-To add a new component: define the interface + `ComponentDef` in a new file,
-register it in World's constructor, and add a typed getter. ~5 lines total.
-
-### Component Validation (dev-mode only)
-
-`ComponentDef<T>` supports an optional `requires` array listing the names of
-prerequisite component stores. In development builds (`import.meta.env.DEV`),
-`World.registerComponent()` wires a `onValidate` callback on the store that
-warns to console if a prerequisite is missing when `store.set(id, value)` is called.
-
-Current declarations:
-
-- `FighterDef` requires `positions`, `renderables`
-- `AIDef` requires `positions`, `fighters`
-
-In production builds, Vite eliminates the validation wiring entirely.
+For project-agnostic ECS engine primitives, see [ECS Engine Documentation](ecs/README.md).
 
 ## World Class (`src/game/world.ts`)
 
@@ -121,16 +96,12 @@ interface System {
 `renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
 `requestDescend` callback.
 
-### System Scheduler (`src/ecs/scheduler.ts`)
+### System Scheduler
 
-A **DAG-based scheduler** that topologically sorts systems based on declared
-dependencies. Lives on `Game.systems` as `Scheduler<TurnContext>`.
+See [ECS Scheduler](ecs/scheduler.md) for the engine primitive.
 
-- Systems declare `runAfter` / `runBefore` arrays (other system names).
-- Kahn's algorithm with stable insertion-order tiebreaking.
-- Lazy build: auto-sorts on first iteration; invalidated by `add()`/`remove()`.
-- Cycle detection with clear error messages.
-- `Scheduler` is iterable — Game iterates manually to handle mid-tick world swaps.
+The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
+`runBefore` via the `System` interface (which extends `SchedulableSystem<TurnContext>`).
 
 ### Registered Systems (turn order)
 
@@ -141,79 +112,27 @@ dependencies. Lives on `Game.systems` as `Scheduler<TurnContext>`.
 | 3 | FOV | `src/systems/fov.ts` | AI | Recursive shadowcast from player position |
 | 4 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
 
-## Spatial Index (`src/ecs/spatial.ts`)
+## Spatial Index
 
-A **hash grid** that enables O(1) position lookups instead of O(n) full-iteration scans.
-Lives on `World.spatial`.
+See [ECS Spatial Index](ecs/spatial-index.md) for the engine primitive.
 
-### How It Works
+World integrates the spatial index via `ComponentStore.onSet`/`onDelete`
+callbacks on the position store. `world.move(id, x, y)` is the only way
+to move entities — direct position mutation bypasses the index.
 
-- `Map<"x,y", Set<EntityId>>` — each cell key maps to the set of entities at that position.
-- Auto-maintained via `ComponentStore.onSet` / `onDelete` callbacks on the position store.
-- `world.move(id, x, y)` atomically updates the position component and spatial index.
-- Query methods (`getBlockingAt`, `getItemsAt`, `isOccupied`) use `spatial.getAt(x, y)` then filter by tags.
+## Entity Query DSL
 
-### API
+See [ECS Query Builder](ecs/query.md) for the engine primitive.
 
-- `getAt(x, y)` — returns all entity IDs at a position (O(1))
-- `getInRect(x1, y1, x2, y2)` — returns entities in a rectangular area (for viewport culling)
-- `add(id, x, y)` / `remove(id, x, y)` / `move(id, oldX, oldY, newX, newY)` — mutation methods (used by hooks)
+`World.query()` provides typed overloads (1-4 component defs) that resolve
+defs to stores and return a `QueryBuilder`.
 
-## Entity Query DSL (`src/ecs/query.ts`)
+## Event Bus
 
-A **fluent query builder** for typed component iteration with tag filters.
-Lives on `World.query()`.
+See [ECS Event Bus](ecs/event-bus.md) for the engine primitive.
 
-### How It Works
-
-- `world.query(PositionDef, FighterDef)` resolves defs to stores via an internal
-  `storeByName` map, returns a `QueryBuilder<[Position, Fighter]>`.
-- QueryBuilder iterates the **smallest** store for intersection efficiency,
-  then checks all other stores have the entity.
-- `.without(tagStore)` excludes entities present in a TagStore.
-- `.withTag(tagStore)` requires entities to be present in a TagStore.
-
-### API
-
-- `world.query(Def1, Def2, ...)` — typed overloads for 1-4 component defs
-- `.without(...TagStore[])` — exclude entities with tag
-- `.withTag(...TagStore[])` — require entities with tag
-- `[Symbol.iterator]()` — yields `[EntityId, ...Components]` tuples
-- `.run()` — collect to array
-- `.first()` — first matching tuple or undefined
-- `.count()` — count matches without allocating
-
-### Example
-
-```typescript
-for (const [id, pos, fighter] of world.query(PositionDef, FighterDef).without(world.dead)) {
-  // pos: Position, fighter: Fighter — fully typed
-}
-```
-
-## Event Bus (`src/ecs/event-bus.ts`)
-
-A **queue-and-flush** pub/sub system that decouples event producers from
-consumers. Lives on `World.events`.
-
-### How It Works
-
-1. Systems call `world.events.emit(event)` during their turn — events queue.
-2. After all systems run, `engine.runSystems()` calls `world.events.flush()`.
-3. Flush dispatches each queued event to registered handlers, then clears the queue.
-
-This avoids mid-tick side effects: all game state mutations from systems
-complete before any event handler runs.
-
-### Generic Typing
-
-Handlers receive narrowed event types via a `EventMap` mapped type:
-
-```typescript
-bus.on('DamageTaken', (event) => {
-  // event is DamageTakenEvent, not GameEvent
-});
-```
+The game instantiates `EventBus<GameEvent>` on `World.events`.
+Systems emit events during their turn; the engine flushes after all systems run.
 
 ### Event Types (`src/types/events.ts`)
 
