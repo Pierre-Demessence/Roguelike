@@ -40,16 +40,18 @@ src/
 ├── map/                     # Map layer
 │   └── game-map.ts          — GameMap class, dungeon generation
 ├── rendering/               # Display layer
-│   ├── base-renderer.ts     — Abstract base (shared: viewport, HUD, log, canvas sizing)
+│   ├── base-renderer.ts     — Abstract base (shared: viewport, message log, canvas sizing)
 │   ├── ascii-renderer.ts    — ASCII/glyph rendering (Template Method subclass)
 │   ├── tile-renderer.ts     — Sprite/tile rendering (Template Method subclass)
 │   ├── tiles.ts             — Programmatic sprite generation (13 sprites)
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface (Preact + @preact/signals)
-│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, navigation helpers
-│   ├── App.tsx              — Root Preact component (reads topScreen signal, renders active screen)
+│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, navigation helpers
+│   ├── App.tsx              — Root Preact component (screen routing + StatusPanel visibility)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
-│   ├── screens/             — Preact screen components
+│   ├── panels/              — Always-visible Preact panels (not screen-stack screens)
+│   │   └── StatusPanel.tsx  — Right sidebar: HP/MP bars, attributes, AC/EV, equipment slots, dungeon depth
+│   ├── screens/             — Preact screen components (modal overlays via screen stack)
 │   │   ├── MainMenu.tsx     — Main menu (ASCII title, New Game, Settings)
 │   │   ├── PauseMenu.tsx    — Pause overlay (Resume, Settings, Quit)
 │   │   ├── Settings.tsx     — Renderer toggle (ASCII/Tiles), reads rendererType signal
@@ -59,8 +61,8 @@ src/
 ├── content/                 # Pure data arrays (no logic)
 │   ├── enemies.ts           — ENEMY_TEMPLATES array
 │   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays
-├── main.ts                  — Entry point, canvas setup
-└── style.css                — Page styling + overlay/menu CSS
+├── main.tsx                 — Entry point, canvas setup, Preact mount
+└── style.css                — Page styling, overlay/menu CSS, status panel CSS
 ```
 
 ## Conventions

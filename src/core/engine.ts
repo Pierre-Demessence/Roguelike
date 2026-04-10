@@ -22,9 +22,10 @@ import {
 import { registerCombatLogListeners } from '@/systems/combat-log-listener';
 import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
-  topScreen, rendererType, deathData, RENDERER_PREF_KEY,
+  topScreen, rendererType, deathData, playerStatus, RENDERER_PREF_KEY,
 } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
+import { computeCombatStats } from '@/mechanics/combat';
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -90,7 +91,6 @@ export class GameEngine {
     let ctx = this.buildContext();
     for (const system of this.systems) {
       system.run(ctx);
-      // Descend replaces world/map — rebuild context for subsequent systems
       if (ctx.world !== this.world) {
         this.pendingAction = ctx.pendingAction;
         ctx = this.buildContext();
@@ -99,12 +99,47 @@ export class GameEngine {
     this.pendingAction = ctx.pendingAction;
 
     this.world.events.flush();
+    this.syncPlayerStatus();
 
     if (this.world.dead.has(this.playerId)) {
       this.state = 'dead';
       gameStateSignal.value = 'dead';
       pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
     }
+  }
+
+  private syncPlayerStatus(): void {
+    const fighter = this.world.fighters.get(this.playerId);
+    if (!fighter) return;
+
+    const stats = computeCombatStats(this.world, this.playerId);
+    const equip = this.world.equipments.get(this.playerId);
+
+    const slotName = (slot: string): string | null => {
+      const itemId = equip?.slots[slot as keyof typeof equip.slots] ?? null;
+      if (itemId === null) return null;
+      return this.world.renderables.get(itemId)?.name ?? null;
+    };
+
+    playerStatus.value = {
+      hp: fighter.hp,
+      maxHp: fighter.maxHp,
+      mp: fighter.mp,
+      maxMp: fighter.maxMp,
+      str: fighter.attributes?.str ?? 10,
+      dex: fighter.attributes?.dex ?? 10,
+      int: fighter.attributes?.int ?? 10,
+      effectiveAc: stats.totalAc,
+      effectiveEv: stats.totalEv,
+      dungeonLevel: this.dungeonLevel,
+      equipment: {
+        mainHand: { name: slotName(EquipmentSlot.MainHand) },
+        offHand: { name: slotName(EquipmentSlot.OffHand) },
+        body: { name: slotName(EquipmentSlot.Body) },
+        head: { name: slotName(EquipmentSlot.Head) },
+        feet: { name: slotName(EquipmentSlot.Feet) },
+      },
+    };
   }
 
   private handleDescend(): void {
@@ -228,6 +263,7 @@ export class GameEngine {
 
   private quitToMenu(): void {
     popAllScreens();
+    playerStatus.value = null;
     this.state = 'menu';
     gameStateSignal.value = 'menu';
     pushScreen('main-menu');
@@ -246,6 +282,7 @@ export class GameEngine {
   private startNewGame(): void {
     popAllScreens();
     deathData.value = null;
+    playerStatus.value = null;
     this.world = new World();
     this.playerId = -1;
     this.dungeonLevel = 1;

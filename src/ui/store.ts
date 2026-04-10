@@ -15,6 +15,30 @@ export interface ScreenDataMap {
 type ScreenWithData = keyof ScreenDataMap;
 type ScreenWithoutData = Exclude<ScreenId, ScreenWithData>;
 
+export interface EquipmentSlotInfo {
+  name: string | null;
+}
+
+export interface PlayerStatus {
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  str: number;
+  dex: number;
+  int: number;
+  effectiveAc: number;
+  effectiveEv: number;
+  dungeonLevel: number;
+  equipment: {
+    mainHand: EquipmentSlotInfo;
+    offHand: EquipmentSlotInfo;
+    body: EquipmentSlotInfo;
+    head: EquipmentSlotInfo;
+    feet: EquipmentSlotInfo;
+  };
+}
+
 export const RENDERER_PREF_KEY = 'roguelike-renderer';
 
 export const screenStack = signal<ScreenId[]>(['main-menu']);
@@ -23,6 +47,7 @@ export const rendererType = signal<'ascii' | 'tiles'>(
   (localStorage.getItem(RENDERER_PREF_KEY) as 'ascii' | 'tiles') ?? 'tiles',
 );
 export const deathData = signal<DeathData | null>(null);
+export const playerStatus = signal<PlayerStatus | null>(null);
 
 export const topScreen = computed(() => screenStack.value.at(-1) ?? null);
 

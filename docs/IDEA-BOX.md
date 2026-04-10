@@ -100,7 +100,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | ✅ ~~Pause menu~~ | ~~ESC → resume, settings, controls reference, quit~~ | ~~Short~~ |
 | Drag-and-drop inventory | Visual grid with clickable slots and item comparison | Mid |
 | Item tooltips | Hover to see stats and comparison with equipped gear | Short |
-| Equipment slot display | HUD showing what's in each slot with icons | Short |
+| ✅ ~~Equipment slot display~~ | ~~HUD showing what's in each slot with icons~~ | ~~Short~~ |
 | Floating damage numbers | Numbers float above entities on hit/heal | Short |
 | Minimap | Corner overlay showing explored areas and current position | Mid |
 | ✅ ~~Death screen summary~~ | ~~Final stats: kills, depth, items, time survived~~ | ~~Short~~ |

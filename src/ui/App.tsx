@@ -1,10 +1,11 @@
-import { topScreen } from './store';
+import { topScreen, gameState } from './store';
 import { UIContext } from './UIContext';
 import type { EngineActions } from './UIContext';
 import { MainMenu } from './screens/MainMenu';
 import { PauseMenu } from './screens/PauseMenu';
 import { Settings } from './screens/Settings';
 import { DeathScreen } from './screens/DeathScreen';
+import { StatusPanel } from './panels/StatusPanel';
 
 interface AppProps {
   actions: EngineActions;
@@ -12,9 +13,12 @@ interface AppProps {
 
 export function App({ actions }: AppProps) {
   const screen = topScreen.value;
+  const state = gameState.value;
+  const showStatus = state === 'playing' || state === 'paused';
 
   return (
     <UIContext.Provider value={actions}>
+      {showStatus && <StatusPanel />}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}

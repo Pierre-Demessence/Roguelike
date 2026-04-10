@@ -13,10 +13,20 @@ body {
   height: 100%;
 }
 
+#game-layout {
+  display: flex;
+  height: 100%;
+  width: 100%;
+}
+
 #game {
   display: block;
-  margin: 0 auto;
+  flex: 1 1 auto;
   image-rendering: pixelated;
+}
+
+#ui-root {
+  flex: 0 0 auto;
 }
 
 /* ── Overlay base ── */
@@ -203,4 +213,139 @@ body {
   font-family: monospace;
   font-size: 2rem;
   color: #c99;
+}
+
+/* ── Status panel (right sidebar) ── */
+
+/* width + border-left must equal SIDEBAR_PX in base-renderer.ts */
+.status-panel {
+  width: 220px;
+  height: 100vh;
+  background: #0a0a0a;
+  border-left: 1px solid #222;
+  padding: 0.75rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.status-panel__section {
+  border-bottom: 1px solid #1a1a1a;
+  padding-bottom: 0.5rem;
+}
+
+.status-panel__section:last-child {
+  border-bottom: none;
+}
+
+.status-panel__heading {
+  font-size: 0.65rem;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 0.35rem;
+}
+
+/* Bars */
+
+.stat-bar {
+  margin-bottom: 0.35rem;
+}
+
+.stat-bar__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  margin-bottom: 2px;
+}
+
+.stat-bar__label-name {
+  color: #888;
+}
+
+.stat-bar__label-value {
+  color: #ccc;
+}
+
+.stat-bar__track {
+  height: 6px;
+  background: #1a1a1a;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.stat-bar__fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.15s ease;
+}
+
+.stat-bar__fill--hp {
+  background: #2a6;
+}
+
+.stat-bar__fill--mp {
+  background: #36c;
+}
+
+/* Attributes */
+
+.attr-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  padding: 1px 0;
+}
+
+.attr-row__name {
+  color: #777;
+}
+
+.attr-row__value {
+  color: #ccc;
+}
+
+.attr-row__mod {
+  color: #4a9;
+  margin-left: 0.25rem;
+}
+
+.attr-row__mod--negative {
+  color: #c66;
+}
+
+/* Equipment */
+
+.equip-slot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  padding: 2px 0;
+}
+
+.equip-slot__label {
+  color: #555;
+}
+
+.equip-slot__item {
+  color: #aaf;
+  text-align: right;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.equip-slot__item--empty {
+  color: #333;
+}
+
+/* Depth */
+
+.depth-display {
+  font-size: 0.85rem;
+  color: #ff0;
+  text-align: center;
+  padding: 0.25rem 0;
 }

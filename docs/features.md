@@ -26,5 +26,6 @@
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |
 | Preact UI layer | ✅ | Declarative UI overlays via Preact (3KB); engine state bridged through @preact/signals |
+| Status panel | ✅ | Right sidebar showing HP/MP bars, attributes (STR/DEX/INT), AC/EV, equipment slots, dungeon depth; replaces canvas HUD |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
 | Drag & drop inventory | ⬜ | Planned modern UI element |
