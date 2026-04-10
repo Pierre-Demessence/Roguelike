@@ -43,19 +43,19 @@ Both `ComponentStore` and `TagStore` track per-turn mutations via an internal
 calls `clearDirty()`. This is called at the end of each turn in
 `Game.runSystems()`, after events are flushed.
 
-### System opt-in example (FOV)
+### System opt-in example
 
 ```ts
-if (!ctx.world.positions.isDirty(ctx.playerId)) return;
+if (!ctx.world.positions.isDirty(entityId)) return;
 ```
 
-Skips shadowcasting entirely when the player didn't move.
+Skips expensive recomputation when the entity didn't change.
 
 **Limitation:** In-place mutations to component objects (e.g.,
-`fighter.hp += x`) are not tracked — only `store.set()`,
+`component.value += x`) are not tracked — only `store.set()`,
 `store.delete()`, and `store.markDirty()` set the dirty flag.
-`World.move()` calls `markDirty()` explicitly since it mutates
-position data in place.
+Code that mutates component data in place should call
+`store.markDirty(id)` explicitly.
 
 ## Component Validation (dev-mode only)
 
@@ -63,11 +63,6 @@ position data in place.
 prerequisite component stores. In development builds (`import.meta.env.DEV`),
 `World.registerComponent()` wires an `onValidate` callback that warns to
 console if a prerequisite is missing when `store.set(id, value)` is called.
-
-Current declarations:
-
-- `FighterDef` requires `positions`, `renderables`
-- `AIDef` requires `positions`, `fighters`
 
 In production builds, Vite eliminates the validation wiring entirely.
 

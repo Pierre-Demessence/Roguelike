@@ -30,7 +30,7 @@ then construct a `QueryBuilder`.
 ## Example
 
 ```typescript
-for (const [id, pos, fighter] of world.query(PositionDef, FighterDef).without(world.dead)) {
-  // pos: Position, fighter: Fighter — fully typed
+for (const [id, pos, stats] of world.query(PositionDef, StatsDef).without(world.inactive)) {
+  // pos and stats are fully typed from the ComponentDef generics
 }
 ```

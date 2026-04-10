@@ -28,7 +28,7 @@ complete before any event handler runs.
 receive narrowed event types via a mapped type:
 
 ```typescript
-bus.on('DamageTaken', (event) => {
-  // event is DamageTakenEvent, not the full union
+bus.on('SomeEvent', (event) => {
+  // event is narrowed to SomeEvent, not the full union
 });
 ```

@@ -28,5 +28,5 @@ A hash grid that enables O(1) position lookups instead of O(n) full scans.
 and the spatial index. Game code should always use `world.move()` instead
 of directly mutating position components.
 
-World's query methods (`getBlockingAt`, `getItemsAt`, `isOccupied`) use
-`spatial.getAt(x, y)` then filter by tags.
+World's spatial-aware query helpers (e.g., filtering by tags at a
+position) use `spatial.getAt(x, y)` internally.
