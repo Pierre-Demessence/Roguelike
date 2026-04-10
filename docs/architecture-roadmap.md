@@ -139,7 +139,7 @@ maps with complex systems.
 | **Complexity** | Mid — ~150 lines. Generation counter + pool. |
 | **Dependencies** | Query DSL (1.2 — to filter inactive), spatial index (1.1 — must handle recycled IDs) |
 
-#### 3.3 Dirty Flags / Change Detection
+#### 3.3 Dirty Flags / Change Detection ✅ DONE
 
 | | |
 |---|---|
@@ -255,7 +255,7 @@ A pragmatic order that maximizes value at each step:
 1. ✅ **Spatial Index** (1.1) — immediate perf win, small effort
 2. ✅ **Query DSL** (1.2) — makes every system cleaner
 3. ✅ **Component Validation** (2.1) — tiny effort, catches bugs
-4. **Dirty Flags** (3.3) — tiny effort, skips unnecessary work
+4. ✅ **Dirty Flags** (3.3) — tiny effort, skips unnecessary work
 5. **Entity Templates** (2.2) — data-driven entities
 6. ✅ **System Scheduler** (1.3) — needed before 10+ systems
 7. **Testing Utilities** (4.1) — enables CI
