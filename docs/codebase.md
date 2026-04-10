@@ -82,9 +82,10 @@ src/
 │   ├── input.ts             — Keyboard → action mapping (arrow keys only)
 │   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text
 ├── content/                 # Data-driven content definitions
-│   ├── builders.ts          — Builder functions (enemy, consumable, weapon, armor) returning EntityTemplate
+│   ├── builders.ts          — Builder functions (enemy, player, consumable, weapon, armor) returning EntityTemplate
 │   ├── enemies.ts           — ENEMY_TEMPLATES array (uses builders)
-│   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
+│   ├── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
+│   └── player.ts            — PLAYER_TEMPLATE (uses player builder)
 ├── main.tsx                 — Entry point, canvas setup, Preact mount
 └── style.css                — Page styling, overlay/menu CSS, status panel CSS
 ```

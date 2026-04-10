@@ -78,7 +78,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | **Depth-based difficulty scaling** | **Each floor has a difficulty score (base + depth modifier). Drives spawn budgets and gates content. More traps, stronger enemies, and better loot as depth increases.** | **Mid** |
 | **Smart item generation** | **When generating loot, pick base item + enchantments that fit the floor's difficulty budget. Strong base + no enchants OR weak base + powerful enchants — keeps loot varied but balanced.** | **Mid** |
 | **Difficulty-gated content** | **Certain enemies, traps, and items only appear above a difficulty threshold. No fire traps on floor 1; no legendary swords on floor 2.** | **Short** |
-| **Enemy equipment system** | **Enemies are base templates that get procedurally equipped with items/enchantments scaled to floor difficulty. Naked goblins on floor 1, fully enchanted goblins on floor 10. Drop all equipment on death.** | **Mid** |
+| **Enemy equipment system** | **Enemies are base templates that get procedurally equipped with items/enchantments scaled to floor difficulty. Naked goblins on floor 1, fully enchanted goblins on floor 10. Drop all equipment on death. _Trigger for unifying `enemy()` + `player()` builders into a shared `creature()` builder (see architecture-roadmap.md 2.2)._** | **Mid** |
 | Dungeon themes / biomes | Cavern, Crypt, Goblin Warren, Fungal Grove, Lava Pit, Library, Prison | Mid |
 | Special rooms | Shrines, trap gauntlets, armoury caches, ritual chambers | Mid |
 | Environmental hazards | Acid pools, fire traps, spike traps, gas vents, crumbling floors | Mid |

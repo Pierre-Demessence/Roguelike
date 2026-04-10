@@ -72,8 +72,7 @@ and only the player + inventory are transferred.
 All factories take `world: World` as first parameter and return `EntityId`.
 They delegate to `world.spawn(template, overrides)` internally:
 
-- `createPlayer(world, position)` — builds template inline with fighter,
-  inventory, equipment, and all 5 slots empty
+- `createPlayer(world, position)` — spawns from `PLAYER_TEMPLATE`
 - `spawnEnemy(world, template, position)` — spawns from `EntityTemplate`
 - `spawnItem(world, template, position)` — spawns from `EntityTemplate`
 
@@ -87,6 +86,7 @@ Designer-friendly helpers that return `EntityTemplate`:
 
 | Builder | Purpose |
 |---------|---------|
+| `player(input)` | Builds fighter/inventory/equipment/renderable with HP and MP derivation |
 | `enemy(input)` | Computes maxHp from attributes + baseHp, builds fighter/ai/renderable/blocker |
 | `consumable(input)` | Wraps item effect into item + renderable |
 | `weapon(input)` | Builds equippable (weapon stats) + renderable |

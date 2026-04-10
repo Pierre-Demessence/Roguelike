@@ -92,6 +92,8 @@ entities, and frequent content changes.
 | **Complexity** | Mid — ~120 lines. Template schema + generic spawner. |
 | **Dependencies** | Generic component store (done). Better with component validation (2.1). |
 
+> **Future evolution:** When enemies gain inventories/equipment (see IDEA-BOX "Enemy equipment system"), unify `enemy()` and `player()` builders into a single `creature()` builder with optional AI, inventory, and equipment fields.
+
 #### 2.3 Serialization Schema Evolution
 
 | | |
