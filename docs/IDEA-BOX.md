@@ -111,10 +111,15 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Status effect icons | Small HUD icons for active buffs/debuffs with timers | Short |
 | Combat log panel | Scrollable dedicated combat history panel | Short |
 | Experience bar | XP progress toward next level | Short |
+| **Mouse click-to-move** | **Click a tile on the canvas to pathfind and move there in one action** | **Short** |
+| **Multi-turn auto-pathing** | **Click a distant tile → character walks the full path over multiple turns, auto-stopping on enemy detection or obstacle** | **Mid** |
+| **Tile hover highlight** | **Highlight the tile under the mouse cursor on the canvas** | **Short** |
+| **Tile info on hover** | **Show tile/entity info (terrain, enemy stats, items) in a tooltip or side panel when hovering** | **Short** |
+| **Right-click context menu** | **Context actions on tiles/entities: examine, attack, pick up, interact** | **Short** |
 | Screen shake / camera effects | Brief visual kick on crits and spell casts | Short |
 | Smooth transitions | Fade/slide between screens, inventory open/close, level change | Short |
 | Responsive layout | HUD adapts to different screen sizes | Mid |
-| Mobile touch controls | On-screen D-pad and hotbar taps for mobile browsers | Mid |
+| ❌ ~~Mobile touch controls~~ | ~~On-screen D-pad and hotbar taps for mobile browsers~~ | ~~Mid~~ |
 | ✅ ~~Settings menu~~ | ~~Graphics, audio, gameplay speed, accessibility options~~ (renderer toggle only for now) | ~~Mid~~ |
 | Fullscreen toggle | Seamless windowed ↔ fullscreen switch | Short |
 | Visual theme selector | Dark, light, retro, high-contrast UI themes | Short |
