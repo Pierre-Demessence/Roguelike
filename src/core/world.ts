@@ -11,7 +11,7 @@ import {
   asNumber,
   asObject,
   type SavedWorldData,
-} from '@/systems/save-load';
+} from '@/persistence/save-load';
 
 export class World {
   private nextId = 0;

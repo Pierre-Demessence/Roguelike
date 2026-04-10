@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { SaveSlotSummary } from '@/systems/save-slots';
+import type { SaveSlotSummary } from '@/persistence/save-slots';
 import { popScreen } from '../store';
 import { useEngine } from '../UIContext';
 

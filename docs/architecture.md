@@ -134,7 +134,7 @@ bus.on('DamageTaken', (event) => {
 | `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | player-action |
 | `LevelChanged` | `newLevel` | engine |
 
-### Combat Log Listener (`src/systems/combat-log-listener.ts`)
+### Combat Log Listener (`src/core/combat-log-listener.ts`)
 
 Bridges events to the `MessageLog`. Subscribes to `AttackMissed`,
 `DamageTaken`, and `EntityDied`, formatting them into the same colored

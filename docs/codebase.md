@@ -8,7 +8,8 @@ src/
 │   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), signal-based UI bridge
 │   ├── world.ts             — World class (ECS component stores + tag sets + EventBus)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
-│   └── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
+│   ├── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
+│   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 ├── components/              # ECS component types (1 file = 1 component)
 │   ├── ai.ts                — AI component (basic, confused)
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable
@@ -27,13 +28,16 @@ src/
 │   └── index.ts             — Barrel re-export for all shared types
 ├── config/                  # Game constants and tuning parameters
 │   └── constants.ts         — Map dimensions, room counts, FOV radius, tile size
-├── systems/                 # Game systems (turn-loop participants)
+├── systems/                 # ECS systems (turn-loop participants implementing System interface)
 │   ├── player-action.ts     — PlayerActionSystem (move, attack, pickup, use, descend)
 │   ├── ai.ts                — processAI logic + AISystem
 │   ├── fov.ts               — Recursive shadowcasting + FOVSystem
 │   ├── render.ts            — RenderSystem (delegates to renderer)
-│   ├── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 │   └── index.ts             — Barrel re-export for all systems
+├── persistence/             # Save/load serialization and slot management
+│   ├── save-load.ts         — Save format types (SaveBlob, SavedWorldData, etc.) + parse/validate helpers
+│   ├── save-slots.ts        — localStorage slot CRUD (saveToSlot, loadFromSlot, listSlots, deleteSlot)
+│   └── index.ts             — Barrel re-export
 ├── mechanics/               # Non-system game mechanics (shared helpers)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
 │   └── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)

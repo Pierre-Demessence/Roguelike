@@ -5,7 +5,7 @@ import {
   asNumber,
   asObject,
   type SavedMapData,
-} from '@/systems/save-load';
+} from '@/persistence/save-load';
 import type { Tile } from '@/types';
 import { TileType } from '@/types';
 

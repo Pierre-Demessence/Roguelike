@@ -32,7 +32,7 @@ import {
   asObject,
   asString,
   type SavedLogData,
-} from '@/systems/save-load';
+} from '@/persistence/save-load';
 
 export class MessageLog {
   messages: Message[] = [];

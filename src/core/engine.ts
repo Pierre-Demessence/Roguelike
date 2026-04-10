@@ -18,21 +18,21 @@ import { World } from './world';
 import {
   playerActionSystem, aiSystem, fovSystem, renderSystem,
 } from '@/systems';
-import { registerCombatLogListeners } from '@/systems/combat-log-listener';
+import { registerCombatLogListeners } from './combat-log-listener';
 import {
   asNumber,
   asObject,
   asString,
   SAVE_VERSION,
   type SaveBlob,
-} from '@/systems/save-load';
+} from '@/persistence/save-load';
 import {
   deleteSlot,
   getMostRecentSlot,
   listSlots,
   loadFromSlot as loadGameFromSlot,
   saveToSlot as saveGameToSlot,
-} from '@/systems/save-slots';
+} from '@/persistence/save-slots';
 import {
   gameState as gameStateSignal, pushScreen, popScreen, popAllScreens,
   topScreen, rendererType, deathData, playerStatus, logMessages, RENDERER_PREF_KEY,
