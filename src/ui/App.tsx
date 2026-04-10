@@ -10,6 +10,7 @@ import { LoadScreen } from './screens/LoadScreen';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
+import { PanelLauncher } from './panels/PanelLauncher';
 import { HudStrip } from './components/HudStrip';
 
 interface AppProps {
@@ -26,6 +27,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <CharacterPanel />}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
+      {showPanels && <PanelLauncher />}
       {showPanels && <HudStrip />}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'pause-menu' && <PauseMenu />}

@@ -1,6 +1,6 @@
 import { signal, effect } from '@preact/signals';
 
-export type PanelId = 'character' | 'inventory' | 'message-log';
+export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
 
 export interface PanelState {
   x: number;
@@ -33,9 +33,14 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     w: 420, h: 220,
     open: true, collapsed: false, zIndex: 3, bgOpacity: 0.85,
   },
+  launcher: {
+    x: 8, y: 8,
+    w: 300, h: 100,
+    open: true, collapsed: false, zIndex: 4, bgOpacity: 0.9,
+  },
 };
 
-let nextZ = 4;
+let nextZ = 5;
 
 function loadLayout(): Record<PanelId, PanelState> {
   try {
