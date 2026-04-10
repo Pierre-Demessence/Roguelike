@@ -71,6 +71,18 @@ export class World {
     const store = new ComponentStore<T>();
     this.componentRegistry.push({ def: def as ComponentDef<unknown>, store: store as ComponentStore<unknown> });
     this.storeByName.set(def.name, store as ComponentStore<unknown>);
+
+    if (import.meta.env.DEV && def.requires?.length) {
+      store.onValidate = (id) => {
+        for (const reqName of def.requires!) {
+          const reqStore = this.storeByName.get(reqName);
+          if (reqStore && !reqStore.has(id)) {
+            console.warn(`[ECS] Setting "${def.name}" on entity ${id}, but required component "${reqName}" is missing.`);
+          }
+        }
+      };
+    }
+
     return store;
   }
 

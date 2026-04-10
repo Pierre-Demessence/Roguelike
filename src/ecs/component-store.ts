@@ -3,6 +3,7 @@ import { asArray, asNumber } from './validation';
 
 export interface ComponentDef<T> {
   readonly name: string;
+  readonly requires?: readonly string[];
   serialize(value: T): unknown;
   deserialize(raw: unknown, label: string): T;
 }
@@ -16,12 +17,14 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
 
   onSet?: (id: EntityId, value: T) => void;
   onDelete?: (id: EntityId, oldValue: T) => void;
+  onValidate?: (id: EntityId) => void;
 
   get size(): number { return this.map.size; }
 
   get(id: EntityId): T | undefined { return this.map.get(id); }
 
   set(id: EntityId, value: T): this {
+    this.onValidate?.(id);
     if (this.onDelete) {
       const old = this.map.get(id);
       if (old !== undefined) this.onDelete(id, old);

@@ -10,6 +10,7 @@ export interface AI {
 
 export const AIDef: ComponentDef<AI> = {
   name: 'ais',
+  requires: ['positions', 'fighters'],
   serialize: (v) => structuredClone(v),
   deserialize(raw, label) {
     const p = asObject(raw, label);

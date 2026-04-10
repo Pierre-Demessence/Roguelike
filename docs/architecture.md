@@ -9,7 +9,7 @@ components are stored in typed `ComponentStore<T>` instances; boolean flags are
 
 ## Generic Store Layer (`src/ecs/component-store.ts`)
 
-- **`ComponentDef<T>`** — defines a component type: `name` (JSON key), `serialize`, `deserialize`.
+- **`ComponentDef<T>`** — defines a component type: `name` (JSON key), optional `requires` (names of prerequisite components), `serialize`, `deserialize`.
 - **`TagDef`** — defines a tag type: `name` (JSON key).
 - **`ComponentStore<T>`** — typed wrapper over `Map<EntityId, T>` with the same API (get/set/delete/has/entries/keys/iterator).
 - **`TagStore`** — typed wrapper over `Set<EntityId>` with the same API (add/delete/has/iterator).
@@ -19,6 +19,20 @@ co-locating the data shape and its serialization logic.
 
 To add a new component: define the interface + `ComponentDef` in a new file,
 register it in World's constructor, and add a typed getter. ~5 lines total.
+
+### Component Validation (dev-mode only)
+
+`ComponentDef<T>` supports an optional `requires` array listing the names of
+prerequisite component stores. In development builds (`import.meta.env.DEV`),
+`World.registerComponent()` wires a `onValidate` callback on the store that
+warns to console if a prerequisite is missing when `store.set(id, value)` is called.
+
+Current declarations:
+
+- `FighterDef` requires `positions`, `renderables`
+- `AIDef` requires `positions`, `fighters`
+
+In production builds, Vite eliminates the validation wiring entirely.
 
 ## World Class (`src/game/world.ts`)
 
