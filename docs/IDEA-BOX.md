@@ -146,8 +146,8 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 |------|-------------|-------|
 | ✅ ~~Save / load system~~ | ~~JSON serialization of World state to localStorage; version tags~~ | ~~Mid~~ |
 | ✅ ~~Save slot manager~~ | ~~Multiple named saves with metadata (level, playtime, date)~~ | ~~Mid~~ |
-| Spatial index | Spatial hash grid for O(1) position queries instead of O(n) iteration | Mid |
-| Entity query DSL | Type-safe `world.query().with([Position, Fighter]).build()` API | Mid |
+| ✅ ~~Spatial index~~ | ~~Spatial hash grid for O(1) position queries instead of O(n) iteration~~ | ~~Mid~~ |
+| ✅ ~~Entity query DSL~~ | ~~Type-safe `world.query().with([Position, Fighter]).build()` API~~ | ~~Mid~~ |
 | Deterministic seeding | Hash-based RNG seeding for reproducible dungeon gen and combat | Short |
 | Event replay system | Log all events for deterministic session replay and debugging | Mid |
 | Undo / redo stack | Record player actions; rewind-one-turn feature | Mid |
@@ -156,7 +156,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Entity inspector GUI | Dev overlay showing all entities and component values live | Mid |
 | Hot reload for content | Watch `/content/` and reload templates without restart | Short |
 | Data-driven config | Move constants to JSON/YAML; difficulty flags swap configs | Short |
-| Component validation | Enforce consistency (Fighter requires Position, etc.) | Short |
+| ✅ ~~Component validation~~ | ~~Enforce consistency (Fighter requires Position, etc.)~~ | ~~Short~~ |
 | Particle system | Canvas-based visual effects (blood spray, item glow, spell VFX) | Mid |
 | Plugin / hook architecture | Lifecycle hooks (onCreate, onDestroy) for modding support | Long |
 | Mod manager | Manifest-based mod spec; auto-load from `/mods/` | Long |
