@@ -75,6 +75,7 @@ function castLight(
 
 export const fovSystem: System = {
   name: 'FOV',
+  runAfter: ['AI'],
   run(ctx) {
     const pos = ctx.world.positions.get(ctx.playerId)!;
     computeFov(ctx.map, pos.x, pos.y, FOV_RADIUS);

@@ -127,6 +127,7 @@ function tryMove(
 
 export const aiSystem: System = {
   name: 'AI',
+  runAfter: ['PlayerAction'],
   run(ctx) {
     if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId)) return;
 

@@ -55,7 +55,7 @@ scalability wall and makes every subsequent feature cheaper to build.
 | **Complexity** | Short — ~100 lines. Builds on the existing component registry. |
 | **Dependencies** | Generic component store (done) |
 
-#### 1.3 System Scheduler (Dependency Graph)
+#### 1.3 System Scheduler (Dependency Graph) ✅ DONE
 
 | | |
 |---|---|

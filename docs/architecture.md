@@ -90,13 +90,15 @@ All factories take `world: World` as first parameter and return `EntityId`:
 ## Systems
 
 The engine uses a formal **System Registration** pattern. Each system
-implements a `System` interface and is ticked in order by the engine.
+implements a `System` interface and is scheduled via a DAG-based scheduler.
 
 ### System Interface (`src/types/system.ts`)
 
 ```typescript
 interface System {
   readonly name: string;
+  readonly runAfter?: readonly string[];
+  readonly runBefore?: readonly string[];
   run(ctx: TurnContext): void;
 }
 ```
@@ -105,14 +107,25 @@ interface System {
 `renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
 `requestDescend` callback.
 
+### System Scheduler (`src/ecs/scheduler.ts`)
+
+A **DAG-based scheduler** that topologically sorts systems based on declared
+dependencies. Lives on `Game.systems` as `Scheduler<TurnContext>`.
+
+- Systems declare `runAfter` / `runBefore` arrays (other system names).
+- Kahn's algorithm with stable insertion-order tiebreaking.
+- Lazy build: auto-sorts on first iteration; invalidated by `add()`/`remove()`.
+- Cycle detection with clear error messages.
+- `Scheduler` is iterable — Game iterates manually to handle mid-tick world swaps.
+
 ### Registered Systems (turn order)
 
-| # | System | File | Purpose |
-|---|--------|------|---------|
-| 1 | PlayerAction | `src/systems/player-action.ts` | Dispatches pending action (move/attack/pickup/use/descend) |
-| 2 | AI | `src/systems/ai.ts` | Iterates `world.ais`, calls `processAI` per enemy |
-| 3 | FOV | `src/systems/fov.ts` | Recursive shadowcast from player position |
-| 4 | Render | `src/systems/render.ts` | Delegates to `renderer.render()` |
+| # | System | File | runAfter | Purpose |
+|---|--------|------|----------|---------|
+| 1 | PlayerAction | `src/systems/player-action.ts` | — | Dispatches pending action (move/attack/pickup/use/descend) |
+| 2 | AI | `src/systems/ai.ts` | PlayerAction | Iterates `world.ais`, calls `processAI` per enemy |
+| 3 | FOV | `src/systems/fov.ts` | AI | Recursive shadowcast from player position |
+| 4 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
 
 ## Spatial Index (`src/ecs/spatial.ts`)
 

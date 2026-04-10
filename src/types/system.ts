@@ -4,6 +4,7 @@ import type { GameMap } from '@/map/game-map';
 import type { MessageLog } from '@/ui/message-log';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { World } from '@/game/world';
+import type { SchedulableSystem } from '@/ecs/scheduler';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
 
@@ -19,7 +20,4 @@ export interface TurnContext {
   requestDescend: () => void;
 }
 
-export interface System {
-  readonly name: string;
-  run(ctx: TurnContext): void;
-}
+export interface System extends SchedulableSystem<TurnContext> {}

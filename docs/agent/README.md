@@ -22,6 +22,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/ecs/event-bus.ts` — Generic EventBus (queue-and-flush, typed handlers)
 - `src/ecs/spatial.ts` — SpatialIndex: hash grid for O(1) position lookups
 - `src/ecs/query.ts` — QueryBuilder: fluent typed entity queries with tag filters
+- `src/ecs/scheduler.ts` — Scheduler: DAG-based system ordering with topological sort
 - `src/game/game.ts` — Game class: loop, state machine, signal-based UI bridge
 - `src/game/world.ts` — World class (generic component/tag registry + typed getters + SpatialIndex)
 - `src/game/entity.ts` — Entity factory functions (spawnItem, spawnEnemy, createPlayer)

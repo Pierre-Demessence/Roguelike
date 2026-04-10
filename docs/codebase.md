@@ -10,6 +10,7 @@ src/
 │   ├── event-bus.ts         — Generic EventBus<TEvent> (queue-and-flush, typed handlers)
 │   ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
 │   ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
+│   ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
 │   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
 ├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge

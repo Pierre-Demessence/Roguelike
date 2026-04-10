@@ -41,6 +41,7 @@ import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
 import { computeCombatStats } from '@/mechanics/combat';
 import { collectSessionSettings, applySessionSettings } from '@/persistence/settings';
+import { Scheduler } from '@/ecs/scheduler';
 
 const AUTO_SAVE_INTERVAL_MS = 60000;
 
@@ -58,7 +59,7 @@ export class Game {
   private tileRenderer: TileRenderer;
   private state: GameState = 'menu';
   private dungeonLevel = 1;
-  private systems: System[] = [];
+  private systems = new Scheduler<TurnContext>();
   private pendingAction: ActionType | null = null;
   private killCount = 0;
   private turnNumber = 0;
@@ -113,7 +114,7 @@ export class Game {
   }
 
   addSystem(system: System): void {
-    this.systems.push(system);
+    this.systems.add(system);
   }
 
   private buildContext(): TurnContext {
