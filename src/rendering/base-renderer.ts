@@ -2,6 +2,16 @@ import type { EntityId } from '@/components';
 import type { GameMap } from '@/map/game-map';
 import { TILE_SIZE } from '@/config/constants';
 import type { World } from '@/core/world';
+import { hoveredTile } from '@/ui/store';
+
+export interface CameraInfo {
+  camX: number;
+  camY: number;
+  vpW: number;
+  vpH: number;
+  cellW: number;
+  cellH: number;
+}
 
 export const COLORS = {
   wallFg: '#826E32',
@@ -20,6 +30,8 @@ export abstract class BaseRenderer {
   protected vpW: number;
   protected vpH: number;
   protected canvas: HTMLCanvasElement;
+  private lastCamX = 0;
+  private lastCamY = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -56,9 +68,43 @@ export abstract class BaseRenderer {
     const playerPos = world.positions.get(playerId)!;
     const camX = playerPos.x - Math.floor(this.vpW / 2);
     const camY = playerPos.y - Math.floor(this.vpH / 2);
+    this.lastCamX = camX;
+    this.lastCamY = camY;
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
+    this.renderHoverHighlight(map, camX, camY);
+  }
+
+  getCamera(): CameraInfo {
+    return {
+      camX: this.lastCamX,
+      camY: this.lastCamY,
+      vpW: this.vpW,
+      vpH: this.vpH,
+      cellW: this.cellW,
+      cellH: this.cellH,
+    };
+  }
+
+  protected renderHoverHighlight(map: GameMap, camX: number, camY: number): void {
+    const hovered = hoveredTile.peek();
+    if (!hovered) return;
+
+    const vx = hovered.x - camX;
+    const vy = hovered.y - camY;
+    if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) return;
+    if (!map.isInBounds(hovered.x, hovered.y)) return;
+
+    const tile = map.tiles[hovered.y][hovered.x];
+    if (!tile.explored) return;
+
+    const x = vx * this.cellW;
+    const y = vy * this.cellH;
+    this.ctx.fillStyle = tile.visible
+      ? 'rgba(255, 255, 255, 0.15)'
+      : 'rgba(255, 255, 255, 0.08)';
+    this.ctx.fillRect(x, y, this.cellW, this.cellH);
   }
 
   protected abstract clear(): void;

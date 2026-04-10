@@ -3,6 +3,7 @@ import { GameEngine } from '@/core/engine';
 import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
+import { hoveredTile, gameState } from '@/ui/store';
 import './style.css';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -17,8 +18,11 @@ canvas.addEventListener('dragover', (e) => {
   e.dataTransfer!.dropEffect = 'move';
 });
 
+let justDropped = false;
+
 canvas.addEventListener('drop', (e) => {
   e.preventDefault();
+  justDropped = true;
   const raw = e.dataTransfer?.getData('text/plain');
   if (!raw) return;
   try {
@@ -28,6 +32,54 @@ canvas.addEventListener('drop', (e) => {
     }
   } catch { /* invalid drag data */ }
 });
+
+function pixelToTile(offsetX: number, offsetY: number): { x: number; y: number } {
+  const cam = actions.getCamera();
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return {
+    x: Math.floor((offsetX * scaleX) / cam.cellW) + cam.camX,
+    y: Math.floor((offsetY * scaleY) / cam.cellH) + cam.camY,
+  };
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const tile = pixelToTile(e.offsetX, e.offsetY);
+  const prev = hoveredTile.peek();
+  if (prev && prev.x === tile.x && prev.y === tile.y) return;
+  hoveredTile.value = tile;
+  actions.requestRender();
+});
+
+canvas.addEventListener('mouseleave', () => {
+  if (hoveredTile.peek() === null) return;
+  hoveredTile.value = null;
+  actions.requestRender();
+});
+
+canvas.addEventListener('click', (e) => {
+  if (justDropped) {
+    justDropped = false;
+    return;
+  }
+  if (gameState.peek() !== 'playing') return;
+
+  const tile = pixelToTile(e.offsetX, e.offsetY);
+  actions.submitAction(tileToAction(tile.x, tile.y));
+});
+
+function tileToAction(tx: number, ty: number): import('@/types/actions').ActionType {
+  const cam = actions.getCamera();
+  const playerX = cam.camX + Math.floor(cam.vpW / 2);
+  const playerY = cam.camY + Math.floor(cam.vpH / 2);
+
+  if (tx === playerX && ty === playerY) return { type: 'wait' };
+
+  const dx = Math.sign(tx - playerX);
+  const dy = Math.sign(ty - playerY);
+  return { type: 'move', dx, dy };
+}
 
 const uiRoot = document.getElementById('ui-root')!;
 render(<App actions={actions} />, uiRoot);

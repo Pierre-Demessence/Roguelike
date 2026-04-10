@@ -69,6 +69,7 @@ export const rendererType = signal<'ascii' | 'tiles'>(
 export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
 export const logMessages = signal<LogEntry[]>([]);
+export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 
 export const topScreen = computed(() => screenStack.value.at(-1) ?? null);
 

@@ -68,6 +68,8 @@ export class GameEngine {
       onQuit: () => this.quitToMenu(),
       onSetRenderer: (type) => this.setRenderer(type),
       submitAction: (action) => this.submitAction(action),
+      getCamera: () => this.renderer.getCamera(),
+      requestRender: () => this.requestRender(),
     };
   }
 
@@ -241,6 +243,12 @@ export class GameEngine {
     if (this.state !== 'playing') return;
     this.pendingAction = action;
     this.runSystems();
+  }
+
+  private requestRender(): void {
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    const ctx = this.buildContext();
+    renderSystem.run(ctx);
   }
 
   private handleInput(event: KeyboardEvent): void {

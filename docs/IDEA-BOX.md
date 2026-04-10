@@ -109,11 +109,12 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Enemy info tooltip | Click/examine visible enemies to see HP, type, resistances | Short |
 | Targeting UI | Visual cursor for selecting ranged attack targets | Mid |
 | Status effect icons | Small HUD icons for active buffs/debuffs with timers | Short |
-| Combat log panel | Scrollable dedicated combat history panel | Short |
+| ✅ ~~Combat log panel~~ | ~~Scrollable dedicated combat history panel~~ (merged into enhanced log panel) | ~~Short~~ |
+| Log bookmarks / pins | Bookmark key log messages; toggle "pinned only" view to see highlights | Short |
 | Experience bar | XP progress toward next level | Short |
-| **Mouse click-to-move** | **Click a tile on the canvas to pathfind and move there in one action** | **Short** |
+| ✅ ~~**Mouse click-to-move**~~ | ~~**Click a tile on the canvas to move one step toward it**~~ | ~~**Short**~~ |
 | **Multi-turn auto-pathing** | **Click a distant tile → character walks the full path over multiple turns, auto-stopping on enemy detection or obstacle** | **Mid** |
-| **Tile hover highlight** | **Highlight the tile under the mouse cursor on the canvas** | **Short** |
+| ✅ ~~**Tile hover highlight**~~ | ~~**Highlight the tile under the mouse cursor on the canvas**~~ | ~~**Short**~~ |
 | **Tile info on hover** | **Show tile/entity info (terrain, enemy stats, items) in a tooltip or side panel when hovering** | **Short** |
 | **Right-click context menu** | **Context actions on tiles/entities: examine, attack, pick up, interact** | **Short** |
 | Screen shake / camera effects | Brief visual kick on crits and spell casts | Short |

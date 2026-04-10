@@ -32,3 +32,5 @@
 | HUD strip | ✅ | Always-visible compact HP/MP/Depth bar at bottom of viewport |
 | Message log panel | ✅ | Floating panel showing colored, stacking game messages (replaces on-canvas log) |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |
+| Tile hover highlight | ✅ | Semi-transparent overlay on the tile under the mouse cursor; bright on visible tiles, dim on explored-only |
+| Mouse click-to-move | ✅ | Click any tile to move one step toward it (or attack an adjacent enemy); same-tile click waits |
