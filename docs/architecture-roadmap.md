@@ -82,7 +82,7 @@ entities, and frequent content changes.
 | **Complexity** | Short — ~30 lines in `ComponentStore.set()`. |
 | **Dependencies** | Generic component store (done) |
 
-#### 2.2 Entity Templates / Prefab System
+#### 2.2 Entity Templates / Prefab System ✅ DONE
 
 | | |
 |---|---|
@@ -256,7 +256,7 @@ A pragmatic order that maximizes value at each step:
 2. ✅ **Query DSL** (1.2) — makes every system cleaner
 3. ✅ **Component Validation** (2.1) — tiny effort, catches bugs
 4. ✅ **Dirty Flags** (3.3) — tiny effort, skips unnecessary work
-5. **Entity Templates** (2.2) — data-driven entities
+5. ✅ **Entity Templates** (2.2) — data-driven entities
 6. ✅ **System Scheduler** (1.3) — needed before 10+ systems
 7. **Testing Utilities** (4.1) — enables CI
 8. **Event Enhancements** (2.4) — needed for complex chains

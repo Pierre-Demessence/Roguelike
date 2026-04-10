@@ -23,9 +23,10 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/ecs/spatial.ts` — SpatialIndex: hash grid for O(1) position lookups
 - `src/ecs/query.ts` — QueryBuilder: fluent typed entity queries with tag filters
 - `src/ecs/scheduler.ts` — Scheduler: DAG-based system ordering with topological sort
+- `src/ecs/template.ts` — EntityTemplate interface: declarative entity blueprints
 - `src/game/game.ts` — Game class: loop, state machine, signal-based UI bridge
-- `src/game/world.ts` — World class (generic component/tag registry + typed getters + SpatialIndex)
-- `src/game/entity.ts` — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
+- `src/game/world.ts` — World class (generic component/tag registry + typed getters + SpatialIndex + spawn())
+- `src/game/entity.ts` — Entity factory functions (delegates to world.spawn())
 - `src/config/constants.ts` — Game constants (map dims, FOV radius, tile size)
 - `src/types/system.ts` — System interface, TurnContext, GameState type
 - `src/systems/player-action.ts` — PlayerActionSystem
@@ -35,7 +36,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/components/` — ECS component types (1 file = 1 component + ComponentDef), barrel via `index.ts`
 - `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
 - `src/mechanics/` — Non-system game mechanics (combat, dice)
-- `src/content/` — Pure data arrays (enemy/item templates)
+- `src/content/` — Data-driven content definitions (templates via builders)
 - `src/map/game-map.ts` — Dungeon generation
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
 
@@ -52,3 +53,4 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Game constants in `config/constants.ts`
 - Content files contain only pure arrays; spawn logic in `core/entity.ts`
 - Import components from `@/components` (barrel), not individual files
+- **`docs/ecs/` is strictly engine-agnostic**: must only document code in `src/ecs/`. Never reference game-specific code (builders, content, game entities, etc.) in `docs/ecs/` files. Game-specific usage belongs in `docs/architecture.md`.

@@ -19,6 +19,7 @@ import { EventBus } from '@/ecs/event-bus';
 import { QueryBuilder } from '@/ecs/query';
 import { SpatialIndex } from '@/ecs/spatial';
 import { asNumber, asObject } from '@/ecs/validation';
+import type { EntityTemplate } from '@/ecs/template';
 import type { GameEvent } from '@/types/events';
 import type { SavedWorldData } from '@/persistence/save-load';
 
@@ -31,6 +32,7 @@ export class World {
   private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
   private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
   private storeByName = new Map<string, ComponentStore<unknown>>();
+  private tagByName = new Map<string, TagStore>();
 
   private _positions: ComponentStore<Position>;
   private _renderables: ComponentStore<Renderable>;
@@ -89,6 +91,7 @@ export class World {
   private registerTag(def: TagDef): TagStore {
     const store = new TagStore();
     this.tagRegistry.push({ def, store });
+    this.tagByName.set(def.name, store);
     return store;
   }
 
@@ -109,6 +112,28 @@ export class World {
   clearAllDirty(): void {
     for (const { store } of this.componentRegistry) store.clearDirty();
     for (const { store } of this.tagRegistry) store.clearDirty();
+  }
+
+  spawn(template: EntityTemplate, overrides?: Record<string, unknown>): EntityId {
+    const id = this.createEntity();
+    if (template.components) {
+      for (const [name, data] of Object.entries(template.components)) {
+        const merged = overrides?.[name]
+          ? { ...(data as object), ...(overrides[name] as object) }
+          : data;
+        const store = this.storeByName.get(name);
+        if (!store) throw new Error(`Component "${name}" not registered`);
+        store.set(id, merged);
+      }
+    }
+    if (template.tags) {
+      for (const tagName of template.tags) {
+        const store = this.tagByName.get(tagName);
+        if (!store) throw new Error(`Tag "${tagName}" not registered`);
+        store.add(id);
+      }
+    }
+    return id;
   }
 
   query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;

@@ -1,0 +1,101 @@
+import type { EntityTemplate } from '@/ecs/template';
+import type { Attributes } from '@/components/fighter';
+import type { ItemEffect } from '@/components/item';
+import type { EquipmentSlot } from '@/components/equipment';
+import { RenderOrder } from '@/components/renderable';
+import { attributeModifier } from '@/mechanics/dice';
+
+const HP_PER_STR = 4;
+
+interface EnemyInput {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  attributes: Attributes;
+  baseHp: number;
+  baseAc: number;
+  baseEv: number;
+  damageDice: number;
+  damageSides: number;
+  aiType: string;
+}
+
+export function enemy(input: EnemyInput): EntityTemplate {
+  const strMod = attributeModifier(input.attributes.str);
+  const maxHp = input.baseHp + strMod * HP_PER_STR;
+  return {
+    name: input.id,
+    components: {
+      renderables: { glyph: input.glyph, fgColor: input.fgColor, name: input.name, renderOrder: RenderOrder.Actor },
+      fighters: {
+        maxHp, hp: maxHp, maxMp: 0, mp: 0,
+        baseAc: input.baseAc, baseEv: input.baseEv,
+        attributes: input.attributes,
+        damageDice: input.damageDice, damageSides: input.damageSides,
+        damageBonus: 0, accuracyBonus: 0,
+      },
+      ais: { type: input.aiType },
+    },
+    tags: ['blockers'],
+  };
+}
+
+interface ConsumableInput {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  effect: ItemEffect;
+}
+
+export function consumable(input: ConsumableInput): EntityTemplate {
+  return {
+    name: input.id,
+    components: {
+      renderables: { glyph: input.glyph, fgColor: input.fgColor, name: input.name, renderOrder: RenderOrder.Item },
+      items: { effect: input.effect },
+    },
+  };
+}
+
+interface WeaponInput {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  slot: EquipmentSlot;
+  damageDice: number;
+  damageSides: number;
+  accuracyBonus: number;
+}
+
+export function weapon(input: WeaponInput): EntityTemplate {
+  return {
+    name: input.id,
+    components: {
+      renderables: { glyph: input.glyph, fgColor: input.fgColor, name: input.name, renderOrder: RenderOrder.Item },
+      equippables: { slot: input.slot, weaponStats: { damageDice: input.damageDice, damageSides: input.damageSides, accuracyBonus: input.accuracyBonus } },
+    },
+  };
+}
+
+interface ArmorInput {
+  id: string;
+  glyph: string;
+  fgColor: string;
+  name: string;
+  slot: EquipmentSlot;
+  acBonus: number;
+  evBonus: number;
+}
+
+export function armor(input: ArmorInput): EntityTemplate {
+  return {
+    name: input.id,
+    components: {
+      renderables: { glyph: input.glyph, fgColor: input.fgColor, name: input.name, renderOrder: RenderOrder.Item },
+      equippables: { slot: input.slot, armorStats: { acBonus: input.acBonus, evBonus: input.evBonus } },
+    },
+  };
+}

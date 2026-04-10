@@ -274,8 +274,8 @@ export class Game {
       const pos = this.randomInRoom(room);
       if (this.world.isOccupied(pos.x, pos.y)) continue;
       const template = Math.random() < 0.8
-        ? ENEMY_TEMPLATES.find(t => t.id === 'orc')!
-        : ENEMY_TEMPLATES.find(t => t.id === 'troll')!;
+        ? ENEMY_TEMPLATES.find(t => t.name === 'orc')!
+        : ENEMY_TEMPLATES.find(t => t.name === 'troll')!;
       spawnEnemy(this.world, template, pos);
     }
 

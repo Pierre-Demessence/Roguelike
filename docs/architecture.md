@@ -69,12 +69,41 @@ and only the player + inventory are transferred.
 
 ## Entity Factories (`src/game/entity.ts`)
 
-All factories take `world: World` as first parameter and return `EntityId`:
+All factories take `world: World` as first parameter and return `EntityId`.
+They delegate to `world.spawn(template, overrides)` internally:
 
-- `createPlayer(world, position)` — creates player with fighter, inventory,
-  equipment, and all 5 slots empty
-- `spawnEnemy(world, template, position)` — from `EnemyTemplate`
-- `spawnItem(world, template, position)` — from `ItemTemplate`
+- `createPlayer(world, position)` — builds template inline with fighter,
+  inventory, equipment, and all 5 slots empty
+- `spawnEnemy(world, template, position)` — spawns from `EntityTemplate`
+- `spawnItem(world, template, position)` — spawns from `EntityTemplate`
+
+Content templates are defined in `src/content/` using builder functions
+(`enemy()`, `consumable()`, `weapon()`, `armor()`) from
+`src/content/builders.ts`. See [Entity Templates](ecs/template.md).
+
+### Builder functions (`src/content/builders.ts`)
+
+Designer-friendly helpers that return `EntityTemplate`:
+
+| Builder | Purpose |
+|---------|---------|
+| `enemy(input)` | Computes maxHp from attributes + baseHp, builds fighter/ai/renderable/blocker |
+| `consumable(input)` | Wraps item effect into item + renderable |
+| `weapon(input)` | Builds equippable (weapon stats) + renderable |
+| `armor(input)` | Builds equippable (armor stats) + renderable |
+
+Content authoring example:
+
+```ts
+enemy({
+  name: 'orc',
+  glyph: 'o', fgColor: '#3f3',
+  attributes: { str: 16, dex: 12, int: 7 },
+  baseHp: 10, baseAc: 12, baseEv: 8,
+  damageDice: 1, damageSides: 6,
+  aiType: 'basic',
+})
+```
 
 ## Systems
 

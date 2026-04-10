@@ -11,6 +11,7 @@ src/
 │   ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
 │   ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
 │   ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
+│   ├── template.ts          — EntityTemplate interface: declarative { name, components, tags }
 │   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
 ├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
@@ -31,7 +32,6 @@ src/
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
 │   ├── events.ts            — GameEvent discriminated union (7 event interfaces)
 │   ├── system.ts            — System interface, TurnContext, GameState type
-│   ├── templates.ts         — ItemTemplate, EnemyTemplate for data-driven spawning
 │   ├── tile.ts              — Tile, TileType
 │   └── index.ts             — Barrel re-export for all shared types
 ├── config/                  # Game constants and tuning parameters
@@ -81,9 +81,10 @@ src/
 │   │   └── DeathScreen.tsx  — Death summary (depth + kills from deathData signal)
 │   ├── input.ts             — Keyboard → action mapping (arrow keys only)
 │   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text
-├── content/                 # Pure data arrays (no logic)
-│   ├── enemies.ts           — ENEMY_TEMPLATES array
-│   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays
+├── content/                 # Data-driven content definitions
+│   ├── builders.ts          — Builder functions (enemy, consumable, weapon, armor) returning EntityTemplate
+│   ├── enemies.ts           — ENEMY_TEMPLATES array (uses builders)
+│   └── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
 ├── main.tsx                 — Entry point, canvas setup, Preact mount
 └── style.css                — Page styling, overlay/menu CSS, status panel CSS
 ```
