@@ -1,5 +1,6 @@
 import { useEngine } from '../UIContext';
 import { rendererType, popScreen } from '../store';
+import { resetLayout } from '../panel-manager';
 
 export function Settings() {
   const { onSetRenderer } = useEngine();
@@ -26,6 +27,9 @@ export function Settings() {
             </button>
           </div>
         </div>
+        <button class="menu-btn menu-btn--dim" onClick={resetLayout}>
+          Reset UI Layout
+        </button>
         <button class="menu-btn menu-btn--dim" onClick={() => popScreen()}>
           Back
         </button>

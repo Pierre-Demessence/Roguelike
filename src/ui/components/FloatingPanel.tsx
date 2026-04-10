@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'preact/hooks';
 import { panels, updatePanel, bringToFront, type PanelId, type PanelState } from '@/ui/panel-manager';
+import { computeSnap, type Rect } from '@/ui/snap';
 
 interface FloatingPanelProps {
   id: PanelId;
@@ -20,8 +21,21 @@ export function FloatingPanel({
   const state: PanelState | undefined = panels.value[id];
   if (!state || !state.open) return null;
 
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; snappedX: boolean; snappedY: boolean } | null>(null);
   const resizeRef = useRef<{ edge: Edge; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
+
+  const HYSTERESIS = 15;
+
+  function getOtherPanelRects(): Rect[] {
+    const rects: Rect[] = [];
+    const all = panels.value;
+    for (const pid of Object.keys(all) as PanelId[]) {
+      if (pid === id || !all[pid].open) continue;
+      const p = all[pid];
+      rects.push({ x: p.x, y: p.y, w: p.w, h: p.h });
+    }
+    return rects;
+  }
 
   // ── Drag (title bar) ──
 
@@ -29,7 +43,7 @@ export function FloatingPanel({
     if ((e.target as HTMLElement).closest('.fp-btn')) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: state.x, origY: state.y };
+    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: state.x, origY: state.y, snappedX: false, snappedY: false };
     bringToFront(id);
   }, [id, state.x, state.y]);
 
@@ -38,12 +52,41 @@ export function FloatingPanel({
     if (!d) return;
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
     if (!el) return;
-    const nx = d.origX + (e.clientX - d.startX);
-    const ny = d.origY + (e.clientY - d.startY);
+    let rawX = d.origX + (e.clientX - d.startX);
+    let rawY = d.origY + (e.clientY - d.startY);
+    const snap = computeSnap(
+      { x: rawX, y: rawY, w: state.w, h: state.h },
+      getOtherPanelRects(),
+      window.innerWidth,
+      window.innerHeight,
+    );
+    // Hysteresis: once snapped, require extra movement to break free
+    let nx = rawX;
+    let ny = rawY;
+    if (snap.snappedX) {
+      if (d.snappedX && Math.abs(rawX - snap.x) > HYSTERESIS) {
+        d.snappedX = false;
+      } else {
+        nx = snap.x;
+        d.snappedX = true;
+      }
+    } else {
+      d.snappedX = false;
+    }
+    if (snap.snappedY) {
+      if (d.snappedY && Math.abs(rawY - snap.y) > HYSTERESIS) {
+        d.snappedY = false;
+      } else {
+        ny = snap.y;
+        d.snappedY = true;
+      }
+    } else {
+      d.snappedY = false;
+    }
     el.style.transform = `translate(${nx}px, ${ny}px)`;
     el.dataset.dragX = String(nx);
     el.dataset.dragY = String(ny);
-  }, []);
+  }, [id, state.w, state.h]);
 
   const onTitlePointerUp = useCallback((e: PointerEvent) => {
     const d = dragRef.current;
@@ -53,7 +96,6 @@ export function FloatingPanel({
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
     const nx = el?.dataset.dragX ? Number(el.dataset.dragX) : d.origX;
     const ny = el?.dataset.dragY ? Number(el.dataset.dragY) : d.origY;
-    // Clamp title bar into viewport
     const cx = Math.max(0, Math.min(nx, window.innerWidth - 60));
     const cy = Math.max(0, Math.min(ny, window.innerHeight - 28));
     updatePanel(id, { x: cx, y: cy });

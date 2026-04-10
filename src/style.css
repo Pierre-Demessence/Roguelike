@@ -164,7 +164,7 @@ body {
 
 .toggle-btn {
   font-family: monospace;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   padding: 0.35rem 1.2rem;
   border: 1px solid #444;
   background: #111;
@@ -208,7 +208,7 @@ body {
 
 .death-stat__label {
   font-family: monospace;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   color: #666;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -224,69 +224,40 @@ body {
 
 /* ── Status panel (floating panel content) ── */
 
-.status-panel {
+.character-panel {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.character-panel__equipment {
+  flex-shrink: 0;
+  width: 130px;
+}
+
+.character-panel__stats {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 100px;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.status-panel__section {
+.character-panel__section {
   border-bottom: 1px solid #1a1a1a;
   padding-bottom: 0.5rem;
 }
 
-.status-panel__section:last-child {
+.character-panel__section:last-child {
   border-bottom: none;
 }
 
-.status-panel__heading {
-  font-size: 0.65rem;
+.character-panel__heading {
+  font-size: 0.9rem;
   color: #555;
   text-transform: uppercase;
   letter-spacing: 0.15em;
   margin-bottom: 0.35rem;
-}
-
-/* Bars */
-
-.stat-bar {
-  margin-bottom: 0.35rem;
-}
-
-.stat-bar__label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  margin-bottom: 2px;
-}
-
-.stat-bar__label-name {
-  color: #888;
-}
-
-.stat-bar__label-value {
-  color: #ccc;
-}
-
-.stat-bar__track {
-  height: 6px;
-  background: #1a1a1a;
-  border-radius: 1px;
-  overflow: hidden;
-}
-
-.stat-bar__fill {
-  height: 100%;
-  border-radius: 1px;
-  transition: width 0.15s ease;
-}
-
-.stat-bar__fill--hp {
-  background: #2a6;
-}
-
-.stat-bar__fill--mp {
-  background: #36c;
 }
 
 /* Attributes */
@@ -294,7 +265,7 @@ body {
 .attr-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   padding: 1px 0;
 }
 
@@ -320,14 +291,7 @@ body {
 .inventory-panel {
   padding: 0.5rem 0.6rem;
   border-top: 1px solid #333;
-}
-
-.inventory-panel__heading {
-  font-size: 0.7rem;
-  color: #555;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.35rem;
+  min-height: 100%;
 }
 
 /* Paper-doll equipment grid (3×3, 5 occupied cells) */
@@ -383,7 +347,7 @@ body {
 }
 
 .item-slot__label {
-  font-size: 0.6rem;
+  font-size: 0.9rem;
   color: #444;
 }
 
@@ -414,7 +378,7 @@ body {
 
 /* Empty inventory placeholder */
 .inv-container__empty {
-  font-size: 0.7rem;
+  font-size: 0.9rem;
   color: #333;
   padding: 0.5rem;
 }
@@ -425,15 +389,6 @@ body {
   border: 1px dashed transparent;
   border-radius: 3px;
   padding: 2px;
-}
-
-/* Depth */
-
-.depth-display {
-  font-size: 0.85rem;
-  color: #ff0;
-  text-align: center;
-  padding: 0.25rem 0;
 }
 
 /* ── Floating Panel System ─────────────────────────────────── */
@@ -480,7 +435,7 @@ body {
 }
 
 .fp-title {
-  font-size: 0.65rem;
+  font-size: 0.9rem;
   color: #666;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -508,7 +463,7 @@ body {
 .fp-btn--collapse,
 .fp-btn--close {
   font-family: monospace;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   width: 18px;
   height: 18px;
   border: none;
@@ -644,7 +599,7 @@ body {
   background: rgba(0, 0, 0, 0.75);
   border-top: 1px solid #222;
   font-family: monospace;
-  font-size: 0.7rem;
+  font-size: 0.9rem;
   z-index: 5;
   pointer-events: auto;
   user-select: none;
@@ -704,7 +659,7 @@ body {
 }
 
 .msg-log__line {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   line-height: 1.3;
   white-space: pre-wrap;
   word-break: break-word;

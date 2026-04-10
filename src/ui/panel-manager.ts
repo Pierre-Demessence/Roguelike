@@ -1,6 +1,6 @@
 import { signal, effect } from '@preact/signals';
 
-export type PanelId = 'status' | 'inventory' | 'message-log';
+export type PanelId = 'character' | 'inventory' | 'message-log';
 
 export interface PanelState {
   x: number;
@@ -18,14 +18,14 @@ const MAX_Z = 9;
 const DEBOUNCE_MS = 500;
 
 const DEFAULT_PANELS: Record<PanelId, PanelState> = {
-  status: {
-    x: window.innerWidth - 240, y: 8,
-    w: 230, h: 320,
+  character: {
+    x: window.innerWidth - 400, y: 8,
+    w: 390, h: 320,
     open: true, collapsed: false, zIndex: 1, bgOpacity: 0.95,
   },
   inventory: {
     x: window.innerWidth - 240, y: 340,
-    w: 230, h: 300,
+    w: 230, h: 200,
     open: true, collapsed: false, zIndex: 2, bgOpacity: 0.95,
   },
   'message-log': {
@@ -42,6 +42,11 @@ function loadLayout(): Record<PanelId, PanelState> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_PANELS);
     const parsed = JSON.parse(raw) as Record<string, PanelState>;
+    // Migrate old 'status' key → 'character'
+    if (parsed['status'] && !parsed['character']) {
+      parsed['character'] = parsed['status'];
+    }
+    delete parsed['status'];
     const result = structuredClone(DEFAULT_PANELS);
     let maxZ = 0;
     for (const id of Object.keys(result) as PanelId[]) {

@@ -5,7 +5,7 @@ import { MainMenu } from './screens/MainMenu';
 import { PauseMenu } from './screens/PauseMenu';
 import { Settings } from './screens/Settings';
 import { DeathScreen } from './screens/DeathScreen';
-import { StatusPanel } from './panels/StatusPanel';
+import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { HudStrip } from './components/HudStrip';
@@ -21,7 +21,7 @@ export function App({ actions }: AppProps) {
 
   return (
     <UIContext.Provider value={actions}>
-      {showPanels && <StatusPanel />}
+      {showPanels && <CharacterPanel />}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
       {showPanels && <HudStrip />}

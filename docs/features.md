@@ -22,13 +22,13 @@
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |
 | Main menu | ✅ | HTML overlay on launch with New Game and Settings buttons |
 | Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
-| Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence |
+| Settings screen | ✅ | Renderer toggle (ASCII/Tiles) with localStorage persistence, Reset UI Layout button |
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |
 | Preact UI layer | ✅ | Declarative UI overlays via Preact (3KB); engine state bridged through @preact/signals |
-| Floating panel system | ✅ | Draggable, resizable, collapsible floating panels with background opacity control, z-ordering, localStorage persistence, keyboard shortcuts (i/c/`) |
-| Status panel | ✅ | Floating panel showing HP/MP bars, attributes (STR/DEX/INT), AC/EV, dungeon depth |
-| Inventory panel | ✅ | Floating panel with paper-doll equipment grid, flex-wrap inventory, HTML5 drag-and-drop (equip/unequip/reorder/drop), renderer-mode-aware tile sprite or ASCII glyph icons |
+| Floating panel system | ✅ | Draggable, resizable, collapsible floating panels with background opacity, edge snapping, z-ordering, localStorage persistence, keyboard shortcuts (i/c/l) |
+| Character panel | ✅ | Floating panel with paper-doll equipment grid + stats (HP, MP, Depth as text, STR/DEX/INT, AC/EV) |
+| Inventory panel | ✅ | Floating panel with flex-wrap backpack items, HTML5 drag-and-drop (equip/unequip/reorder/drop), cross-panel DnD to Character panel |
 | HUD strip | ✅ | Always-visible compact HP/MP/Depth bar at bottom of viewport |
 | Message log panel | ✅ | Floating panel showing colored, stacking game messages (replaces on-canvas log) |
 | Path aliases | ✅ | `@/` → `src/` for clean imports via tsconfig + vite |

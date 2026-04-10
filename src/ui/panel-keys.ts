@@ -4,7 +4,7 @@ import type { PanelId } from '@/ui/panel-manager';
 
 const PANEL_KEYS: Record<string, PanelId> = {
   i: 'inventory',
-  c: 'status',
+  c: 'character',
   l: 'message-log',
 };
 
