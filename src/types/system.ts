@@ -3,7 +3,7 @@ import type { ActionType } from './actions';
 import type { GameMap } from '@/map/game-map';
 import type { MessageLog } from '@/ui/message-log';
 import type { BaseRenderer } from '@/rendering/base-renderer';
-import type { World } from '@/core/world';
+import type { World } from '@/game/world';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
 

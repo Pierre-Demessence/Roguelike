@@ -1,6 +1,6 @@
 import type { EntityId } from '@/components';
 import type { GameMap } from '@/map/game-map';
-import type { World } from '@/core/world';
+import type { World } from '@/game/world';
 import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
 import type { System } from '@/types';
 

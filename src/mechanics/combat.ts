@@ -1,7 +1,7 @@
 import type { EntityId } from '@/components';
 import { RenderOrder } from '@/components';
 import { rollDice, roll1d20, attributeModifier } from './dice';
-import type { World } from '@/core/world';
+import type { World } from '@/game/world';
 
 export interface CombatStats {
   totalAc: number;

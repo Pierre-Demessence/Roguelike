@@ -57,21 +57,21 @@ behind a build flag. They are always available via the console.
 ### Architecture
 
 ```
-GameEngine
+Game
   └── exposes selected internals to CheatConsole
-        └── CheatConsole (class in src/core/cheat-console.ts)
+        └── CheatConsole (class in src/game/cheat-console.ts)
               └── mounted on window.cheat in engine constructor
 ```
 
 ### Implementation
 
-- **New file: `src/core/cheat-console.ts`**
-  - Class `CheatConsole` that receives a reference to `GameEngine` internals
+- **New file: `src/game/cheat-console.ts`**
+  - Class `CheatConsole` that receives a reference to `Game` internals
     (world, map, playerId, log, and a `refresh` callback to re-run systems).
   - Each method validates state, performs the mutation, logs to `console.log`,
     and calls `refresh()`.
 
-- **Modified file: `src/core/engine.ts`**
+- **Modified file: `src/game/game.ts`**
   - In constructor (or `startNewGame`), instantiate `CheatConsole` and assign
     it to `(window as any).cheat`.
   - Expose a minimal internal accessor (e.g., a getter object) so
@@ -85,9 +85,9 @@ GameEngine
 
 ## Tasks
 
-- [ ] Create `src/core/cheat-console.ts` with the `CheatConsole` class
+- [ ] Create `src/game/cheat-console.ts` with the `CheatConsole` class
 - [ ] Add `window.cheat` type declaration in `src/types/global.d.ts`
-- [ ] Wire up `CheatConsole` in `GameEngine` (expose internals + mount on window)
+- [ ] Wire up `CheatConsole` in `Game` (expose internals + mount on window)
 - [ ] Implement all v1 cheat commands
 - [ ] Test cheats manually via DevTools console
 - [ ] Update `docs/features.md` with cheat console entry

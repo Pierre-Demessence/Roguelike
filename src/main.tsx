@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { GameEngine } from '@/core/engine';
+import { Game } from '@/game/game';
 import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
@@ -10,7 +10,7 @@ import './style.css';
 migrateOldKeys();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const engine = new GameEngine(canvas);
+const engine = new Game(canvas);
 const actions = engine.getActions();
 
 initPanelKeys();

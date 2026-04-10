@@ -1,5 +1,5 @@
-import type { ComponentDef } from '@/core/component-store';
-import { asArray, asNumber, asObject } from '@/persistence/save-load';
+import type { ComponentDef } from '@/ecs/component-store';
+import { asArray, asNumber, asObject } from '@/ecs/validation';
 import type { EntityId } from './position';
 import type { EquipmentSlot } from './equipment';
 

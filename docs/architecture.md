@@ -7,7 +7,7 @@ class that owns all component data. Entities are plain numeric IDs (`EntityId`);
 components are stored in typed `ComponentStore<T>` instances; boolean flags are
 `TagStore` instances. Both are managed via a generic registration system.
 
-## Generic Store Layer (`src/core/component-store.ts`)
+## Generic Store Layer (`src/ecs/component-store.ts`)
 
 - **`ComponentDef<T>`** — defines a component type: `name` (JSON key), `serialize`, `deserialize`.
 - **`TagDef`** — defines a tag type: `name` (JSON key).
@@ -20,7 +20,7 @@ co-locating the data shape and its serialization logic.
 To add a new component: define the interface + `ComponentDef` in a new file,
 register it in World's constructor, and add a typed getter. ~5 lines total.
 
-## World Class (`src/core/world.ts`)
+## World Class (`src/game/world.ts`)
 
 The single source of truth for all entity data. Uses a generic registry
 internally but exposes typed getters for backward compatibility.
@@ -78,7 +78,7 @@ They are filtered out of `isOccupied()`, `getBlockingAt()`, and
 `getItemsAt()`. On level transition, a fresh `World` is created
 and only the player + inventory are transferred.
 
-## Entity Factories (`src/core/entity.ts`)
+## Entity Factories (`src/game/entity.ts`)
 
 All factories take `world: World` as first parameter and return `EntityId`:
 
@@ -114,7 +114,7 @@ interface System {
 | 3 | FOV | `src/systems/fov.ts` | Recursive shadowcast from player position |
 | 4 | Render | `src/systems/render.ts` | Delegates to `renderer.render()` |
 
-## Event Bus (`src/core/event-bus.ts`)
+## Event Bus (`src/ecs/event-bus.ts`)
 
 A **queue-and-flush** pub/sub system that decouples event producers from
 consumers. Lives on `World.events`.
@@ -150,7 +150,7 @@ bus.on('DamageTaken', (event) => {
 | `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | player-action |
 | `LevelChanged` | `newLevel` | engine |
 
-### Combat Log Listener (`src/core/combat-log-listener.ts`)
+### Combat Log Listener (`src/game/combat-log-listener.ts`)
 
 Bridges events to the `MessageLog`. Subscribes to `AttackMissed`,
 `DamageTaken`, and `EntityDied`, formatting them into the same colored

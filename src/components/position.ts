@@ -1,7 +1,7 @@
-import type { ComponentDef } from '@/core/component-store';
-import { asNumber, asObject } from '@/persistence/save-load';
+import type { ComponentDef } from '@/ecs/component-store';
+import { asNumber, asObject } from '@/ecs/validation';
 
-export type EntityId = number;
+export type { EntityId } from '@/ecs/entity-id';
 
 export interface Position {
   x: number;

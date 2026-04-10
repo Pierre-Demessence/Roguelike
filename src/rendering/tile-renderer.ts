@@ -1,7 +1,7 @@
 import type { EntityId, Renderable } from '@/components';
 import type { GameMap } from '@/map/game-map';
 import { TileType } from '@/types';
-import type { World } from '@/core/world';
+import type { World } from '@/game/world';
 import { generateSprites } from './tiles';
 import type { SpriteMap } from './tiles';
 import { BaseRenderer, COLORS } from './base-renderer';

@@ -1,5 +1,5 @@
-import type { EntityId } from '@/components/position';
-import { asArray, asNumber } from '@/persistence/save-load';
+import type { EntityId } from './entity-id';
+import { asArray, asNumber } from './validation';
 
 export interface ComponentDef<T> {
   readonly name: string;

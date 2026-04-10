@@ -1,4 +1,4 @@
-import type { GameEngine } from '@/core/engine';
+import type { Game } from '@/game/game';
 import { parseSaveBlob, SAVE_VERSION, type SaveBlob } from './save-load';
 
 export const SAVE_SLOT_COUNT = 5;
@@ -33,7 +33,7 @@ interface SaveMetadataStore {
   slots: Array<SaveSlotMetadata | null>;
 }
 
-type SaveEngine = Pick<GameEngine, 'getSerializableState' | 'loadFromState'>;
+type SaveEngine = Pick<Game, 'getSerializableState' | 'loadFromState'>;
 
 export function listSlots(): SaveSlotSummary[] {
   const store = loadMetadataStore();

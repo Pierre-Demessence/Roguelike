@@ -1,7 +1,7 @@
 import type { EntityId } from '@/components';
 import type { GameMap } from '@/map/game-map';
 import { TILE_SIZE } from '@/config/constants';
-import type { World } from '@/core/world';
+import type { World } from '@/game/world';
 import { hoveredTile } from '@/ui/store';
 
 export interface CameraInfo {

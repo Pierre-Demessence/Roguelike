@@ -1,4 +1,4 @@
-import type { TagDef } from '@/core/component-store';
+import type { TagDef } from '@/ecs/component-store';
 
 export const PlayerTag: TagDef = { name: 'players' };
 export const BlockerTag: TagDef = { name: 'blockers' };

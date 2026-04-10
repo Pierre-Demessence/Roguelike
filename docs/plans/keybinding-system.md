@@ -1,6 +1,7 @@
 # Keybinding System — Reference Panel + Input Remapping
 
 > Merges two IDEA-BOX items:
+>
 > - **Keybind reference panel** (Short) — In-game controls cheat sheet (press ?)
 > - **Input remapping** (Mid) — Customizable keybindings with conflict detection
 
@@ -73,7 +74,7 @@ KeybindingEntry = {
 |------|--------|
 | `src/ui/input.ts` | `mapKeyToAction` reads from registry instead of hardcoded map. |
 | `src/ui/panel-keys.ts` | Reads panel toggle keys from registry. Consider merging listener into engine. |
-| `src/core/engine.ts` | Minor — calls same `mapKeyToAction`, no structural change. |
+| `src/game/game.ts` | Minor — calls same `mapKeyToAction`, no structural change. |
 | `src/ui/store.ts` | Export `helpPanelOpen` signal (or reuse screenStack with `'help'` screen). |
 | `src/ui/screens/Settings.tsx` | Add "Controls" tab with rebinding UI. |
 | New: `src/ui/panels/KeybindPanel.tsx` | Read-only reference panel (floating panel like inventory). |

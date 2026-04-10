@@ -13,19 +13,17 @@ import { EquippableDef } from '@/components/equipment';
 import type { Inventory, Equipment } from '@/components/inventory';
 import { InventoryDef, EquipmentDef } from '@/components/inventory';
 import { PlayerTag, BlockerTag, DeadTag } from '@/components/tags';
-import { ComponentStore, TagStore } from './component-store';
-import type { ComponentDef, TagDef } from './component-store';
-import { EventBus } from './event-bus';
-import {
-  asNumber,
-  asObject,
-  type SavedWorldData,
-} from '@/persistence/save-load';
+import { ComponentStore, TagStore } from '@/ecs/component-store';
+import type { ComponentDef, TagDef } from '@/ecs/component-store';
+import { EventBus } from '@/ecs/event-bus';
+import { asNumber, asObject } from '@/ecs/validation';
+import type { GameEvent } from '@/types/events';
+import type { SavedWorldData } from '@/persistence/save-load';
 
 export class World {
   private nextId = 0;
 
-  events = new EventBus();
+  events = new EventBus<GameEvent>();
 
   private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
   private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];

@@ -48,7 +48,7 @@ function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-export class GameEngine {
+export class Game {
   private map: GameMap = null!;
   private world = new World();
   private playerId: EntityId = -1;

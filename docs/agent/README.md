@@ -18,22 +18,23 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 ## Key Paths
 
-- `src/core/engine.ts` — Thin game loop scheduler (registers systems, dispatches turns)
-- `src/core/world.ts` — World class (ECS component stores + tag sets)
-- `src/core/entity.ts` — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
+- `src/ecs/component-store.ts` — Project-agnostic ECS primitives (ComponentDef, TagDef, ComponentStore, TagStore)
+- `src/ecs/event-bus.ts` — Generic EventBus (queue-and-flush, typed handlers)
+- `src/game/game.ts` — Game class: loop, state machine, signal-based UI bridge
+- `src/game/world.ts` — World class (generic component/tag registry + typed getters)
+- `src/game/entity.ts` — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 - `src/config/constants.ts` — Game constants (map dims, FOV radius, tile size)
 - `src/types/system.ts` — System interface, TurnContext, GameState type
 - `src/systems/player-action.ts` — PlayerActionSystem
 - `src/systems/ai.ts` — processAI logic + AISystem
 - `src/systems/fov.ts` — Shadowcasting + FOVSystem
 - `src/systems/render.ts` — RenderSystem
-- `src/systems/combat.ts` is now `src/logic/combat.ts` — Combat helper (used by PlayerActionSystem and AISystem)
-- `src/components/` — ECS component types (1 file = 1 component), barrel via `index.ts`
+- `src/components/` — ECS component types (1 file = 1 component + ComponentDef), barrel via `index.ts`
 - `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
 - `src/mechanics/` — Non-system game mechanics (combat, dice)
 - `src/content/` — Pure data arrays (enemy/item templates)
 - `src/map/game-map.ts` — Dungeon generation
-- `src/rendering/renderer.ts` — Dual-mode renderer (ASCII + tiles)
+- `src/rendering/` — Dual-mode renderer (ASCII + tiles)
 
 ## Invariants
 

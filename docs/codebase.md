@@ -4,12 +4,15 @@
 
 ```
 src/
-├── core/                    # Engine foundation (orchestrator + ECS data)
-│   ├── engine.ts            — Game loop, state machine (menu/playing/paused/dead), signal-based UI bridge
-│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus)
+├── ecs/                     # Project-agnostic ECS primitives (no game imports)
 │   ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
+│   ├── entity-id.ts         — EntityId type definition
+│   ├── event-bus.ts         — Generic EventBus<TEvent> (queue-and-flush, typed handlers)
+│   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
+├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
+│   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
+│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
-│   ├── event-bus.ts         — Generic EventBus (queue-and-flush, typed handlers)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 ├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)
 │   ├── ai.ts                — AI component (basic, confused) + AIDef
@@ -93,4 +96,4 @@ src/
 - Event bus: queue-and-flush pattern — systems emit events during turn, engine flushes after all systems run
 - Combat decoupled from MessageLog: combat.ts emits events, combat-log-listener.ts formats messages
 - Game constants centralized in `config/constants.ts`
-- Content files contain only pure arrays; spawn logic lives in `core/entity.ts`
+- Content files contain only pure arrays; spawn logic lives in `game/entity.ts`
