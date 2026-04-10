@@ -8,10 +8,11 @@ src/
 │   ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
 │   ├── entity-id.ts         — EntityId type definition
 │   ├── event-bus.ts         — Generic EventBus<TEvent> (queue-and-flush, typed handlers)
+│   ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
 │   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
 ├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
-│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus)
+│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus + SpatialIndex)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 ├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)

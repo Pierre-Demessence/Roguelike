@@ -16,6 +16,7 @@ import { PlayerTag, BlockerTag, DeadTag } from '@/components/tags';
 import { ComponentStore, TagStore } from '@/ecs/component-store';
 import type { ComponentDef, TagDef } from '@/ecs/component-store';
 import { EventBus } from '@/ecs/event-bus';
+import { SpatialIndex } from '@/ecs/spatial';
 import { asNumber, asObject } from '@/ecs/validation';
 import type { GameEvent } from '@/types/events';
 import type { SavedWorldData } from '@/persistence/save-load';
@@ -24,6 +25,7 @@ export class World {
   private nextId = 0;
 
   events = new EventBus<GameEvent>();
+  private _spatial = new SpatialIndex();
 
   private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
   private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
@@ -54,6 +56,13 @@ export class World {
     this._players = this.registerTag(PlayerTag);
     this._blockers = this.registerTag(BlockerTag);
     this._dead = this.registerTag(DeadTag);
+
+    this._positions.onSet = (id, pos) => {
+      this._spatial.add(id, pos.x, pos.y);
+    };
+    this._positions.onDelete = (id, pos) => {
+      this._spatial.remove(id, pos.x, pos.y);
+    };
   }
 
   private registerComponent<T>(def: ComponentDef<T>): ComponentStore<T> {
@@ -80,9 +89,18 @@ export class World {
   get players() { return this._players; }
   get blockers() { return this._blockers; }
   get dead() { return this._dead; }
+  get spatial(): SpatialIndex { return this._spatial; }
 
   createEntity(): EntityId {
     return this.nextId++;
+  }
+
+  move(id: EntityId, x: number, y: number): void {
+    const pos = this._positions.get(id);
+    if (!pos) return;
+    this._spatial.move(id, pos.x, pos.y, x, y);
+    pos.x = x;
+    pos.y = y;
   }
 
   destroyEntity(id: EntityId): void {
@@ -127,18 +145,20 @@ export class World {
   }
 
   getBlockingAt(x: number, y: number): EntityId | undefined {
-    for (const [id, pos] of this.positions) {
-      if (pos.x === x && pos.y === y && this.blockers.has(id) && !this.dead.has(id)) {
-        return id;
-      }
+    const cell = this._spatial.getAt(x, y);
+    if (!cell) return undefined;
+    for (const id of cell) {
+      if (this.blockers.has(id) && !this.dead.has(id)) return id;
     }
     return undefined;
   }
 
   getItemsAt(x: number, y: number): EntityId[] {
+    const cell = this._spatial.getAt(x, y);
+    if (!cell) return [];
     const result: EntityId[] = [];
-    for (const [id, pos] of this.positions) {
-      if (pos.x === x && pos.y === y && (this.items.has(id) || this.equippables.has(id)) && !this.dead.has(id)) {
+    for (const id of cell) {
+      if ((this.items.has(id) || this.equippables.has(id)) && !this.dead.has(id)) {
         result.push(id);
       }
     }
@@ -146,8 +166,10 @@ export class World {
   }
 
   isOccupied(x: number, y: number): boolean {
-    for (const [id, pos] of this.positions) {
-      if (pos.x === x && pos.y === y && !this.dead.has(id)) return true;
+    const cell = this._spatial.getAt(x, y);
+    if (!cell) return false;
+    for (const id of cell) {
+      if (!this.dead.has(id)) return true;
     }
     return false;
   }

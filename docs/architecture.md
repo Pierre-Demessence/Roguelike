@@ -114,6 +114,24 @@ interface System {
 | 3 | FOV | `src/systems/fov.ts` | Recursive shadowcast from player position |
 | 4 | Render | `src/systems/render.ts` | Delegates to `renderer.render()` |
 
+## Spatial Index (`src/ecs/spatial.ts`)
+
+A **hash grid** that enables O(1) position lookups instead of O(n) full-iteration scans.
+Lives on `World.spatial`.
+
+### How It Works
+
+- `Map<"x,y", Set<EntityId>>` — each cell key maps to the set of entities at that position.
+- Auto-maintained via `ComponentStore.onSet` / `onDelete` callbacks on the position store.
+- `world.move(id, x, y)` atomically updates the position component and spatial index.
+- Query methods (`getBlockingAt`, `getItemsAt`, `isOccupied`) use `spatial.getAt(x, y)` then filter by tags.
+
+### API
+
+- `getAt(x, y)` — returns all entity IDs at a position (O(1))
+- `getInRect(x1, y1, x2, y2)` — returns entities in a rectangular area (for viewport culling)
+- `add(id, x, y)` / `remove(id, x, y)` / `move(id, oldX, oldY, newX, newY)` — mutation methods (used by hooks)
+
 ## Event Bus (`src/ecs/event-bus.ts`)
 
 A **queue-and-flush** pub/sub system that decouples event producers from

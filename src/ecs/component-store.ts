@@ -14,16 +14,42 @@ export interface TagDef {
 export class ComponentStore<T> implements Iterable<[EntityId, T]> {
   private readonly map = new Map<EntityId, T>();
 
+  onSet?: (id: EntityId, value: T) => void;
+  onDelete?: (id: EntityId, oldValue: T) => void;
+
   get size(): number { return this.map.size; }
 
   get(id: EntityId): T | undefined { return this.map.get(id); }
-  set(id: EntityId, value: T): this { this.map.set(id, value); return this; }
+
+  set(id: EntityId, value: T): this {
+    if (this.onDelete) {
+      const old = this.map.get(id);
+      if (old !== undefined) this.onDelete(id, old);
+    }
+    this.map.set(id, value);
+    this.onSet?.(id, value);
+    return this;
+  }
+
   has(id: EntityId): boolean { return this.map.has(id); }
-  delete(id: EntityId): boolean { return this.map.delete(id); }
+
+  delete(id: EntityId): boolean {
+    const old = this.map.get(id);
+    const deleted = this.map.delete(id);
+    if (deleted && old !== undefined) this.onDelete?.(id, old);
+    return deleted;
+  }
+
   keys(): MapIterator<EntityId> { return this.map.keys(); }
   entries(): MapIterator<[EntityId, T]> { return this.map.entries(); }
   [Symbol.iterator](): MapIterator<[EntityId, T]> { return this.map[Symbol.iterator](); }
-  clear(): void { this.map.clear(); }
+
+  clear(): void {
+    if (this.onDelete) {
+      for (const [id, value] of this.map) this.onDelete(id, value);
+    }
+    this.map.clear();
+  }
 
   toSerialized(def: ComponentDef<T>): Array<[EntityId, unknown]> {
     return [...this.map.entries()].map(([id, value]) => [id, def.serialize(value)]);

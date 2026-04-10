@@ -116,8 +116,7 @@ function tryMove(
 
   const fromX = pos.x;
   const fromY = pos.y;
-  pos.x = newX;
-  pos.y = newY;
+  world.move(entityId, newX, newY);
   world.events.emit({
     type: 'EntityMoved', entityId,
     fromX, fromY, toX: newX, toY: newY,

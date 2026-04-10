@@ -33,7 +33,7 @@ Ordered by dependency: earlier tiers unblock later ones.
 These are the highest-leverage improvements. Each one removes a concrete
 scalability wall and makes every subsequent feature cheaper to build.
 
-#### 1.1 Spatial Index
+#### 1.1 Spatial Index ✅ DONE
 
 | | |
 |---|---|

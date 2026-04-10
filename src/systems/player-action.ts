@@ -19,8 +19,7 @@ function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
 
   const fromX = pos.x;
   const fromY = pos.y;
-  pos.x = nx;
-  pos.y = ny;
+  ctx.world.move(ctx.playerId, nx, ny);
   ctx.world.events.emit({
     type: 'EntityMoved', entityId: ctx.playerId,
     fromX, fromY, toX: nx, toY: ny,
