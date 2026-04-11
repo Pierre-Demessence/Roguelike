@@ -11,12 +11,11 @@
     "useDefineForClassFields": true,
 
     /* Path aliases */
-    "baseUrl": ".",
     "module": "ESNext",
     /* Bundler mode */
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     },
 
     "types": ["vite/client"],
