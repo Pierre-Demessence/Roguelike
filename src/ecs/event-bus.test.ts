@@ -1,5 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
-import { EventBus, type EventContext } from './event-bus';
+import type { EventContext } from './event-bus';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { EventBus } from './event-bus';
 
 interface PingEvent { type: 'Ping'; value: number }
 interface PongEvent { type: 'Pong'; value: string }
@@ -9,7 +12,7 @@ function createBus() {
   return new EventBus<TestEvent>();
 }
 
-describe('EventBus', () => {
+describe('eventBus', () => {
   describe('basic emit/flush', () => {
     it('delivers events to registered handlers', () => {
       const bus = createBus();
@@ -106,7 +109,10 @@ describe('EventBus', () => {
     it('prevents subsequent handlers from running', () => {
       const bus = createBus();
       const order: string[] = [];
-      bus.on('Ping', (_e, ctx) => { order.push('first'); ctx.stopPropagation(); }, 10);
+      bus.on('Ping', (_e, ctx) => {
+        order.push('first');
+        ctx.stopPropagation();
+      }, 10);
       bus.on('Ping', (_e, _ctx) => order.push('second'), 0);
 
       bus.emit({ type: 'Ping', value: 1 });
@@ -135,7 +141,10 @@ describe('EventBus', () => {
     it('does not affect other events in the same flush', () => {
       const bus = createBus();
       const values: number[] = [];
-      bus.on('Ping', (e, ctx) => { values.push(e.value); ctx.stopPropagation(); });
+      bus.on('Ping', (e, ctx) => {
+        values.push(e.value);
+        ctx.stopPropagation();
+      });
 
       bus.emit({ type: 'Ping', value: 1 });
       bus.emit({ type: 'Ping', value: 2 });

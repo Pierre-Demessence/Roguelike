@@ -1,42 +1,51 @@
-import {
-  filteredLogMessages, logFilters, logSearchQuery, logViewMode,
-  toggleLogFilter, toggleLogViewMode,
-} from '@/ui/store';
-import type { LogEntry } from '@/ui/store';
 import type { LogCategory } from '@/ui/message-log';
-import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { useRef, useEffect, useCallback } from 'preact/hooks';
+import type { LogEntry } from '@/ui/store';
+
 import { useSignal } from '@preact/signals';
+import { useCallback, useEffect, useRef } from 'preact/hooks';
+
+import { FloatingPanel } from '@/ui/components/FloatingPanel';
+import {
+  filteredLogMessages,
+  logFilters,
+  logSearchQuery,
+  logViewMode,
+  toggleLogFilter,
+  toggleLogViewMode,
+} from '@/ui/store';
 
 const CATEGORY_META: Record<LogCategory, { icon: string; color: string; label: string }> = {
-  combat:      { icon: '⚔️',  color: '#f88', label: 'Combat' },
-  loot:        { icon: '🎒', color: '#fd0', label: 'Loot' },
-  discovery:   { icon: '🗺️',  color: '#8df', label: 'Discovery' },
-  system:      { icon: '⚙️',  color: '#888', label: 'System' },
-  dialogue:    { icon: '💬', color: '#af8', label: 'Dialogue' },
-  status:      { icon: '🛡️',  color: '#da8', label: 'Status' },
-  environment: { icon: '🌿', color: '#8a8', label: 'Environment' },
+  combat: { color: '#f88', icon: '⚔️', label: 'Combat' },
+  dialogue: { color: '#af8', icon: '💬', label: 'Dialogue' },
+  discovery: { color: '#8df', icon: '🗺️', label: 'Discovery' },
+  environment: { color: '#8a8', icon: '🌿', label: 'Environment' },
+  loot: { color: '#fd0', icon: '🎒', label: 'Loot' },
+  status: { color: '#da8', icon: '🛡️', label: 'Status' },
+  system: { color: '#888', icon: '⚙️', label: 'System' },
 };
 
 const ALL_CATEGORIES: LogCategory[] = [
-  'combat', 'loot', 'system',
+  'combat',
+  'loot',
+  'system',
   // 'discovery', 'status', 'dialogue', 'environment' — no associated logs yet
 ];
 
 const IMPORTANCE_CLASS: Record<string, string> = {
+  critical: 'msg-log__line--critical',
+  important: 'msg-log__line--important',
   minor: 'msg-log__line--minor',
   normal: '',
-  important: 'msg-log__line--important',
-  critical: 'msg-log__line--critical',
 };
 
-function MessageRow({ msg, detailed }: { msg: LogEntry; detailed: boolean }) {
+function MessageRow({ detailed, msg }: { msg: LogEntry; detailed: boolean }) {
   const expanded = useSignal(false);
   const meta = CATEGORY_META[msg.category];
   const impClass = IMPORTANCE_CLASS[msg.importance] ?? '';
 
   const toggle = useCallback(() => {
-    if (msg.detail) expanded.value = !expanded.value;
+    if (msg.detail)
+      expanded.value = !expanded.value;
   }, [msg.detail]);
 
   const text = msg.count > 1 ? `${msg.text} (x${msg.count})` : msg.text;
@@ -57,7 +66,14 @@ function MessageRow({ msg, detailed }: { msg: LogEntry; detailed: boolean }) {
 }
 
 function TurnSeparator({ turn }: { turn: number }) {
-  return <div class="msg-log__turn-sep">— Turn {turn} —</div>;
+  return (
+    <div class="msg-log__turn-sep">
+      — Turn
+      {turn}
+      {' '}
+      —
+    </div>
+  );
 }
 
 export function MessageLogPanel() {
@@ -76,17 +92,20 @@ export function MessageLogPanel() {
     if (el && isAtBottom.value) {
       el.scrollTop = el.scrollHeight;
       showNewBtn.value = false;
-    } else if (el && !isAtBottom.value) {
+    }
+    else if (el && !isAtBottom.value) {
       showNewBtn.value = true;
     }
   }, [messages]);
 
   const onScroll = useCallback(() => {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el)
+      return;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
     isAtBottom.value = atBottom;
-    if (atBottom) showNewBtn.value = false;
+    if (atBottom)
+      showNewBtn.value = false;
   }, []);
 
   const scrollToBottom = useCallback(() => {
@@ -103,7 +122,7 @@ export function MessageLogPanel() {
   }, []);
 
   const onExport = useCallback(() => {
-    const text = messages.map(m => {
+    const text = messages.map((m) => {
       const prefix = `[T${m.turn}] `;
       const line = m.count > 1 ? `${m.text} (x${m.count})` : m.text;
       return prefix + line;
@@ -125,62 +144,62 @@ export function MessageLogPanel() {
   return (
     <FloatingPanel id="message-log" title="Log (l)" minW={260} minH={100}>
       <div class="msg-log__wrapper">
-      {/* Toolbar — single row: filter pills | search | buttons */}
-      <div class="msg-log__toolbar">
-        <div class="msg-log__filters">
-          {ALL_CATEGORIES.map(cat => {
-            const meta = CATEGORY_META[cat];
-            const active = filters.size === 0 || filters.has(cat);
-            return (
-              <button
-                key={cat}
-                class={`msg-log__filter-pill ${active ? 'msg-log__filter-pill--active' : ''}`}
-                onClick={() => toggleLogFilter(cat)}
-                title={meta.label}
-                aria-label={`Filter: ${meta.label}`}
-              >
-                {meta.icon}
-              </button>
-            );
-          })}
+        {/* Toolbar — single row: filter pills | search | buttons */}
+        <div class="msg-log__toolbar">
+          <div class="msg-log__filters">
+            {ALL_CATEGORIES.map((cat) => {
+              const meta = CATEGORY_META[cat];
+              const active = filters.size === 0 || filters.has(cat);
+              return (
+                <button
+                  key={cat}
+                  class={`msg-log__filter-pill ${active ? 'msg-log__filter-pill--active' : ''}`}
+                  onClick={() => toggleLogFilter(cat)}
+                  title={meta.label}
+                  aria-label={`Filter: ${meta.label}`}
+                >
+                  {meta.icon}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            class="msg-log__search"
+            type="text"
+            placeholder="Search…"
+            value={search}
+            onInput={onSearchInput}
+          />
+          <button
+            class="msg-log__action-btn"
+            onClick={toggleLogViewMode}
+            title={detailed ? 'Compact mode' : 'Detailed mode'}
+            aria-label={detailed ? 'Switch to compact mode' : 'Switch to detailed mode'}
+          >
+            {detailed ? '≡' : '☰'}
+          </button>
+          <button
+            class="msg-log__action-btn"
+            onClick={onExport}
+            title="Copy log to clipboard"
+            aria-label="Copy log to clipboard"
+          >
+            📋
+          </button>
         </div>
-        <input
-          class="msg-log__search"
-          type="text"
-          placeholder="Search…"
-          value={search}
-          onInput={onSearchInput}
-        />
-        <button
-          class="msg-log__action-btn"
-          onClick={toggleLogViewMode}
-          title={detailed ? 'Compact mode' : 'Detailed mode'}
-          aria-label={detailed ? 'Switch to compact mode' : 'Switch to detailed mode'}
-        >
-          {detailed ? '≡' : '☰'}
-        </button>
-        <button
-          class="msg-log__action-btn"
-          onClick={onExport}
-          title="Copy log to clipboard"
-          aria-label="Copy log to clipboard"
-        >
-          📋
-        </button>
-      </div>
 
-      {/* Messages */}
-      <div class="msg-log" ref={scrollRef} onScroll={onScroll}>
-        {rows}
-        {messages.length === 0 && (
-          <div class="msg-log__line" style={{ color: '#555' }}>No messages yet.</div>
+        {/* Messages */}
+        <div class="msg-log" ref={scrollRef} onScroll={onScroll}>
+          {rows}
+          {messages.length === 0 && (
+            <div class="msg-log__line" style={{ color: '#555' }}>No messages yet.</div>
+          )}
+        </div>
+
+        {/* New messages button */}
+        {showNewBtn.value && (
+          <button class="msg-log__new-btn" onClick={scrollToBottom} aria-label="Scroll to new messages">↓ New messages</button>
         )}
-      </div>
-
-      {/* New messages button */}
-      {showNewBtn.value && (
-        <button class="msg-log__new-btn" onClick={scrollToBottom} aria-label="Scroll to new messages">↓ New messages</button>
-      )}
       </div>
     </FloatingPanel>
   );

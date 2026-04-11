@@ -1,5 +1,6 @@
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
+
 import { FOV_RADIUS } from '@/config/constants';
 
 // Recursive shadowcasting FOV — 8 octant multipliers
@@ -32,7 +33,8 @@ function castLight(
   endSlope: number,
   octant: number,
 ): void {
-  if (startSlope < endSlope) return;
+  if (startSlope < endSlope)
+    return;
 
   let nextStart = startSlope;
 
@@ -47,8 +49,10 @@ function castLight(
       const leftSlope = (dx - 0.5) / (dy + 0.5);
       const rightSlope = (dx + 0.5) / (dy - 0.5);
 
-      if (rightSlope > startSlope) continue;
-      if (leftSlope < endSlope) break;
+      if (rightSlope > startSlope)
+        continue;
+      if (leftSlope < endSlope)
+        break;
 
       if (dx * dx + dy * dy <= radius * radius && map.isInBounds(mx, my)) {
         map.tiles[my][mx].visible = true;
@@ -59,18 +63,21 @@ function castLight(
         if (map.isInBounds(mx, my) && map.blocksSight(mx, my)) {
           nextStart = rightSlope;
           continue;
-        } else {
+        }
+        else {
           blocked = false;
           startSlope = nextStart;
         }
-      } else if (map.isInBounds(mx, my) && map.blocksSight(mx, my) && j < radius) {
+      }
+      else if (map.isInBounds(mx, my) && map.blocksSight(mx, my) && j < radius) {
         blocked = true;
         castLight(map, cx, cy, radius, j + 1, startSlope, leftSlope, octant);
         nextStart = rightSlope;
       }
     }
 
-    if (blocked) break;
+    if (blocked)
+      break;
   }
 }
 
@@ -78,7 +85,8 @@ export const fovSystem: System = {
   name: 'FOV',
   runAfter: ['AI'],
   run(ctx) {
-    if (!ctx.world.positions.isDirty(ctx.playerId)) return;
+    if (!ctx.world.positions.isDirty(ctx.playerId))
+      return;
     const pos = ctx.world.positions.get(ctx.playerId)!;
     computeFov(ctx.map, pos.x, pos.y, FOV_RADIUS);
   },

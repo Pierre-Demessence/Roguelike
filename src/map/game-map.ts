@@ -1,24 +1,26 @@
 import type { Position } from '@/components';
+import type { SavedMapData } from '@/persistence/save-load';
+import type { Tile } from '@/types';
+
 import {
   asArray,
   asBoolean,
   asNumber,
   asObject,
-  type SavedMapData,
+
 } from '@/persistence/save-load';
-import type { Tile } from '@/types';
 import { TileType } from '@/types';
 
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
   x1: number;
-  y1: number;
   x2: number;
+  y1: number;
   y2: number;
 }
 
 function createRect(x: number, y: number, w: number, h: number): Rect {
-  return { x1: x, y1: y, x2: x + w, y2: y + h };
+  return { x1: x, x2: x + w, y1: y, y2: y + h };
 }
 
 function rectCenter(rect: Rect): Position {
@@ -37,10 +39,10 @@ function randomInt(min: number, max: number): number {
 }
 
 export class GameMap {
-  width: number;
   height: number;
-  tiles: Tile[][];
   rooms: Rect[] = [];
+  tiles: Tile[][];
+  width: number;
 
   constructor(width: number, height: number) {
     this.width = width;
@@ -50,63 +52,20 @@ export class GameMap {
       this.tiles[y] = [];
       for (let x = 0; x < width; x++) {
         this.tiles[y][x] = {
-          type: TileType.Wall,
           blocked: true,
           blocksSight: true,
           explored: false,
+          type: TileType.Wall,
           visible: false,
         };
       }
     }
   }
 
-  isInBounds(x: number, y: number): boolean {
-    return x >= 0 && x < this.width && y >= 0 && y < this.height;
-  }
-
-  isBlocked(x: number, y: number): boolean {
-    if (!this.isInBounds(x, y)) return true;
-    return this.tiles[y][x].blocked;
-  }
-
   blocksSight(x: number, y: number): boolean {
-    if (!this.isInBounds(x, y)) return true;
+    if (!this.isInBounds(x, y))
+      return true;
     return this.tiles[y][x].blocksSight;
-  }
-
-  setTile(x: number, y: number, type: TileType): void {
-    if (!this.isInBounds(x, y)) return;
-    const isWall = type === TileType.Wall;
-    this.tiles[y][x] = {
-      type,
-      blocked: isWall,
-      blocksSight: isWall,
-      explored: this.tiles[y][x].explored,
-      visible: false,
-    };
-  }
-
-  /** Clear the visible flag on all tiles (explored state is preserved). */
-  resetVisibility(): void {
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) {
-        this.tiles[y][x].visible = false;
-      }
-    }
-  }
-
-  toJSON(): SavedMapData {
-    return {
-      width: this.width,
-      height: this.height,
-      tiles: this.tiles.map(row => row.map(tile => ({ type: tile.type, explored: tile.explored }))),
-      rooms: this.rooms.map(room => ({
-        x: room.x1,
-        y: room.y1,
-        w: room.x2 - room.x1,
-        h: room.y2 - room.y1,
-      })),
-    };
   }
 
   static fromJSON(data: SavedMapData): GameMap {
@@ -139,6 +98,51 @@ export class GameMap {
     return map;
   }
 
+  isBlocked(x: number, y: number): boolean {
+    if (!this.isInBounds(x, y))
+      return true;
+    return this.tiles[y][x].blocked;
+  }
+
+  isInBounds(x: number, y: number): boolean {
+    return x >= 0 && x < this.width && y >= 0 && y < this.height;
+  }
+
+  /** Clear the visible flag on all tiles (explored state is preserved). */
+  resetVisibility(): void {
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        this.tiles[y][x].visible = false;
+      }
+    }
+  }
+
+  setTile(x: number, y: number, type: TileType): void {
+    if (!this.isInBounds(x, y))
+      return;
+    const isWall = type === TileType.Wall;
+    this.tiles[y][x] = {
+      blocked: isWall,
+      blocksSight: isWall,
+      explored: this.tiles[y][x].explored,
+      type,
+      visible: false,
+    };
+  }
+
+  toJSON(): SavedMapData {
+    return {
+      height: this.height,
+      tiles: this.tiles.map(row => row.map(tile => ({ explored: tile.explored, type: tile.type }))),
+      width: this.width,
+      rooms: this.rooms.map(room => ({
+        h: room.y2 - room.y1,
+        w: room.x2 - room.x1,
+        x: room.x1,
+        y: room.y1,
+      })),
+    };
+  }
 }
 
 function parseRoom(value: unknown, label: string): Rect {
@@ -153,8 +157,8 @@ function parseRoom(value: unknown, label: string): Rect {
 
   return {
     x1: x,
-    y1: y,
     x2: x + w,
+    y1: y,
     y2: y + h,
   };
 }
@@ -199,7 +203,8 @@ export function generateDungeon(
 
   // Retry with increasing attempts to guarantee at least one room
   for (let i = 0; i < maxRooms * 10; i++) {
-    if (map.rooms.length >= maxRooms) break;
+    if (map.rooms.length >= maxRooms)
+      break;
     const w = randomInt(roomMinSize, roomMaxSize);
     const h = randomInt(roomMinSize, roomMaxSize);
     const x = randomInt(1, width - w - 1);
@@ -213,12 +218,13 @@ export function generateDungeon(
     carveRoom(map, newRoom);
 
     if (map.rooms.length > 0) {
-      const prevCenter = rectCenter(map.rooms[map.rooms.length - 1]);
+      const prevCenter = rectCenter(map.rooms.at(-1)!);
       const newCenter = rectCenter(newRoom);
       if (Math.random() < 0.5) {
         carveHorizontalTunnel(map, prevCenter.x, newCenter.x, prevCenter.y);
         carveVerticalTunnel(map, prevCenter.y, newCenter.y, newCenter.x);
-      } else {
+      }
+      else {
         carveVerticalTunnel(map, prevCenter.y, newCenter.y, prevCenter.x);
         carveHorizontalTunnel(map, prevCenter.x, newCenter.x, newCenter.y);
       }
@@ -233,7 +239,7 @@ export function generateDungeon(
     map.rooms.push(fallback);
   }
 
-  const lastRoom = map.rooms[map.rooms.length - 1];
+  const lastRoom = map.rooms.at(-1)!;
   const stairsPos = rectCenter(lastRoom);
   map.setTile(stairsPos.x, stairsPos.y, TileType.StairsDown);
 

@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-07-14
+last-updated: 2026-04-11
 applicable: ["src/**"]
 owner: agent
 ---
@@ -14,6 +14,8 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 - `npm run dev` — Vite dev server
 - `npm run build` — TypeScript check + Vite build
+- `npm run lint` — ESLint check
+- `npm run lint:fix` — ESLint with autofix
 - `npm test` — Run Vitest tests (`vitest run`)
 - `npm run test:watch` — Vitest in watch mode
 - `npm run test:coverage` — Tests with V8 coverage report

@@ -1,13 +1,16 @@
-import { TileType, type System, type TurnContext } from '@/types';
 import type { EquipmentSlot } from '@/components/equipment';
-import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
+import type { System, TurnContext } from '@/types';
+
+import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { TileType } from '@/types';
 
 function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const nx = pos.x + dx;
   const ny = pos.y + dy;
 
-  if (ctx.map.isBlocked(nx, ny)) return;
+  if (ctx.map.isBlocked(nx, ny))
+    return;
 
   const blockerId = ctx.world.getBlockingAt(nx, ny);
   if (blockerId !== undefined) {
@@ -21,8 +24,12 @@ function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
   const fromY = pos.y;
   ctx.world.move(ctx.playerId, nx, ny);
   ctx.world.events.emit({
-    type: 'EntityMoved', entityId: ctx.playerId,
-    fromX, fromY, toX: nx, toY: ny,
+    entityId: ctx.playerId,
+    fromX,
+    fromY,
+    toX: nx,
+    toY: ny,
+    type: 'EntityMoved',
   });
 }
 
@@ -30,7 +37,7 @@ function pickup(ctx: TurnContext): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const itemIds = ctx.world.getItemsAt(pos.x, pos.y);
   if (itemIds.length === 0) {
-    ctx.log.add('Nothing to pick up here.', { color: '#aaa', category: 'loot', importance: 'minor' });
+    ctx.log.add('Nothing to pick up here.', { category: 'loot', color: '#aaa', importance: 'minor' });
     return;
   }
 
@@ -40,15 +47,19 @@ function pickup(ctx: TurnContext): void {
   inv.items.push(itemId);
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`Picked up ${name}.`, { color: '#0ff', category: 'loot' });
+  ctx.log.add(`Picked up ${name}.`, { category: 'loot', color: '#0ff' });
   ctx.world.events.emit({
-    type: 'ItemPickedUp', entityId: ctx.playerId, itemId, itemName: name,
+    entityId: ctx.playerId,
+    itemId,
+    itemName: name,
+    type: 'ItemPickedUp',
   });
 }
 
-function useItem(ctx: TurnContext, index: number): void {
+function activateItem(ctx: TurnContext, index: number): void {
   const inv = ctx.world.inventories.get(ctx.playerId)!;
-  if (index < 0 || index >= inv.items.length) return;
+  if (index < 0 || index >= inv.items.length)
+    return;
 
   const itemId = inv.items[index];
   const equippable = ctx.world.equippables.get(itemId);
@@ -60,50 +71,57 @@ function useItem(ctx: TurnContext, index: number): void {
     if (currentId !== null) {
       inv.items.splice(index, 1, currentId);
       const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
-      ctx.log.add(`You unequip ${currentName}.`, { color: '#aaa', category: 'loot' });
-    } else {
+      ctx.log.add(`You unequip ${currentName}.`, { category: 'loot', color: '#aaa' });
+    }
+    else {
       inv.items.splice(index, 1);
     }
     equip.slots[slot] = itemId;
     const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-    ctx.log.add(`You equip ${itemName}.`, { color: '#0ff', category: 'loot' });
+    ctx.log.add(`You equip ${itemName}.`, { category: 'loot', color: '#0ff' });
     return;
   }
 
   const item = ctx.world.items.get(itemId);
-  if (!item) return;
+  if (!item)
+    return;
 
   const effect = item.effect;
   switch (effect.type) {
     case 'heal': {
       const fighter = ctx.world.fighters.get(ctx.playerId);
-      if (!fighter) return;
+      if (!fighter)
+        return;
       const healed = Math.min(
         effect.amount,
         fighter.maxHp - fighter.hp,
       );
       fighter.hp += healed;
       const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-      ctx.log.add(`You drink the ${itemName}, healing ${healed} HP.`, { color: '#0f0', category: 'combat', importance: 'important' });
+      ctx.log.add(`You drink the ${itemName}, healing ${healed} HP.`, { category: 'combat', color: '#0f0', importance: 'important' });
       break;
     }
   }
 
   inv.items.splice(index, 1);
   ctx.world.events.emit({
-    type: 'ItemUsed', entityId: ctx.playerId, itemId, effectType: effect.type,
+    effectType: effect.type,
+    entityId: ctx.playerId,
+    itemId,
+    type: 'ItemUsed',
   });
   ctx.world.destroyEntity(itemId);
 }
 
 function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): void {
   const inv = ctx.world.inventories.get(ctx.playerId)!;
-  if (itemIndex < 0 || itemIndex >= inv.items.length) return;
+  if (itemIndex < 0 || itemIndex >= inv.items.length)
+    return;
 
   const itemId = inv.items[itemIndex];
   const equippable = ctx.world.equippables.get(itemId);
   if (!equippable || equippable.slot !== slot) {
-    ctx.log.add('That item cannot go in that slot.', { color: '#aaa', category: 'loot', importance: 'minor' });
+    ctx.log.add('That item cannot go in that slot.', { category: 'loot', color: '#aaa', importance: 'minor' });
     return;
   }
 
@@ -112,32 +130,37 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
   if (currentId !== null) {
     inv.items.splice(itemIndex, 1, currentId);
     const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
-    ctx.log.add(`You unequip ${currentName}.`, { color: '#aaa', category: 'loot' });
-  } else {
+    ctx.log.add(`You unequip ${currentName}.`, { category: 'loot', color: '#aaa' });
+  }
+  else {
     inv.items.splice(itemIndex, 1);
   }
   equip.slots[slot] = itemId;
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You equip ${itemName}.`, { color: '#0ff', category: 'loot' });
+  ctx.log.add(`You equip ${itemName}.`, { category: 'loot', color: '#0ff' });
 }
 
 function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
   const equip = ctx.world.equipments.get(ctx.playerId)!;
   const itemId = equip.slots[slot];
-  if (itemId === null) return;
+  if (itemId === null)
+    return;
 
   const inv = ctx.world.inventories.get(ctx.playerId)!;
   equip.slots[slot] = null;
   inv.items.push(itemId);
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You unequip ${itemName}.`, { color: '#aaa', category: 'loot' });
+  ctx.log.add(`You unequip ${itemName}.`, { category: 'loot', color: '#aaa' });
 }
 
 function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number): void {
   const inv = ctx.world.inventories.get(ctx.playerId)!;
-  if (fromIndex < 0 || fromIndex >= inv.items.length) return;
-  if (toIndex < 0 || toIndex >= inv.items.length) return;
-  if (fromIndex === toIndex) return;
+  if (fromIndex < 0 || fromIndex >= inv.items.length)
+    return;
+  if (toIndex < 0 || toIndex >= inv.items.length)
+    return;
+  if (fromIndex === toIndex)
+    return;
 
   const [item] = inv.items.splice(fromIndex, 1);
   inv.items.splice(toIndex, 0, item);
@@ -145,21 +168,22 @@ function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number):
 
 function dropItem(ctx: TurnContext, itemIndex: number): void {
   const inv = ctx.world.inventories.get(ctx.playerId)!;
-  if (itemIndex < 0 || itemIndex >= inv.items.length) return;
+  if (itemIndex < 0 || itemIndex >= inv.items.length)
+    return;
 
   const itemId = inv.items[itemIndex];
   inv.items.splice(itemIndex, 1);
   const pos = ctx.world.positions.get(ctx.playerId)!;
   ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You drop ${itemName}.`, { color: '#aaa', category: 'loot' });
+  ctx.log.add(`You drop ${itemName}.`, { category: 'loot', color: '#aaa' });
 }
 
 function descend(ctx: TurnContext): void {
   const pos = ctx.world.positions.get(ctx.playerId)!;
   const tile = ctx.map.tiles[pos.y][pos.x];
   if (tile.type !== TileType.StairsDown) {
-    ctx.log.add('There are no stairs here.', { color: '#aaa', category: 'system', importance: 'minor' });
+    ctx.log.add('There are no stairs here.', { category: 'system', color: '#aaa', importance: 'minor' });
     return;
   }
 
@@ -171,7 +195,8 @@ export const playerActionSystem: System = {
   name: 'PlayerAction',
   run(ctx) {
     const action = ctx.pendingAction;
-    if (!action) return;
+    if (!action)
+      return;
     ctx.pendingAction = null;
 
     switch (action.type) {
@@ -184,7 +209,7 @@ export const playerActionSystem: System = {
         pickup(ctx);
         break;
       case 'useItem':
-        useItem(ctx, action.itemIndex);
+        activateItem(ctx, action.itemIndex);
         break;
       case 'descend':
         descend(ctx);

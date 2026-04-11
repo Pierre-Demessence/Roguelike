@@ -1,8 +1,8 @@
-import { useEngine } from '../UIContext';
 import { pushScreen } from '../store';
+import { useEngine } from '../UIContext';
 
 export function PauseMenu() {
-  const { onResume, onQuit } = useEngine();
+  const { onQuit, onResume } = useEngine();
 
   return (
     <div class="overlay overlay--translucent">

@@ -1,83 +1,72 @@
-import type {
-  AI,
-  EntityId,
-  Equipment,
-  Equippable,
-  Fighter,
-  Inventory,
-  ItemComponent,
-  Position,
-  Renderable,
-} from '@/components';
-import type { Message } from '@/ui/message-log';
-import type { GameState } from '@/types';
-import type { TileType } from '@/types';
+import type { AI, EntityId, Equipment, Equippable, Fighter, Inventory, ItemComponent, Position, Renderable } from '@/components';
 import type { SessionSettings } from '@/persistence/settings';
+import type { GameState, TileType } from '@/types';
+import type { Message } from '@/ui/message-log';
+
+import { asNumber, asObject, asString } from '@/ecs/validation';
 
 /** Current save format version — older saves are migrated on load if version differs. */
 export const SAVE_VERSION = 2;
 
 export interface SavedWorldData {
-  nextId: number;
-  positions: Array<[EntityId, Position]>;
-  renderables: Array<[EntityId, Renderable]>;
-  fighters: Array<[EntityId, Fighter]>;
   ais: Array<[EntityId, AI]>;
-  items: Array<[EntityId, ItemComponent]>;
-  equippables: Array<[EntityId, Equippable]>;
-  inventories: Array<[EntityId, Inventory]>;
-  equipments: Array<[EntityId, Equipment]>;
-  players: EntityId[];
   blockers: EntityId[];
   dead: EntityId[];
+  equipments: Array<[EntityId, Equipment]>;
+  equippables: Array<[EntityId, Equippable]>;
+  fighters: Array<[EntityId, Fighter]>;
+  inventories: Array<[EntityId, Inventory]>;
+  items: Array<[EntityId, ItemComponent]>;
+  nextId: number;
+  players: EntityId[];
+  positions: Array<[EntityId, Position]>;
+  renderables: Array<[EntityId, Renderable]>;
 }
 
 export interface SavedMapTile {
-  type: TileType;
   explored: boolean;
+  type: TileType;
 }
 
 export interface SavedMapRoom {
+  h: number;
+  w: number;
   x: number;
   y: number;
-  w: number;
-  h: number;
 }
 
 export interface SavedMapData {
-  width: number;
   height: number;
-  tiles: SavedMapTile[][];
   rooms: SavedMapRoom[];
+  tiles: SavedMapTile[][];
+  width: number;
 }
 
 export interface SavedLogData {
+  maxMessages: number;
   messages: Message[];
   turn: number;
-  maxMessages: number;
 }
 
 export interface SavedEngineData {
   dungeonLevel: number;
-  playerId: EntityId;
-  killCount: number;
   elapsedTime: number;
-  turnNumber: number;
+  killCount: number;
+  playerId: EntityId;
   state: Extract<GameState, 'playing'>;
+  turnNumber: number;
 }
 
 export interface SaveBlob {
-  version: number;
-  savedAt: string;
   engine: SavedEngineData;
-  world: SavedWorldData;
-  map: SavedMapData;
   log: SavedLogData;
+  map: SavedMapData;
+  savedAt: string;
   session?: SessionSettings;
+  version: number;
+  world: SavedWorldData;
 }
-
-import { asObject, asNumber, asString } from '@/ecs/validation';
-export { asObject, asArray, asNumber, asString, asBoolean } from '@/ecs/validation';
+export { asArray, asBoolean, asNumber, asObject, asString } from '@/ecs/validation';
 
 /** Parse and validate a JSON save string, upgrading older save versions to current. */
 export function parseSaveBlob(raw: string): SaveBlob {
@@ -85,7 +74,8 @@ export function parseSaveBlob(raw: string): SaveBlob {
 
   try {
     parsed = JSON.parse(raw);
-  } catch {
+  }
+  catch {
     throw new Error('Save data is not valid JSON.');
   }
 

@@ -1,13 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import type { EquipmentSlot } from '@/components/equipment';
+
+import { describe, expect, it } from 'vitest';
+
+import { FighterDef } from '@/components/fighter';
+import { PositionDef } from '@/components/position';
+import { ENEMY_TEMPLATES } from '@/content/enemies';
 import { World } from '@/game/world';
 import { entity } from '@/test/helpers';
-import { PositionDef } from '@/components/position';
-import type { EquipmentSlot } from '@/components/equipment';
-import { FighterDef } from '@/components/fighter';
 
-import { ENEMY_TEMPLATES } from '@/content/enemies';
-
-describe('World', () => {
+describe('world', () => {
   describe('createEntity / destroyEntity', () => {
     it('assigns sequential IDs', () => {
       const world = new World();
@@ -135,7 +136,7 @@ describe('World', () => {
       const world = new World();
       const item1 = world.createEntity();
       world.positions.set(item1, { x: 5, y: 5 });
-      world.items.set(item1, { effect: { type: 'heal', amount: 10 } });
+      world.items.set(item1, { effect: { amount: 10, type: 'heal' } });
 
       const item2 = world.createEntity();
       world.positions.set(item2, { x: 5, y: 5 });

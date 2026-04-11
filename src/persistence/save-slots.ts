@@ -1,5 +1,7 @@
+import type { SaveBlob } from './save-load';
 import type { Game } from '@/game/game';
-import { parseSaveBlob, SAVE_VERSION, type SaveBlob } from './save-load';
+
+import { parseSaveBlob, SAVE_VERSION } from './save-load';
 
 export const SAVE_SLOT_COUNT = 5;
 /** Slot index reserved for automatic saves — cannot be manually overwritten. */
@@ -12,22 +14,22 @@ const SAVE_KEY_PREFIX = 'roguelike_save_';
 
 /** Lightweight slot summary displayed in save/load UI — extracted from the full SaveBlob on write. */
 export interface SaveSlotMetadata {
-  index: number;
   name: string;
-  isAutoSave: boolean;
   dungeonLevel: number;
+  elapsedTime: number;
+  index: number;
+  isAutoSave: boolean;
   killCount: number;
   playerHp: number;
   playerMaxHp: number;
-  elapsedTime: number;
   savedAt: string;
   version: number;
 }
 
 export interface SaveSlotSummary {
+  canManualSave: boolean;
   index: number;
   isAutoSave: boolean;
-  canManualSave: boolean;
   metadata: SaveSlotMetadata | null;
 }
 
@@ -41,9 +43,9 @@ export function listSlots(): SaveSlotSummary[] {
   const store = loadMetadataStore();
 
   return Array.from({ length: SAVE_SLOT_COUNT }, (_, index) => ({
+    canManualSave: index !== AUTO_SAVE_SLOT,
     index,
     isAutoSave: index === AUTO_SAVE_SLOT,
-    canManualSave: index !== AUTO_SAVE_SLOT,
     metadata: store.slots[index] ?? null,
   }));
 }
@@ -73,7 +75,8 @@ export function saveToSlot(index: number, engine: SaveEngine): SaveSlotMetadata 
   try {
     localStorage.setItem(getSlotDataKey(index), JSON.stringify(blob));
     writeMetadata(index, metadata);
-  } catch (error) {
+  }
+  catch (error) {
     throw toStorageError(error);
   }
 
@@ -98,7 +101,8 @@ export function deleteSlot(index: number): void {
   try {
     localStorage.removeItem(getSlotDataKey(index));
     writeMetadata(index, null);
-  } catch (error) {
+  }
+  catch (error) {
     throw toStorageError(error);
   }
 }
@@ -116,14 +120,14 @@ function createMetadata(
   }
 
   return {
-    index,
     name: index === AUTO_SAVE_SLOT ? AUTO_SAVE_LABEL : existing?.name ?? `Save Slot ${index}`,
-    isAutoSave: index === AUTO_SAVE_SLOT,
     dungeonLevel: blob.engine.dungeonLevel,
+    elapsedTime: blob.engine.elapsedTime,
+    index,
+    isAutoSave: index === AUTO_SAVE_SLOT,
     killCount: blob.engine.killCount,
     playerHp: playerFighter.hp,
     playerMaxHp: playerFighter.maxHp,
-    elapsedTime: blob.engine.elapsedTime,
     savedAt: blob.savedAt,
     version: SAVE_VERSION,
   };
@@ -148,7 +152,8 @@ function loadMetadataStore(): SaveMetadataStore {
     }
 
     return { slots };
-  } catch {
+  }
+  catch {
     return { slots: createEmptySlots() };
   }
 }
@@ -190,7 +195,7 @@ function isSaveSlotMetadata(value: unknown, index: number): value is SaveSlotMet
 }
 
 function createEmptySlots(): Array<SaveSlotMetadata | null> {
-  return Array.from({ length: SAVE_SLOT_COUNT }, () => null);
+  return Array.from<SaveSlotMetadata | null>({ length: SAVE_SLOT_COUNT }).fill(null);
 }
 
 function getSlotDataKey(index: number): string {

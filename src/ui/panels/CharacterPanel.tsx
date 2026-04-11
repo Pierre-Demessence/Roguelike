@@ -1,7 +1,7 @@
-import { playerStatus } from '@/ui/store';
 import { attributeModifier } from '@/mechanics/dice';
-import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
+import { FloatingPanel } from '@/ui/components/FloatingPanel';
+import { playerStatus } from '@/ui/store';
 
 function AttrRow({ name, value }: { name: string; value: number }) {
   const mod = attributeModifier(value);
@@ -13,7 +13,13 @@ function AttrRow({ name, value }: { name: string; value: number }) {
       <span class="attr-row__name">{name}</span>
       <span class="attr-row__value">
         {value}
-        <span class={modClass}> ({sign}{mod})</span>
+        <span class={modClass}>
+          {' '}
+          (
+          {sign}
+          {mod}
+          )
+        </span>
       </span>
     </div>
   );
@@ -21,7 +27,8 @@ function AttrRow({ name, value }: { name: string; value: number }) {
 
 export function CharacterPanel() {
   const status = playerStatus.value;
-  if (!status) return null;
+  if (!status)
+    return null;
 
   return (
     <FloatingPanel id="character" title="Character (c)" minW={280} minH={100}>
@@ -34,11 +41,19 @@ export function CharacterPanel() {
           <div class="character-panel__section">
             <div class="attr-row">
               <span class="attr-row__name">HP</span>
-              <span class="attr-row__value">{status.hp}/{status.maxHp}</span>
+              <span class="attr-row__value">
+                {status.hp}
+                /
+                {status.maxHp}
+              </span>
             </div>
             <div class="attr-row">
               <span class="attr-row__name">MP</span>
-              <span class="attr-row__value">{status.mp}/{status.maxMp}</span>
+              <span class="attr-row__value">
+                {status.mp}
+                /
+                {status.maxMp}
+              </span>
             </div>
             <div class="attr-row">
               <span class="attr-row__name">Depth</span>

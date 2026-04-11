@@ -1,6 +1,6 @@
-import { useEngine } from '../UIContext';
-import { rendererType, gameState, popScreen } from '../store';
 import { resetLayout } from '../panel-manager';
+import { gameState, popScreen, rendererType } from '../store';
+import { useEngine } from '../UIContext';
 
 export function Settings() {
   const { onSetRenderer } = useEngine();

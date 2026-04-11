@@ -1,9 +1,10 @@
 import type { EntityId } from '@/components';
-import { AIDef } from '@/components/ai';
-import type { GameMap } from '@/map/game-map';
 import type { World } from '@/game/world';
-import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
+import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
+
+import { AIDef } from '@/components/ai';
+import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
 
 /** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
@@ -13,7 +14,8 @@ export function processAI(
   map: GameMap,
 ): void {
   const ai = world.ais.get(entityId);
-  if (!ai || world.dead.has(entityId)) return;
+  if (!ai || world.dead.has(entityId))
+    return;
 
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
@@ -27,7 +29,8 @@ export function processAI(
     ai.lastKnownPlayerPos = { ...playerPos };
   }
 
-  if (!canSeePlayer && !ai.lastKnownPlayerPos) return;
+  if (!canSeePlayer && !ai.lastKnownPlayerPos)
+    return;
 
   switch (ai.type) {
     case 'basic':
@@ -66,7 +69,8 @@ function basicAI(
 
   const ai = world.ais.get(entityId)!;
   const target = ai.lastKnownPlayerPos;
-  if (!target) return;
+  if (!target)
+    return;
 
   if (pos.x === target.x && pos.y === target.y) {
     ai.lastKnownPlayerPos = undefined;
@@ -90,15 +94,21 @@ function chaseTarget(
   const stepY = Math.sign(dy);
 
   if (stepX !== 0 && stepY !== 0) {
-    if (tryMove(world, entityId, stepX, stepY, map)) return;
+    if (tryMove(world, entityId, stepX, stepY, map))
+      return;
   }
 
   if (Math.abs(dx) >= Math.abs(dy)) {
-    if (tryMove(world, entityId, stepX, 0, map)) return;
-    if (stepY !== 0 && tryMove(world, entityId, 0, stepY, map)) return;
-  } else {
-    if (tryMove(world, entityId, 0, stepY, map)) return;
-    if (stepX !== 0 && tryMove(world, entityId, stepX, 0, map)) return;
+    if (tryMove(world, entityId, stepX, 0, map))
+      return;
+    if (stepY !== 0)
+      tryMove(world, entityId, 0, stepY, map);
+  }
+  else {
+    if (tryMove(world, entityId, 0, stepY, map))
+      return;
+    if (stepX !== 0)
+      tryMove(world, entityId, stepX, 0, map);
   }
 }
 
@@ -113,15 +123,21 @@ function tryMove(
   const newX = pos.x + dx;
   const newY = pos.y + dy;
 
-  if (map.isBlocked(newX, newY)) return false;
-  if (world.getBlockingAt(newX, newY)) return false;
+  if (map.isBlocked(newX, newY))
+    return false;
+  if (world.getBlockingAt(newX, newY))
+    return false;
 
   const fromX = pos.x;
   const fromY = pos.y;
   world.move(entityId, newX, newY);
   world.events.emit({
-    type: 'EntityMoved', entityId,
-    fromX, fromY, toX: newX, toY: newY,
+    entityId,
+    fromX,
+    fromY,
+    toX: newX,
+    toY: newY,
+    type: 'EntityMoved',
   });
   return true;
 }
@@ -130,7 +146,8 @@ export const aiSystem: System = {
   name: 'AI',
   runAfter: ['PlayerAction'],
   run(ctx) {
-    if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId)) return;
+    if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId))
+      return;
 
     for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players)) {
       processAI(ctx.world, id, ctx.playerId, ctx.map);

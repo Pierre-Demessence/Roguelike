@@ -1,17 +1,19 @@
+import type { SpriteMap } from './tiles';
 import type { EntityId, Renderable } from '@/components';
+import type { World } from '@/game/world';
+import type { GameMap } from '@/map/game-map';
+
 import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
-import type { GameMap } from '@/map/game-map';
 import { TileType } from '@/types';
-import type { World } from '@/game/world';
-import { generateSprites } from './tiles';
-import type { SpriteMap } from './tiles';
+
 import { BaseRenderer, COLORS } from './base-renderer';
+import { generateSprites } from './tiles';
 
 const TILE_SPRITE_KEYS: Record<TileType, string> = {
-  [TileType.Wall]: 'wall',
   [TileType.Floor]: 'floor',
   [TileType.StairsDown]: 'stairsDown',
+  [TileType.Wall]: 'wall',
 };
 
 export class TileRenderer extends BaseRenderer {
@@ -28,46 +30,14 @@ export class TileRenderer extends BaseRenderer {
     this.ctx.textBaseline = 'top';
   }
 
-  protected renderMap(map: GameMap, camX: number, camY: number): void {
-    for (let vy = 0; vy < this.vpH; vy++) {
-      for (let vx = 0; vx < this.vpW; vx++) {
-        const mx = vx + camX;
-        const my = vy + camY;
-        if (!map.isInBounds(mx, my)) continue;
-
-        const tile = map.tiles[my][mx];
-        if (!tile.explored) continue;
-
-        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
-      }
-    }
-  }
-
-  protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
-    const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
-
-    for (const [id, pos, r] of world.query(PositionDef, RenderableDef)) {
-      const tile = map.tiles[pos.y]?.[pos.x];
-      if (!tile?.visible) continue;
-      const vx = pos.x - camX;
-      const vy = pos.y - camY;
-      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
-      visible.push({ id, vx, vy, r });
-    }
-
-    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
-
-    for (const { vx, vy, r } of visible) {
-      if (this.sprites[r.glyph]) {
-        this.drawTileSprite(vx, vy, 'floor', true);
-        const x = vx * this.cellW;
-        const y = vy * this.cellH;
-        this.ctx.drawImage(this.sprites[r.glyph], x, y, this.cellW, this.cellH);
-      } else {
-        this.drawTileSprite(vx, vy, 'floor', true);
-        this.drawEntityFallback(vx, vy, r);
-      }
-    }
+  private drawEntityFallback(col: number, row: number, r: Renderable): void {
+    const x = col * this.cellW;
+    const y = row * this.cellH;
+    this.ctx.save();
+    this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+    this.ctx.fillStyle = r.fgColor;
+    this.ctx.fillText(r.glyph, x + 2, y + 2);
+    this.ctx.restore();
   }
 
   private drawTileSprite(col: number, row: number, key: string, visible: boolean): void {
@@ -77,7 +47,8 @@ export class TileRenderer extends BaseRenderer {
 
     if (sprite) {
       this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
-    } else {
+    }
+    else {
       this.ctx.fillStyle = '#f0f';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
@@ -88,13 +59,50 @@ export class TileRenderer extends BaseRenderer {
     }
   }
 
-  private drawEntityFallback(col: number, row: number, r: Renderable): void {
-    const x = col * this.cellW;
-    const y = row * this.cellH;
-    this.ctx.save();
-    this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-    this.ctx.fillStyle = r.fgColor;
-    this.ctx.fillText(r.glyph, x + 2, y + 2);
-    this.ctx.restore();
+  protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
+    const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
+
+    for (const [id, pos, r] of world.query(PositionDef, RenderableDef)) {
+      const tile = map.tiles[pos.y]?.[pos.x];
+      if (!tile?.visible)
+        continue;
+      const vx = pos.x - camX;
+      const vy = pos.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+        continue;
+      visible.push({ id, r, vx, vy });
+    }
+
+    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+
+    for (const { r, vx, vy } of visible) {
+      if (this.sprites[r.glyph]) {
+        this.drawTileSprite(vx, vy, 'floor', true);
+        const x = vx * this.cellW;
+        const y = vy * this.cellH;
+        this.ctx.drawImage(this.sprites[r.glyph], x, y, this.cellW, this.cellH);
+      }
+      else {
+        this.drawTileSprite(vx, vy, 'floor', true);
+        this.drawEntityFallback(vx, vy, r);
+      }
+    }
+  }
+
+  protected renderMap(map: GameMap, camX: number, camY: number): void {
+    for (let vy = 0; vy < this.vpH; vy++) {
+      for (let vx = 0; vx < this.vpW; vx++) {
+        const mx = vx + camX;
+        const my = vy + camY;
+        if (!map.isInBounds(mx, my))
+          continue;
+
+        const tile = map.tiles[my][mx];
+        if (!tile.explored)
+          continue;
+
+        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
+      }
+    }
   }
 }

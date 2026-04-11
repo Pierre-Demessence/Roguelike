@@ -1,15 +1,15 @@
 export interface Rect {
+  h: number;
+  w: number;
   x: number;
   y: number;
-  w: number;
-  h: number;
 }
 
 export interface SnapResult {
-  x: number;
-  y: number;
   snappedX: boolean;
   snappedY: boolean;
+  x: number;
+  y: number;
 }
 
 const SNAP_THRESHOLD = 10;
@@ -32,10 +32,10 @@ export function computeSnap(
   const bottom = panel.y + panel.h;
 
   // Snap to viewport edges
-  checkX(0 - left);              // left edge → viewport left
-  checkX(vw - right);            // right edge → viewport right
-  checkY(0 - top);               // top edge → viewport top
-  checkY(vh - bottom);           // bottom edge → viewport bottom
+  checkX(0 - left); // left edge → viewport left
+  checkX(vw - right); // right edge → viewport right
+  checkY(0 - top); // top edge → viewport top
+  checkY(vh - bottom); // bottom edge → viewport bottom
 
   // Snap to other panels
   for (const o of others) {
@@ -45,23 +45,23 @@ export function computeSnap(
     const oBottom = o.y + o.h;
 
     // Horizontal: align left/right edges to other panel edges
-    checkX(oLeft - left);         // my left → their left
-    checkX(oRight - left);        // my left → their right
-    checkX(oLeft - right);        // my right → their left
-    checkX(oRight - right);       // my right → their right
+    checkX(oLeft - left); // my left → their left
+    checkX(oRight - left); // my left → their right
+    checkX(oLeft - right); // my right → their left
+    checkX(oRight - right); // my right → their right
 
     // Vertical: align top/bottom edges to other panel edges
-    checkY(oTop - top);           // my top → their top
-    checkY(oBottom - top);        // my top → their bottom
-    checkY(oTop - bottom);        // my bottom → their top
-    checkY(oBottom - bottom);     // my bottom → their bottom
+    checkY(oTop - top); // my top → their top
+    checkY(oBottom - top); // my top → their bottom
+    checkY(oTop - bottom); // my bottom → their top
+    checkY(oBottom - bottom); // my bottom → their bottom
   }
 
   return {
-    x: bestDx <= SNAP_THRESHOLD ? bestX : panel.x,
-    y: bestDy <= SNAP_THRESHOLD ? bestY : panel.y,
     snappedX: bestDx <= SNAP_THRESHOLD,
     snappedY: bestDy <= SNAP_THRESHOLD,
+    x: bestDx <= SNAP_THRESHOLD ? bestX : panel.x,
+    y: bestDy <= SNAP_THRESHOLD ? bestY : panel.y,
   };
 
   function checkX(delta: number) {

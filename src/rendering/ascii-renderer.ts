@@ -1,33 +1,39 @@
 import type { Renderable } from '@/components';
+import type { World } from '@/game/world';
+import type { GameMap } from '@/map/game-map';
+
 import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
-import type { GameMap } from '@/map/game-map';
-import { TileType } from '@/types';
 import { TILE_SIZE } from '@/config/constants';
-import type { World } from '@/game/world';
+import { TileType } from '@/types';
+
 import { BaseRenderer, COLORS } from './base-renderer';
 
 const TILE_GLYPHS = {
-  [TileType.Wall]: '#',
   [TileType.Floor]: '.',
   [TileType.StairsDown]: '>',
+  [TileType.Wall]: '#',
 } as const;
 
 function tileColor(type: TileType, visible: boolean): string {
   if (visible) {
-    if (type === TileType.Wall) return COLORS.wallFg;
-    if (type === TileType.StairsDown) return COLORS.stairsFg;
+    if (type === TileType.Wall)
+      return COLORS.wallFg;
+    if (type === TileType.StairsDown)
+      return COLORS.stairsFg;
     return COLORS.floorFg;
   }
-  if (type === TileType.Wall) return COLORS.wallFgDark;
-  if (type === TileType.StairsDown) return COLORS.stairsFgDark;
+  if (type === TileType.Wall)
+    return COLORS.wallFgDark;
+  if (type === TileType.StairsDown)
+    return COLORS.stairsFgDark;
   return COLORS.floorFgDark;
 }
 
 export class AsciiRenderer extends BaseRenderer {
-  private asciiFontSize = 16;
   private asciiCharOffsetX: number;
   private asciiCharOffsetY: number;
+  private asciiFontSize = 16;
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
@@ -47,42 +53,6 @@ export class AsciiRenderer extends BaseRenderer {
     this.ctx.textBaseline = 'top';
   }
 
-  protected renderMap(map: GameMap, camX: number, camY: number): void {
-    for (let vy = 0; vy < this.vpH; vy++) {
-      for (let vx = 0; vx < this.vpW; vx++) {
-        const mx = vx + camX;
-        const my = vy + camY;
-        if (!map.isInBounds(mx, my)) continue;
-
-        const tile = map.tiles[my][mx];
-        if (!tile.explored) continue;
-
-        const glyph = TILE_GLYPHS[tile.type];
-        const fg = tileColor(tile.type, tile.visible);
-        this.drawCell(vx, vy, glyph, fg);
-      }
-    }
-  }
-
-  protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
-    const visible: { vx: number; vy: number; r: Renderable }[] = [];
-
-    for (const [, pos, r] of world.query(PositionDef, RenderableDef)) {
-      const tile = map.tiles[pos.y]?.[pos.x];
-      if (!tile?.visible) continue;
-      const vx = pos.x - camX;
-      const vy = pos.y - camY;
-      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH) continue;
-      visible.push({ vx, vy, r });
-    }
-
-    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
-
-    for (const { vx, vy, r } of visible) {
-      this.drawCell(vx, vy, r.glyph, r.fgColor);
-    }
-  }
-
   private drawCell(col: number, row: number, glyph: string, fg: string, bg?: string): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
@@ -94,5 +64,45 @@ export class AsciiRenderer extends BaseRenderer {
 
     this.ctx.fillStyle = fg;
     this.ctx.fillText(glyph, x + this.asciiCharOffsetX, y + this.asciiCharOffsetY);
+  }
+
+  protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
+    const visible: { vx: number; vy: number; r: Renderable }[] = [];
+
+    for (const [, pos, r] of world.query(PositionDef, RenderableDef)) {
+      const tile = map.tiles[pos.y]?.[pos.x];
+      if (!tile?.visible)
+        continue;
+      const vx = pos.x - camX;
+      const vy = pos.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+        continue;
+      visible.push({ r, vx, vy });
+    }
+
+    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+
+    for (const { r, vx, vy } of visible) {
+      this.drawCell(vx, vy, r.glyph, r.fgColor);
+    }
+  }
+
+  protected renderMap(map: GameMap, camX: number, camY: number): void {
+    for (let vy = 0; vy < this.vpH; vy++) {
+      for (let vx = 0; vx < this.vpW; vx++) {
+        const mx = vx + camX;
+        const my = vy + camY;
+        if (!map.isInBounds(mx, my))
+          continue;
+
+        const tile = map.tiles[my][mx];
+        if (!tile.explored)
+          continue;
+
+        const glyph = TILE_GLYPHS[tile.type];
+        const fg = tileColor(tile.type, tile.visible);
+        this.drawCell(vx, vy, glyph, fg);
+      }
+    }
   }
 }

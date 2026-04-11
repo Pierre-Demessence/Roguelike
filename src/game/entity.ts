@@ -1,7 +1,8 @@
+import type { World } from './world';
 import type { EntityId, Position } from '@/components';
 import type { EntityTemplate } from '@/ecs/template';
+
 import { PLAYER_TEMPLATE } from '@/content/player';
-import type { World } from './world';
 
 export function spawnItem(world: World, template: EntityTemplate, position: Position): EntityId {
   return world.spawn(template, { positions: { ...position } });

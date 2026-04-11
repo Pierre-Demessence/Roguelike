@@ -1,16 +1,18 @@
-import { useCallback, useState } from 'preact/hooks';
-import { playerStatus } from '@/ui/store';
 import type { InventoryItemInfo } from '@/ui/store';
-import { useEngine } from '@/ui/UIContext';
-import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { activeDragSlot, decodeDrag, encodeDrag, ItemIcon } from '@/ui/components/equipment-grid';
 
-function InvSlot({ item, index }: { item: InventoryItemInfo; index: number }) {
+import { useCallback, useState } from 'preact/hooks';
+
+import { activeDragSlot, decodeDrag, encodeDrag, ItemIcon } from '@/ui/components/equipment-grid';
+import { FloatingPanel } from '@/ui/components/FloatingPanel';
+import { playerStatus } from '@/ui/store';
+import { useEngine } from '@/ui/UIContext';
+
+function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
   const { submitAction } = useEngine();
   const [dragOver, setDragOver] = useState(false);
 
   const onDragStart = useCallback((e: DragEvent) => {
-    e.dataTransfer!.setData('text/plain', encodeDrag({ source: 'inventory', index }));
+    e.dataTransfer!.setData('text/plain', encodeDrag({ index, source: 'inventory' }));
     e.dataTransfer!.effectAllowed = 'move';
     activeDragSlot.value = item.equippableSlot;
   }, [index, item.equippableSlot]);
@@ -33,12 +35,14 @@ function InvSlot({ item, index }: { item: InventoryItemInfo; index: number }) {
     e.preventDefault();
     setDragOver(false);
     const data = decodeDrag(e.dataTransfer!.getData('text/plain'));
-    if (!data) return;
+    if (!data)
+      return;
 
     if (data.source === 'inventory' && data.index !== undefined && data.index !== index) {
-      submitAction({ type: 'reorderInventory', fromIndex: data.index, toIndex: index });
-    } else if (data.source === 'equipment' && data.slot) {
-      submitAction({ type: 'unequip', slot: data.slot });
+      submitAction({ fromIndex: data.index, toIndex: index, type: 'reorderInventory' });
+    }
+    else if (data.source === 'equipment' && data.slot) {
+      submitAction({ slot: data.slot, type: 'unequip' });
     }
   }, [index, submitAction]);
 
@@ -67,7 +71,6 @@ export function InventoryPanel() {
   const { submitAction } = useEngine();
   const status = playerStatus.value;
   const [invContainerOver, setInvContainerOver] = useState(false);
-  if (!status) return null;
 
   const onInvContainerDragOver = useCallback((e: DragEvent) => {
     e.preventDefault();
@@ -88,9 +91,12 @@ export function InventoryPanel() {
     setInvContainerOver(false);
     const data = decodeDrag(e.dataTransfer!.getData('text/plain'));
     if (data?.source === 'equipment' && data.slot) {
-      submitAction({ type: 'unequip', slot: data.slot });
+      submitAction({ slot: data.slot, type: 'unequip' });
     }
   }, [submitAction]);
+
+  if (!status)
+    return null;
 
   return (
     <FloatingPanel id="inventory" title="Inventory (i)" minW={160} minH={80}>

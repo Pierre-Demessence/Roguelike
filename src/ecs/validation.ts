@@ -12,7 +12,7 @@ export function asObject(value: unknown, label: string): JsonObject {
 /** Narrow `value` to an array or throw with a descriptive `label`-prefixed message. */
 export function asArray(value: unknown, label: string): unknown[] {
   if (!Array.isArray(value)) {
-    throw new Error(`${label} must be an array.`);
+    throw new TypeError(`${label} must be an array.`);
   }
 
   return value;
@@ -21,7 +21,7 @@ export function asArray(value: unknown, label: string): unknown[] {
 /** Narrow `value` to a finite number or throw with a descriptive `label`-prefixed message. */
 export function asNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
+    throw new TypeError(`${label} must be a finite number.`);
   }
 
   return value;
@@ -30,7 +30,7 @@ export function asNumber(value: unknown, label: string): number {
 /** Narrow `value` to a string or throw with a descriptive `label`-prefixed message. */
 export function asString(value: unknown, label: string): string {
   if (typeof value !== 'string') {
-    throw new Error(`${label} must be a string.`);
+    throw new TypeError(`${label} must be a string.`);
   }
 
   return value;
@@ -39,7 +39,7 @@ export function asString(value: unknown, label: string): string {
 /** Narrow `value` to a boolean or throw with a descriptive `label`-prefixed message. */
 export function asBoolean(value: unknown, label: string): boolean {
   if (typeof value !== 'boolean') {
-    throw new Error(`${label} must be a boolean.`);
+    throw new TypeError(`${label} must be a boolean.`);
   }
 
   return value;

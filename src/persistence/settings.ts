@@ -1,14 +1,15 @@
 import type { LogCategory } from '@/ui/message-log';
-import { panels, clampPanelsToViewport } from '@/ui/panel-manager';
 import type { PanelId, PanelState } from '@/ui/panel-manager';
-import { rendererType, logFilters, logViewMode } from '@/ui/store';
+
+import { clampPanelsToViewport, panels } from '@/ui/panel-manager';
+import { logFilters, logViewMode, rendererType } from '@/ui/store';
 
 /** Per-save-file settings that travel with the save blob (renderer choice, log filters, panel layout). */
 export interface SessionSettings {
-  renderer: 'ascii' | 'tiles';
   logFilters: LogCategory[];
   logViewMode: 'compact' | 'detailed';
   panelLayout: Record<PanelId, PanelState>;
+  renderer: 'ascii' | 'tiles';
 }
 
 export interface GlobalPreferences {
@@ -33,10 +34,10 @@ export function migrateOldKeys(): void {
 /** Snapshot current UI signal values into a SessionSettings object (for embedding in a save blob). */
 export function collectSessionSettings(): SessionSettings {
   return {
-    renderer: rendererType.value,
     logFilters: [...logFilters.value],
     logViewMode: logViewMode.value,
     panelLayout: structuredClone(panels.value),
+    renderer: rendererType.value,
   };
 }
 
@@ -53,9 +54,11 @@ export function applySessionSettings(session: SessionSettings): void {
 export function loadPreferences(): GlobalPreferences {
   try {
     const raw = localStorage.getItem(PREFERENCES_KEY);
-    if (!raw) return {};
+    if (!raw)
+      return {};
     return JSON.parse(raw) as GlobalPreferences;
-  } catch {
+  }
+  catch {
     return {};
   }
 }

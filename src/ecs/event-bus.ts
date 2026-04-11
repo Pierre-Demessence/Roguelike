@@ -1,7 +1,7 @@
 /** Passed to each handler during dispatch; allows a handler to consume the event and stop later handlers. */
 export interface EventContext {
   readonly consumed: boolean;
-  stopPropagation(): void;
+  stopPropagation: () => void;
 }
 
 type EventHandler<TMap, K extends keyof TMap> = (event: TMap[K], ctx: EventContext) => void;
@@ -19,41 +19,19 @@ const DEFAULT_MAX_FLUSH_DEPTH = 3;
  * Handlers emitted during flush are drained within the same flush (depth-limited).
  */
 export class EventBus<TEvent extends { type: string }, TMap extends { [E in TEvent as E['type']]: E } = { [E in TEvent as E['type']]: E }> {
-  private queue: TEvent[] = [];
-  private listeners = new Map<keyof TMap, HandlerEntry<TMap>[]>();
   private flushing = false;
+  private listeners = new Map<keyof TMap, HandlerEntry<TMap>[]>();
+  private queue: TEvent[] = [];
 
   /** Queue an event for dispatch on the next `flush()`. */
   emit(event: TEvent): void {
     this.queue.push(event);
   }
 
-  /** Subscribe to events of the given type. Higher priority runs first. Returns an unsubscribe function. */
-  on<K extends keyof TMap & string>(type: K, handler: EventHandler<TMap, K>, priority = 0): () => void {
-    const entry: HandlerEntry<TMap> = { handler: handler as EventHandler<TMap, keyof TMap>, priority };
-    const entries = this.listeners.get(type);
-    if (entries) {
-      // Higher priority = runs first — insert in descending order
-      let i = 0;
-      while (i < entries.length && entries[i].priority >= priority) i++;
-      entries.splice(i, 0, entry);
-    } else {
-      this.listeners.set(type, [entry]);
-    }
-    return () => this.off(type, handler);
-  }
-
-  /** Remove a previously registered handler. */
-  off<K extends keyof TMap & string>(type: K, handler: EventHandler<TMap, K>): void {
-    const entries = this.listeners.get(type);
-    if (!entries) return;
-    const idx = entries.findIndex(e => e.handler === (handler as EventHandler<TMap, keyof TMap>));
-    if (idx >= 0) entries.splice(idx, 1);
-  }
-
   /** Dispatch all queued events. Events emitted by handlers drain within the same flush, up to `maxDepth`. */
   flush(maxDepth = DEFAULT_MAX_FLUSH_DEPTH): void {
-    if (this.flushing) return;
+    if (this.flushing)
+      return;
 
     this.flushing = true;
     try {
@@ -69,7 +47,8 @@ export class EventBus<TEvent extends { type: string }, TMap extends { [E in TEve
 
         for (const event of events) {
           const entries = this.listeners.get(event.type as keyof TMap);
-          if (!entries) continue;
+          if (!entries)
+            continue;
 
           let consumed = false;
           const ctx: EventContext = {
@@ -78,15 +57,43 @@ export class EventBus<TEvent extends { type: string }, TMap extends { [E in TEve
           };
 
           for (const entry of [...entries]) {
-            if (consumed) break;
+            if (consumed)
+              break;
             entry.handler(event as TMap[keyof TMap], ctx);
           }
         }
 
         depth++;
       }
-    } finally {
+    }
+    finally {
       this.flushing = false;
     }
+  }
+
+  /** Remove a previously registered handler. */
+  off<K extends keyof TMap & string>(type: K, handler: EventHandler<TMap, K>): void {
+    const entries = this.listeners.get(type);
+    if (!entries)
+      return;
+    const idx = entries.findIndex(e => e.handler === (handler as EventHandler<TMap, keyof TMap>));
+    if (idx >= 0)
+      entries.splice(idx, 1);
+  }
+
+  /** Subscribe to events of the given type. Higher priority runs first. Returns an unsubscribe function. */
+  on<K extends keyof TMap & string>(type: K, handler: EventHandler<TMap, K>, priority = 0): () => void {
+    const entry: HandlerEntry<TMap> = { handler: handler as EventHandler<TMap, keyof TMap>, priority };
+    const entries = this.listeners.get(type);
+    if (entries) {
+      // Higher priority = runs first — insert in descending order
+      let i = 0;
+      while (i < entries.length && entries[i].priority >= priority) i++;
+      entries.splice(i, 0, entry);
+    }
+    else {
+      this.listeners.set(type, [entry]);
+    }
+    return () => this.off(type, handler);
   }
 }

@@ -1,17 +1,18 @@
-import { topScreen, gameState } from './store';
-import { UIContext } from './UIContext';
 import type { EngineActions } from './UIContext';
-import { MainMenu } from './screens/MainMenu';
-import { PauseMenu } from './screens/PauseMenu';
-import { Settings } from './screens/Settings';
-import { DeathScreen } from './screens/DeathScreen';
-import { SaveScreen } from './screens/SaveScreen';
-import { LoadScreen } from './screens/LoadScreen';
+
+import { HudStrip } from './components/HudStrip';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { PanelLauncher } from './panels/PanelLauncher';
-import { HudStrip } from './components/HudStrip';
+import { DeathScreen } from './screens/DeathScreen';
+import { LoadScreen } from './screens/LoadScreen';
+import { MainMenu } from './screens/MainMenu';
+import { PauseMenu } from './screens/PauseMenu';
+import { SaveScreen } from './screens/SaveScreen';
+import { Settings } from './screens/Settings';
+import { gameState, topScreen } from './store';
+import { UIContext } from './UIContext';
 
 interface AppProps {
   actions: EngineActions;

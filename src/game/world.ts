@@ -1,51 +1,52 @@
-import type { EntityId, Position } from '@/components/position';
-import { PositionDef } from '@/components/position';
-import type { Renderable } from '@/components/renderable';
-import { RenderableDef } from '@/components/renderable';
-import type { Fighter } from '@/components/fighter';
-import { FighterDef } from '@/components/fighter';
 import type { AI } from '@/components/ai';
-import { AIDef } from '@/components/ai';
-import type { ItemComponent } from '@/components/item';
-import { ItemDef } from '@/components/item';
 import type { Equippable } from '@/components/equipment';
-import { EquippableDef } from '@/components/equipment';
-import type { Inventory, Equipment } from '@/components/inventory';
-import { InventoryDef, EquipmentDef } from '@/components/inventory';
-import { PlayerTag, BlockerTag, DeadTag } from '@/components/tags';
-import { ComponentStore, TagStore } from '@/ecs/component-store';
+import type { Fighter } from '@/components/fighter';
+import type { Equipment, Inventory } from '@/components/inventory';
+import type { ItemComponent } from '@/components/item';
+import type { EntityId, Position } from '@/components/position';
+import type { Renderable } from '@/components/renderable';
 import type { ComponentDef, TagDef } from '@/ecs/component-store';
+import type { EntityTemplate } from '@/ecs/template';
+import type { SavedWorldData } from '@/persistence/save-load';
+import type { GameEvent } from '@/types/events';
+
+import { AIDef } from '@/components/ai';
+import { EquippableDef } from '@/components/equipment';
+import { FighterDef } from '@/components/fighter';
+import { EquipmentDef, InventoryDef } from '@/components/inventory';
+import { ItemDef } from '@/components/item';
+import { PositionDef } from '@/components/position';
+import { RenderableDef } from '@/components/renderable';
+import { BlockerTag, DeadTag, PlayerTag } from '@/components/tags';
+import { ComponentStore, TagStore } from '@/ecs/component-store';
 import { EventBus } from '@/ecs/event-bus';
 import { QueryBuilder } from '@/ecs/query';
 import { SpatialIndex } from '@/ecs/spatial';
 import { asNumber, asObject } from '@/ecs/validation';
-import type { EntityTemplate } from '@/ecs/template';
-import type { GameEvent } from '@/types/events';
-import type { SavedWorldData } from '@/persistence/save-load';
 
 export class World {
-  private nextId = 0;
-
-  events = new EventBus<GameEvent>();
-  private _spatial = new SpatialIndex();
-
-  private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
-  private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
-  private storeByName = new Map<string, ComponentStore<unknown>>();
-  private tagByName = new Map<string, TagStore>();
-
-  private _positions: ComponentStore<Position>;
-  private _renderables: ComponentStore<Renderable>;
-  private _fighters: ComponentStore<Fighter>;
   private _ais: ComponentStore<AI>;
-  private _items: ComponentStore<ItemComponent>;
-  private _equippables: ComponentStore<Equippable>;
-  private _inventories: ComponentStore<Inventory>;
-  private _equipments: ComponentStore<Equipment>;
 
-  private _players: TagStore;
   private _blockers: TagStore;
   private _dead: TagStore;
+
+  private _equipments: ComponentStore<Equipment>;
+  private _equippables: ComponentStore<Equippable>;
+  private _fighters: ComponentStore<Fighter>;
+  private _inventories: ComponentStore<Inventory>;
+
+  private _items: ComponentStore<ItemComponent>;
+  private _players: TagStore;
+  private _positions: ComponentStore<Position>;
+  private _renderables: ComponentStore<Renderable>;
+  private _spatial = new SpatialIndex();
+  private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
+  events = new EventBus<GameEvent>();
+  private nextId = 0;
+
+  private storeByName = new Map<string, ComponentStore<unknown>>();
+  private tagByName = new Map<string, TagStore>();
+  private tagRegistry: Array<{ def: TagDef; store: TagStore }> = [];
 
   constructor() {
     this._positions = this.registerComponent(PositionDef);
@@ -67,6 +68,121 @@ export class World {
     this._positions.onDelete = (id, pos) => {
       this._spatial.remove(id, pos.x, pos.y);
     };
+  }
+
+  get ais() { return this._ais; }
+
+  get blockers() { return this._blockers; }
+
+  clearAllDirty(): void {
+    for (const { store } of this.componentRegistry) store.clearDirty();
+    for (const { store } of this.tagRegistry) store.clearDirty();
+  }
+
+  createEntity(): EntityId {
+    return this.nextId++;
+  }
+
+  get dead() { return this._dead; }
+  destroyEntity(id: EntityId): void {
+    for (const { store } of this.componentRegistry) store.delete(id);
+    for (const { store } of this.tagRegistry) store.delete(id);
+  }
+
+  get equipments() { return this._equipments; }
+  get equippables() { return this._equippables; }
+  get fighters() { return this._fighters; }
+  static fromJSON(data: SavedWorldData): World {
+    const source = asObject(data, 'World save payload');
+    const world = new World();
+    world.nextId = asNumber(source.nextId, 'World.nextId');
+
+    for (const { def, store } of world.componentRegistry) {
+      const loaded = ComponentStore.fromSerialized(source[def.name], `World.${def.name}`, def as ComponentDef<unknown>);
+      store.clear();
+      for (const [id, value] of loaded) {
+        store.set(id, value);
+      }
+    }
+    for (const { def, store } of world.tagRegistry) {
+      const loaded = TagStore.fromSerialized(source[def.name], `World.${def.name}`);
+      store.clear();
+      for (const id of loaded) {
+        store.add(id);
+      }
+    }
+
+    return world;
+  }
+
+  /** Return the first alive blocking entity at (x,y), or undefined if the tile is clear. */
+  getBlockingAt(x: number, y: number): EntityId | undefined {
+    const cell = this._spatial.getAt(x, y);
+    if (!cell)
+      return undefined;
+    for (const id of cell) {
+      if (this.blockers.has(id) && !this.dead.has(id))
+        return id;
+    }
+    return undefined;
+  }
+
+  getItemsAt(x: number, y: number): EntityId[] {
+    const cell = this._spatial.getAt(x, y);
+    if (!cell)
+      return [];
+    const result: EntityId[] = [];
+    for (const id of cell) {
+      if ((this.items.has(id) || this.equippables.has(id)) && !this.dead.has(id)) {
+        result.push(id);
+      }
+    }
+    return result;
+  }
+
+  get inventories() { return this._inventories; }
+
+  isOccupied(x: number, y: number): boolean {
+    const cell = this._spatial.getAt(x, y);
+    if (!cell)
+      return false;
+    for (const id of cell) {
+      if (!this.dead.has(id))
+        return true;
+    }
+    return false;
+  }
+
+  get items() { return this._items; }
+
+  /** Move an entity — updates SpatialIndex; never mutate positions directly. */
+  move(id: EntityId, x: number, y: number): void {
+    const pos = this._positions.get(id);
+    if (!pos)
+      return;
+    this._spatial.move(id, pos.x, pos.y, x, y);
+    pos.x = x;
+    pos.y = y;
+    this._positions.markDirty(id);
+  }
+
+  get players() { return this._players; }
+
+  get positions() { return this._positions; }
+
+  /** Build a multi-component query — pass ComponentDefs, get an iterable of [EntityId, ...components]. */
+  query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;
+  query<A, B>(d1: ComponentDef<A>, d2: ComponentDef<B>): QueryBuilder<[A, B]>;
+  query<A, B, C>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>): QueryBuilder<[A, B, C]>;
+  query<A, B, C, D>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>, d4: ComponentDef<D>): QueryBuilder<[A, B, C, D]>;
+  query(...defs: ComponentDef<unknown>[]): QueryBuilder<unknown[]> {
+    const stores = defs.map((def) => {
+      const store = this.storeByName.get(def.name);
+      if (!store)
+        throw new Error(`Component "${def.name}" not registered`);
+      return store;
+    });
+    return new QueryBuilder(stores);
   }
 
   private registerComponent<T>(def: ComponentDef<T>): ComponentStore<T> {
@@ -95,24 +211,9 @@ export class World {
     return store;
   }
 
-  get positions() { return this._positions; }
   get renderables() { return this._renderables; }
-  get fighters() { return this._fighters; }
-  get ais() { return this._ais; }
-  get items() { return this._items; }
-  get equippables() { return this._equippables; }
-  get inventories() { return this._inventories; }
-  get equipments() { return this._equipments; }
 
-  get players() { return this._players; }
-  get blockers() { return this._blockers; }
-  get dead() { return this._dead; }
   get spatial(): SpatialIndex { return this._spatial; }
-
-  clearAllDirty(): void {
-    for (const { store } of this.componentRegistry) store.clearDirty();
-    for (const { store } of this.tagRegistry) store.clearDirty();
-  }
 
   /** Create an entity from a template, merging per-component overrides (shallow merge per component). */
   spawn(template: EntityTemplate, overrides?: Record<string, unknown>): EntityId {
@@ -133,119 +234,20 @@ export class World {
         ? { ...(templateData as object), ...(overrideData as object) }
         : overrideData ?? templateData;
       const store = this.storeByName.get(name);
-      if (!store) throw new Error(`Component "${name}" not registered`);
+      if (!store)
+        throw new Error(`Component "${name}" not registered`);
       store.set(id, merged);
     }
 
     if (template.tags) {
       for (const tagName of template.tags) {
         const store = this.tagByName.get(tagName);
-        if (!store) throw new Error(`Tag "${tagName}" not registered`);
+        if (!store)
+          throw new Error(`Tag "${tagName}" not registered`);
         store.add(id);
       }
     }
     return id;
-  }
-
-  /** Build a multi-component query — pass ComponentDefs, get an iterable of [EntityId, ...components]. */
-  query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;
-  query<A, B>(d1: ComponentDef<A>, d2: ComponentDef<B>): QueryBuilder<[A, B]>;
-  query<A, B, C>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>): QueryBuilder<[A, B, C]>;
-  query<A, B, C, D>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>, d4: ComponentDef<D>): QueryBuilder<[A, B, C, D]>;
-  query(...defs: ComponentDef<unknown>[]): QueryBuilder<unknown[]> {
-    const stores = defs.map(def => {
-      const store = this.storeByName.get(def.name);
-      if (!store) throw new Error(`Component "${def.name}" not registered`);
-      return store;
-    });
-    return new QueryBuilder(stores);
-  }
-
-  createEntity(): EntityId {
-    return this.nextId++;
-  }
-
-  /** Move an entity — updates SpatialIndex; never mutate positions directly. */
-  move(id: EntityId, x: number, y: number): void {
-    const pos = this._positions.get(id);
-    if (!pos) return;
-    this._spatial.move(id, pos.x, pos.y, x, y);
-    pos.x = x;
-    pos.y = y;
-    this._positions.markDirty(id);
-  }
-
-  destroyEntity(id: EntityId): void {
-    for (const { store } of this.componentRegistry) store.delete(id);
-    for (const { store } of this.tagRegistry) store.delete(id);
-  }
-
-  /** Copy player and their items from another World instance (used during level transitions). */
-  transferPlayer(playerId: EntityId, from: World): void {
-    this.nextId = from.nextId;
-
-    const pos = from.positions.get(playerId);
-    if (pos) this.positions.set(playerId, pos);
-    const rend = from.renderables.get(playerId);
-    if (rend) this.renderables.set(playerId, rend);
-    const fighter = from.fighters.get(playerId);
-    if (fighter) this.fighters.set(playerId, fighter);
-    const inv = from.inventories.get(playerId);
-    if (inv) {
-      this.inventories.set(playerId, inv);
-      for (const itemId of inv.items) {
-        this.transferItem(itemId, from);
-      }
-    }
-    const equip = from.equipments.get(playerId);
-    if (equip) {
-      this.equipments.set(playerId, equip);
-      for (const itemId of Object.values(equip.slots)) {
-        if (itemId !== null) this.transferItem(itemId, from);
-      }
-    }
-    this.players.add(playerId);
-    this.blockers.add(playerId);
-  }
-
-  private transferItem(itemId: EntityId, from: World): void {
-    const rend = from.renderables.get(itemId);
-    if (rend) this.renderables.set(itemId, rend);
-    const item = from.items.get(itemId);
-    if (item) this.items.set(itemId, item);
-    const eq = from.equippables.get(itemId);
-    if (eq) this.equippables.set(itemId, eq);
-  }
-
-  /** Return the first alive blocking entity at (x,y), or undefined if the tile is clear. */
-  getBlockingAt(x: number, y: number): EntityId | undefined {
-    const cell = this._spatial.getAt(x, y);
-    if (!cell) return undefined;
-    for (const id of cell) {
-      if (this.blockers.has(id) && !this.dead.has(id)) return id;
-    }
-    return undefined;
-  }
-
-  getItemsAt(x: number, y: number): EntityId[] {
-    const cell = this._spatial.getAt(x, y);
-    if (!cell) return [];
-    const result: EntityId[] = [];
-    for (const id of cell) {
-      if ((this.items.has(id) || this.equippables.has(id)) && !this.dead.has(id)) {
-        result.push(id);
-      }
-    }
-    return result;
-  }
-
-  isOccupied(x: number, y: number): boolean {
-    const cell = this._spatial.getAt(x, y);
-    if (!cell) return false;
-    for (const id of cell) {
-      if (!this.dead.has(id)) return true;
-    }
-    return false;
   }
 
   toJSON(): SavedWorldData {
@@ -259,26 +261,47 @@ export class World {
     return result as unknown as SavedWorldData;
   }
 
-  static fromJSON(data: SavedWorldData): World {
-    const source = asObject(data, 'World save payload');
-    const world = new World();
-    world.nextId = asNumber(source.nextId, 'World.nextId');
+  private transferItem(itemId: EntityId, from: World): void {
+    const rend = from.renderables.get(itemId);
+    if (rend)
+      this.renderables.set(itemId, rend);
+    const item = from.items.get(itemId);
+    if (item)
+      this.items.set(itemId, item);
+    const eq = from.equippables.get(itemId);
+    if (eq)
+      this.equippables.set(itemId, eq);
+  }
 
-    for (const { def, store } of world.componentRegistry) {
-      const loaded = ComponentStore.fromSerialized(source[def.name], `World.${def.name}`, def as ComponentDef<unknown>);
-      store.clear();
-      for (const [id, value] of loaded) {
-        store.set(id, value);
+  /** Copy player and their items from another World instance (used during level transitions). */
+  transferPlayer(playerId: EntityId, from: World): void {
+    this.nextId = from.nextId;
+
+    const pos = from.positions.get(playerId);
+    if (pos)
+      this.positions.set(playerId, pos);
+    const rend = from.renderables.get(playerId);
+    if (rend)
+      this.renderables.set(playerId, rend);
+    const fighter = from.fighters.get(playerId);
+    if (fighter)
+      this.fighters.set(playerId, fighter);
+    const inv = from.inventories.get(playerId);
+    if (inv) {
+      this.inventories.set(playerId, inv);
+      for (const itemId of inv.items) {
+        this.transferItem(itemId, from);
       }
     }
-    for (const { def, store } of world.tagRegistry) {
-      const loaded = TagStore.fromSerialized(source[def.name], `World.${def.name}`);
-      store.clear();
-      for (const id of loaded) {
-        store.add(id);
+    const equip = from.equipments.get(playerId);
+    if (equip) {
+      this.equipments.set(playerId, equip);
+      for (const itemId of Object.values(equip.slots)) {
+        if (itemId !== null)
+          this.transferItem(itemId, from);
       }
     }
-
-    return world;
+    this.players.add(playerId);
+    this.blockers.add(playerId);
   }
 }

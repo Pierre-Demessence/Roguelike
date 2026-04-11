@@ -1,20 +1,25 @@
-import { gameState, topScreen } from '@/ui/store';
-import { togglePanel } from '@/ui/panel-manager';
 import type { PanelId } from '@/ui/panel-manager';
 
+import { togglePanel } from '@/ui/panel-manager';
+import { gameState, topScreen } from '@/ui/store';
+
 const PANEL_KEYS: Record<string, PanelId> = {
-  i: 'inventory',
   c: 'character',
+  i: 'inventory',
   l: 'message-log',
 };
 
 function handlePanelKey(e: KeyboardEvent): void {
-  if (gameState.value !== 'playing') return;
-  if (topScreen.value !== null) return;
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (gameState.value !== 'playing')
+    return;
+  if (topScreen.value !== null)
+    return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+    return;
 
   const panelId = PANEL_KEYS[e.key];
-  if (!panelId) return;
+  if (!panelId)
+    return;
 
   e.preventDefault();
   togglePanel(panelId);
@@ -23,7 +28,8 @@ function handlePanelKey(e: KeyboardEvent): void {
 let initialized = false;
 
 export function initPanelKeys(): void {
-  if (initialized) return;
+  if (initialized)
+    return;
   initialized = true;
   window.addEventListener('keydown', handlePanelKey);
 }

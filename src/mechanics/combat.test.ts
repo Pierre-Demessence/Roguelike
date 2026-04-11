@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
 import { World } from '@/game/world';
-import { entity } from '@/test/helpers';
 import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
 import { attributeModifier } from '@/mechanics/dice';
+import { entity } from '@/test/helpers';
 
 describe('attributeModifier', () => {
   it('returns correct modifiers', () => {
@@ -20,15 +21,15 @@ describe('computeCombatStats', () => {
     const id = entity(world)
       .at(0, 0)
       .renderable()
-      .fighter({ baseAc: 2, baseEv: 10, attributes: { str: 14, dex: 12, int: 10 } })
+      .fighter({ attributes: { dex: 12, int: 10, str: 14 }, baseAc: 2, baseEv: 10 })
       .build();
 
     const stats = computeCombatStats(world, id);
 
     expect(stats.totalAc).toBe(2);
     expect(stats.totalEv).toBe(11); // 10 + dexMod(12)=1
-    expect(stats.strMod).toBe(2);   // (14-10)/2
-    expect(stats.dexMod).toBe(1);   // (12-10)/2
+    expect(stats.strMod).toBe(2); // (14-10)/2
+    expect(stats.dexMod).toBe(1); // (12-10)/2
   });
 });
 
@@ -39,9 +40,13 @@ describe('meleeAttack', () => {
       .at(0, 0)
       .renderable({ name: 'Attacker' })
       .fighter({
-        maxHp: 20, hp: 20, baseAc: 0, baseEv: 10,
-        attributes: { str: 10, dex: 10, int: 10 },
-        damageDice: 1, damageSides: 4,
+        attributes: { dex: 10, int: 10, str: 10 },
+        baseAc: 0,
+        baseEv: 10,
+        damageDice: 1,
+        damageSides: 4,
+        hp: 20,
+        maxHp: 20,
       })
       .build();
 
@@ -49,8 +54,11 @@ describe('meleeAttack', () => {
       .at(1, 0)
       .renderable({ name: 'Defender' })
       .fighter({
-        maxHp: 20, hp: 20, baseAc: 0, baseEv: 1,
-        attributes: { str: 10, dex: 10, int: 10 },
+        attributes: { dex: 10, int: 10, str: 10 },
+        baseAc: 0,
+        baseEv: 1,
+        hp: 20,
+        maxHp: 20,
       })
       .build();
 
@@ -68,13 +76,13 @@ describe('meleeAttack', () => {
     const attacker = entity(world)
       .at(0, 0)
       .renderable({ name: 'Attacker' })
-      .fighter({ maxHp: 20, hp: 20, baseAc: 0, baseEv: 10 })
+      .fighter({ baseAc: 0, baseEv: 10, hp: 20, maxHp: 20 })
       .build();
 
     const defender = entity(world)
       .at(1, 0)
       .renderable({ name: 'Defender' })
-      .fighter({ maxHp: 20, hp: 5, baseAc: 0, baseEv: 10 })
+      .fighter({ baseAc: 0, baseEv: 10, hp: 5, maxHp: 20 })
       .tagged('dead')
       .build();
 
@@ -91,9 +99,13 @@ describe('meleeAttack', () => {
       .at(0, 0)
       .renderable({ name: 'Attacker' })
       .fighter({
-        maxHp: 20, hp: 20, baseAc: 0, baseEv: 10,
-        attributes: { str: 30, dex: 30, int: 10 },
-        damageDice: 10, damageSides: 10,
+        attributes: { dex: 30, int: 10, str: 30 },
+        baseAc: 0,
+        baseEv: 10,
+        damageDice: 10,
+        damageSides: 10,
+        hp: 20,
+        maxHp: 20,
       })
       .build();
 
@@ -101,8 +113,11 @@ describe('meleeAttack', () => {
       .at(1, 0)
       .renderable({ name: 'Defender' })
       .fighter({
-        maxHp: 1, hp: 1, baseAc: 0, baseEv: 1,
-        attributes: { str: 10, dex: 10, int: 10 },
+        attributes: { dex: 10, int: 10, str: 10 },
+        baseAc: 0,
+        baseEv: 1,
+        hp: 1,
+        maxHp: 1,
       })
       .tagged('blocker')
       .build();

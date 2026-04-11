@@ -1,4 +1,5 @@
-import { resolve } from 'path';
+import { resolve } from 'node:path';
+
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -10,9 +11,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     coverage: {
-      provider: 'v8',
-      include: ['src/**/*.ts'],
       exclude: ['src/test/**', 'src/**/*.test.ts', 'src/main.tsx'],
+      include: ['src/**/*.ts'],
+      provider: 'v8',
     },
   },
 });

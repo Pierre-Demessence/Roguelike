@@ -1,9 +1,16 @@
-export { TileType } from './tile';
-export type { Tile } from './tile';
 export type { ActionType } from './actions';
-export type { GameState, TurnContext, System } from './system';
 export type {
-  GameEvent, GameEventType,
-  EntityMovedEvent, DamageTakenEvent, AttackMissedEvent,
-  EntityDiedEvent, ItemPickedUpEvent, ItemUsedEvent, LevelChangedEvent,
+  AttackMissedEvent,
+  DamageTakenEvent,
+  EntityDiedEvent,
+  EntityMovedEvent,
+  GameEvent,
+  GameEventType,
+  ItemPickedUpEvent,
+  ItemUsedEvent,
+  LevelChangedEvent,
 } from './events';
+export type { GameState, System, TurnContext } from './system';
+export type { Tile } from './tile';
+
+export { TileType } from './tile';

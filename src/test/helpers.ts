@@ -1,13 +1,14 @@
+import type { Fighter } from '@/components/fighter';
 import type { EntityId } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
-import { RenderOrder } from '@/components/renderable';
-import type { Fighter } from '@/components/fighter';
-import type { TurnContext } from '@/types/system';
 import type { BaseRenderer } from '@/rendering/base-renderer';
+import type { TurnContext } from '@/types/system';
+
+import { RenderOrder } from '@/components/renderable';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
-import { MessageLog } from '@/ui/message-log';
 import { TileType } from '@/types/tile';
+import { MessageLog } from '@/ui/message-log';
 
 export function createTestMap(width = 20, height = 20): GameMap {
   const map = new GameMap(width, height);
@@ -26,33 +27,42 @@ export function createMockRenderer(): BaseRenderer {
 export function createTestContext(overrides: Partial<TurnContext> = {}): TurnContext {
   const world = overrides.world ?? new World();
   return {
-    world,
-    playerId: overrides.playerId ?? -1,
-    map: overrides.map ?? createTestMap(),
-    log: overrides.log ?? new MessageLog(),
-    renderer: overrides.renderer ?? createMockRenderer(),
     dungeonLevel: overrides.dungeonLevel ?? 1,
     gameState: overrides.gameState ?? 'playing',
+    log: overrides.log ?? new MessageLog(),
+    map: overrides.map ?? createTestMap(),
     pendingAction: overrides.pendingAction ?? null,
+    playerId: overrides.playerId ?? -1,
+    renderer: overrides.renderer ?? createMockRenderer(),
     requestDescend: overrides.requestDescend ?? (() => {}),
+    world,
   };
 }
 
 const DEFAULT_RENDERABLE: Renderable = {
-  glyph: '?', fgColor: '#fff', name: 'Test Entity', renderOrder: RenderOrder.Actor,
+  name: 'Test Entity',
+  fgColor: '#fff',
+  glyph: '?',
+  renderOrder: RenderOrder.Actor,
 };
 
 const DEFAULT_FIGHTER: Fighter = {
-  maxHp: 10, hp: 10, maxMp: 0, mp: 0,
-  baseAc: 0, baseEv: 10,
-  attributes: { str: 10, dex: 10, int: 10 },
-  damageDice: 1, damageSides: 4,
-  damageBonus: 0, accuracyBonus: 0,
+  accuracyBonus: 0,
+  attributes: { dex: 10, int: 10, str: 10 },
+  baseAc: 0,
+  baseEv: 10,
+  damageBonus: 0,
+  damageDice: 1,
+  damageSides: 4,
+  hp: 10,
+  maxHp: 10,
+  maxMp: 0,
+  mp: 0,
 };
 
 export class EntityBuilder {
-  private world: World;
   private id: EntityId;
+  private world: World;
 
   constructor(world: World) {
     this.world = world;
@@ -64,9 +74,8 @@ export class EntityBuilder {
     return this;
   }
 
-  renderable(overrides: Partial<Renderable> = {}): this {
-    this.world.renderables.set(this.id, { ...DEFAULT_RENDERABLE, ...overrides });
-    return this;
+  build(): EntityId {
+    return this.id;
   }
 
   fighter(overrides: Partial<Fighter> = {}): this {
@@ -74,17 +83,21 @@ export class EntityBuilder {
     return this;
   }
 
-  tagged(...tags: ('player' | 'blocker' | 'dead')[]): this {
-    for (const tag of tags) {
-      if (tag === 'player') this.world.players.add(this.id);
-      else if (tag === 'blocker') this.world.blockers.add(this.id);
-      else if (tag === 'dead') this.world.dead.add(this.id);
-    }
+  renderable(overrides: Partial<Renderable> = {}): this {
+    this.world.renderables.set(this.id, { ...DEFAULT_RENDERABLE, ...overrides });
     return this;
   }
 
-  build(): EntityId {
-    return this.id;
+  tagged(...tags: ('player' | 'blocker' | 'dead')[]): this {
+    for (const tag of tags) {
+      if (tag === 'player')
+        this.world.players.add(this.id);
+      else if (tag === 'blocker')
+        this.world.blockers.add(this.id);
+      else if (tag === 'dead')
+        this.world.dead.add(this.id);
+    }
+    return this;
   }
 }
 

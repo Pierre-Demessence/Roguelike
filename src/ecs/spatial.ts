@@ -18,21 +18,8 @@ export class SpatialIndex {
     set.add(id);
   }
 
-  remove(id: EntityId, x: number, y: number): void {
-    const k = key(x, y);
-    const set = this.cells.get(k);
-    if (!set) return;
-    set.delete(id);
-    if (set.size === 0) this.cells.delete(k);
-  }
-
-  /** Update an entity's position, skipping work if the cell hasn't changed. */
-  move(id: EntityId, oldX: number, oldY: number, newX: number, newY: number): void {
-    const oldK = key(oldX, oldY);
-    const newK = key(newX, newY);
-    if (oldK === newK) return;
-    this.remove(id, oldX, oldY);
-    this.add(id, newX, newY);
+  clear(): void {
+    this.cells.clear();
   }
 
   /** Return all entity IDs at a given cell, or `undefined` if no entities are present. */
@@ -54,7 +41,23 @@ export class SpatialIndex {
     return result;
   }
 
-  clear(): void {
-    this.cells.clear();
+  /** Update an entity's position, skipping work if the cell hasn't changed. */
+  move(id: EntityId, oldX: number, oldY: number, newX: number, newY: number): void {
+    const oldK = key(oldX, oldY);
+    const newK = key(newX, newY);
+    if (oldK === newK)
+      return;
+    this.remove(id, oldX, oldY);
+    this.add(id, newX, newY);
+  }
+
+  remove(id: EntityId, x: number, y: number): void {
+    const k = key(x, y);
+    const set = this.cells.get(k);
+    if (!set)
+      return;
+    set.delete(id);
+    if (set.size === 0)
+      this.cells.delete(k);
   }
 }

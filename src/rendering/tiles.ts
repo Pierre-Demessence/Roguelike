@@ -16,7 +16,8 @@ function noise(ctx: CanvasRenderingContext2D, count: number, color: string, alph
     ctx.fillRect(
       Math.floor(Math.random() * size),
       Math.floor(Math.random() * size),
-      1, 1,
+      1,
+      1,
     );
   }
   ctx.globalAlpha = 1;
@@ -279,19 +280,19 @@ function drawBoots(): HTMLCanvasElement {
 /** Procedurally generate all tile and entity sprites as offscreen canvases at TILE_SIZE resolution. */
 export function generateSprites(): SpriteMap {
   return {
-    wall: drawWall(),
-    floor: drawFloor(),
-    stairsDown: drawStairsDown(),
-    '@': drawPlayer(),
-    o: drawOrc(),
-    T: drawTroll(),
     '!': drawPotion(),
+    '"': drawBoots(),
     '%': drawCorpse(),
-    '/': drawSword(),
     ')': drawShield(),
+    '/': drawSword(),
+    '@': drawPlayer(),
     '[': drawArmor(),
     '^': drawHelm(),
-    '"': drawBoots(),
+    'floor': drawFloor(),
+    'o': drawOrc(),
+    'stairsDown': drawStairsDown(),
+    'T': drawTroll(),
+    'wall': drawWall(),
   };
 }
 

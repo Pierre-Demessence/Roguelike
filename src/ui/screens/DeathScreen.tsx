@@ -1,5 +1,5 @@
-import { useEngine } from '../UIContext';
 import { deathData } from '../store';
+import { useEngine } from '../UIContext';
 
 export function DeathScreen() {
   const { onQuit } = useEngine();

@@ -1,10 +1,12 @@
 import { render } from 'preact';
+
 import { Game } from '@/game/game';
+import { migrateOldKeys } from '@/persistence/settings';
 import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
-import { hoveredTile, gameState } from '@/ui/store';
-import { migrateOldKeys } from '@/persistence/settings';
+import { gameState, hoveredTile } from '@/ui/store';
+
 import './style.css';
 
 migrateOldKeys();
@@ -27,13 +29,15 @@ canvas.addEventListener('drop', (e) => {
   e.preventDefault();
   justDropped = true;
   const raw = e.dataTransfer?.getData('text/plain');
-  if (!raw) return;
+  if (!raw)
+    return;
   try {
     const data = JSON.parse(raw) as { source?: string; index?: number };
     if (data.source === 'inventory' && data.index !== undefined) {
-      actions.submitAction({ type: 'dropItem', itemIndex: data.index });
+      actions.submitAction({ itemIndex: data.index, type: 'dropItem' });
     }
-  } catch { /* invalid drag data */ }
+  }
+  catch { /* invalid drag data */ }
 });
 
 function pixelToTile(offsetX: number, offsetY: number): { x: number; y: number } {
@@ -50,13 +54,15 @@ function pixelToTile(offsetX: number, offsetY: number): { x: number; y: number }
 canvas.addEventListener('mousemove', (e) => {
   const tile = pixelToTile(e.offsetX, e.offsetY);
   const prev = hoveredTile.peek();
-  if (prev && prev.x === tile.x && prev.y === tile.y) return;
+  if (prev && prev.x === tile.x && prev.y === tile.y)
+    return;
   hoveredTile.value = tile;
   actions.requestRender();
 });
 
 canvas.addEventListener('mouseleave', () => {
-  if (hoveredTile.peek() === null) return;
+  if (hoveredTile.peek() === null)
+    return;
   hoveredTile.value = null;
   actions.requestRender();
 });
@@ -66,7 +72,8 @@ canvas.addEventListener('click', (e) => {
     justDropped = false;
     return;
   }
-  if (gameState.peek() !== 'playing') return;
+  if (gameState.peek() !== 'playing')
+    return;
 
   const tile = pixelToTile(e.offsetX, e.offsetY);
   actions.submitAction(tileToAction(tile.x, tile.y));
@@ -77,11 +84,12 @@ function tileToAction(tx: number, ty: number): import('@/types/actions').ActionT
   const playerX = cam.camX + Math.floor(cam.vpW / 2);
   const playerY = cam.camY + Math.floor(cam.vpH / 2);
 
-  if (tx === playerX && ty === playerY) return { type: 'wait' };
+  if (tx === playerX && ty === playerY)
+    return { type: 'wait' };
 
   const dx = Math.sign(tx - playerX);
   const dy = Math.sign(ty - playerY);
-  return { type: 'move', dx, dy };
+  return { dx, dy, type: 'move' };
 }
 
 const uiRoot = document.getElementById('ui-root')!;

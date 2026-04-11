@@ -1,18 +1,20 @@
-import { useCallback, useState } from 'preact/hooks';
-import { signal } from '@preact/signals';
-import { playerStatus, rendererType } from '@/ui/store';
-import type { EquipmentSlotInfo } from '@/ui/store';
 import type { EquipmentSlot } from '@/components/equipment';
+import type { EquipmentSlotInfo } from '@/ui/store';
+
+import { signal } from '@preact/signals';
+import { useCallback, useState } from 'preact/hooks';
+
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { getSpriteUrl } from '@/rendering/sprite-urls';
+import { playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 export const activeDragSlot = signal<EquipmentSlot | null>(null);
 
 export interface DragData {
-  source: 'inventory' | 'equipment';
   index?: number;
   slot?: EquipmentSlot;
+  source: 'inventory' | 'equipment';
 }
 
 export function encodeDrag(data: DragData): string {
@@ -22,24 +24,26 @@ export function encodeDrag(data: DragData): string {
 export function decodeDrag(raw: string): DragData | null {
   try {
     return JSON.parse(raw) as DragData;
-  } catch {
+  }
+  catch {
     return null;
   }
 }
 
-export function ItemIcon({ glyph, fgColor }: { glyph: string; fgColor: string }) {
+export function ItemIcon({ fgColor, glyph }: { glyph: string; fgColor: string }) {
   if (rendererType.value === 'tiles') {
     const url = getSpriteUrl(glyph);
-    if (url) return <img class="item-slot__icon" src={url} alt={glyph} draggable={false} />;
+    if (url)
+      return <img class="item-slot__icon" src={url} alt={glyph} draggable={false} />;
   }
   return <span class="item-slot__glyph" style={{ color: fgColor }}>{glyph}</span>;
 }
 
 function EquipCell({
-  slot,
-  label,
-  info,
   gridArea,
+  info,
+  label,
+  slot,
 }: {
   slot: EquipmentSlot;
   label: string;
@@ -52,21 +56,27 @@ function EquipCell({
   const compatible = activeDragSlot.value === slot;
 
   const onDragStart = useCallback((e: DragEvent) => {
-    if (!occupied) { e.preventDefault(); return; }
-    e.dataTransfer!.setData('text/plain', encodeDrag({ source: 'equipment', slot }));
+    if (!occupied) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer!.setData('text/plain', encodeDrag({ slot, source: 'equipment' }));
     e.dataTransfer!.effectAllowed = 'move';
   }, [occupied, slot]);
 
   const onDragOver = useCallback((e: DragEvent) => {
-    if (activeDragSlot.value !== slot) return;
+    if (activeDragSlot.value !== slot)
+      return;
     const raw = e.dataTransfer!.types.includes('text/plain');
-    if (!raw) return;
+    if (!raw)
+      return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'move';
   }, [slot]);
 
   const onDragEnter = useCallback((e: DragEvent) => {
-    if (activeDragSlot.value !== slot) return;
+    if (activeDragSlot.value !== slot)
+      return;
     e.preventDefault();
     setDragOver(true);
   }, [slot]);
@@ -79,13 +89,15 @@ function EquipCell({
     e.preventDefault();
     setDragOver(false);
     const data = decodeDrag(e.dataTransfer!.getData('text/plain'));
-    if (!data || data.source !== 'inventory' || data.index === undefined) return;
+    if (!data || data.source !== 'inventory' || data.index === undefined)
+      return;
 
     const items = playerStatus.value?.inventoryItems;
     const item = items?.[data.index];
-    if (!item || item.equippableSlot !== slot) return;
+    if (!item || item.equippableSlot !== slot)
+      return;
 
-    submitAction({ type: 'equipToSlot', itemIndex: data.index, slot });
+    submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
   }, [slot, submitAction]);
 
   const cls = [
@@ -115,7 +127,8 @@ function EquipCell({
 
 export function EquipmentGrid() {
   const status = playerStatus.value;
-  if (!status) return null;
+  if (!status)
+    return null;
 
   const eq = status.equipment;
 

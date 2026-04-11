@@ -1,56 +1,57 @@
-import type { MessageLog } from '@/ui/message-log';
 import type { EventBus } from '@/ecs/event-bus';
 import type { GameEvent } from '@/types/events';
+import type { MessageLog } from '@/ui/message-log';
 
 /** Wire up EventBus → MessageLog listeners for all combat/loot/level events. */
 export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): void {
   bus.on('AttackMissed', (event) => {
-    const { attackerName, defenderName, weaponName, hitRoll, targetEv } = event;
+    const { attackerName, defenderName, hitRoll, targetEv, weaponName } = event;
     log.add(
       `${attackerName} attacks ${defenderName} with ${weaponName} but misses.`,
       {
-        color: '#aaa',
         category: 'combat',
-        importance: 'minor',
+        color: '#aaa',
         detail: `Roll: ${hitRoll} vs EV ${targetEv} — miss`,
+        importance: 'minor',
       },
     );
   });
 
   bus.on('DamageTaken', (event) => {
-    const { attackerName, defenderName, amount, hitRoll, targetEv, isPlayerAttacker } = event;
+    const { amount, attackerName, defenderName, hitRoll, isPlayerAttacker, targetEv } = event;
     const importance = amount >= 10 ? 'important' as const : 'normal' as const;
     log.add(
       `${attackerName} hits ${defenderName} for ${amount} damage.`,
       {
-        color: isPlayerAttacker ? '#fff' : '#faa',
         category: 'combat',
-        importance,
+        color: isPlayerAttacker ? '#fff' : '#faa',
         detail: `Roll: ${hitRoll} vs EV ${targetEv} — ${amount} dmg`,
+        importance,
       },
     );
   });
 
   bus.on('EntityDied', (event) => {
     if (event.isPlayer) {
-      log.add('You died!', { color: '#f00', category: 'combat', importance: 'critical' });
-    } else {
-      log.add(`${event.name} is dead!`, { color: '#fa0', category: 'combat', importance: 'important' });
+      log.add('You died!', { category: 'combat', color: '#f00', importance: 'critical' });
+    }
+    else {
+      log.add(`${event.name} is dead!`, { category: 'combat', color: '#fa0', importance: 'important' });
     }
   });
 
   bus.on('ItemPickedUp', (event) => {
-    log.add(`Picked up ${event.itemName}.`, { color: '#fd0', category: 'loot' });
+    log.add(`Picked up ${event.itemName}.`, { category: 'loot', color: '#fd0' });
   });
 
   bus.on('ItemUsed', (event) => {
-    log.add(`Used ${event.effectType}.`, { color: '#fd0', category: 'loot' });
+    log.add(`Used ${event.effectType}.`, { category: 'loot', color: '#fd0' });
   });
 
   bus.on('LevelChanged', (event) => {
     log.add(`Descended to dungeon level ${event.newLevel}.`, {
-      color: '#8df',
       category: 'system',
+      color: '#8df',
       importance: 'important',
     });
   });

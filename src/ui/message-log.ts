@@ -1,43 +1,45 @@
-export type LogCategory =
-  | 'combat'
-  | 'loot'
-  | 'discovery'
-  | 'system'
-  | 'dialogue'
-  | 'status'
-  | 'environment';
-
-export type LogImportance = 'minor' | 'normal' | 'important' | 'critical';
-
-export interface Message {
-  text: string;
-  color: string;
-  count: number;
-  turn: number;
-  category: LogCategory;
-  importance: LogImportance;
-  detail?: string;
-}
-
-export interface AddMessageOptions {
-  color?: string;
-  category?: LogCategory;
-  importance?: LogImportance;
-  detail?: string;
-}
+import type { SavedLogData } from '@/persistence/save-load';
 
 import {
   asArray,
   asNumber,
   asObject,
   asString,
-  type SavedLogData,
+
 } from '@/persistence/save-load';
 
+export type LogCategory
+  = | 'combat'
+    | 'loot'
+    | 'discovery'
+    | 'system'
+    | 'dialogue'
+    | 'status'
+    | 'environment';
+
+export type LogImportance = 'minor' | 'normal' | 'important' | 'critical';
+
+export interface Message {
+  category: LogCategory;
+  color: string;
+  count: number;
+  detail?: string;
+  importance: LogImportance;
+  text: string;
+  turn: number;
+}
+
+export interface AddMessageOptions {
+  category?: LogCategory;
+  color?: string;
+  detail?: string;
+  importance?: LogImportance;
+}
+
 export class MessageLog {
+  private maxMessages: number;
   messages: Message[] = [];
   turn = 0;
-  private maxMessages: number;
 
   constructor(maxMessages = 200) {
     this.maxMessages = maxMessages;
@@ -46,34 +48,22 @@ export class MessageLog {
   /** Append a message, collapsing consecutive identical messages on the same turn into a count. */
   add(text: string, opts: AddMessageOptions = {}): void {
     const {
-      color = '#ccc',
       category = 'system',
-      importance = 'normal',
+      color = '#ccc',
       detail,
+      importance = 'normal',
     } = opts;
 
-    const last = this.messages[this.messages.length - 1];
+    const last = this.messages.at(-1);
     if (last && last.text === text && last.category === category && last.turn === this.turn) {
       last.count++;
       return;
     }
 
-    this.messages.push({ text, color, count: 1, turn: this.turn, category, importance, detail });
+    this.messages.push({ category, color, count: 1, detail, importance, text, turn: this.turn });
     if (this.messages.length > this.maxMessages) {
       this.messages.shift();
     }
-  }
-
-  getRecent(count: number): Message[] {
-    return this.messages.slice(-count);
-  }
-
-  toJSON(): SavedLogData {
-    return {
-      messages: this.messages.map(message => ({ ...message })),
-      turn: this.turn,
-      maxMessages: this.maxMessages,
-    };
   }
 
   static fromJSON(data: SavedLogData): MessageLog {
@@ -83,6 +73,18 @@ export class MessageLog {
     log.messages = asArray(source.messages, 'Log.messages').map((message, index) => parseMessage(message, `Log.messages[${index}]`));
     return log;
   }
+
+  getRecent(count: number): Message[] {
+    return this.messages.slice(-count);
+  }
+
+  toJSON(): SavedLogData {
+    return {
+      maxMessages: this.maxMessages,
+      messages: this.messages.map(message => ({ ...message })),
+      turn: this.turn,
+    };
+  }
 }
 
 function parseMessage(value: unknown, label: string): Message {
@@ -90,13 +92,13 @@ function parseMessage(value: unknown, label: string): Message {
   const category = asString(parsed.category, `${label}.category`);
   const importance = asString(parsed.importance, `${label}.importance`);
   return {
-    text: asString(parsed.text, `${label}.text`),
+    category: parseLogCategory(category, `${label}.category`),
     color: asString(parsed.color, `${label}.color`),
     count: asNumber(parsed.count, `${label}.count`),
-    turn: asNumber(parsed.turn, `${label}.turn`),
-    category: parseLogCategory(category, `${label}.category`),
-    importance: parseLogImportance(importance, `${label}.importance`),
     detail: parsed.detail === undefined ? undefined : asString(parsed.detail, `${label}.detail`),
+    importance: parseLogImportance(importance, `${label}.importance`),
+    text: asString(parsed.text, `${label}.text`),
+    turn: asNumber(parsed.turn, `${label}.turn`),
   };
 }
 

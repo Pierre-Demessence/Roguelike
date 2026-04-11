@@ -1,25 +1,35 @@
+import type { PanelId, PanelState } from '@/ui/panel-manager';
+import type { Rect } from '@/ui/snap';
+
 import { useCallback, useRef } from 'preact/hooks';
-import { panels, updatePanel, bringToFront, type PanelId, type PanelState } from '@/ui/panel-manager';
-import { computeSnap, type Rect } from '@/ui/snap';
+
+import { bringToFront, panels, updatePanel } from '@/ui/panel-manager';
+import { computeSnap } from '@/ui/snap';
 
 interface FloatingPanelProps {
   id: PanelId;
-  title: string;
-  minW?: number;
-  minH?: number;
-  maxW?: number;
-  maxH?: number;
-  closable?: boolean;
   children: preact.ComponentChildren;
+  closable?: boolean;
+  maxH?: number;
+  maxW?: number;
+  minH?: number;
+  minW?: number;
+  title: string;
 }
 
 type Edge = 'right' | 'bottom' | 'corner' | 'left' | 'top' | 'top-left' | 'top-right' | 'bottom-left';
 
 export function FloatingPanel({
-  id, title, minW = 150, minH = 60, maxW, maxH, closable = true, children,
+  id,
+  children,
+  closable = true,
+  maxH,
+  maxW,
+  minH = 60,
+  minW = 150,
+  title,
 }: FloatingPanelProps) {
   const state: PanelState | undefined = panels.value[id];
-  if (!state || !state.open) return null;
 
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; snappedX: boolean; snappedY: boolean } | null>(null);
   const resizeRef = useRef<{ edge: Edge; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
@@ -30,9 +40,10 @@ export function FloatingPanel({
     const rects: Rect[] = [];
     const all = panels.value;
     for (const pid of Object.keys(all) as PanelId[]) {
-      if (pid === id || !all[pid].open) continue;
+      if (pid === id || !all[pid].open)
+        continue;
       const p = all[pid];
-      rects.push({ x: p.x, y: p.y, w: p.w, h: p.h });
+      rects.push({ h: p.h, w: p.w, x: p.x, y: p.y });
     }
     return rects;
   }
@@ -40,22 +51,27 @@ export function FloatingPanel({
   // ── Drag (title bar) ──
 
   const onTitlePointerDown = useCallback((e: PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.fp-btn')) return;
+    if (!state)
+      return;
+    if ((e.target as HTMLElement).closest('.fp-btn'))
+      return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: state.x, origY: state.y, snappedX: false, snappedY: false };
+    dragRef.current = { origX: state.x, origY: state.y, snappedX: false, snappedY: false, startX: e.clientX, startY: e.clientY };
     bringToFront(id);
-  }, [id, state.x, state.y]);
+  }, [id, state?.x, state?.y]);
 
   const onTitlePointerMove = useCallback((e: PointerEvent) => {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d)
+      return;
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
-    if (!el) return;
-    let rawX = d.origX + (e.clientX - d.startX);
-    let rawY = d.origY + (e.clientY - d.startY);
+    if (!el || !state)
+      return;
+    const rawX = d.origX + (e.clientX - d.startX);
+    const rawY = d.origY + (e.clientY - d.startY);
     const snap = computeSnap(
-      { x: rawX, y: rawY, w: state.w, h: state.h },
+      { h: state.h, w: state.w, x: rawX, y: rawY },
       getOtherPanelRects(),
       window.innerWidth,
       window.innerHeight,
@@ -66,31 +82,36 @@ export function FloatingPanel({
     if (snap.snappedX) {
       if (d.snappedX && Math.abs(rawX - snap.x) > HYSTERESIS) {
         d.snappedX = false;
-      } else {
+      }
+      else {
         nx = snap.x;
         d.snappedX = true;
       }
-    } else {
+    }
+    else {
       d.snappedX = false;
     }
     if (snap.snappedY) {
       if (d.snappedY && Math.abs(rawY - snap.y) > HYSTERESIS) {
         d.snappedY = false;
-      } else {
+      }
+      else {
         ny = snap.y;
         d.snappedY = true;
       }
-    } else {
+    }
+    else {
       d.snappedY = false;
     }
     el.style.transform = `translate(${nx}px, ${ny}px)`;
     el.dataset.dragX = String(nx);
     el.dataset.dragY = String(ny);
-  }, [id, state.w, state.h]);
+  }, [id, state?.w, state?.h]);
 
   const onTitlePointerUp = useCallback((e: PointerEvent) => {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d)
+      return;
     dragRef.current = null;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
@@ -104,16 +125,19 @@ export function FloatingPanel({
   // ── Resize (edges / corner) ──
 
   const onResizePointerDown = useCallback((edge: Edge, e: PointerEvent) => {
+    if (!state)
+      return;
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    resizeRef.current = { edge, startX: e.clientX, startY: e.clientY, origW: state.w, origH: state.h, origX: state.x, origY: state.y };
+    resizeRef.current = { edge, origH: state.h, origW: state.w, origX: state.x, origY: state.y, startX: e.clientX, startY: e.clientY };
     bringToFront(id);
-  }, [id, state.w, state.h, state.x, state.y]);
+  }, [id, state?.w, state?.h, state?.x, state?.y]);
 
   const onResizePointerMove = useCallback((e: PointerEvent) => {
     const r = resizeRef.current;
-    if (!r) return;
+    if (!r)
+      return;
     const dx = e.clientX - r.startX;
     const dy = e.clientY - r.startY;
     let nw = r.origW;
@@ -124,14 +148,24 @@ export function FloatingPanel({
     const growsDown = r.edge === 'bottom' || r.edge === 'corner' || r.edge === 'bottom-left';
     const growsLeft = r.edge === 'left' || r.edge === 'top-left' || r.edge === 'bottom-left';
     const growsUp = r.edge === 'top' || r.edge === 'top-left' || r.edge === 'top-right';
-    if (growsRight) nw = r.origW + dx;
-    if (growsDown) nh = r.origH + dy;
-    if (growsLeft) { nw = r.origW - dx; nx = r.origX + dx; }
-    if (growsUp) { nh = r.origH - dy; ny = r.origY + dy; }
+    if (growsRight)
+      nw = r.origW + dx;
+    if (growsDown)
+      nh = r.origH + dy;
+    if (growsLeft) {
+      nw = r.origW - dx;
+      nx = r.origX + dx;
+    }
+    if (growsUp) {
+      nh = r.origH - dy;
+      ny = r.origY + dy;
+    }
     nw = Math.max(minW, maxW ? Math.min(nw, maxW) : nw);
     nh = Math.max(minH, maxH ? Math.min(nh, maxH) : nh);
-    if (growsLeft) nx = r.origX + (r.origW - nw);
-    if (growsUp) ny = r.origY + (r.origH - nh);
+    if (growsLeft)
+      nx = r.origX + (r.origW - nw);
+    if (growsUp)
+      ny = r.origY + (r.origH - nh);
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
     if (el) {
       el.style.width = `${nw}px`;
@@ -142,7 +176,8 @@ export function FloatingPanel({
 
   const onResizePointerUp = useCallback((e: PointerEvent) => {
     const r = resizeRef.current;
-    if (!r) return;
+    if (!r)
+      return;
     resizeRef.current = null;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
@@ -154,21 +189,23 @@ export function FloatingPanel({
     const growsUp = r.edge === 'top' || r.edge === 'top-left' || r.edge === 'top-right';
     const nx = growsLeft ? r.origX + (r.origW - nw) : r.origX;
     const ny = growsUp ? r.origY + (r.origH - nh) : r.origY;
-    updatePanel(id, { w: nw, h: nh, x: nx, y: ny });
+    updatePanel(id, { h: nh, w: nw, x: nx, y: ny });
   }, [id, minW, minH, maxW, maxH]);
 
   // ── Actions ──
 
   const onCollapse = useCallback(() => {
+    if (!state)
+      return;
     updatePanel(id, { collapsed: !state.collapsed });
-  }, [id, state.collapsed]);
+  }, [id, state?.collapsed]);
 
   const onClose = useCallback(() => {
     updatePanel(id, { open: false });
   }, [id]);
 
   const onOpacityInput = useCallback((e: Event) => {
-    const val = Math.max(0.2, Math.min(1, parseFloat((e.target as HTMLInputElement).value)));
+    const val = Math.max(0.2, Math.min(1, Number.parseFloat((e.target as HTMLInputElement).value)));
     updatePanel(id, { bgOpacity: val });
   }, [id]);
 
@@ -178,17 +215,20 @@ export function FloatingPanel({
 
   // ── Render ──
 
+  if (!state || !state.open)
+    return null;
+
   const bgColor = `rgba(10, 10, 10, ${state.bgOpacity})`;
 
   return (
     <div
       class="floating-panel"
       style={{
+        background: bgColor,
+        height: state.collapsed ? '26px' : `${state.h}px`,
         transform: `translate(${state.x}px, ${state.y}px)`,
         width: `${state.w}px`,
-        height: state.collapsed ? '26px' : `${state.h}px`,
         zIndex: state.zIndex,
-        background: bgColor,
       }}
       role="dialog"
       aria-label={title}
@@ -232,30 +272,54 @@ export function FloatingPanel({
       {/* Resize handles */}
       {!state.collapsed && (
         <>
-          <div class="fp-resize fp-resize--top"
-            onPointerDown={(e) => onResizePointerDown('top', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--left"
-            onPointerDown={(e) => onResizePointerDown('left', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--right"
-            onPointerDown={(e) => onResizePointerDown('right', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--bottom"
-            onPointerDown={(e) => onResizePointerDown('bottom', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--top-left"
-            onPointerDown={(e) => onResizePointerDown('top-left', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--top-right"
-            onPointerDown={(e) => onResizePointerDown('top-right', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--bottom-left"
-            onPointerDown={(e) => onResizePointerDown('bottom-left', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
-          <div class="fp-resize fp-resize--corner"
-            onPointerDown={(e) => onResizePointerDown('corner', e)}
-            onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} />
+          <div
+            class="fp-resize fp-resize--top"
+            onPointerDown={e => onResizePointerDown('top', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--left"
+            onPointerDown={e => onResizePointerDown('left', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--right"
+            onPointerDown={e => onResizePointerDown('right', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--bottom"
+            onPointerDown={e => onResizePointerDown('bottom', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--top-left"
+            onPointerDown={e => onResizePointerDown('top-left', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--top-right"
+            onPointerDown={e => onResizePointerDown('top-right', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--bottom-left"
+            onPointerDown={e => onResizePointerDown('bottom-left', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
+          <div
+            class="fp-resize fp-resize--corner"
+            onPointerDown={e => onResizePointerDown('corner', e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+          />
         </>
       )}
     </div>

@@ -1,7 +1,8 @@
-import { signal, computed } from '@preact/signals';
-import type { GameState } from '@/types/system';
 import type { EquipmentSlot } from '@/components/equipment';
+import type { GameState } from '@/types/system';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
+
+import { computed, signal } from '@preact/signals';
 
 export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen' | 'save-screen' | 'load-screen';
 
@@ -19,31 +20,32 @@ type ScreenWithoutData = Exclude<ScreenId, ScreenWithData>;
 
 export interface EquipmentSlotInfo {
   name: string | null;
-  glyph: string | null;
-  fgColor: string | null;
   entityId: number | null;
+  fgColor: string | null;
+  glyph: string | null;
 }
 
 export interface InventoryItemInfo {
-  entityId: number;
   name: string;
-  glyph: string;
-  fgColor: string;
+  entityId: number;
   equippableSlot: EquipmentSlot | null;
+  fgColor: string;
+  glyph: string;
 }
 
 /** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */
 export interface PlayerStatus {
-  hp: number;
-  maxHp: number;
-  mp: number;
-  maxMp: number;
-  str: number;
   dex: number;
-  int: number;
+  dungeonLevel: number;
   effectiveAc: number;
   effectiveEv: number;
-  dungeonLevel: number;
+  hp: number;
+  int: number;
+  inventoryItems: InventoryItemInfo[];
+  maxHp: number;
+  maxMp: number;
+  mp: number;
+  str: number;
   equipment: {
     mainHand: EquipmentSlotInfo;
     offHand: EquipmentSlotInfo;
@@ -51,18 +53,17 @@ export interface PlayerStatus {
     head: EquipmentSlotInfo;
     feet: EquipmentSlotInfo;
   };
-  inventoryItems: InventoryItemInfo[];
 }
 
 export interface LogEntry {
   id: number;
-  text: string;
+  category: LogCategory;
   color: string;
   count: number;
-  turn: number;
-  category: LogCategory;
-  importance: LogImportance;
   detail?: string;
+  importance: LogImportance;
+  text: string;
+  turn: number;
 }
 
 export const screenStack = signal<ScreenId[]>(['main-menu']);
@@ -83,15 +84,18 @@ export const filteredLogMessages = computed(() => {
   const query = logSearchQuery.value.toLowerCase();
 
   return msgs.filter((m) => {
-    if (filters.size > 0 && !filters.has(m.category)) return false;
-    if (query && !m.text.toLowerCase().includes(query)) return false;
+    if (filters.size > 0 && !filters.has(m.category))
+      return false;
+    if (query && !m.text.toLowerCase().includes(query))
+      return false;
     return true;
   });
 });
 
 export function toggleLogFilter(cat: LogCategory): void {
   const next = new Set(logFilters.value);
-  if (next.has(cat)) next.delete(cat);
+  if (next.has(cat))
+    next.delete(cat);
   else next.add(cat);
   logFilters.value = next;
 }
@@ -107,7 +111,8 @@ export const topScreen = computed(() => screenStack.value.at(-1) ?? null);
 export function pushScreen<T extends ScreenWithData>(id: T, data: ScreenDataMap[T]): void;
 export function pushScreen(id: ScreenWithoutData): void;
 export function pushScreen(id: ScreenId, data?: ScreenDataMap[keyof ScreenDataMap]): void {
-  if (topScreen.value === id) return;
+  if (topScreen.value === id)
+    return;
   screenStack.value = [...screenStack.value, id];
   if (id === 'death-screen' && data) {
     deathData.value = data as DeathData;
@@ -116,7 +121,8 @@ export function pushScreen(id: ScreenId, data?: ScreenDataMap[keyof ScreenDataMa
 
 export function popScreen(): ScreenId | undefined {
   const stack = screenStack.value;
-  if (stack.length === 0) return undefined;
+  if (stack.length === 0)
+    return undefined;
   const removed = stack.at(-1);
   screenStack.value = stack.slice(0, -1);
   return removed;

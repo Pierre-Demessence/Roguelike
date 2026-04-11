@@ -1,7 +1,8 @@
 import type { ComponentDef } from '@/ecs/component-store';
+
 import { asNumber, asObject } from '@/ecs/validation';
 
-export type ItemEffect = { type: 'heal'; amount: number };
+export interface ItemEffect { amount: number; type: 'heal' }
 
 export interface ItemComponent {
   effect: ItemEffect;
@@ -9,7 +10,7 @@ export interface ItemComponent {
 
 export const ItemDef: ComponentDef<ItemComponent> = {
   name: 'items',
-  serialize: (v) => structuredClone(v),
+  serialize: v => structuredClone(v),
   deserialize(raw, label) {
     const p = asObject(raw, label);
     const effect = asObject(p.effect, `${label}.effect`);
@@ -17,6 +18,6 @@ export const ItemDef: ComponentDef<ItemComponent> = {
     if (type !== 'heal') {
       throw new Error(`${label}.effect.type is not a supported item effect.`);
     }
-    return { effect: { type, amount: asNumber(effect.amount, `${label}.effect.amount`) } };
+    return { effect: { amount: asNumber(effect.amount, `${label}.effect.amount`), type } };
   },
 };

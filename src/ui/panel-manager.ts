@@ -4,38 +4,58 @@ export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
-  x: number;
-  y: number;
-  w: number;
+  bgOpacity: number;
+  collapsed: boolean;
   h: number;
   open: boolean;
-  collapsed: boolean;
+  w: number;
+  x: number;
+  y: number;
   zIndex: number;
-  bgOpacity: number;
 }
 
 const MAX_Z = 9;
 
 const DEFAULT_PANELS: Record<PanelId, PanelState> = {
-  character: {
-    x: window.innerWidth - 400, y: 8,
-    w: 390, h: 320,
-    open: true, collapsed: false, zIndex: 1, bgOpacity: 0.95,
+  'character': {
+    bgOpacity: 0.95,
+    collapsed: false,
+    h: 320,
+    open: true,
+    w: 390,
+    x: window.innerWidth - 400,
+    y: 8,
+    zIndex: 1,
   },
-  inventory: {
-    x: window.innerWidth - 240, y: 340,
-    w: 230, h: 200,
-    open: true, collapsed: false, zIndex: 2, bgOpacity: 0.95,
+  'inventory': {
+    bgOpacity: 0.95,
+    collapsed: false,
+    h: 200,
+    open: true,
+    w: 230,
+    x: window.innerWidth - 240,
+    y: 340,
+    zIndex: 2,
+  },
+  'launcher': {
+    bgOpacity: 0.9,
+    collapsed: false,
+    h: 100,
+    open: true,
+    w: 300,
+    x: 8,
+    y: 8,
+    zIndex: 4,
   },
   'message-log': {
-    x: 8, y: window.innerHeight - 180,
-    w: 420, h: 220,
-    open: true, collapsed: false, zIndex: 3, bgOpacity: 0.85,
-  },
-  launcher: {
-    x: 8, y: 8,
-    w: 300, h: 100,
-    open: true, collapsed: false, zIndex: 4, bgOpacity: 0.9,
+    bgOpacity: 0.85,
+    collapsed: false,
+    h: 220,
+    open: true,
+    w: 420,
+    x: 8,
+    y: window.innerHeight - 180,
+    zIndex: 3,
   },
 };
 
@@ -57,7 +77,8 @@ export const panels = signal<Record<PanelId, PanelState>>(structuredClone(DEFAUL
 
 export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
   const current = panels.value[id];
-  if (!current) return;
+  if (!current)
+    return;
   panels.value = { ...panels.value, [id]: { ...current, ...partial } };
 }
 
@@ -79,10 +100,12 @@ export function bringToFront(id: PanelId): void {
 
 export function togglePanel(id: PanelId): void {
   const current = panels.value[id];
-  if (!current) return;
+  if (!current)
+    return;
   const opening = !current.open;
   updatePanel(id, { open: opening });
-  if (opening) bringToFront(id);
+  if (opening)
+    bringToFront(id);
 }
 
 export function resetLayout(): void {
@@ -98,7 +121,8 @@ export function clampPanelsToViewport(): void {
 // Re-clamp on window resize (guarded for HMR safety)
 let resizeListenerAttached = false;
 export function initPanelManager(): void {
-  if (resizeListenerAttached) return;
+  if (resizeListenerAttached)
+    return;
   resizeListenerAttached = true;
   window.addEventListener('resize', clampPanelsToViewport);
 }

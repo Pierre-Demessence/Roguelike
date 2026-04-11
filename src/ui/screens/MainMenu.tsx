@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
-import { useEngine } from '../UIContext';
+
 import { pushScreen } from '../store';
+import { useEngine } from '../UIContext';
 
 const TITLE_ART = ` ____                        _ _ _        
 |  _ \\ ___   __ _ _   _  ___| (_) | _____ 
@@ -10,7 +11,7 @@ const TITLE_ART = ` ____                        _ _ _
             |___/                          `;
 
 export function MainMenu() {
-  const { onNewGame, onLoadFromSlot, getMostRecentSave } = useEngine();
+  const { getMostRecentSave, onLoadFromSlot, onNewGame } = useEngine();
   const [error, setError] = useState<string | null>(null);
   const mostRecentSave = getMostRecentSave();
   const preview = mostRecentSave?.metadata;
@@ -23,7 +24,8 @@ export function MainMenu() {
     try {
       setError(null);
       onLoadFromSlot(mostRecentSave.index);
-    } catch (loadError) {
+    }
+    catch (loadError) {
       setError(getErrorMessage(loadError));
     }
   }
@@ -43,7 +45,17 @@ export function MainMenu() {
         </button>
         {preview && (
           <p class="menu-preview">
-            Depth {preview.dungeonLevel} | {formatElapsedTime(preview.elapsedTime)} | {formatTimestamp(preview.savedAt)}
+            Depth
+            {' '}
+            {preview.dungeonLevel}
+            {' '}
+            |
+            {' '}
+            {formatElapsedTime(preview.elapsedTime)}
+            {' '}
+            |
+            {' '}
+            {formatTimestamp(preview.savedAt)}
           </p>
         )}
         {error && <p class="screen-error">{error}</p>}

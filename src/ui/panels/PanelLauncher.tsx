@@ -1,20 +1,21 @@
+import type { PanelId } from '@/ui/panel-manager';
+
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { panels, togglePanel } from '@/ui/panel-manager';
-import type { PanelId } from '@/ui/panel-manager';
 import { pushScreen } from '@/ui/store';
 
 interface LauncherButton {
-  label: string;
   icon: string;
+  label: string;
   panelId?: PanelId;
   action?: () => void;
 }
 
 const BUTTONS: LauncherButton[] = [
-  { label: 'Character', icon: '👤', panelId: 'character' },
-  { label: 'Inventory', icon: '🎒', panelId: 'inventory' },
-  { label: 'Log', icon: '📜', panelId: 'message-log' },
-  { label: 'Menu', icon: '☰', action: () => pushScreen('pause-menu') },
+  { icon: '👤', label: 'Character', panelId: 'character' },
+  { icon: '🎒', label: 'Inventory', panelId: 'inventory' },
+  { icon: '📜', label: 'Log', panelId: 'message-log' },
+  { icon: '☰', label: 'Menu', action: () => pushScreen('pause-menu') },
 ];
 
 export function PanelLauncher() {
@@ -24,7 +25,8 @@ export function PanelLauncher() {
         {BUTTONS.map((btn) => {
           const isActive = btn.panelId ? panels.value[btn.panelId]?.open : false;
           const onClick = () => {
-            if (btn.panelId) togglePanel(btn.panelId);
+            if (btn.panelId)
+              togglePanel(btn.panelId);
             else btn.action?.();
           };
           return (

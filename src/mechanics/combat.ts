@@ -1,14 +1,16 @@
 import type { EntityId } from '@/components';
-import { RenderOrder } from '@/components';
-import { rollDice, roll1d20, attributeModifier } from './dice';
 import type { World } from '@/game/world';
+
+import { RenderOrder } from '@/components';
+
+import { attributeModifier, roll1d20, rollDice } from './dice';
 
 /** Fully resolved combat stats including equipment bonuses and attribute modifiers. */
 export interface CombatStats {
+  dexMod: number;
+  strMod: number;
   totalAc: number;
   totalEv: number;
-  strMod: number;
-  dexMod: number;
 }
 
 /** Aggregate base fighter stats, equipment bonuses, and attribute modifiers into final combat values. */
@@ -23,15 +25,17 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const equip = world.equipments.get(entityId);
   if (equip) {
     for (const itemId of Object.values(equip.slots)) {
-      if (itemId === null) continue;
+      if (itemId === null)
+        continue;
       const eq = world.equippables.get(itemId);
-      if (!eq?.armorStats) continue;
+      if (!eq?.armorStats)
+        continue;
       totalAc += eq.armorStats.acBonus;
       totalEv += eq.armorStats.evBonus;
     }
   }
 
-  return { totalAc, totalEv, strMod, dexMod };
+  return { dexMod, strMod, totalAc, totalEv };
 }
 
 /** Resolve a melee attack: roll to-hit vs EV, apply damage minus AC, emit events, and kill if HP ≤ 0. */
@@ -44,7 +48,8 @@ export function meleeAttack(
 ): void {
   const atkFighter = world.fighters.get(attackerId);
   const defFighter = world.fighters.get(defenderId);
-  if (!atkFighter || !defFighter || world.dead.has(defenderId)) return;
+  if (!atkFighter || !defFighter || world.dead.has(defenderId))
+    return;
 
   const atkName = world.renderables.get(attackerId)?.name ?? '?';
   const defName = world.renderables.get(defenderId)?.name ?? '?';
@@ -73,9 +78,15 @@ export function meleeAttack(
 
   if (totalHit < targetEv) {
     world.events.emit({
+      attackerId,
+      attackerName: atkName,
+      defenderId,
+      defenderName: defName,
+      hitRoll: totalHit,
+      isPlayerAttacker: isPlayer,
+      targetEv,
       type: 'AttackMissed',
-      attackerId, defenderId, attackerName: atkName, defenderName: defName,
-      weaponName, hitRoll: totalHit, targetEv, isPlayerAttacker: isPlayer,
+      weaponName,
     });
     return;
   }
@@ -85,10 +96,17 @@ export function meleeAttack(
 
   defFighter.hp -= damage;
   world.events.emit({
+    amount: damage,
+    attackerId,
+    attackerName: atkName,
+    defenderName: defName,
+    entityId: defenderId,
+    hitRoll: totalHit,
+    isPlayerAttacker: isPlayer,
+    newHp: defFighter.hp,
+    targetEv,
     type: 'DamageTaken',
-    entityId: defenderId, attackerId, amount: damage, newHp: defFighter.hp,
-    attackerName: atkName, defenderName: defName, weaponName,
-    hitRoll: totalHit, targetEv, isPlayerAttacker: isPlayer,
+    weaponName,
   });
 
   if (defFighter.hp <= 0) {
@@ -109,5 +127,5 @@ function kill(world: World, entityId: EntityId, killerId: EntityId): void {
   world.blockers.delete(entityId);
   world.ais.delete(entityId);
 
-  world.events.emit({ type: 'EntityDied', entityId, killerId, isPlayer, name });
+  world.events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
 }

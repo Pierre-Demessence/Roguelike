@@ -1,5 +1,7 @@
-import { useState } from 'preact/hooks';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
+
+import { useState } from 'preact/hooks';
+
 import { popScreen } from '../store';
 import { useEngine } from '../UIContext';
 
@@ -26,7 +28,8 @@ export function SaveScreen() {
       actions.onSaveToSlot(slot.index);
       refreshSlots();
       popScreen();
-    } catch (saveError) {
+    }
+    catch (saveError) {
       setError(getErrorMessage(saveError));
       refreshSlots();
     }
@@ -44,7 +47,10 @@ export function SaveScreen() {
               <div class="slot-card__header">
                 <div>
                   <div class="slot-card__title">{slot.metadata?.name ?? `Save Slot ${slot.index}`}</div>
-                  <div class="slot-card__subtitle">Slot {slot.index}</div>
+                  <div class="slot-card__subtitle">
+                    Slot
+                    {slot.index}
+                  </div>
                 </div>
                 {slot.isAutoSave && <span class="slot-card__badge">Auto</span>}
               </div>
@@ -77,10 +83,24 @@ function SlotMetadata({ slot }: { slot: SaveSlotSummary }) {
 
   return (
     <div class="slot-card__meta">
-      <span>Depth {metadata.dungeonLevel}</span>
-      <span>HP {metadata.playerHp}/{metadata.playerMaxHp}</span>
-      <span>Kills {metadata.killCount}</span>
-      <span>Playtime {formatElapsedTime(metadata.elapsedTime)}</span>
+      <span>
+        Depth
+        {metadata.dungeonLevel}
+      </span>
+      <span>
+        HP
+        {metadata.playerHp}
+        /
+        {metadata.playerMaxHp}
+      </span>
+      <span>
+        Kills
+        {metadata.killCount}
+      </span>
+      <span>
+        Playtime
+        {formatElapsedTime(metadata.elapsedTime)}
+      </span>
       <span>{formatTimestamp(metadata.savedAt)}</span>
     </div>
   );
