@@ -9,6 +9,7 @@ export type {
 } from './save-load';
 export type { SaveSlotMetadata, SaveSlotSummary } from './save-slots';
 
+export { MigrationRegistry, migrations } from './migrations';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
 export {
   AUTO_SAVE_LABEL,

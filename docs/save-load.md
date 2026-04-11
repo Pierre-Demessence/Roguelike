@@ -35,10 +35,27 @@
 
 ## Compatibility
 
-- Save files include a `version` field. The current version is 2.
-- Version 1 saves (without session settings) are accepted; per-save settings default to hardcoded values.
-- Version 2 saves include an optional `session` field with per-save settings (renderer type, log filters, log view mode, panel layout).
-- Future schema changes should add explicit migration steps before increasing the save version.
+- Save files include a `version` field (`SAVE_VERSION` in `src/persistence/save-load.ts`).
+- Version `0` is the dev-mode version — no migration guarantees. Incompatible saves are rejected.
+- When the game approaches production, bump `SAVE_VERSION` to `1` and begin registering migrations.
+
+### Adding a migration
+
+1. Bump `SAVE_VERSION` in `src/persistence/save-load.ts` (e.g., `0` → `1`).
+2. Register a migration in `src/persistence/migrations.ts`:
+
+```ts
+migrations.register(0, 1, (blob) => {
+  // Transform blob from version 0 to version 1.
+  // Return a new object — do not mutate the input.
+  return { ...blob, newField: 'default' };
+});
+```
+
+1. `parseSaveBlob()` automatically chains registered migrations from the saved
+   version to `SAVE_VERSION`.
+2. Each version may only have **one** outgoing migration to keep the chain
+   unambiguous (e.g., both `0→1` and `0→2` is forbidden).
 
 ## Failure Modes
 

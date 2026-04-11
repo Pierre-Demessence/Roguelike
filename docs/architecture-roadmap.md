@@ -94,12 +94,12 @@ entities, and frequent content changes.
 
 > **Future evolution:** When enemies gain inventories/equipment (see IDEA-BOX "Enemy equipment system"), unify `enemy()` and `player()` builders into a single `creature()` builder with optional AI, inventory, and equipment fields.
 
-#### 2.3 Serialization Schema Evolution
+#### 2.3 Serialization Schema Evolution ✅ DONE (infra only)
 
 | | |
 |---|---|
 | **Problem** | Save format is version-locked. Adding/removing/renaming a component breaks old saves unless manually handled. Current approach: hardcoded `if (version === 1)` branches. |
-| **Solution** | Migration chain: each version defines a `migrate(oldData): newData` function. On load, run migrations sequentially from saved version to current. Components self-describe their schema via `ComponentDef`. |
+| **Solution** | `MigrationRegistry` with `register(from, to, fn)` and `run(blob, saved, target)` chain runner. `parseSaveBlob()` delegates to the registry. Uses integer versions; `SAVE_VERSION = 0` signals dev mode (no migrations registered — incompatible saves are rejected). Bump to `1+` for production. |
 | **Unlocks** | Fearless refactoring — any component can be renamed/restructured without breaking saves |
 | **Complexity** | Mid — ~100 lines. Migration registry + chain runner. |
 | **Dependencies** | Generic component store (done) |
@@ -261,8 +261,8 @@ A pragmatic order that maximizes value at each step:
 5. ✅ **Entity Templates** (2.2) — data-driven entities
 6. ✅ **System Scheduler** (1.3) — needed before 10+ systems
 7. ✅ **Testing Utilities** (4.1) — enables CI
-8. **Event Enhancements** (2.4) — needed for complex chains
-9. **Serialization Evolution** (2.3) — fearless refactoring
+8. ✅ **Event Enhancements** (2.4) — needed for complex chains
+9. ✅ **Serialization Evolution** (2.3) — migration infra (no migrations registered yet)
 10. **Keybinding Registry** (4.5) — plan already written
 11. **Archetype Cache** (3.1) — performance at scale
 12. **Entity Pooling** (3.2) — for projectiles/particles

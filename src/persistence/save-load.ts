@@ -4,9 +4,10 @@ import type { GameState, TileType } from '@/types';
 import type { Message } from '@/ui/message-log';
 
 import { asNumber, asObject, asString } from '@/ecs/validation';
+import { migrations } from '@/persistence/migrations';
 
-/** Current save format version — older saves are migrated on load if version differs. */
-export const SAVE_VERSION = 2;
+/** Current save format version (integer). 0 = dev, bump to 1+ for production. */
+export const SAVE_VERSION = 0;
 
 export interface SavedWorldData {
   ais: Array<[EntityId, AI]>;
@@ -81,9 +82,6 @@ export function parseSaveBlob(raw: string): SaveBlob {
 
   const root = asObject(parsed, 'Save blob');
   const version = asNumber(root.version, 'Save blob version');
-  if (version !== 1 && version !== 2) {
-    throw new Error(`Unsupported save version: ${version}.`);
-  }
 
   asString(root.savedAt, 'Save timestamp');
   asObject(root.engine, 'Save engine payload');
@@ -91,8 +89,6 @@ export function parseSaveBlob(raw: string): SaveBlob {
   asObject(root.map, 'Save map payload');
   asObject(root.log, 'Save log payload');
 
-  // v1 blobs have no session field — that's fine, the field is optional
-  const blob = root as unknown as SaveBlob;
-  blob.version = SAVE_VERSION;
-  return blob;
+  const migrated = migrations.run(root, version, SAVE_VERSION);
+  return migrated as unknown as SaveBlob;
 }
