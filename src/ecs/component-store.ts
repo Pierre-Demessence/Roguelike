@@ -1,23 +1,33 @@
 import type { EntityId } from './entity-id';
 import { asArray, asNumber } from './validation';
 
+/** Schema definition for a component type — handles serialization and optional dependency declarations. */
 export interface ComponentDef<T> {
   readonly name: string;
+  /** Other component names that must be present on the same entity. */
   readonly requires?: readonly string[];
   serialize(value: T): unknown;
   deserialize(raw: unknown, label: string): T;
 }
 
+/** Schema definition for a boolean tag (presence/absence, no associated data). */
 export interface TagDef {
   readonly name: string;
 }
 
+/**
+ * Map from EntityId to component data, with dirty-tracking and lifecycle callbacks.
+ * Hooks (`onSet`, `onDelete`) are used by World to keep the SpatialIndex in sync.
+ */
 export class ComponentStore<T> implements Iterable<[EntityId, T]> {
   private readonly map = new Map<EntityId, T>();
   private readonly dirty = new Set<EntityId>();
 
+  /** Called after a value is inserted or replaced. */
   onSet?: (id: EntityId, value: T) => void;
+  /** Called when a value is removed (including replacement via `set()`). */
   onDelete?: (id: EntityId, oldValue: T) => void;
+  /** Called before `set()` commits — used for dependency validation. */
   onValidate?: (id: EntityId) => void;
 
   get size(): number { return this.map.size; }
@@ -28,6 +38,7 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
 
   get(id: EntityId): T | undefined { return this.map.get(id); }
 
+  /** Insert or replace a component value. Fires onValidate → onDelete (if replacing) → onSet. */
   set(id: EntityId, value: T): this {
     this.onValidate?.(id);
     if (this.onDelete) {
@@ -64,10 +75,12 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
     this.dirty.clear();
   }
 
+  /** Serialize all entries as `[id, serializedValue]` tuples for persistence. */
   toSerialized(def: ComponentDef<T>): Array<[EntityId, unknown]> {
     return [...this.map.entries()].map(([id, value]) => [id, def.serialize(value)]);
   }
 
+  /** Reconstruct a store from serialized `[id, value]` tuples. */
   static fromSerialized<T>(
     raw: unknown,
     label: string,
@@ -89,6 +102,7 @@ export class ComponentStore<T> implements Iterable<[EntityId, T]> {
   }
 }
 
+/** Boolean-only store — tracks entity presence without associated data. Supports dirty-tracking. */
 export class TagStore implements Iterable<EntityId> {
   private readonly set = new Set<EntityId>();
   private readonly dirty = new Set<EntityId>();
@@ -104,10 +118,12 @@ export class TagStore implements Iterable<EntityId> {
   [Symbol.iterator](): SetIterator<EntityId> { return this.set[Symbol.iterator](); }
   clear(): void { this.set.clear(); this.dirty.clear(); }
 
+  /** Serialize as an array of entity IDs for persistence. */
   toSerialized(): EntityId[] {
     return [...this.set];
   }
 
+  /** Reconstruct a tag store from a serialized array of entity IDs. */
   static fromSerialized(raw: unknown, label: string): TagStore {
     const store = new TagStore();
     const entries = asArray(raw, label);

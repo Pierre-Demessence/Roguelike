@@ -1,26 +1,36 @@
+/** Contract for a system that can be scheduled with dependency ordering. */
 export interface SchedulableSystem<TCtx> {
   readonly name: string;
+  /** Names of systems that must run before this one. */
   readonly runAfter?: readonly string[];
+  /** Names of systems that must run after this one. */
   readonly runBefore?: readonly string[];
   run(ctx: TCtx): void;
 }
 
+/**
+ * Topologically sorts systems by their declared dependencies and runs them in order.
+ * Uses Kahn’s algorithm with stable insertion-order tiebreaking.
+ */
 export class Scheduler<TCtx> {
   private entries: SchedulableSystem<TCtx>[] = [];
   private sorted: SchedulableSystem<TCtx>[] | null = null;
 
+  /** Register a system. Invalidates any previously computed sort order. */
   add(system: SchedulableSystem<TCtx>): this {
     this.entries.push(system);
     this.sorted = null;
     return this;
   }
 
+  /** Unregister a system by name. Invalidates any previously computed sort order. */
   remove(name: string): this {
     this.entries = this.entries.filter(s => s.name !== name);
     this.sorted = null;
     return this;
   }
 
+  /** Resolve dependency graph and return the execution order. Throws on cycles or unknown dependencies. */
   build(): readonly SchedulableSystem<TCtx>[] {
     const byName = new Map<string, SchedulableSystem<TCtx>>();
     for (const sys of this.entries) {
@@ -91,12 +101,14 @@ export class Scheduler<TCtx> {
     yield* this.sorted!;
   }
 
+  /** Execute all systems in dependency order, building if needed. */
   run(ctx: TCtx): void {
     for (const sys of this) {
       sys.run(ctx);
     }
   }
 
+  /** Sorted system names in execution order. Builds if needed. */
   get order(): readonly string[] {
     if (!this.sorted) this.build();
     return this.sorted!.map(s => s.name);

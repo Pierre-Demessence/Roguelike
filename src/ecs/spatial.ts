@@ -4,6 +4,7 @@ function key(x: number, y: number): string {
   return `${x},${y}`;
 }
 
+/** Grid-based spatial lookup mapping (x,y) positions to sets of entity IDs. */
 export class SpatialIndex {
   private cells = new Map<string, Set<EntityId>>();
 
@@ -25,6 +26,7 @@ export class SpatialIndex {
     if (set.size === 0) this.cells.delete(k);
   }
 
+  /** Update an entity's position, skipping work if the cell hasn't changed. */
   move(id: EntityId, oldX: number, oldY: number, newX: number, newY: number): void {
     const oldK = key(oldX, oldY);
     const newK = key(newX, newY);
@@ -33,10 +35,12 @@ export class SpatialIndex {
     this.add(id, newX, newY);
   }
 
+  /** Return all entity IDs at a given cell, or `undefined` if no entities are present. */
   getAt(x: number, y: number): ReadonlySet<EntityId> | undefined {
     return this.cells.get(key(x, y));
   }
 
+  /** Collect all entity IDs within an axis-aligned rectangle (inclusive bounds). */
   getInRect(x1: number, y1: number, x2: number, y2: number): EntityId[] {
     const result: EntityId[] = [];
     for (let y = y1; y <= y2; y++) {

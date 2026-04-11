@@ -1,6 +1,10 @@
 import type { EntityId } from './entity-id';
 import type { ComponentStore, TagStore } from './component-store';
 
+/**
+ * Fluent, iterable query over component stores with tag filtering.
+ * Iterates the smallest store first for performance.
+ */
 export class QueryBuilder<T extends unknown[]> {
   private stores: ComponentStore<unknown>[];
   private requiredTags: TagStore[] = [];
@@ -10,11 +14,13 @@ export class QueryBuilder<T extends unknown[]> {
     this.stores = stores;
   }
 
+  /** Require entities to have all given tags. */
   withTag(...tags: TagStore[]): this {
     this.requiredTags.push(...tags);
     return this;
   }
 
+  /** Exclude entities that have any of the given tags. */
   without(...tags: TagStore[]): this {
     this.excludedTags.push(...tags);
     return this;
@@ -52,15 +58,18 @@ export class QueryBuilder<T extends unknown[]> {
     }
   }
 
+  /** Collect all matching results into an array. */
   run(): Array<[EntityId, ...T]> {
     return [...this];
   }
 
+  /** Return the first match, or `undefined` if none. */
   first(): [EntityId, ...T] | undefined {
     for (const result of this) return result;
     return undefined;
   }
 
+  /** Count matching entities without allocating a results array. */
   count(): number {
     let n = 0;
     for (const _ of this) n++;
