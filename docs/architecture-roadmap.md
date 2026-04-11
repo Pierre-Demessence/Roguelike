@@ -188,12 +188,12 @@ modding/plugin support.
 | **Complexity** | Mid — ~200 lines of UI. |
 | **Dependencies** | Query DSL (1.2 — to enumerate entities), component store (done) |
 
-#### 4.3 Hot-Reload for Content
+#### 4.3 Hot-Reload for Content ✅ DONE
 
 | | |
 |---|---|
 | **Problem** | Changing enemy/item templates requires a full page refresh. |
-| **Solution** | Vite HMR on `/content/*.ts`. On hot update, re-import templates and update the template registry. Existing entities keep old stats (only new spawns use updated templates). |
+| **Solution** | Mutable content registry (`src/content/registry.ts`) with getter-based access. Content files self-register on first import and use `import.meta.hot.accept()` to re-register on HMR update. Consumers (`game.ts`, `entity.ts`) read from the registry instead of direct imports. Existing entities keep old stats (only new spawns use updated templates). |
 | **Unlocks** | Rapid content iteration without restarting the game |
 | **Complexity** | Short — ~40 lines of HMR wiring. |
 | **Dependencies** | Entity templates (2.2 — gives a formal registry to update) |
@@ -263,10 +263,10 @@ A pragmatic order that maximizes value at each step:
 7. ✅ **Testing Utilities** (4.1) — enables CI
 8. ✅ **Event Enhancements** (2.4) — needed for complex chains
 9. ✅ **Serialization Evolution** (2.3) — migration infra (no migrations registered yet)
-10. **Keybinding Registry** (4.5) — plan already written
-11. **Archetype Cache** (3.1) — performance at scale
-12. **Entity Pooling** (3.2) — for projectiles/particles
-13. **Render Layers** (3.4) — for visual effects
-14. **Entity Inspector** (4.2) — dev QoL
-15. **Hot-Reload** (4.3) — content iteration speed
+10. ✅ **Hot-Reload** (4.3) — content iteration speed
+11. **Keybinding Registry** (4.5) — plan already written
+12. **Archetype Cache** (3.1) — performance at scale
+13. **Entity Pooling** (3.2) — for projectiles/particles
+14. **Render Layers** (3.4) — for visual effects
+15. **Entity Inspector** (4.2) — dev QoL
 16. **Plugin Hooks** (4.4) — modding (long-term)

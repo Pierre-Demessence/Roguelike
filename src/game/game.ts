@@ -7,8 +7,7 @@ import type { EngineActions } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
-import { ENEMY_TEMPLATES } from '@/content/enemies';
-import { EQUIPMENT_TEMPLATES, getItemTemplate } from '@/content/items';
+import { content } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { computeCombatStats } from '@/mechanics/combat';
@@ -25,6 +24,10 @@ import { deathData, gameState as gameStateSignal, logMessages, playerStatus, pop
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
 import { World } from './world';
+
+import '@/content/enemies';
+import '@/content/items';
+import '@/content/player';
 
 const AUTO_SAVE_INTERVAL_MS = 60000;
 
@@ -140,7 +143,7 @@ export class Game {
     }
     else {
       this.playerId = createPlayer(this.world, spawnPos);
-      const dagger = getItemTemplate('dagger')!;
+      const dagger = content.items.find(t => t.name === 'dagger')!;
       const daggerId = spawnItem(this.world, dagger, spawnPos);
       // Auto-equip starting dagger
       this.world.positions.delete(daggerId);
@@ -347,8 +350,8 @@ export class Game {
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
       const template = Math.random() < 0.8
-        ? ENEMY_TEMPLATES.find(t => t.name === 'orc')!
-        : ENEMY_TEMPLATES.find(t => t.name === 'troll')!;
+        ? content.enemies.find(t => t.name === 'orc')!
+        : content.enemies.find(t => t.name === 'troll')!;
       spawnEnemy(this.world, template, pos);
     }
 
@@ -357,11 +360,11 @@ export class Game {
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
       if (Math.random() < 0.4) {
-        const template = EQUIPMENT_TEMPLATES[Math.floor(Math.random() * EQUIPMENT_TEMPLATES.length)];
+        const template = content.equipment[Math.floor(Math.random() * content.equipment.length)];
         spawnItem(this.world, template, pos);
       }
       else {
-        const potion = getItemTemplate('healPotion')!;
+        const potion = content.items.find(t => t.name === 'healPotion')!;
         spawnItem(this.world, potion, pos);
       }
     }

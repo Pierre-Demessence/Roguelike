@@ -3,6 +3,7 @@ import type { EntityTemplate } from '@/ecs/template';
 import { EquipmentSlot } from '@/components';
 
 import { armor, consumable, weapon } from './builders';
+import { content } from './registry';
 
 export const ITEM_TEMPLATES: EntityTemplate[] = [
   consumable({ id: 'healPotion', name: 'Health Potion', effect: { amount: 8, type: 'heal' }, fgColor: '#a0f', glyph: '!' }),
@@ -24,8 +25,7 @@ export const ITEM_TEMPLATES: EntityTemplate[] = [
   armor({ id: 'ironBoots', name: 'Iron Boots', acBonus: 1, evBonus: 0, fgColor: '#888', glyph: '"', slot: EquipmentSlot.Feet }),
 ];
 
-export const EQUIPMENT_TEMPLATES = ITEM_TEMPLATES.filter(t => t.components?.equippables);
-
-export function getItemTemplate(id: string): EntityTemplate | undefined {
-  return ITEM_TEMPLATES.find(t => t.name === id);
+content.registerItems(ITEM_TEMPLATES);
+if (import.meta.hot) {
+  import.meta.hot.accept();
 }
