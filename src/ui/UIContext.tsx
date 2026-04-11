@@ -4,6 +4,7 @@ import type { ActionType } from '@/types/actions';
 import type { CameraInfo } from '@/rendering/base-renderer';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 
+/** Façade of game engine actions exposed to the Preact UI layer via context. */
 export interface EngineActions {
   onNewGame: () => void;
   onResume: () => void;

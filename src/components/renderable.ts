@@ -1,6 +1,7 @@
 import type { ComponentDef } from '@/ecs/component-store';
 import { asNumber, asObject } from '@/ecs/validation';
 
+/** Z-order for rendering: lower values draw first (corpses under items under actors). */
 export const RenderOrder = {
   Corpse: 0,
   Item: 1,

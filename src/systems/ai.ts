@@ -5,6 +5,7 @@ import type { World } from '@/game/world';
 import { meleeAttack, computeCombatStats } from '@/mechanics/combat';
 import type { System } from '@/types';
 
+/** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
   world: World,
   entityId: EntityId,

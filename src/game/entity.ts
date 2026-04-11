@@ -11,6 +11,7 @@ export function spawnEnemy(world: World, template: EntityTemplate, position: Pos
   return world.spawn(template, { positions: { ...position } });
 }
 
+/** Spawn the canonical player entity at position using the default PLAYER_TEMPLATE. */
 export function createPlayer(world: World, position: Position): EntityId {
   return world.spawn(PLAYER_TEMPLATE, { positions: { ...position } });
 }

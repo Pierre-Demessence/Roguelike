@@ -2,6 +2,7 @@ import type { MessageLog } from '@/ui/message-log';
 import type { EventBus } from '@/ecs/event-bus';
 import type { GameEvent } from '@/types/events';
 
+/** Wire up EventBus → MessageLog listeners for all combat/loot/level events. */
 export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): void {
   bus.on('AttackMissed', (event) => {
     const { attackerName, defenderName, weaponName, hitRoll, targetEv } = event;

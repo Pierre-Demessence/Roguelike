@@ -2,6 +2,7 @@ import type { Game } from '@/game/game';
 import { parseSaveBlob, SAVE_VERSION, type SaveBlob } from './save-load';
 
 export const SAVE_SLOT_COUNT = 5;
+/** Slot index reserved for automatic saves — cannot be manually overwritten. */
 export const AUTO_SAVE_SLOT = 0;
 export const MANUAL_SAVE_SLOTS = [1, 2, 3, 4] as const;
 export const AUTO_SAVE_LABEL = 'Auto-save';
@@ -9,6 +10,7 @@ export const AUTO_SAVE_LABEL = 'Auto-save';
 const SAVE_META_KEY = 'roguelike_save_meta';
 const SAVE_KEY_PREFIX = 'roguelike_save_';
 
+/** Lightweight slot summary displayed in save/load UI — extracted from the full SaveBlob on write. */
 export interface SaveSlotMetadata {
   index: number;
   name: string;

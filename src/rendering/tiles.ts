@@ -276,6 +276,7 @@ function drawBoots(): HTMLCanvasElement {
 }
 
 // Tile types keyed by semantic name; entity sprites keyed by their glyph character
+/** Procedurally generate all tile and entity sprites as offscreen canvases at TILE_SIZE resolution. */
 export function generateSprites(): SpriteMap {
   return {
     wall: drawWall(),

@@ -2,6 +2,7 @@ import type { ComponentDef } from '@/ecs/component-store';
 import { asNumber, asObject } from '@/ecs/validation';
 import { PositionDef, type Position } from './position';
 
+/** AI behavior state — lastKnownPlayerPos drives pursuit when the player leaves line of sight. */
 export interface AI {
   type: 'basic' | 'confused';
   turnsRemaining?: number;

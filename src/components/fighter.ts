@@ -1,12 +1,14 @@
 import type { ComponentDef } from '@/ecs/component-store';
 import { asNumber, asObject } from '@/ecs/validation';
 
+/** D&D-style ability scores — modifiers are derived via floor((stat − 10) / 2). */
 export interface Attributes {
   str: number;
   dex: number;
   int: number;
 }
 
+/** Combat stats for an entity — AC (armor class) reduces damage taken, EV (evasion) is the target number for hit rolls. */
 export interface Fighter {
   maxHp: number;
   hp: number;
@@ -15,7 +17,9 @@ export interface Fighter {
   baseAc: number;
   baseEv: number;
   attributes?: Attributes;
+  /** Number of dice to roll for unarmed damage (the N in NdS). */
   damageDice?: number;
+  /** Sides per die for unarmed damage (the S in NdS). */
   damageSides?: number;
   damageBonus?: number;
   accuracyBonus?: number;

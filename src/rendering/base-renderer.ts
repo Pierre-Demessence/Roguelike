@@ -4,6 +4,7 @@ import { TILE_SIZE } from '@/config/constants';
 import type { World } from '@/game/world';
 import { hoveredTile } from '@/ui/store';
 
+/** Camera viewport state in map-cell coordinates — camX/camY is the top-left map cell visible on screen. */
 export interface CameraInfo {
   camX: number;
   camY: number;
@@ -13,6 +14,7 @@ export interface CameraInfo {
   cellH: number;
 }
 
+/** Shared dungeon color palette for walls, floors, and stairs in visible/explored states. */
 export const COLORS = {
   wallFg: '#826E32',
   floorFg: '#353535',
@@ -23,6 +25,7 @@ export const COLORS = {
   background: '#000',
 };
 
+/** Abstract rendering contract — subclasses implement clear/renderMap/renderEntities for a specific visual style. */
 export abstract class BaseRenderer {
   protected ctx: CanvasRenderingContext2D;
   protected cellW: number;

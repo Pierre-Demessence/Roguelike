@@ -11,6 +11,7 @@ const MULT = [
   [1, 0, 0, 1, -1, 0, 0, -1],
 ];
 
+/** Recompute field-of-view using recursive shadowcasting across 8 octants. */
 export function computeFov(map: GameMap, ox: number, oy: number, radius: number): void {
   map.resetVisibility();
   map.tiles[oy][ox].visible = true;

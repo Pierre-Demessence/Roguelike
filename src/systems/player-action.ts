@@ -166,6 +166,7 @@ function descend(ctx: TurnContext): void {
   ctx.requestDescend();
 }
 
+/** Consume the pending player action — handles movement (with bump-attack), item use, equipment, and descend. */
 export const playerActionSystem: System = {
   name: 'PlayerAction',
   run(ctx) {

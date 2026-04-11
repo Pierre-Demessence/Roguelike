@@ -43,6 +43,7 @@ export class MessageLog {
     this.maxMessages = maxMessages;
   }
 
+  /** Append a message, collapsing consecutive identical messages on the same turn into a count. */
   add(text: string, opts: AddMessageOptions = {}): void {
     const {
       color = '#ccc',

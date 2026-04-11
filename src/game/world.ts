@@ -114,6 +114,7 @@ export class World {
     for (const { store } of this.tagRegistry) store.clearDirty();
   }
 
+  /** Create an entity from a template, merging per-component overrides (shallow merge per component). */
   spawn(template: EntityTemplate, overrides?: Record<string, unknown>): EntityId {
     const id = this.createEntity();
 
@@ -146,6 +147,7 @@ export class World {
     return id;
   }
 
+  /** Build a multi-component query — pass ComponentDefs, get an iterable of [EntityId, ...components]. */
   query<A>(d1: ComponentDef<A>): QueryBuilder<[A]>;
   query<A, B>(d1: ComponentDef<A>, d2: ComponentDef<B>): QueryBuilder<[A, B]>;
   query<A, B, C>(d1: ComponentDef<A>, d2: ComponentDef<B>, d3: ComponentDef<C>): QueryBuilder<[A, B, C]>;
@@ -163,6 +165,7 @@ export class World {
     return this.nextId++;
   }
 
+  /** Move an entity — updates SpatialIndex; never mutate positions directly. */
   move(id: EntityId, x: number, y: number): void {
     const pos = this._positions.get(id);
     if (!pos) return;
@@ -177,6 +180,7 @@ export class World {
     for (const { store } of this.tagRegistry) store.delete(id);
   }
 
+  /** Copy player and their items from another World instance (used during level transitions). */
   transferPlayer(playerId: EntityId, from: World): void {
     this.nextId = from.nextId;
 
@@ -213,6 +217,7 @@ export class World {
     if (eq) this.equippables.set(itemId, eq);
   }
 
+  /** Return the first alive blocking entity at (x,y), or undefined if the tile is clear. */
   getBlockingAt(x: number, y: number): EntityId | undefined {
     const cell = this._spatial.getAt(x, y);
     if (!cell) return undefined;

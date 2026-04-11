@@ -10,12 +10,16 @@ export const EquipmentSlot = {
 } as const;
 export type EquipmentSlot = (typeof EquipmentSlot)[keyof typeof EquipmentSlot];
 
+/** Weapon damage in NdS notation, plus an accuracy modifier on hit rolls. */
 export interface WeaponStats {
+  /** Number of dice to roll (the N in NdS, e.g. 2 in "2d6"). */
   damageDice: number;
+  /** Sides per die (the S in NdS, e.g. 6 in "2d6"). */
   damageSides: number;
   accuracyBonus: number;
 }
 
+/** Armor bonuses — acBonus reduces damage, evBonus adjusts evasion (can be negative for heavy armor). */
 export interface ArmorStats {
   acBonus: number;
   evBonus: number;

@@ -14,6 +14,7 @@ export interface SnapResult {
 
 const SNAP_THRESHOLD = 10;
 
+/** Calculate snap-adjusted position for a dragged panel, snapping edges to viewport bounds and other panels. */
 export function computeSnap(
   panel: Rect,
   others: Rect[],

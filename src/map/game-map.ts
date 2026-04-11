@@ -9,6 +9,7 @@ import {
 import type { Tile } from '@/types';
 import { TileType } from '@/types';
 
+/** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
   x1: number;
   y1: number;
@@ -85,6 +86,7 @@ export class GameMap {
     };
   }
 
+  /** Clear the visible flag on all tiles (explored state is preserved). */
   resetVisibility(): void {
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
@@ -185,6 +187,7 @@ function carveVerticalTunnel(map: GameMap, y1: number, y2: number, x: number): v
   }
 }
 
+/** Procedurally generate a dungeon with connected rooms; retries room placement up to maxRooms × 10 attempts. */
 export function generateDungeon(
   width: number,
   height: number,

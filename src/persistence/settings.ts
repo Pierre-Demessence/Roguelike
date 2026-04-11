@@ -3,6 +3,7 @@ import { panels, clampPanelsToViewport } from '@/ui/panel-manager';
 import type { PanelId, PanelState } from '@/ui/panel-manager';
 import { rendererType, logFilters, logViewMode } from '@/ui/store';
 
+/** Per-save-file settings that travel with the save blob (renderer choice, log filters, panel layout). */
 export interface SessionSettings {
   renderer: 'ascii' | 'tiles';
   logFilters: LogCategory[];
@@ -29,6 +30,7 @@ export function migrateOldKeys(): void {
   }
 }
 
+/** Snapshot current UI signal values into a SessionSettings object (for embedding in a save blob). */
 export function collectSessionSettings(): SessionSettings {
   return {
     renderer: rendererType.value,
@@ -38,6 +40,7 @@ export function collectSessionSettings(): SessionSettings {
   };
 }
 
+/** Restore SessionSettings into UI signals (called after loading a save). */
 export function applySessionSettings(session: SessionSettings): void {
   rendererType.value = session.renderer;
   logFilters.value = new Set(session.logFilters);

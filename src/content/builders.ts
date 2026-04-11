@@ -23,6 +23,7 @@ interface EnemyInput {
   aiType: string;
 }
 
+/** Build an enemy template — maxHp is computed from baseHp plus STR modifier × HP_PER_STR. */
 export function enemy(input: EnemyInput): EntityTemplate {
   const strMod = attributeModifier(input.attributes.str);
   const maxHp = input.baseHp + strMod * HP_PER_STR;
@@ -55,6 +56,7 @@ interface PlayerInput {
   damageSides: number;
 }
 
+/** Build the player template — maxHp/maxMp derived from attributes with player-specific multipliers. */
 export function player(input: PlayerInput): EntityTemplate {
   const strMod = attributeModifier(input.attributes.str);
   const intMod = attributeModifier(input.attributes.int);

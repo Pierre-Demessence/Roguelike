@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 
 export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
 
+/** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
   x: number;
   y: number;
@@ -60,6 +61,7 @@ export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
   panels.value = { ...panels.value, [id]: { ...current, ...partial } };
 }
 
+/** Raise a panel's z-index; re-normalizes all z-indices when MAX_Z is exceeded. */
 export function bringToFront(id: PanelId): void {
   if (nextZ > MAX_Z) {
     // Re-normalize: assign z 1..N based on current order
@@ -88,6 +90,7 @@ export function resetLayout(): void {
   panels.value = structuredClone(DEFAULT_PANELS);
 }
 
+/** Reposition all panels so their title bars remain within the viewport. */
 export function clampPanelsToViewport(): void {
   panels.value = clampAll({ ...panels.value });
 }

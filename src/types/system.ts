@@ -8,6 +8,7 @@ import type { SchedulableSystem } from '@/ecs/scheduler';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
 
+/** Per-tick context passed to each system — set pendingAction to null after consuming it. */
 export interface TurnContext {
   world: World;
   playerId: EntityId;

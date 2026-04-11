@@ -14,6 +14,7 @@ import type { GameState } from '@/types';
 import type { TileType } from '@/types';
 import type { SessionSettings } from '@/persistence/settings';
 
+/** Current save format version — older saves are migrated on load if version differs. */
 export const SAVE_VERSION = 2;
 
 export interface SavedWorldData {
@@ -78,6 +79,7 @@ export interface SaveBlob {
 import { asObject, asNumber, asString } from '@/ecs/validation';
 export { asObject, asArray, asNumber, asString, asBoolean } from '@/ecs/validation';
 
+/** Parse and validate a JSON save string, upgrading older save versions to current. */
 export function parseSaveBlob(raw: string): SaveBlob {
   let parsed: unknown;
 

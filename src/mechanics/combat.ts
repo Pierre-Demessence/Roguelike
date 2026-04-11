@@ -3,6 +3,7 @@ import { RenderOrder } from '@/components';
 import { rollDice, roll1d20, attributeModifier } from './dice';
 import type { World } from '@/game/world';
 
+/** Fully resolved combat stats including equipment bonuses and attribute modifiers. */
 export interface CombatStats {
   totalAc: number;
   totalEv: number;
@@ -10,6 +11,7 @@ export interface CombatStats {
   dexMod: number;
 }
 
+/** Aggregate base fighter stats, equipment bonuses, and attribute modifiers into final combat values. */
 export function computeCombatStats(world: World, entityId: EntityId): CombatStats {
   const fighter = world.fighters.get(entityId)!;
   const strMod = fighter.attributes ? attributeModifier(fighter.attributes.str) : 0;
@@ -32,6 +34,7 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   return { totalAc, totalEv, strMod, dexMod };
 }
 
+/** Resolve a melee attack: roll to-hit vs EV, apply damage minus AC, emit events, and kill if HP ≤ 0. */
 export function meleeAttack(
   world: World,
   attackerId: EntityId,

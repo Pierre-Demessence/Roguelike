@@ -10,6 +10,7 @@ export function roll1d20(): number {
   return rollDice(1, 20);
 }
 
+/** D&D-style ability modifier: floor((stat − 10) / 2). */
 export function attributeModifier(stat: number): number {
   return Math.floor((stat - 10) / 2);
 }

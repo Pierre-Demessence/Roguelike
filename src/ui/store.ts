@@ -32,6 +32,7 @@ export interface InventoryItemInfo {
   equippableSlot: EquipmentSlot | null;
 }
 
+/** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */
 export interface PlayerStatus {
   hp: number;
   maxHp: number;
@@ -102,6 +103,7 @@ export function toggleLogViewMode(): void {
 
 export const topScreen = computed(() => screenStack.value.at(-1) ?? null);
 
+/** Push a screen onto the navigation stack — some screens (death-screen) require associated data. */
 export function pushScreen<T extends ScreenWithData>(id: T, data: ScreenDataMap[T]): void;
 export function pushScreen(id: ScreenWithoutData): void;
 export function pushScreen(id: ScreenId, data?: ScreenDataMap[keyof ScreenDataMap]): void {

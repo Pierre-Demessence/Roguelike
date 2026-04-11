@@ -11,6 +11,7 @@ function buildCache(): Record<string, string> {
   return urls;
 }
 
+/** Return a data-URI for a glyph's sprite (lazily generates all sprites on first call). */
 export function getSpriteUrl(glyph: string): string | null {
   if (!urlCache) urlCache = buildCache();
   return urlCache[glyph] ?? null;
