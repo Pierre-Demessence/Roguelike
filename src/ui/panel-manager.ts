@@ -16,7 +16,8 @@ export interface PanelState {
   zIndex: number;
 }
 
-const MAX_Z = 9;
+// Must match .hud-strip { z-index } in style.css
+const HUD_STRIP_Z = 5;
 
 const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   'character': {
@@ -61,8 +62,6 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   },
 };
 
-let nextZ = 5;
-
 function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelState> {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -83,20 +82,21 @@ export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
   panels.value = { ...panels.value, [id]: { ...current, ...partial } };
 }
 
-/** Raise a panel's z-index; re-normalizes all z-indices when MAX_Z is exceeded. */
+/** Raise a panel above the HUD strip; all other panels stay below it. */
 export function bringToFront(id: PanelId): void {
-  if (nextZ > MAX_Z) {
-    // Re-normalize: assign z 1..N based on current order
-    const ids = (Object.keys(panels.value) as PanelId[])
-      .sort((a, b) => panels.value[a].zIndex - panels.value[b].zIndex);
-    const updated = { ...panels.value };
-    ids.forEach((pid, i) => {
-      updated[pid] = { ...updated[pid], zIndex: i + 1 };
-    });
-    nextZ = ids.length + 1;
-    panels.value = updated;
+  const sorted = (Object.keys(panels.value) as PanelId[])
+    .sort((a, b) => panels.value[a].zIndex - panels.value[b].zIndex);
+  const updated = { ...panels.value };
+  let z = 1;
+  for (const pid of sorted) {
+    if (pid === id) {
+      updated[pid] = { ...updated[pid], zIndex: HUD_STRIP_Z + 1 };
+    }
+    else {
+      updated[pid] = { ...updated[pid], zIndex: z++ };
+    }
   }
-  updatePanel(id, { zIndex: nextZ++ });
+  panels.value = updated;
 }
 
 export function togglePanel(id: PanelId): void {
@@ -110,7 +110,6 @@ export function togglePanel(id: PanelId): void {
 }
 
 export function resetLayout(): void {
-  nextZ = 4;
   panels.value = structuredClone(DEFAULT_PANELS);
 }
 
