@@ -1,3 +1,5 @@
+// PRE-V1: No migrations needed during development. Old saves can break freely.
+// Only register migrations once save format is stable and players have real saves to preserve.
 type RawBlob = Record<string, unknown>;
 export type MigrateFn = (blob: RawBlob) => RawBlob;
 
