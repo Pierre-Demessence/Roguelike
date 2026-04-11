@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals';
 
+import { HUD_STRIP_HEIGHT } from '@/ui/snap';
+
 export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
@@ -66,9 +68,8 @@ function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelSta
   const vh = window.innerHeight;
   for (const id of Object.keys(layout) as PanelId[]) {
     const p = layout[id];
-    // Title bar (≈28px) must stay within viewport
     p.x = Math.max(0, Math.min(p.x, vw - 60));
-    p.y = Math.max(0, Math.min(p.y, vh - 28));
+    p.y = Math.max(0, Math.min(p.y, vh - HUD_STRIP_HEIGHT));
   }
   return layout;
 }

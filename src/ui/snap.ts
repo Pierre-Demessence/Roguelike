@@ -13,8 +13,14 @@ export interface SnapResult {
 }
 
 const SNAP_THRESHOLD = 10;
+// Must stay in sync with .hud-strip { height } in style.css
+export const HUD_STRIP_HEIGHT = 28;
 
-/** Calculate snap-adjusted position for a dragged panel, snapping edges to viewport bounds and other panels. */
+function rangesOverlap(aMin: number, aMax: number, bMin: number, bMax: number): boolean {
+  return aMin <= bMax && bMin <= aMax;
+}
+
+/** Calculate snap-adjusted position for a dragged panel, snapping edges to viewport bounds, the bottom HUD bar, and other panels. */
 export function computeSnap(
   panel: Rect,
   others: Rect[],
@@ -37,24 +43,35 @@ export function computeSnap(
   checkY(0 - top); // top edge → viewport top
   checkY(vh - bottom); // bottom edge → viewport bottom
 
-  // Snap to other panels
+  // Snap to HUD strip top edge
+  const hudTop = vh - HUD_STRIP_HEIGHT;
+  checkY(hudTop - bottom); // bottom edge → HUD strip top
+
+  // Snap to other panels (only when they physically overlap on the perpendicular axis)
   for (const o of others) {
     const oLeft = o.x;
     const oRight = o.x + o.w;
     const oTop = o.y;
     const oBottom = o.y + o.h;
 
-    // Horizontal: align left/right edges to other panel edges
-    checkX(oLeft - left); // my left → their left
-    checkX(oRight - left); // my left → their right
-    checkX(oLeft - right); // my right → their left
-    checkX(oRight - right); // my right → their right
+    const overlapV = rangesOverlap(top, bottom, oTop, oBottom);
+    const overlapH = rangesOverlap(left, right, oLeft, oRight);
 
-    // Vertical: align top/bottom edges to other panel edges
-    checkY(oTop - top); // my top → their top
-    checkY(oBottom - top); // my top → their bottom
-    checkY(oTop - bottom); // my bottom → their top
-    checkY(oBottom - bottom); // my bottom → their bottom
+    if (overlapV) {
+      // Horizontal: align left/right edges to other panel edges
+      checkX(oLeft - left); // my left → their left
+      checkX(oRight - left); // my left → their right
+      checkX(oLeft - right); // my right → their left
+      checkX(oRight - right); // my right → their right
+    }
+
+    if (overlapH) {
+      // Vertical: align top/bottom edges to other panel edges
+      checkY(oTop - top); // my top → their top
+      checkY(oBottom - top); // my top → their bottom
+      checkY(oTop - bottom); // my bottom → their top
+      checkY(oBottom - bottom); // my bottom → their bottom
+    }
   }
 
   return {

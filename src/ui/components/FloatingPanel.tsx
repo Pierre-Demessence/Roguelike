@@ -4,7 +4,7 @@ import type { Rect } from '@/ui/snap';
 import { useCallback, useRef } from 'preact/hooks';
 
 import { bringToFront, panels, updatePanel } from '@/ui/panel-manager';
-import { computeSnap } from '@/ui/snap';
+import { computeSnap, HUD_STRIP_HEIGHT } from '@/ui/snap';
 
 interface FloatingPanelProps {
   id: PanelId;
@@ -118,7 +118,7 @@ export function FloatingPanel({
     const nx = el?.dataset.dragX ? Number(el.dataset.dragX) : d.origX;
     const ny = el?.dataset.dragY ? Number(el.dataset.dragY) : d.origY;
     const cx = Math.max(0, Math.min(nx, window.innerWidth - 60));
-    const cy = Math.max(0, Math.min(ny, window.innerHeight - 28));
+    const cy = Math.max(0, Math.min(ny, window.innerHeight - HUD_STRIP_HEIGHT));
     updatePanel(id, { x: cx, y: cy });
   }, [id]);
 
