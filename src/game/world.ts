@@ -43,6 +43,7 @@ export class World {
   private componentRegistry: Array<{ def: ComponentDef<unknown>; store: ComponentStore<unknown> }> = [];
   events = new EventBus<GameEvent>();
   private nextId = 0;
+  private spawning = false;
 
   private storeByName = new Map<string, ComponentStore<unknown>>();
   private tagByName = new Map<string, TagStore>();
@@ -192,6 +193,8 @@ export class World {
 
     if (import.meta.env.DEV && def.requires?.length) {
       store.onValidate = (id) => {
+        if (this.spawning)
+          return;
         for (const reqName of def.requires!) {
           const reqStore = this.storeByName.get(reqName);
           if (reqStore && !reqStore.has(id)) {
@@ -227,6 +230,8 @@ export class World {
       for (const name of Object.keys(overrides)) allComponentNames.add(name);
     }
 
+    // Suppress per-component validation during spawn (components arrive in arbitrary order)
+    this.spawning = true;
     for (const name of allComponentNames) {
       const templateData = template.components?.[name];
       const overrideData = overrides?.[name];
@@ -237,6 +242,16 @@ export class World {
       if (!store)
         throw new Error(`Component "${name}" not registered`);
       store.set(id, merged);
+    }
+    this.spawning = false;
+
+    // Validate requirements now that all components are present
+    if (import.meta.env.DEV) {
+      for (const { def, store } of this.componentRegistry) {
+        if (def.requires?.length && (store as ComponentStore<unknown>).has(id)) {
+          (store as ComponentStore<unknown>).onValidate?.(id);
+        }
+      }
     }
 
     if (template.tags) {
