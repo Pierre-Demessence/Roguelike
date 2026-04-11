@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-04-11
+last-updated: 2026-07-15
 applicable: ["src/**"]
 owner: agent
 ---
@@ -20,6 +20,11 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `npm run test:watch` — Vitest in watch mode
 - `npm run test:coverage` — Tests with V8 coverage report
 - `npx tsc --noEmit` — Type-check only
+
+## Git Hooks (Husky)
+
+- **pre-commit**: `npx lint-staged` — runs ESLint --fix on staged `.ts`/`.tsx` files
+- **pre-push**: `npm test && npm run build` — full test suite + build verification
 
 ## Key Paths
 
