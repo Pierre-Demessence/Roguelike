@@ -232,7 +232,7 @@ export class World {
       const overrideData = overrides?.[name];
       const merged = templateData && overrideData
         ? { ...(templateData as object), ...(overrideData as object) }
-        : overrideData ?? templateData;
+        : structuredClone(overrideData ?? templateData);
       const store = this.storeByName.get(name);
       if (!store)
         throw new Error(`Component "${name}" not registered`);
