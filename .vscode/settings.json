@@ -1,0 +1,20 @@
+{
+  "chat.tools.terminal.autoApprove": {
+    "git add": true,
+    "git commit": true
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "files.exclude": {
+    "coverage/": true,
+    "node_modules/": true,
+    "dist/": true
+  },
+  "editor.defaultFormatter": "dbaeumer.vscode-eslint",
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "eslint.useFlatConfig": true,
+  "files.eol": "\n",
+  "js/ts.tsdk.path": "node_modules/typescript/lib"
+}
