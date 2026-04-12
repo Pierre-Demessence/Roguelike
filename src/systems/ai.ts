@@ -50,6 +50,7 @@ function basicAI(
   map: GameMap,
   canSeePlayer: boolean,
 ): void {
+  const ai = world.ais.get(entityId)!;
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
 
@@ -58,18 +59,19 @@ function basicAI(
     const dy = playerPos.y - pos.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
-    if (distance < 2) {
+    if (distance < 2 && ai.canAttack !== false) {
       const atkStats = computeCombatStats(world, entityId);
       const defStats = computeCombatStats(world, playerId);
       meleeAttack(world, entityId, playerId, atkStats, defStats);
       return;
     }
 
-    chaseTarget(world, entityId, playerPos.x, playerPos.y, map);
+    if (ai.canMove !== false) {
+      chaseTarget(world, entityId, playerPos.x, playerPos.y, map);
+    }
     return;
   }
 
-  const ai = world.ais.get(entityId)!;
   const target = ai.lastKnownPlayerPos;
   if (!target)
     return;
@@ -79,7 +81,9 @@ function basicAI(
     return;
   }
 
-  chaseTarget(world, entityId, target.x, target.y, map);
+  if (ai.canMove !== false) {
+    chaseTarget(world, entityId, target.x, target.y, map);
+  }
 }
 
 function chaseTarget(

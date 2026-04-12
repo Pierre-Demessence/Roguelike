@@ -23,6 +23,8 @@ interface EnemyInput {
   name: string;
   aiType: string;
   attributes: Attributes;
+  canAttack?: boolean;
+  canMove?: boolean;
   fgColor: string;
   glyph: string;
   level?: number;
@@ -35,8 +37,12 @@ export function enemy(input: EnemyInput): EntityTemplate {
     name: input.id,
     tags: ['blockers'],
     components: {
-      ais: { type: input.aiType },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Actor },
+      ais: {
+        type: input.aiType,
+        ...(input.canMove === false && { canMove: false }),
+        ...(input.canAttack === false && { canAttack: false }),
+      },
       fighters: {
         attributes: input.attributes,
         blocksRemaining: 0,

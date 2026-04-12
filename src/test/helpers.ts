@@ -1,3 +1,4 @@
+import type { AI } from '@/components/ai';
 import type { Fighter } from '@/components/fighter';
 import type { EntityId } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
@@ -39,6 +40,10 @@ export function createTestContext(overrides: Partial<TurnContext> = {}): TurnCon
   };
 }
 
+const DEFAULT_AI: AI = {
+  type: 'basic',
+};
+
 const DEFAULT_RENDERABLE: Renderable = {
   name: 'Test Entity',
   fgColor: '#fff',
@@ -63,6 +68,11 @@ export class EntityBuilder {
   constructor(world: World) {
     this.world = world;
     this.id = world.createEntity();
+  }
+
+  ai(overrides: Partial<AI> = {}): this {
+    this.world.ais.set(this.id, { ...DEFAULT_AI, ...overrides });
+    return this;
   }
 
   at(x: number, y: number): this {
