@@ -15,6 +15,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Ranged combat | Bows and spells with attack range; accuracy falloff over distance | Mid |
 | **Magic system** | **Full spell system: learned spells + one-use scroll spells. INT/WIL-based. Spell schools (Fire, Ice, Healing, etc.). Scrolls tie into unidentified-items system — unknown until first use. MP costs, cooldowns or casting time via speed system.** | **Mid** |
 | Status effects | Poison, bleeding, confusion, burning — persist across turns, affect stats | Mid |
+| Combat event chain hooks | Post-attack hook system: on-hit → apply status, on-crit → trigger bleed, on-kill → chain explosion. Prerequisite for status effects and enchantment procs | Short |
 | Shield bash / knockback | Off-hand attacks that push enemies back a tile | Short |
 | Block & parry | DEX roll to negate damage entirely; tied to shield/weapon type | Short |
 | Combo system | Consecutive hits chain for +damage multiplier; resets on miss | Short |
@@ -34,6 +35,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Hunger clock | Food items manage hunger; starvation weakens stats | Mid |
 | Armor degradation | Durability stat; gear weakens over many hits, needs repair | Mid |
 | Fortitude saves | Resist status effects via CON-like attribute | Short |
+| Inventory capacity | Maximum item count in inventory; excess requires drop/leave. Prevents infinite hoarding | Short |
 
 ## Gameplay — Items & Equipment
 
@@ -87,6 +89,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Special rooms | Shrines, trap gauntlets, armoury caches, ritual chambers | Mid |
 | Environmental hazards | Acid pools, fire traps, spike traps, gas vents, crumbling floors | Mid |
 | Destructible terrain | Walls weaken after hits for puzzle-combat moments | Mid |
+| Room spawn tracking | Flag rooms as `spawned` to prevent enemy/item re-population on revisit. Prerequisite for multi-floor | Short |
 | Darkness mechanic | Unlit rooms reduce FOV; torches provide visibility | Short |
 | Tavern hub | Safe room between levels with NPC barkeeper, trading, quest-givers | Mid |
 | Merchant NPC | Roaming trader in random rooms; buys/sells gear | Mid |
