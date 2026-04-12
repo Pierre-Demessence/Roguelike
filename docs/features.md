@@ -6,12 +6,12 @@
 | Turn-based movement | ✅ | Cardinal movement via arrow keys |
 | Field of view | ✅ | Recursive shadowcasting, fog of war |
 | Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
-| Monster AI | ✅ | Chase behavior when visible to player |
-| Monster types | ✅ | Orc (o), Troll (T) |
+| Monster AI | ✅ | Chase behavior when visible to player; generic canMove/canAttack behavior flags for diverse entity archetypes |
+| Monster types | ✅ | Orc (o), Troll (T), Target Dummy (d), Combat Dummy (D) |
 | Permadeath | ✅ | Game ends on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
-| Equipment system | ✅ | 5 slots (MainHand, OffHand, Body, Head, Feet), inventory swapping, 11 item types |
-| Attributes | ✅ | STR/DEX/INT with D&D-style modifiers (floor((stat-10)/2)) |
+| Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping, 26 item types |
+| Attributes | ✅ | 8 stats (STR/DEX/INT/CON/AGI/WIL/PER/LCK) with modifier = stat - 10 |
 | HP & MP bars | ✅ | Visual HP + MP display in HUD |
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |
@@ -37,3 +37,4 @@
 | Mouse click-to-move | ✅ | Click any tile to move one step toward it (or attack an adjacent enemy); same-tile click waits |
 | Panel launcher | ✅ | Non-closable floating toolbar with icon buttons to toggle Character, Inventory, Log panels and open the Main Menu; active-state highlighting for open panels |
 | Testing utilities | ✅ | Vitest test runner + helpers: EntityBuilder (fluent entity assembly), createTestMap, createMockRenderer, createTestContext; collocated tests (*.test.ts next to source) |
+| Test room / sandbox | ✅ | Main menu "Test Room" mode: single open room, all items in a grid, passive + hostile target dummies for combat testing |

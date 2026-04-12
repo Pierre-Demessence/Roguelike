@@ -10,6 +10,7 @@ import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_R
 import { content } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
+import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { deleteSlot, getMostRecentSlot, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
@@ -168,6 +169,7 @@ export class Game {
       onResume: () => this.resumeGame(),
       onSaveToSlot: index => this.saveToSlot(index),
       onSetRenderer: type => this.setRenderer(type),
+      onStartTestRoom: () => this.startTestRoom(),
       requestRender: () => this.requestRender(),
       submitAction: action => this.submitAction(action),
     };
@@ -450,6 +452,33 @@ export class Game {
     }
   }
 
+  private spawnTestRoomDummies(playerX: number, playerY: number): void {
+    const targetDummy = content.enemies.find(t => t.name === 'targetDummy');
+    const combatDummy = content.enemies.find(t => t.name === 'combatDummy');
+    if (targetDummy)
+      spawnEnemy(this.world, targetDummy, { x: playerX + 3, y: playerY });
+    if (combatDummy)
+      spawnEnemy(this.world, combatDummy, { x: playerX - 3, y: playerY });
+  }
+
+  private spawnTestRoomItems(_playerX: number, _playerY: number): void {
+    const allItems = content.items;
+    const startX = 2;
+    const startY = 2;
+    const cols = 8;
+    let col = 0;
+    let row = 0;
+
+    for (const template of allItems) {
+      spawnItem(this.world, template, { x: startX + col * 2, y: startY + row * 2 });
+      col++;
+      if (col >= cols) {
+        col = 0;
+        row++;
+      }
+    }
+  }
+
   private startNewGame(): void {
     popAllScreens();
     deathData.value = null;
@@ -470,6 +499,45 @@ export class Game {
     this.generateLevel();
     this.log.add('Welcome to the dungeon! Arrow keys to move.', { category: 'system', color: '#0ff' });
     this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  F6=save  ESC=pause', { category: 'system', color: '#0ff' });
+    this.enterPlayingState();
+    this.runSystems();
+  }
+
+  private startTestRoom(): void {
+    popAllScreens();
+    deathData.value = null;
+    playerStatus.value = null;
+    this.world = new World();
+    this.playerId = -1;
+    this.dungeonLevel = 0;
+    this.killCount = 0;
+    this.turnNumber = 0;
+    this.elapsedTime = 0;
+    this.lastAutoSaveElapsed = 0;
+    this.logEntryId = 0;
+    this.log = new MessageLog();
+    this.pendingAction = null;
+
+    this.attachWorldListeners();
+
+    const TEST_ROOM_W = 50;
+    const TEST_ROOM_H = 40;
+    this.map = generateTestRoom(TEST_ROOM_W, TEST_ROOM_H);
+
+    const centerX = Math.floor(TEST_ROOM_W / 2);
+    const centerY = Math.floor(TEST_ROOM_H / 2);
+    this.playerId = createPlayer(this.world, { x: centerX, y: centerY });
+
+    const dagger = content.items.find(t => t.name === 'dagger')!;
+    const daggerId = spawnItem(this.world, dagger, { x: centerX, y: centerY });
+    this.world.positions.delete(daggerId);
+    const equip = this.world.equipments.get(this.playerId)!;
+    equip.slots[EquipmentSlot.MainHand] = daggerId;
+
+    this.spawnTestRoomItems(centerX, centerY);
+    this.spawnTestRoomDummies(centerX, centerY);
+
+    this.log.add('Test Room — all items and dummies spawned.', { category: 'system', color: '#ff0' });
     this.enterPlayingState();
     this.runSystems();
   }

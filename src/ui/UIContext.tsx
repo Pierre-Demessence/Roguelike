@@ -17,6 +17,7 @@ export interface EngineActions {
   onResume: () => void;
   onSaveToSlot: (index: number) => void;
   onSetRenderer: (type: 'ascii' | 'tiles') => void;
+  onStartTestRoom: () => void;
   requestRender: () => void;
   submitAction: (action: ActionType) => void;
 }

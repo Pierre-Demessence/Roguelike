@@ -21,9 +21,9 @@ src/
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)
 ├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)
-│   ├── ai.ts                — AI component (basic, confused) + AIDef
+│   ├── ai.ts                — AI component (basic, confused; canMove/canAttack behavior flags) + AIDef
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable + EquippableDef
-│   ├── fighter.ts           — Attributes (STR/DEX/INT), Fighter component + FighterDef
+│   ├── fighter.ts           — Attributes (STR/DEX/INT/CON/AGI/WIL/PER/LCK), Fighter component + FighterDef
 │   ├── inventory.ts         — Inventory (items list) + InventoryDef, Equipment (slot map) + EquipmentDef
 │   ├── item.ts              — ItemComponent, ItemEffect + ItemDef
 │   ├── position.ts          — EntityId, Position + PositionDef
@@ -54,7 +54,8 @@ src/
 │   ├── combat.test.ts       — Combat math tests (attributeModifier, computeCombatStats, meleeAttack)
 │   └── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
 ├── map/                     # Map layer
-│   └── game-map.ts          — GameMap class, dungeon generation
+│   ├── game-map.ts          — GameMap class, dungeon generation
+│   └── test-room.ts         — generateTestRoom(): single open room for sandbox mode
 ├── rendering/               # Display layer
 │   ├── base-renderer.ts     — Abstract base (shared: viewport, message log, canvas sizing)
 │   ├── ascii-renderer.ts    — ASCII/glyph rendering (Template Method subclass)
@@ -86,7 +87,7 @@ src/
 │   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text
 ├── content/                 # Data-driven content definitions
 │   ├── builders.ts          — Builder functions (enemy, player, consumable, weapon, armor) returning EntityTemplate
-│   ├── enemies.ts           — ENEMY_TEMPLATES array (uses builders)
+│   ├── enemies.ts           — ENEMY_TEMPLATES array (orc, troll, target dummy, combat dummy)
 │   ├── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
 │   └── player.ts            — PLAYER_TEMPLATE (uses player builder)
 ├── test/                    # Shared test infrastructure

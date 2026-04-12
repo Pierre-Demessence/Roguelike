@@ -11,7 +11,7 @@ const TITLE_ART = ` ____                        _ _ _
             |___/                          `;
 
 export function MainMenu() {
-  const { getMostRecentSave, onLoadFromSlot, onNewGame } = useEngine();
+  const { getMostRecentSave, onLoadFromSlot, onNewGame, onStartTestRoom } = useEngine();
   const [error, setError] = useState<string | null>(null);
   const mostRecentSave = getMostRecentSave();
   const preview = mostRecentSave?.metadata;
@@ -70,6 +70,9 @@ export function MainMenu() {
           onClick={() => pushScreen('settings-screen')}
         >
           Settings
+        </button>
+        <button class="menu-btn menu-btn--dim" onClick={onStartTestRoom}>
+          Test Room
         </button>
       </div>
     </div>
