@@ -48,7 +48,6 @@ function pickup(ctx: TurnContext): void {
   inv.items.push(itemId);
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`Picked up ${name}.`, { category: 'loot', color: '#0ff' });
   ctx.world.events.emit({
     entityId: ctx.playerId,
     itemId,
