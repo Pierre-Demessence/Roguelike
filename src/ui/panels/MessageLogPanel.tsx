@@ -84,16 +84,18 @@ export function MessageLogPanel() {
   const detailed = viewMode === 'detailed';
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const isAtBottom = useSignal(true);
+  const wasAtBottom = useRef(true);
   const showNewBtn = useSignal(false);
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && isAtBottom.value) {
+    if (!el)
+      return;
+    if (wasAtBottom.current) {
       el.scrollTop = el.scrollHeight;
       showNewBtn.value = false;
     }
-    else if (el && !isAtBottom.value) {
+    else {
       showNewBtn.value = true;
     }
   }, [messages]);
@@ -103,7 +105,7 @@ export function MessageLogPanel() {
     if (!el)
       return;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
-    isAtBottom.value = atBottom;
+    wasAtBottom.current = atBottom;
     if (atBottom)
       showNewBtn.value = false;
   }, []);
@@ -112,7 +114,7 @@ export function MessageLogPanel() {
     const el = scrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
-      isAtBottom.value = true;
+      wasAtBottom.current = true;
       showNewBtn.value = false;
     }
   }, []);
