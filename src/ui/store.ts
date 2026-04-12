@@ -55,11 +55,16 @@ export interface PlayerStatus {
   totalArmor: number;
   wil: number;
   equipment: {
+    amulet: EquipmentSlotInfo;
+    body: EquipmentSlotInfo;
+    cloak: EquipmentSlotInfo;
+    feet: EquipmentSlotInfo;
+    hands: EquipmentSlotInfo;
+    head: EquipmentSlotInfo;
     mainHand: EquipmentSlotInfo;
     offHand: EquipmentSlotInfo;
-    body: EquipmentSlotInfo;
-    head: EquipmentSlotInfo;
-    feet: EquipmentSlotInfo;
+    ring1: EquipmentSlotInfo;
+    ring2: EquipmentSlotInfo;
   };
 }
 

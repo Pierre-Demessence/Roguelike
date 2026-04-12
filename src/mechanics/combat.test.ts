@@ -157,11 +157,14 @@ describe('resolveAttack', () => {
       critChance: 0,
       defense: 0,
       dexMod: 0,
+      dualWieldReduction: 0,
       fovRadius: 10,
       intMod: 0,
+      isDualWielding: false,
       lckMod: 0,
       maxHp: 20,
       maxMp: 10,
+      offHandWeapon: null,
       perMod: 0,
       shield: null,
       strMod: 0,
@@ -351,7 +354,7 @@ describe('resetBlocksForTurn', () => {
       slot: 'offHand',
     });
     world.equipments.set(id, {
-      slots: { body: null, feet: null, head: null, mainHand: null, offHand: shieldId },
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: null, offHand: shieldId, ring1: null, ring2: null },
     });
 
     resetBlocksForTurn(world, id);

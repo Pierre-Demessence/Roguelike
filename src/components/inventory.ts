@@ -29,13 +29,19 @@ export const EquipmentDef: ComponentDef<Equipment> = {
   deserialize(raw, label) {
     const p = asObject(raw, label);
     const slots = asObject(p.slots, `${label}.slots`);
+    const slot = (key: string) => slots[key] == null ? null : asNumber(slots[key], `${label}.slots.${key}`);
     return {
       slots: {
-        body: slots.body == null ? null : asNumber(slots.body, `${label}.slots.body`),
-        feet: slots.feet == null ? null : asNumber(slots.feet, `${label}.slots.feet`),
-        head: slots.head == null ? null : asNumber(slots.head, `${label}.slots.head`),
-        mainHand: slots.mainHand == null ? null : asNumber(slots.mainHand, `${label}.slots.mainHand`),
-        offHand: slots.offHand == null ? null : asNumber(slots.offHand, `${label}.slots.offHand`),
+        amulet: slot('amulet'),
+        body: slot('body'),
+        cloak: slot('cloak'),
+        feet: slot('feet'),
+        hands: slot('hands'),
+        head: slot('head'),
+        mainHand: slot('mainHand'),
+        offHand: slot('offHand'),
+        ring1: slot('ring1'),
+        ring2: slot('ring2'),
       },
     };
   },

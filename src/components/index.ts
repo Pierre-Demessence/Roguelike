@@ -1,5 +1,5 @@
 export type { AI } from './ai';
-export type { ArmorStats, Equippable, ShieldStats, WeaponStats } from './equipment';
+export type { ArmorStats, Equippable, EquipRequirements, ShieldStats, WeaponStats } from './equipment';
 export type { Attributes, Fighter } from './fighter';
 export type { Equipment, Inventory } from './inventory';
 export type { ItemComponent, ItemEffect } from './item';

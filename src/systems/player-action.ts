@@ -1,6 +1,7 @@
-import type { EquipmentSlot } from '@/components/equipment';
+import type { EquipmentSlot, EquipRequirements } from '@/components/equipment';
 import type { System, TurnContext } from '@/types';
 
+import { EquipmentSlot as ES } from '@/components/equipment';
 import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics/combat';
 import { TileType } from '@/types';
 
@@ -56,6 +57,33 @@ function pickup(ctx: TurnContext): void {
   });
 }
 
+function meetsRequirements(ctx: TurnContext, reqs: EquipRequirements | undefined): boolean {
+  if (!reqs)
+    return true;
+  const attrs = ctx.world.fighters.get(ctx.playerId)!.attributes;
+  if (reqs.str != null && attrs.str < reqs.str)
+    return false;
+  if (reqs.dex != null && attrs.dex < reqs.dex)
+    return false;
+  if (reqs.int != null && attrs.int < reqs.int)
+    return false;
+  if (reqs.agi != null && attrs.agi < reqs.agi)
+    return false;
+  return true;
+}
+
+function unequipSlotToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
+  const equip = ctx.world.equipments.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const currentId = equip.slots[slot];
+  if (currentId === null)
+    return;
+  equip.slots[slot] = null;
+  inv.items.push(currentId);
+  const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
+  ctx.log.add(`You unequip ${currentName}.`, { category: 'loot', color: '#aaa' });
+}
+
 function activateItem(ctx: TurnContext, index: number): void {
   const inv = ctx.world.inventories.get(ctx.playerId)!;
   if (index < 0 || index >= inv.items.length)
@@ -65,8 +93,30 @@ function activateItem(ctx: TurnContext, index: number): void {
   const equippable = ctx.world.equippables.get(itemId);
 
   if (equippable) {
+    if (!meetsRequirements(ctx, equippable.requirements)) {
+      const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+      ctx.log.add(`You don't meet the requirements to equip ${itemName}.`, { category: 'loot', color: '#f88' });
+      return;
+    }
+
     const slot = equippable.slot;
     const equip = ctx.world.equipments.get(ctx.playerId)!;
+
+    // Two-handed: equipping a 2H weapon also clears offHand
+    if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
+      unequipSlotToInventory(ctx, ES.OffHand);
+    }
+    // Equipping offHand: clear a 2H main hand if present
+    if (slot === ES.OffHand) {
+      const mainId = equip.slots[ES.MainHand];
+      if (mainId !== null) {
+        const mainEq = ctx.world.equippables.get(mainId);
+        if (mainEq?.weaponStats?.twoHanded) {
+          unequipSlotToInventory(ctx, ES.MainHand);
+        }
+      }
+    }
+
     const currentId = equip.slots[slot];
     if (currentId !== null) {
       inv.items.splice(index, 1, currentId);
@@ -125,7 +175,27 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
     return;
   }
 
+  if (!meetsRequirements(ctx, equippable.requirements)) {
+    const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+    ctx.log.add(`You don't meet the requirements to equip ${itemName}.`, { category: 'loot', color: '#f88' });
+    return;
+  }
+
   const equip = ctx.world.equipments.get(ctx.playerId)!;
+
+  if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
+    unequipSlotToInventory(ctx, ES.OffHand);
+  }
+  if (slot === ES.OffHand) {
+    const mainId = equip.slots[ES.MainHand];
+    if (mainId !== null) {
+      const mainEq = ctx.world.equippables.get(mainId);
+      if (mainEq?.weaponStats?.twoHanded) {
+        unequipSlotToInventory(ctx, ES.MainHand);
+      }
+    }
+  }
+
   const currentId = equip.slots[slot];
   if (currentId !== null) {
     inv.items.splice(itemIndex, 1, currentId);
@@ -141,16 +211,7 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
 }
 
 function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
-  const equip = ctx.world.equipments.get(ctx.playerId)!;
-  const itemId = equip.slots[slot];
-  if (itemId === null)
-    return;
-
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
-  equip.slots[slot] = null;
-  inv.items.push(itemId);
-  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
-  ctx.log.add(`You unequip ${itemName}.`, { category: 'loot', color: '#aaa' });
+  unequipSlotToInventory(ctx, slot);
 }
 
 function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number): void {

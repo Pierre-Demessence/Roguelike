@@ -1,3 +1,4 @@
+import type { EquipRequirements } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
 import type { ItemEffect } from '@/components/item';
 import type { EntityTemplate } from '@/ecs/template';
@@ -68,11 +69,16 @@ export function player(input: PlayerInput): EntityTemplate {
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Actor },
       equipments: {
         slots: {
+          [EquipmentSlot.Amulet]: null,
           [EquipmentSlot.Body]: null,
+          [EquipmentSlot.Cloak]: null,
           [EquipmentSlot.Feet]: null,
+          [EquipmentSlot.Hands]: null,
           [EquipmentSlot.Head]: null,
           [EquipmentSlot.MainHand]: null,
           [EquipmentSlot.OffHand]: null,
+          [EquipmentSlot.Ring1]: null,
+          [EquipmentSlot.Ring2]: null,
         },
       },
       fighters: {
@@ -120,6 +126,7 @@ interface WeaponInput {
   damageSides: number;
   fgColor: string;
   glyph: string;
+  requirements?: EquipRequirements;
   slot: EquipmentSlot;
   twoHanded?: boolean;
 }
@@ -130,6 +137,7 @@ export function weapon(input: WeaponInput): EntityTemplate {
     components: {
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
       equippables: {
+        requirements: input.requirements,
         slot: input.slot,
         weaponStats: {
           accuracyBonus: input.accuracyBonus,
@@ -155,6 +163,7 @@ interface ArmorInput {
   evBonus: number;
   fgColor: string;
   glyph: string;
+  requirements?: EquipRequirements;
   slot: EquipmentSlot;
 }
 
@@ -162,7 +171,7 @@ export function armor(input: ArmorInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, slot: input.slot },
+      equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, requirements: input.requirements, slot: input.slot },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
     },
   };

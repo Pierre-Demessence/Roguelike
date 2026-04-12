@@ -556,11 +556,16 @@ export class Game {
       totalArmor: stats.totalArmor,
       wil: fighter.attributes.wil,
       equipment: {
+        amulet: slotInfo(EquipmentSlot.Amulet),
         body: slotInfo(EquipmentSlot.Body),
+        cloak: slotInfo(EquipmentSlot.Cloak),
         feet: slotInfo(EquipmentSlot.Feet),
+        hands: slotInfo(EquipmentSlot.Hands),
         head: slotInfo(EquipmentSlot.Head),
         mainHand: slotInfo(EquipmentSlot.MainHand),
         offHand: slotInfo(EquipmentSlot.OffHand),
+        ring1: slotInfo(EquipmentSlot.Ring1),
+        ring2: slotInfo(EquipmentSlot.Ring2),
       },
     };
   }

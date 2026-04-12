@@ -3,11 +3,16 @@ import type { ComponentDef } from '@/ecs/component-store';
 import { asNumber, asObject } from '@/ecs/validation';
 
 export const EquipmentSlot = {
+  Amulet: 'amulet',
   Body: 'body',
+  Cloak: 'cloak',
   Feet: 'feet',
+  Hands: 'hands',
   Head: 'head',
   MainHand: 'mainHand',
   OffHand: 'offHand',
+  Ring1: 'ring1',
+  Ring2: 'ring2',
 } as const;
 export type EquipmentSlot = (typeof EquipmentSlot)[keyof typeof EquipmentSlot];
 
@@ -37,8 +42,16 @@ export interface ShieldStats {
   maxBlocksPerTurn: number;
 }
 
+export interface EquipRequirements {
+  agi?: number;
+  dex?: number;
+  int?: number;
+  str?: number;
+}
+
 export interface Equippable {
   armorStats?: ArmorStats;
+  requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   slot: EquipmentSlot;
   weaponStats?: WeaponStats;
@@ -79,6 +92,20 @@ function parseShieldStats(raw: unknown, label: string): ShieldStats {
   };
 }
 
+function parseRequirements(raw: unknown, label: string): EquipRequirements {
+  const p = asObject(raw, label);
+  const result: EquipRequirements = {};
+  if (p.str != null)
+    result.str = asNumber(p.str, `${label}.str`);
+  if (p.dex != null)
+    result.dex = asNumber(p.dex, `${label}.dex`);
+  if (p.int != null)
+    result.int = asNumber(p.int, `${label}.int`);
+  if (p.agi != null)
+    result.agi = asNumber(p.agi, `${label}.agi`);
+  return result;
+}
+
 export const EquippableDef: ComponentDef<Equippable> = {
   name: 'equippables',
   serialize: v => structuredClone(v),
@@ -90,6 +117,7 @@ export const EquippableDef: ComponentDef<Equippable> = {
     }
     return {
       armorStats: p.armorStats ? parseArmorStats(p.armorStats, `${label}.armorStats`) : undefined,
+      requirements: p.requirements ? parseRequirements(p.requirements, `${label}.requirements`) : undefined,
       shieldStats: p.shieldStats ? parseShieldStats(p.shieldStats, `${label}.shieldStats`) : undefined,
       slot: slot as EquipmentSlot,
       weaponStats: p.weaponStats ? parseWeaponStats(p.weaponStats, `${label}.weaponStats`) : undefined,

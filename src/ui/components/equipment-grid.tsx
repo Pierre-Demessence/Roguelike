@@ -135,9 +135,14 @@ export function EquipmentGrid() {
   return (
     <div class="equip-grid">
       <EquipCell slot={ES.Head} label="He" info={eq.head} gridArea="head" />
+      <EquipCell slot={ES.Cloak} label="Cl" info={eq.cloak} gridArea="cloak" />
+      <EquipCell slot={ES.Ring1} label="R1" info={eq.ring1} gridArea="r1" />
+      <EquipCell slot={ES.Amulet} label="Am" info={eq.amulet} gridArea="am" />
+      <EquipCell slot={ES.Ring2} label="R2" info={eq.ring2} gridArea="r2" />
       <EquipCell slot={ES.MainHand} label="MH" info={eq.mainHand} gridArea="mh" />
       <EquipCell slot={ES.Body} label="Bo" info={eq.body} gridArea="body" />
       <EquipCell slot={ES.OffHand} label="OH" info={eq.offHand} gridArea="oh" />
+      {/* <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" /> */}
       <EquipCell slot={ES.Feet} label="Fe" info={eq.feet} gridArea="feet" />
     </div>
   );

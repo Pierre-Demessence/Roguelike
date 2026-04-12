@@ -11,6 +11,8 @@ import {
   CRIT_PER_DEX,
   CRIT_PER_LCK,
   DEFAULT_CRIT_MULTIPLIER,
+  DUAL_WIELD_MAIN_PENALTY,
+  DUAL_WIELD_OFF_PENALTY,
   HIT_CHANCE_PER_POINT,
   HP_GROWTH,
   MAX_HIT_CHANCE,
@@ -41,12 +43,15 @@ export interface CombatStats {
   critChance: number;
   defense: number;
   dexMod: number;
+  dualWieldReduction: number;
   fovRadius: number;
   intMod: number;
+  isDualWielding: boolean;
 
   lckMod: number;
   maxHp: number;
   maxMp: number;
+  offHandWeapon: WeaponStats | null;
   perMod: number;
   shield: ShieldStats | null;
   strMod: number;
@@ -70,21 +75,25 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const lckMod = attributeModifier(clampStat(attrs.lck));
 
   let weapon: WeaponStats = UNARMED_WEAPON;
+  let offHandWeapon: WeaponStats | null = null;
   let shield: ShieldStats | null = null;
   let totalArmor = 0;
   let totalEvBonus = 0;
 
   const equip = world.equipments.get(entityId);
   if (equip) {
-    for (const itemId of Object.values(equip.slots)) {
+    for (const [slotKey, itemId] of Object.entries(equip.slots)) {
       if (itemId === null)
         continue;
       const eq = world.equippables.get(itemId);
       if (!eq)
         continue;
 
-      if (eq.weaponStats && eq.slot === 'mainHand') {
+      if (eq.weaponStats && slotKey === 'mainHand') {
         weapon = eq.weaponStats;
+      }
+      if (eq.weaponStats && slotKey === 'offHand') {
+        offHandWeapon = eq.weaponStats;
       }
       if (eq.shieldStats) {
         shield = eq.shieldStats;
@@ -97,6 +106,9 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
       }
     }
   }
+
+  const isDualWielding = offHandWeapon !== null;
+  const dualWieldReduction = isDualWielding ? Math.floor(dexMod / 2) : 0;
 
   const accuracy = dexMod + weapon.accuracyBonus;
   const defense = agiMod + totalEvBonus;
@@ -114,11 +126,14 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
     critChance,
     defense,
     dexMod,
+    dualWieldReduction,
     fovRadius,
     intMod,
+    isDualWielding,
     lckMod,
     maxHp,
     maxMp,
+    offHandWeapon,
     perMod,
     shield,
     strMod,
@@ -204,12 +219,39 @@ export function meleeAttack(
   if (!atkFighter || !defFighter || world.dead.has(defenderId))
     return;
 
+  performSingleAttack(world, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, DUAL_WIELD_MAIN_PENALTY);
+
+  if (attackerStats.isDualWielding && attackerStats.offHandWeapon && !world.dead.has(defenderId)) {
+    performSingleAttack(world, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, DUAL_WIELD_OFF_PENALTY);
+  }
+}
+
+function performSingleAttack(
+  world: World,
+  attackerId: EntityId,
+  defenderId: EntityId,
+  attackerStats: CombatStats,
+  defenderStats: CombatStats,
+  weapon: WeaponStats,
+  dualPenalty: number,
+): void {
+  const defFighter = world.fighters.get(defenderId);
+  if (!defFighter || world.dead.has(defenderId))
+    return;
+
   const atkName = world.renderables.get(attackerId)?.name ?? '?';
   const defName = world.renderables.get(defenderId)?.name ?? '?';
   const isPlayer = world.players.has(attackerId);
   const weaponName = getWeaponName(world, attackerId) ?? 'fists';
 
-  const result = resolveAttack(attackerStats, defenderStats, defFighter.blocksRemaining);
+  const accPenalty = attackerStats.isDualWielding
+    ? Math.min(0, dualPenalty + attackerStats.dualWieldReduction)
+    : 0;
+  const adjustedStats: CombatStats = attackerStats.isDualWielding
+    ? { ...attackerStats, accuracy: attackerStats.accuracy + weapon.accuracyBonus - attackerStats.weapon.accuracyBonus + accPenalty, weapon }
+    : attackerStats;
+
+  const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining);
 
   if (!result.hit) {
     world.events.emit({

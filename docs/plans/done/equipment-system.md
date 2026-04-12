@@ -1,152 +1,345 @@
-# Equipment System with Stats & Dice Combat
+---
+status: done
+created: 2025-04-12
+last-updated: 2025-04-13
+depends-on: [expanded-attributes]
+blocks: []
+---
 
-## Game Design
+# Equipment System
 
-### Attributes
+Comprehensive plan for how items are equipped, unequipped, and
+affect entity stats. Covers equipment slots, stat requirements,
+two-handed weapons, shield mechanics, and the full equip/unequip
+pipeline.
 
-D&D-style: `modifier = floor((attribute - 10) / 2)`
+> **Depends on:** Expanded Attributes (8-stat model, combat formulas).
+> **Interacts with:** Material System (provides items with stats),
+> Race/Class (slot restrictions from race traits).
+>
+> **Save compatibility:** Pre-V1 — old saves can break freely.
+> No migration needed.
 
-| Attribute | Abbr | Start | Mod | Effect |
-|-----------|------|-------|-----|--------|
-| Strength | STR | 12 | +1 | +HP, +melee damage |
-| Dexterity | DEX | 12 | +1 | +accuracy, +evasion |
-| Intelligence | INT | 10 | +0 | +MP (future magic) |
+## Design Reference
 
-### Resource Pools
+- `docs/design/combat-attribute-system.md` — combat pipeline, shield
+  mechanics, weapon properties
+- `docs/plans/material-system.md` — item creation (base type × material)
+- `docs/plans/race-class.md` — slot restrictions from racial traits
+- `docs/IDEA-BOX.md` — dual wielding, amulets/rings, shield bash
 
-| Pool | Formula | Starting |
-|------|---------|----------|
-| HP | 20 + STR_mod × 5 | 25 |
-| MP | 10 + INT_mod × 5 | 10 |
+## Current State
 
-### Defensive Stats
+5 equipment slots, simple equip/unequip:
 
-| Stat | Full Name | Formula |
-|------|-----------|---------|
-| AC | Armor Class | Sum of equipment AC bonuses |
-| EV | Evasion Value | 10 + DEX_mod + equipment EV bonuses |
+```typescript
+// src/components/equipment.ts
+EquipmentSlot: body | feet | head | mainHand | offHand
 
-### Equipment Slots
+// src/components/inventory.ts
+Equipment: { slots: Record<EquipmentSlot, EntityId | null> }
 
-| Slot | Typical Items |
-|------|--------------|
-| Main Hand | Swords, daggers |
-| Off Hand | Shields |
-| Body | Leather armor, chain mail |
-| Head | Caps, helms |
-| Feet | Boots |
+// Equippable component on the item entity
+Equippable: { slot, weaponStats?, armorStats? }
+```
 
-### Combat Resolution (dice-based, 2 phases)
+- No stat requirements
+- No two-handed weapons
+- Shields are just armor in the offHand slot
+- No block mechanics
+- `computeCombatStats()` sums all equipped items' armorStats
 
-**Phase 1 — Hit Roll**
+## Equipment Slots
 
-- Roll: `1d20 + DEX_mod + weapon_accuracy`
-- Target: defender's **EV**
-- Roll >= EV → **Hit**, otherwise **Miss**
+### Expanded slot inventory
 
-**Phase 2 — Damage Roll** (on hit only)
+| Slot | Current | Category | Notes |
+|------|---------|----------|-------|
+| `mainHand` | ✅ | Weapon / Shield | Primary weapon |
+| `offHand` | ✅ | Shield / Weapon | Shield, or second weapon (dual wield) |
+| `body` | ✅ | Armor | Chest armor |
+| `head` | ✅ | Armor | Helmets, caps |
+| `feet` | ✅ | Armor | Boots |
+| `hands` | ❌ new | Armor | Gloves, gauntlets |
+| `cloak` | ❌ new | Armor/Accessory | Cloaks, capes |
+| `ring1` | ❌ new | Accessory | Ring slot 1 |
+| `ring2` | ❌ new | Accessory | Ring slot 2 |
+| `amulet` | ❌ new | Accessory | Necklaces, amulets |
 
-- Roll: `weapon_damage_dice + STR_mod`
-- Subtract defender's **AC**
-- Minimum **1 damage** on any hit
-- Example: Long Sword (1d8) + STR_mod(+1) = rolls 5 = 6 total, minus AC 2 = **4 damage**
+**10 slots total.** Belt excluded for now (inventory expansion
+is a separate system).
 
-### Item Catalog
+Accessories (rings, amulets) provide passive stat bonuses or
+special effects. They don't have armor/weapon stats — they have
+their own effect model (future, can start with flat stat bonuses).
 
-**Weapons** (Main Hand):
+### Slot categories
 
-| Item | Damage | Accuracy | Glyph |
-|------|--------|----------|-------|
-| Dagger | 1d4 | +2 | `/` |
-| Short Sword | 1d6 | +0 | `/` |
-| Long Sword | 1d8 | +0 | `/` |
+| Category | Stats Model | Slots |
+|----------|------------|-------|
+| **Weapon** | `WeaponStats` | mainHand, offHand (dual wield) |
+| **Shield** | `ShieldStats` | offHand |
+| **Armor** | `ArmorStats` | body, head, feet, hands, cloak |
+| **Accessory** | `AccessoryStats` (future) | ring1, ring2, amulet |
 
-**Shields** (Off Hand):
+## Two-Handed Weapons
 
-| Item | AC | EV | Glyph |
-|------|----|----|-------|
-| Wooden Shield | +1 | +0 | `)` |
-| Iron Shield | +2 | -1 | `)` |
+Some weapons require both hands, occupying mainHand AND offHand:
 
-**Body Armor**:
+```typescript
+interface WeaponStats {
+  // ... existing fields
+  twoHanded: boolean;  // if true, blocks offHand slot
+}
+```
 
-| Item | AC | EV | Glyph |
-|------|----|----|-------|
-| Leather Armor | +2 | +0 | `[` |
-| Chain Mail | +4 | -1 | `[` |
+**Equip rules:**
 
-**Head**:
+- Equipping a two-handed weapon auto-unequips the offHand item
+- Equipping an offHand item (shield or weapon) auto-unequips a
+  two-handed mainHand weapon
+- UI should show the offHand slot as "locked" when a two-handed
+  weapon is equipped
 
-| Item | AC | EV | Glyph |
-|------|----|----|-------|
-| Leather Cap | +1 | +0 | `^` |
-| Iron Helm | +2 | -1 | `^` |
+**Examples:**
 
-**Boots**:
+- Greatsword: two-handed, high damage dice
+- Greataxe: two-handed, high crit multiplier
+- Longbow (future ranged): two-handed
 
-| Item | AC | EV | Glyph |
-|------|----|----|-------|
-| Leather Boots | +0 | +1 | `"` |
-| Iron Boots | +1 | +0 | `"` |
+Two-handed weapons trade shield defense for higher damage output.
+This is a meaningful build choice.
 
-### Monster Rebalancing
+## Dual Wielding
 
-| Monster | HP | AC | EV | Damage | Accuracy |
-|---------|----|----|-----|--------|----------|
-| Orc | 12 | 1 | 10 | 1d6+1 | +1 |
-| Troll | 20 | 2 | 9 | 2d4+3 | +0 |
+When a one-handed weapon is in the offHand slot:
 
-### UX
+- Entity makes TWO attack rolls per turn (one per weapon)
+- Split accuracy penalty: -2 main hand, -4 off hand
+- DEX reduces the penalty: each penalty reduced by `floor(DEX_mod / 2)`
+  (minimum penalty of 0)
+- Each attack resolves independently through the damage pipeline
+- Block checks are skipped (no shield) but both attacks can crit
 
-- Pickup: `g` key, item goes to inventory (9 slots max)
-- Equip: press item's inventory number (1-9), auto-equips if equippable
-- Swap: equipping to an occupied slot returns old gear to inventory
-- HUD: shows equipped gear `[W:Short Sword] [A:Chain Mail] [H:Cap] [B:Boots]`
-- Combat messages show dice: "You attack Orc (14 vs EV 10 — hit!) for 4 damage"
+## Shield Mechanics
 
-## Implementation Plan
+Shields are a distinct equipment category (not just "armor in offHand").
 
-### Phase 1: Data Model
+### ShieldStats (from combat design doc)
 
-- [x] Add to `types.ts`: `EquipmentSlot`, `Attributes`, `Equippable`, `WeaponStats`, `ArmorStats`
-- [x] Update `Fighter` interface: add `attributes`, `maxMp`, `mp`, `ac`, `ev`
-- [x] Add `equippable?: Equippable` to `Entity`
-- [x] Add dice utility: `rollDice(count, sides)`, `attributeModifier(stat)`
+```typescript
+interface ShieldStats {
+  blockChance: number;      // % chance to block each attack
+  blockValue: number;       // flat damage absorbed per block
+  maxBlocksPerTurn: number; // buckler:1, kite:2, tower:3
+  acBonus?: number;         // minor passive AC (some shields)
+  evBonus?: number;         // EV penalty for heavy shields
+}
+```
 
-### Phase 2: Equipment Logic
+### Per-turn block tracking
 
-- [x] Add `equipment: Record<EquipmentSlot, Entity | null>` to `GameEngine`
-- [x] Modify `useItem()`: equip path (swap logic)
-- [x] Add `getEffectiveStats()` helper: computes total AC, EV, attack bonus, damage bonus from equipment + attributes
+Each shielded entity tracks `blocksRemaining` per turn.
+Reset at the start of each turn.
 
-### Phase 3: Combat Overhaul
+**Decision:** Store as a transient field on the Fighter component:
+`blocksRemaining: number`. The **combat system** resets it at the
+start of each entity's turn (inside the turn processing loop, before
+attack resolution). This keeps it co-located with other combat state
+and avoids a separate component for a single number.
 
-- [x] Rewrite `meleeAttack()` for dice-based hit/damage resolution
-- [x] Add descriptive combat messages with dice values
-- [x] Rebalance player and monster starting stats
+```typescript
+// In Fighter component
+blocksRemaining: number;  // set from shield.maxBlocksPerTurn each turn
+```
 
-### Phase 4: Item Data
+## Stat Requirements
 
-- [x] Create all 12 equipment item factories in `data.ts`
-- [x] Add equipment to room spawning (alongside potions)
+Certain equipment requires minimum attribute values to equip:
 
-### Phase 5: Display
+```typescript
+interface EquipRequirements {
+  str?: number;  // heavy armor, heavy weapons
+  dex?: number;  // rapier, finesse weapons
+  int?: number;  // magic staves (future)
+  agi?: number;  // light armor (for maximum EV bonus)
+}
+```
 
-- [x] Expand HUD: equipment slots + MP bar
-- [x] Add tile sprites for new item glyphs (`/`, `)`, `[`, `^`, `"`)
+Examples:
 
-### Phase 6: Verification
+- Plate Armor: STR 14 required
+- Chain Mail: STR 12 required
+- Rapier: DEX 12 required
+- Greatsword: STR 14 required (two-handed)
+- Robes: no requirement
+- Buckler: no requirement
+- Tower Shield: STR 14 required
 
-- [x] TypeScript compiles clean
-- [x] Browser test: pickup, equip, swap, combat with dice, HUD display
-- [x] Both ASCII and tile modes render new items
-- [x] Peer review
+**Enforcement point:** Check at equip-time. If requirements not met,
+reject the action and display a message. Stat changes (debuffs,
+curses) after equipping do NOT force unequip — the item stays but
+may function at reduced effectiveness (future, or just stays equipped).
 
-## Out of Scope
+This combines with race slot restrictions (from race/class plan):
+both are checked at equip-time.
 
-- No ring/amulet slots
-- No full-screen inventory overlay
-- No monster loot drops
-- No level-scaled item generation
-- No item durability or enchantments
-- No magic spells (MP reserved for future)
+## Equip/Unequip Pipeline
+
+Full flow when a player equips an item:
+
+```
+1. VALIDATE
+   - Is the item in the entity's inventory?
+   - Does the entity have the required slot?
+     (check race slot restrictions)
+   - Does the entity meet stat requirements?
+   - If two-handed weapon: is offHand clear? (or auto-unequip)
+   - If offHand item: is mainHand a two-handed weapon? (or auto-unequip)
+
+2. UNEQUIP current item in target slot (if occupied)
+   - Remove from equipment.slots[slot]
+   - Add back to inventory
+   - Recalculate derived stats
+
+3. EQUIP new item
+   - Remove from inventory
+   - Set equipment.slots[slot] = itemEntityId
+   - If two-handed: also set equipment.slots[offHand] = null (mark locked)
+   - Recalculate derived stats
+
+4. SIDE EFFECTS
+   - Emit EquipEvent / UnequipEvent (future: for cursed items, set bonuses)
+   - Update UI
+```
+
+### Derived stat recalculation
+
+When equipment changes, `computeCombatStats()` must be re-run.
+This includes:
+
+- AC from all equipped armor
+- EV from all equipped armor (including penalties)
+- Weapon stats (from mainHand, or both hands for dual wield)
+- Shield stats (from offHand, if shield)
+- Block state (maxBlocksPerTurn from shield)
+- Any accessory bonuses (future)
+
+Currently this happens lazily (computed when needed). Could move
+to recompute-on-change if performance matters.
+
+## Component Changes
+
+### Equipment slots enum
+
+```typescript
+export const EquipmentSlot = {
+  MainHand: 'mainHand',
+  OffHand: 'offHand',
+  Body: 'body',
+  Head: 'head',
+  Feet: 'feet',
+  Hands: 'hands',
+  Cloak: 'cloak',
+  Ring1: 'ring1',
+  Ring2: 'ring2',
+  Amulet: 'amulet',
+} as const;
+```
+
+### Equippable component
+
+```typescript
+interface Equippable {
+  slot: EquipmentSlot;
+  weaponStats?: WeaponStats;
+  armorStats?: ArmorStats;
+  shieldStats?: ShieldStats;
+  requirements?: EquipRequirements;
+}
+```
+
+`twoHanded` lives on `WeaponStats` (not duplicated on Equippable).
+
+### Equipment component
+
+```typescript
+interface Equipment {
+  slots: Record<EquipmentSlot, EntityId | null>;
+}
+```
+
+Expands from 5 to 10 slots. All new slots default to `null`.
+
+## Open Questions
+
+1. ~~**Accessory stats — how do rings/amulets work?**~~
+   **Resolved:** Accessories (rings, amulets) are empty slots for now.
+   Items exist but do nothing. Enchantment system ("of Might" +2 STR)
+   will add stat bonuses later.
+
+2. ~~**Dual wield accuracy penalty — how much?**~~
+   **Resolved:** Split penalty: -2 main hand, -4 off hand.
+   DEX reduces the penalty by `floor(DEX_mod / 2)`.
+   Two attacks per turn, each through full damage pipeline.
+   No block check (no shield).
+
+3. ~~**Equipment degradation — include now?**~~
+   **Deferred:** Not in this plan.
+
+4. ~~**Cursed items — include now?**~~
+   **Deferred:** Not in this plan.
+
+5. ~~**Set bonuses — include now?**~~
+   **Deferred:** Not in this plan.
+
+6. ~~**Stat debuff after equip — force unequip or reduced effectiveness?**~~
+   **Resolved:** Nothing happens. Item stays equipped. Only checked
+   at equip time.
+
+7. ~~**Block state storage — component or transient?**~~
+   **Resolved:** Transient field on Fighter component. Combat system
+   resets it at the start of each entity's turn.
+
+## Interaction with Other Plans
+
+### Expanded Attributes
+
+- Equipment plan defines HOW weapon/shield stats are used in combat
+- Attribute plan defines the FORMULAS that use those stats
+- No duplication: attribute plan adds the fields, equipment plan
+  defines the equip/unequip flow and validation
+
+### Material System
+
+- Material plan defines HOW items are created (base type × material → stats)
+- Equipment plan defines HOW those items are equipped
+- The Equippable component is shared: material plan populates it,
+  equipment plan reads it
+- ShieldStats is defined here, populated by material plan
+
+### Race/Class
+
+- Race slot restrictions feed into equip-time validation (step 1)
+- Race plan defines WHICH slots are restricted
+- Equipment plan defines HOW restrictions are enforced
+
+## Checklist
+
+- [x] Brainstorm and confirm: new slots, accessory model, dual wield penalty
+- [x] Add ShieldStats to Equippable component (done in expanded-attributes)
+- [x] Add twoHanded flag to WeaponStats (done in expanded-attributes)
+- [x] Implement per-turn block tracking and reset (done in expanded-attributes)
+- [x] Wire shield stats into combat pipeline (done in expanded-attributes)
+- [x] Expand EquipmentSlot enum (5 → 10)
+- [x] Expand Equipment component and deserializer for new slots
+- [x] Update player template with 10 slots
+- [x] Add EquipRequirements to Equippable component
+- [x] Implement equip-time validation (stat requirements)
+- [x] Implement two-handed weapon equip/unequip logic
+- [x] Implement dual-wield attack resolution (-2 main, -4 off, DEX reduces)
+- [x] Update computeCombatStats for 10 slots + dual wield
+- [x] Create placeholder Ring and Amulet items (no stats)
+- [x] Update equip/unequip UI for new slots
+- [x] Tests: equip validation, two-handed, dual wield, block tracking
+- [x] Verify build + all tests pass

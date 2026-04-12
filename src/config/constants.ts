@@ -27,3 +27,8 @@ export const CRIT_PER_LCK = 0.25;
 export const DEFAULT_CRIT_MULTIPLIER = 2;
 
 export const BASE_FOV_RADIUS = 10;
+
+// --- Dual wield constants ---
+
+export const DUAL_WIELD_MAIN_PENALTY = -2;
+export const DUAL_WIELD_OFF_PENALTY = -4;
