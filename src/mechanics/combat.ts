@@ -94,8 +94,6 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
       }
       if (eq.shieldStats) {
         shield = eq.shieldStats;
-        totalArmor += eq.shieldStats.acBonus;
-        totalEvBonus += eq.shieldStats.evBonus;
       }
       if (eq.armorStats) {
         totalArmor += eq.armorStats.acBonus;

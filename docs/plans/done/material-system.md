@@ -210,35 +210,28 @@ The current prototype has hardcoded items:
 Current `armor()` and `weapon()` builders are replaced by a
 single `item(baseType, material)` factory.
 
-## Open Questions
+## Open Questions (Resolved)
 
-1. **How many base types at launch?**
-   Minimum viable: dagger, sword, axe, mace + buckler, kite shield
-   - robe, chain mail, plate + cap, helm + boots. ~12 types?
+1. ~~**How many base types at launch?**~~
+   **Resolved:** 22 base types — 8 weapons (dagger, long sword, war axe, club, mace, greatsword, battleaxe, great mace), 3 shields (buckler, kite, tower), 2 body armor (robe, armor), 2 head (hat, helmet), 2 feet (boots, greaves), 1 cloak, 2 hands (gloves, gauntlets), 1 ring, 1 amulet.
 
-2. **How many materials at launch?**
-   Minimum: wood, leather, iron, steel, silver. 5 materials?
+2. ~~**How many materials at launch?**~~
+   **Resolved:** 6 materials — wood, cloth, bone, leather, iron, steel. Silver deferred.
 
 3. ~~**Shields — separate category or armor subcategory?**~~
-   **Resolved:** Shields are a distinct category with `ShieldStats`
-   (confirmed in design doc and equipment plan).
+   **Resolved:** Shields are a distinct category with `ShieldStats`. Shields are block-only — no AC/EV bonuses.
 
-4. **Weight system — does it exist yet?**
-   Material affects weight, but the weight/carry system doesn't
-   exist. Include weight values now (for future use) or defer?
+4. ~~**Weight system — does it exist yet?**~~
+   **Resolved:** Deferred. Weight field not included yet.
 
-5. **Material stat modifiers — additive or multiplicative?**
-   Additive is simpler (steel sword = 1d6+1 damage). Multiplicative
-   is more dramatic (steel = 1.2× base damage). Additive preferred
-   per IDEA-BOX ("prefer additive").
+5. ~~**Material stat modifiers — additive or multiplicative?**~~
+   **Resolved:** Additive. Steel Sword = 1d6+1 (damageBonus).
 
-6. **How to handle "no material" items?**
-   Consumables (potions, scrolls) have no material. Natural weapons
-   (claws, bite) have no material. These bypass the material system.
+6. ~~**How to handle "no material" items?**~~
+   **Resolved:** Consumables stay in items.ts without material. `materialItem()` is a separate builder.
 
-7. **Item generation — how?**
-   Pick base type → pick valid material (depth-gated) → compute
-   stats. Or curated templates? Or both?
+7. ~~**Item generation — how?**~~
+   **Resolved:** Procedural — random base type, filter valid materials by compat matrix, random pick. No depth gating for now.
 
 ## Preliminary Changes
 
@@ -309,24 +302,22 @@ to whatever Equippable shape the equipment plan defines.
 
 ## Checklist
 
-*Preliminary — will be updated after brainstorming.*
-
-- [ ] Brainstorm and confirm: base type list, material list
-- [ ] Design BaseType data model
-- [ ] Design Material data model
-- [ ] Design ShieldStats component
-- [ ] Extend Equippable component
-- [ ] Implement compatibility matrix
-- [ ] Implement stat computation (baseType × material)
-- [ ] Create base type definitions
-- [ ] Create material definitions
-- [ ] Rewrite item templates using base type × material
-- [ ] Replace weapon()/armor() builders with item() factory
-- [ ] Wire weapon properties into combat pipeline
-- [ ] Wire shield stats into block mechanics
-- [ ] Wire armor penetration into damage pipeline
-- [ ] Implement depth gating for materials
-- [ ] Update item display names ({Material} {BaseType})
-- [ ] Update item glyph colors from material
-- [ ] Tests
-- [ ] Verify build + all tests pass
+- [x] Brainstorm and confirm: base type list, material list
+- [x] Design BaseType data model (`src/types/material.ts`)
+- [x] Design Material data model (`src/types/material.ts`)
+- [ ] ~~Design ShieldStats component~~ (already existed; removed acBonus/evBonus)
+- [x] ~~Extend Equippable component~~ (shields now block-only)
+- [x] Implement compatibility matrix (`isMaterialCompatible()`)
+- [x] Implement stat computation (`materialItem()` builder)
+- [x] Create base type definitions (`src/content/base-types.ts` — 22 types)
+- [x] Create material definitions (`src/content/materials.ts` — 6 materials)
+- [x] Rewrite item templates (consumables in `items.ts`; equipment via `materialItem()`)
+- [x] Add `materialItem()` builder alongside existing `weapon()`/`armor()`/`shield()`
+- [ ] ~~Wire weapon properties into combat pipeline~~ (already wired)
+- [x] Wire shield stats into block mechanics (removed AC/EV from shields)
+- [ ] ~~Wire armor penetration into damage pipeline~~ (already wired)
+- [ ] ~~Implement depth gating for materials~~ (deferred — full random for now)
+- [x] Update item display names (`{Material} {BaseType}`)
+- [x] Update item glyph colors from material
+- [x] Tests (23 material system tests)
+- [x] Verify build + all tests pass (243 total)

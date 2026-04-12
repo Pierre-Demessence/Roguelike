@@ -252,7 +252,7 @@ describe('resolveAttack', () => {
       return values[callIndex++] ?? 0.5;
     });
 
-    const shield = { acBonus: 0, blockChance: 50, blockValue: 100, evBonus: 0, maxBlocksPerTurn: 1 };
+    const shield = { blockChance: 50, blockValue: 100, maxBlocksPerTurn: 1 };
     const result = resolveAttack(
       makeStats({ accuracy: 20 }),
       makeStats({ shield }),
@@ -272,7 +272,7 @@ describe('resolveAttack', () => {
       return values[callIndex++] ?? 0.5;
     });
 
-    const shield = { acBonus: 0, blockChance: 100, blockValue: 999, evBonus: 0, maxBlocksPerTurn: 1 };
+    const shield = { blockChance: 100, blockValue: 999, maxBlocksPerTurn: 1 };
     const result = resolveAttack(
       makeStats({ accuracy: 20, strMod: 5 }),
       makeStats({ shield }),
@@ -303,7 +303,7 @@ describe('resolveAttack', () => {
       damageSides: 6,
       twoHanded: false,
     };
-    const shield = { acBonus: 0, blockChance: 100, blockValue: 999, evBonus: 0, maxBlocksPerTurn: 1 };
+    const shield = { blockChance: 100, blockValue: 999, maxBlocksPerTurn: 1 };
     const result = resolveAttack(
       makeStats({ accuracy: 20, weapon }),
       makeStats({ shield }),
@@ -350,7 +350,7 @@ describe('resetBlocksForTurn', () => {
 
     const shieldId = world.createEntity();
     world.equippables.set(shieldId, {
-      shieldStats: { acBonus: 0, blockChance: 50, blockValue: 5, evBonus: 0, maxBlocksPerTurn: 3 },
+      shieldStats: { blockChance: 50, blockValue: 5, maxBlocksPerTurn: 3 },
       slot: 'offHand',
     });
     world.equipments.set(id, {

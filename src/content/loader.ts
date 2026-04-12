@@ -1,9 +1,13 @@
+import { BASE_TYPES } from './base-types';
 import { CLASSES } from './classes';
+import { MATERIALS } from './materials';
 import { RACES } from './races';
 import { content } from './registry';
 
 content.registerRaces(RACES);
 content.registerClasses(CLASSES);
+content.registerBaseTypes(BASE_TYPES);
+content.registerMaterials(MATERIALS);
 
 // Builders in enemies/items/player call getRace() at module scope, so races must be registered first
 /* eslint-disable antfu/no-top-level-await */

@@ -35,10 +35,8 @@ export interface ArmorStats {
 }
 
 export interface ShieldStats {
-  acBonus: number;
   blockChance: number;
   blockValue: number;
-  evBonus: number;
   maxBlocksPerTurn: number;
 }
 
@@ -84,10 +82,8 @@ function parseArmorStats(raw: unknown, label: string): ArmorStats {
 function parseShieldStats(raw: unknown, label: string): ShieldStats {
   const p = asObject(raw, label);
   return {
-    acBonus: p.acBonus == null ? 0 : asNumber(p.acBonus, `${label}.acBonus`),
     blockChance: asNumber(p.blockChance, `${label}.blockChance`),
     blockValue: asNumber(p.blockValue, `${label}.blockValue`),
-    evBonus: p.evBonus == null ? 0 : asNumber(p.evBonus, `${label}.evBonus`),
     maxBlocksPerTurn: asNumber(p.maxBlocksPerTurn, `${label}.maxBlocksPerTurn`),
   };
 }

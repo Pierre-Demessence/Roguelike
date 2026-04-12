@@ -1,0 +1,48 @@
+import type { EquipmentSlot } from '@/components/equipment';
+
+export type ItemCategory = 'weapon' | 'armor' | 'shield' | 'accessory';
+
+export interface BaseType {
+  id: string;
+  name: string;
+  // Armor stats
+  acBonus?: number;
+  accuracyBonus?: number;
+  armorPenFlat?: number;
+  baseCritChance?: number;
+  blockBypass?: number;
+  // Shield stats
+  blockChance?: number;
+  blockValue?: number;
+  category: ItemCategory;
+  critMultiplier?: number;
+  // Weapon stats
+  damageDice?: number;
+  damageSides?: number;
+  evBonus?: number;
+  glyph: string;
+  materials: string[];
+  maxBlocksPerTurn?: number;
+  slot: EquipmentSlot;
+  twoHanded?: boolean;
+}
+
+export interface Material {
+  id: string;
+  name: string;
+  acMod?: number;
+  blockValueMod?: number;
+  categories: ItemCategory[];
+  damageMod?: number;
+  evMod?: number;
+  fgColor: string;
+}
+
+export function isMaterialCompatible(baseType: BaseType, material: Material): boolean {
+  return material.categories.includes(baseType.category)
+    && baseType.materials.includes(material.id);
+}
+
+export function computeDisplayName(baseType: BaseType, material: Material): string {
+  return `${material.name} ${baseType.name}`;
+}

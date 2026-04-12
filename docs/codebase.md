@@ -34,6 +34,7 @@ src/
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
 │   ├── class.ts             — GameClass interface
 │   ├── events.ts            — GameEvent discriminated union (7 event interfaces)
+│   ├── material.ts          — BaseType, Material, ItemCategory interfaces; isMaterialCompatible, computeDisplayName
 │   ├── race.ts              — Race, ClassRestriction interfaces; isClassAllowed, requiresClass, getValidClassIds
 │   ├── system.ts            — System interface, TurnContext, GameState type
 │   ├── tile.ts              — Tile, TileType
@@ -88,16 +89,19 @@ src/
 │   ├── input.ts             — Keyboard → action mapping (arrow keys only)
 │   └── message-log.ts       — Message log data model: categorized messages (7 categories), importance levels, turn tracking, optional detail text
 ├── content/                 # Data-driven content definitions
-│   ├── builders.ts          — Builder functions (creature, player, consumable, weapon, armor) returning EntityTemplate; deriveMaxHp/Mp from race data
+│   ├── base-types.ts        — BASE_TYPES: 22 base type definitions (weapons, armor, shields, accessories)
+│   ├── builders.ts          — Builder functions (creature, player, consumable, weapon, armor, shield, materialItem); deriveMaxHp/Mp from race data
 │   ├── builders.test.ts     — Builder and HP/MP derivation tests
-│   ├── classes.ts           — Class data only (Warrior, Rogue, Mage); registers via content registry
+│   ├── classes.ts           — Class data only (Warrior, Rogue, Mage)
 │   ├── enemies.ts           — ENEMY_TEMPLATES (test dummies) using creature() builder
-│   ├── items.ts             — ITEM_TEMPLATES, EQUIPMENT_TEMPLATES arrays (uses builders)
+│   ├── items.ts             — ITEM_TEMPLATES (consumables only; equipment generated via materialItem())
 │   ├── loader.ts            — Centralized content registration: imports all data, registers with registry, HMR
+│   ├── material.test.ts     — Material system tests (registry, compatibility, materialItem builder)
+│   ├── materials.ts         — MATERIALS: 6 material definitions (wood, cloth, bone, leather, iron, steel)
 │   ├── player.ts            — PLAYER_TEMPLATE (human warrior via player builder)
-│   ├── races.ts             — Race data only (Human, Dwarf, Elf, Orc, Troll, Construct); registers via content registry
+│   ├── races.ts             — Race data only (Human, Dwarf, Elf, Orc, Troll, Construct)
 │   ├── races.test.ts        — Race data, compatibility matrix, and class restriction tests
-│   └── registry.ts          — Content registry (enemies, items, equipment, player, races, classes); getRace, getGameClass, getAllRaces, getAllClassIds
+│   └── registry.ts          — Content registry (enemies, items, player, races, classes, base types, materials); lookup functions
 ├── test/                    # Shared test infrastructure
 │   ├── helpers.ts           — Test utilities: EntityBuilder, createTestMap, createMockRenderer, createTestContext
 │   └── setup.ts             — Vitest setup: registers race/class content before all tests

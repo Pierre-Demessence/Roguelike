@@ -2,11 +2,13 @@ import type { EquipRequirements } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
 import type { ItemEffect } from '@/components/item';
 import type { EntityTemplate } from '@/ecs/template';
+import type { BaseType, Material } from '@/types/material';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
-import { getRace } from '@/content/registry';
+import { getBaseType, getMaterial, getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
+import { computeDisplayName, isMaterialCompatible } from '@/types/material';
 import { isClassAllowed } from '@/types/race';
 
 export function deriveMaxHp(raceId: string, attributes: Attributes, level: number): number {
@@ -230,10 +232,8 @@ export function armor(input: ArmorInput): EntityTemplate {
 interface ShieldInput {
   id: string;
   name: string;
-  acBonus?: number;
   blockChance: number;
   blockValue: number;
-  evBonus?: number;
   fgColor: string;
   glyph: string;
   maxBlocksPerTurn: number;
@@ -247,13 +247,100 @@ export function shield(input: ShieldInput): EntityTemplate {
       equippables: {
         slot: EquipmentSlot.OffHand,
         shieldStats: {
-          acBonus: input.acBonus ?? 0,
           blockChance: input.blockChance,
           blockValue: input.blockValue,
-          evBonus: input.evBonus ?? 0,
           maxBlocksPerTurn: input.maxBlocksPerTurn,
         },
       },
     },
   };
+}
+
+function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
+  return {
+    name: `${mat.id}-${bt.id}`,
+    components: {
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: bt.slot,
+        weaponStats: {
+          accuracyBonus: bt.accuracyBonus ?? 0,
+          armorPenFlat: bt.armorPenFlat ?? 0,
+          armorPenPercent: 0,
+          baseCritChance: bt.baseCritChance ?? 0,
+          blockBypass: bt.blockBypass ?? 0,
+          critMultiplier: bt.critMultiplier ?? 2,
+          damageBonus: mat.damageMod ?? 0,
+          damageDice: bt.damageDice ?? 1,
+          damageSides: bt.damageSides ?? 4,
+          twoHanded: bt.twoHanded ?? false,
+        },
+      },
+    },
+  };
+}
+
+function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
+  return {
+    name: `${mat.id}-${bt.id}`,
+    components: {
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: bt.slot,
+        shieldStats: {
+          blockChance: bt.blockChance ?? 0,
+          blockValue: (bt.blockValue ?? 0) + (mat.blockValueMod ?? 0),
+          maxBlocksPerTurn: bt.maxBlocksPerTurn ?? 1,
+        },
+      },
+    },
+  };
+}
+
+function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
+  return {
+    name: `${mat.id}-${bt.id}`,
+    components: {
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: bt.slot,
+        armorStats: {
+          acBonus: (bt.acBonus ?? 0) + (mat.acMod ?? 0),
+          evBonus: (bt.evBonus ?? 0) + (mat.evMod ?? 0),
+        },
+      },
+    },
+  };
+}
+
+function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
+  return {
+    name: `${mat.id}-${bt.id}`,
+    components: {
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: bt.slot,
+        armorStats: {
+          acBonus: (bt.acBonus ?? 0) + (mat.acMod ?? 0),
+          evBonus: (bt.evBonus ?? 0) + (mat.evMod ?? 0),
+        },
+      },
+    },
+  };
+}
+
+export function materialItem(baseTypeId: string, materialId: string): EntityTemplate {
+  const bt = getBaseType(baseTypeId);
+  const mat = getMaterial(materialId);
+  if (!isMaterialCompatible(bt, mat)) {
+    throw new Error(`Material '${materialId}' is not compatible with base type '${baseTypeId}'`);
+  }
+  const displayName = computeDisplayName(bt, mat);
+
+  switch (bt.category) {
+    case 'weapon': return buildWeaponTemplate(bt, mat, displayName);
+    case 'shield': return buildShieldTemplate(bt, mat, displayName);
+    case 'armor': return buildArmorTemplate(bt, mat, displayName);
+    case 'accessory': return buildAccessoryTemplate(bt, mat, displayName);
+  }
 }

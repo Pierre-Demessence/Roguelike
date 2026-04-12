@@ -11,7 +11,8 @@
 | Race/Class system | ✅ | 5 races (Human, Dwarf, Elf, Orc, Troll) + Construct; 3 classes (Warrior, Rogue, Mage); include/exclude compatibility matrix; race-based HP/MP/stat derivation; procedural enemy generation from all valid race×class combinations |
 | Permadeath | ✅ | Game ends on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
-| Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping, 26 item types |
+| Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping |
+| Material × Base Type system | ✅ | 22 base types × 6 materials (wood, cloth, bone, leather, iron, steel); compatibility matrix; procedural item generation; stats computed from base type + material modifiers; shields are block-only |
 | Attributes | ✅ | 8 stats (STR/DEX/INT/CON/AGI/WIL/PER/LCK) with modifier = stat - 10 |
 | HP & MP bars | ✅ | Visual HP + MP display in HUD |
 | Descending stairs | ✅ | Generate new level, persist player stats |

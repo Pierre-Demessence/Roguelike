@@ -1,5 +1,6 @@
 import type { EntityTemplate } from '@/ecs/template';
 import type { GameClass } from '@/types/class';
+import type { BaseType, Material } from '@/types/material';
 import type { Race } from '@/types/race';
 
 let enemyTemplates: EntityTemplate[] = [];
@@ -10,6 +11,10 @@ let raceMap = new Map<string, Race>();
 let raceList: Race[] = [];
 let classMap = new Map<string, GameClass>();
 let classList: GameClass[] = [];
+let baseTypeMap = new Map<string, BaseType>();
+let baseTypeList: BaseType[] = [];
+let materialMap = new Map<string, Material>();
+let materialList: Material[] = [];
 
 export const content = {
   get enemies() { return enemyTemplates; },
@@ -27,9 +32,19 @@ export const content = {
     return playerTemplate;
   },
 
+  registerBaseTypes(types: BaseType[]) {
+    baseTypeList = types;
+    baseTypeMap = new Map(types.map(t => [t.id, t]));
+  },
+
   registerClasses(classes: GameClass[]) {
     classList = classes;
     classMap = new Map(classes.map(c => [c.id, c]));
+  },
+
+  registerMaterials(mats: Material[]) {
+    materialList = mats;
+    materialMap = new Map(mats.map(m => [m.id, m]));
   },
 
   registerRaces(races: Race[]) {
@@ -62,4 +77,26 @@ export function getAllClassIds(): string[] {
 
 export function getAllClasses(): readonly GameClass[] {
   return classList;
+}
+
+export function getBaseType(id: string): BaseType {
+  const bt = baseTypeMap.get(id);
+  if (!bt)
+    throw new Error(`Unknown base type: ${id}`);
+  return bt;
+}
+
+export function getAllBaseTypes(): readonly BaseType[] {
+  return baseTypeList;
+}
+
+export function getMaterial(id: string): Material {
+  const mat = materialMap.get(id);
+  if (!mat)
+    throw new Error(`Unknown material: ${id}`);
+  return mat;
+}
+
+export function getAllMaterials(): readonly Material[] {
+  return materialList;
 }

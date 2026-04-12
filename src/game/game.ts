@@ -7,8 +7,8 @@ import type { EngineActions } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
-import { creature } from '@/content/builders';
-import { content, getAllClassIds, getAllRaces, getGameClass } from '@/content/registry';
+import { creature, materialItem } from '@/content/builders';
+import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
@@ -19,6 +19,7 @@ import { applySessionSettings, collectSessionSettings } from '@/persistence/sett
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { TileRenderer } from '@/rendering/tile-renderer';
 import { aiSystem, fovSystem, playerActionSystem, renderSystem } from '@/systems';
+import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
@@ -144,7 +145,7 @@ export class Game {
     }
     else {
       this.playerId = createPlayer(this.world, spawnPos);
-      const dagger = content.items.find(t => t.name === 'dagger')!;
+      const dagger = materialItem('dagger', 'iron');
       const daggerId = spawnItem(this.world, dagger, spawnPos);
       // Auto-equip starting dagger
       this.world.positions.delete(daggerId);
@@ -382,7 +383,7 @@ export class Game {
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
       if (Math.random() < 0.4) {
-        const template = content.equipment[Math.floor(Math.random() * content.equipment.length)];
+        const template = this.randomMaterialItem();
         spawnItem(this.world, template, pos);
       }
       else {
@@ -409,6 +410,19 @@ export class Game {
       x: randomInt(room.x1 + 1, room.x2 - 1),
       y: randomInt(room.y1 + 1, room.y2 - 1),
     };
+  }
+
+  private randomMaterialItem() {
+    const baseTypes = getAllBaseTypes();
+    const materials = getAllMaterials();
+    let validMats: typeof materials = [];
+    let bt: typeof baseTypes[number];
+    do {
+      bt = baseTypes[Math.floor(Math.random() * baseTypes.length)];
+      validMats = materials.filter(m => isMaterialCompatible(bt, m));
+    } while (validMats.length === 0);
+    const mat = validMats[Math.floor(Math.random() * validMats.length)];
+    return materialItem(bt.id, mat.id);
   }
 
   private requestRender(): void {
@@ -482,19 +496,32 @@ export class Game {
   }
 
   private spawnTestRoomItems(_playerX: number, _playerY: number): void {
-    const allItems = content.items;
     const startX = 2;
     const startY = 2;
-    const cols = 8;
+    const cols = 12;
     let col = 0;
     let row = 0;
 
-    for (const template of allItems) {
+    const place = (template: ReturnType<typeof materialItem>) => {
       spawnItem(this.world, template, { x: startX + col * 2, y: startY + row * 2 });
       col++;
       if (col >= cols) {
         col = 0;
         row++;
+      }
+    };
+
+    for (const template of content.items) {
+      place(template);
+    }
+
+    const baseTypes = getAllBaseTypes();
+    const materials = getAllMaterials();
+    for (const bt of baseTypes) {
+      for (const mat of materials) {
+        if (isMaterialCompatible(bt, mat)) {
+          place(materialItem(bt.id, mat.id));
+        }
       }
     }
   }
@@ -548,7 +575,7 @@ export class Game {
     const centerY = Math.floor(TEST_ROOM_H / 2);
     this.playerId = createPlayer(this.world, { x: centerX, y: centerY });
 
-    const dagger = content.items.find(t => t.name === 'dagger')!;
+    const dagger = materialItem('dagger', 'iron');
     const daggerId = spawnItem(this.world, dagger, { x: centerX, y: centerY });
     this.world.positions.delete(daggerId);
     const equip = this.world.equipments.get(this.playerId)!;

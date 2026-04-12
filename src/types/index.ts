@@ -11,9 +11,11 @@ export type {
   ItemUsedEvent,
   LevelChangedEvent,
 } from './events';
+export type { BaseType, ItemCategory, Material } from './material';
 export type { ClassRestriction, Race } from './race';
 export type { GameState, System, TurnContext } from './system';
 export type { Tile } from './tile';
 
+export { computeDisplayName, isMaterialCompatible } from './material';
 export { getValidClassIds, isClassAllowed, requiresClass } from './race';
 export { TileType } from './tile';

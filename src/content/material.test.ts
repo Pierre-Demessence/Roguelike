@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+
+import { materialItem } from '@/content/builders';
+import { getAllBaseTypes, getAllMaterials, getBaseType, getMaterial } from '@/content/registry';
+import { isMaterialCompatible } from '@/types/material';
+
+function components(template: ReturnType<typeof materialItem>) {
+  return template.components!;
+}
+
+describe('material system', () => {
+  describe('registry', () => {
+    it('loads all base types', () => {
+      const baseTypes = getAllBaseTypes();
+      expect(baseTypes.length).toBeGreaterThanOrEqual(22);
+    });
+
+    it('loads all materials', () => {
+      const materials = getAllMaterials();
+      expect(materials.length).toBe(6);
+    });
+
+    it('getBaseType returns by id', () => {
+      const bt = getBaseType('dagger');
+      expect(bt.name).toBe('Dagger');
+      expect(bt.category).toBe('weapon');
+    });
+
+    it('getMaterial returns by id', () => {
+      const mat = getMaterial('iron');
+      expect(mat.name).toBe('Iron');
+      expect(mat.fgColor).toBe('#888');
+    });
+
+    it('getBaseType throws for unknown id', () => {
+      expect(() => getBaseType('nonexistent')).toThrow('Unknown base type');
+    });
+
+    it('getMaterial throws for unknown id', () => {
+      expect(() => getMaterial('nonexistent')).toThrow('Unknown material');
+    });
+  });
+
+  describe('compatibility', () => {
+    it('iron is compatible with dagger (weapon)', () => {
+      expect(isMaterialCompatible(getBaseType('dagger'), getMaterial('iron'))).toBe(true);
+    });
+
+    it('cloth is not compatible with dagger (weapon)', () => {
+      expect(isMaterialCompatible(getBaseType('dagger'), getMaterial('cloth'))).toBe(false);
+    });
+
+    it('leather is compatible with armor (armor category)', () => {
+      expect(isMaterialCompatible(getBaseType('armor'), getMaterial('leather'))).toBe(true);
+    });
+
+    it('bone is compatible with dagger but not long sword', () => {
+      expect(isMaterialCompatible(getBaseType('dagger'), getMaterial('bone'))).toBe(true);
+      expect(isMaterialCompatible(getBaseType('longSword'), getMaterial('bone'))).toBe(false);
+    });
+
+    it('wood is compatible with shields', () => {
+      expect(isMaterialCompatible(getBaseType('buckler'), getMaterial('wood'))).toBe(true);
+    });
+
+    it('rejects when material category matches but ID not in base type list', () => {
+      // Greaves only allow iron/steel; leather has 'armor' category but isn't listed
+      expect(isMaterialCompatible(getBaseType('greaves'), getMaterial('leather'))).toBe(false);
+    });
+
+    it('every base type has at least one valid material', () => {
+      const baseTypes = getAllBaseTypes();
+      const materials = getAllMaterials();
+      for (const bt of baseTypes) {
+        const valid = materials.filter(m => isMaterialCompatible(bt, m));
+        expect(valid.length, `${bt.id} has no valid materials`).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe('materialItem builder', () => {
+    it('creates an iron dagger with correct stats', () => {
+      const template = materialItem('dagger', 'iron');
+      expect(template.name).toBe('iron-dagger');
+      const r = components(template).renderables as { name: string; fgColor: string };
+      expect(r.name).toBe('Iron Dagger');
+      expect(r.fgColor).toBe('#888');
+      const eq = components(template).equippables as { weaponStats: { damageDice: number; damageSides: number; damageBonus: number } };
+      expect(eq.weaponStats.damageDice).toBe(1);
+      expect(eq.weaponStats.damageSides).toBe(4);
+      expect(eq.weaponStats.damageBonus).toBe(0);
+    });
+
+    it('steel sword gets +1 damage bonus from material', () => {
+      const template = materialItem('longSword', 'steel');
+      const eq = components(template).equippables as { weaponStats: { damageBonus: number } };
+      expect(eq.weaponStats.damageBonus).toBe(1);
+    });
+
+    it('wood club gets -1 damage bonus', () => {
+      const template = materialItem('club', 'wood');
+      const eq = components(template).equippables as { weaponStats: { damageBonus: number } };
+      expect(eq.weaponStats.damageBonus).toBe(-1);
+    });
+
+    it('creates a shield with block stats only (no AC/EV)', () => {
+      const template = materialItem('buckler', 'iron');
+      const eq = components(template).equippables as { shieldStats: Record<string, unknown>; armorStats?: unknown };
+      expect(eq.shieldStats.blockChance).toBe(40);
+      expect(eq.shieldStats.blockValue).toBe(2);
+      expect(eq.shieldStats.maxBlocksPerTurn).toBe(1);
+      expect(eq.armorStats).toBeUndefined();
+      expect(eq.shieldStats).not.toHaveProperty('acBonus');
+      expect(eq.shieldStats).not.toHaveProperty('evBonus');
+    });
+
+    it('steel armor gets +1 AC from material', () => {
+      const template = materialItem('armor', 'steel');
+      const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(eq.armorStats.acBonus).toBe(5);
+      expect(eq.armorStats.evBonus).toBe(-1);
+    });
+
+    it('wood armor gets -1 EV from wood material', () => {
+      const template = materialItem('armor', 'wood');
+      const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(eq.armorStats.acBonus).toBe(4);
+      expect(eq.armorStats.evBonus).toBe(-2);
+    });
+
+    it('cloth robe is neutral', () => {
+      const template = materialItem('robe', 'cloth');
+      const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(eq.armorStats.acBonus).toBe(1);
+      expect(eq.armorStats.evBonus).toBe(0);
+    });
+
+    it('throws on incompatible material', () => {
+      expect(() => materialItem('dagger', 'cloth')).toThrow('not compatible');
+    });
+
+    it('glyph color comes from material, glyph char from base type', () => {
+      const template = materialItem('longSword', 'steel');
+      const r = components(template).renderables as { fgColor: string; glyph: string; name: string };
+      expect(r.fgColor).toBe('#bbb');
+      expect(r.glyph).toBe('/');
+      expect(r.name).toBe('Steel Long Sword');
+    });
+
+    it('creates accessory items', () => {
+      const template = materialItem('ring', 'iron');
+      expect(template.name).toBe('iron-ring');
+      const r = components(template).renderables as { name: string };
+      expect(r.name).toBe('Iron Ring');
+    });
+
+    it('two-handed weapon flag is preserved', () => {
+      const template = materialItem('greatsword', 'iron');
+      const eq = components(template).equippables as { weaponStats: { twoHanded: boolean } };
+      expect(eq.weaponStats.twoHanded).toBe(true);
+    });
+  });
+});
