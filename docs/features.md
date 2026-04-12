@@ -7,7 +7,8 @@
 | Field of view | ✅ | Recursive shadowcasting, fog of war |
 | Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
 | Monster AI | ✅ | Chase behavior when visible to player; generic canMove/canAttack behavior flags for diverse entity archetypes |
-| Monster types | ✅ | Orc (o), Troll (T), Target Dummy (d), Combat Dummy (D) |
+| Monster types | ✅ | Procedural race×class enemies: Human, Dwarf, Elf, Orc, Troll races combined with Warrior, Rogue, Mage classes; Troll is classless, Construct race for test dummies |
+| Race/Class system | ✅ | 5 races (Human, Dwarf, Elf, Orc, Troll) + Construct; 3 classes (Warrior, Rogue, Mage); include/exclude compatibility matrix; race-based HP/MP/stat derivation; procedural enemy generation from all valid race×class combinations |
 | Permadeath | ✅ | Game ends on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
 | Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping, 26 item types |

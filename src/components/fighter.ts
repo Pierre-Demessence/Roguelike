@@ -1,6 +1,6 @@
 import type { ComponentDef } from '@/ecs/component-store';
 
-import { asNumber, asObject } from '@/ecs/validation';
+import { asNumber, asObject, asString } from '@/ecs/validation';
 
 export interface Attributes {
   agi: number;
@@ -16,11 +16,13 @@ export interface Attributes {
 export interface Fighter {
   attributes: Attributes;
   blocksRemaining: number;
+  classId?: string;
   hp: number;
   level: number;
   maxHp: number;
   maxMp: number;
   mp: number;
+  raceId: string;
 }
 
 const ATTRIBUTE_KEYS: (keyof Attributes)[] = ['str', 'dex', 'int', 'con', 'agi', 'wil', 'per', 'lck'];
@@ -43,11 +45,13 @@ export const FighterDef: ComponentDef<Fighter> = {
     return {
       attributes: parseAttributes(p.attributes, `${label}.attributes`),
       blocksRemaining: p.blocksRemaining == null ? 0 : asNumber(p.blocksRemaining, `${label}.blocksRemaining`),
+      classId: p.classId == null ? undefined : asString(p.classId, `${label}.classId`),
       hp: asNumber(p.hp, `${label}.hp`),
       level: p.level == null ? 1 : asNumber(p.level, `${label}.level`),
       maxHp: asNumber(p.maxHp, `${label}.maxHp`),
       maxMp: asNumber(p.maxMp, `${label}.maxMp`),
       mp: asNumber(p.mp, `${label}.mp`),
+      raceId: asString(p.raceId, `${label}.raceId`),
     };
   },
 };

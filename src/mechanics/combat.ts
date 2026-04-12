@@ -6,20 +6,17 @@ import { RenderOrder } from '@/components';
 import {
   BASE_FOV_RADIUS,
   BASE_HIT_CHANCE,
-  BASE_HP,
-  BASE_MP,
   CRIT_PER_DEX,
   CRIT_PER_LCK,
   DEFAULT_CRIT_MULTIPLIER,
   DUAL_WIELD_MAIN_PENALTY,
   DUAL_WIELD_OFF_PENALTY,
   HIT_CHANCE_PER_POINT,
-  HP_GROWTH,
   MAX_HIT_CHANCE,
   MIN_DAMAGE,
   MIN_HIT_CHANCE,
-  MP_GROWTH,
 } from '@/config/constants';
+import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
 
@@ -115,8 +112,8 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const critChance = weapon.baseCritChance + dexMod * CRIT_PER_DEX + lckMod * CRIT_PER_LCK;
 
   const level = fighter.level;
-  const maxHp = Math.max(1, BASE_HP + level * (HP_GROWTH + Math.max(0, conMod)));
-  const maxMp = Math.max(1, BASE_MP + level * (MP_GROWTH + Math.max(0, intMod)));
+  const maxHp = deriveMaxHp(fighter.raceId, attrs, level);
+  const maxMp = deriveMaxMp(fighter.raceId, attrs, level);
   const fovRadius = BASE_FOV_RADIUS + perMod;
 
   return {

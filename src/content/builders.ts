@@ -5,74 +5,110 @@ import type { EntityTemplate } from '@/ecs/template';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
-import { BASE_HP, BASE_MP, HP_GROWTH, MP_GROWTH } from '@/config/constants';
+import { getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
+import { isClassAllowed } from '@/types/race';
 
-function deriveMaxHp(attributes: Attributes, level: number): number {
+export function deriveMaxHp(raceId: string, attributes: Attributes, level: number): number {
+  const race = getRace(raceId);
   const conMod = attributeModifier(attributes.con);
-  return Math.max(1, BASE_HP + level * (HP_GROWTH + Math.max(0, conMod)));
+  return Math.max(1, race.baseHp + level * (race.hpGrowth + Math.max(0, conMod)));
 }
 
-function deriveMaxMp(attributes: Attributes, level: number): number {
+export function deriveMaxMp(raceId: string, attributes: Attributes, level: number): number {
+  const race = getRace(raceId);
   const intMod = attributeModifier(attributes.int);
-  return Math.max(1, BASE_MP + level * (MP_GROWTH + Math.max(0, intMod)));
+  return Math.max(0, race.baseMp + level * (race.mpGrowth + Math.max(0, intMod)));
 }
 
-interface EnemyInput {
+interface CreatureInput {
   id: string;
   name: string;
-  aiType: string;
-  attributes: Attributes;
+  aiType?: string;
+  attributeOverrides?: Partial<Attributes>;
   canAttack?: boolean;
   canMove?: boolean;
-  fgColor: string;
-  glyph: string;
+  classId?: string;
+  fgColor?: string;
+  glyph?: string;
   level?: number;
+  raceId: string;
+  tags?: string[];
 }
 
-export function enemy(input: EnemyInput): EntityTemplate {
+export function creature(input: CreatureInput): EntityTemplate {
+  const race = getRace(input.raceId);
+  if (!isClassAllowed(race, input.classId)) {
+    if (input.classId) {
+      throw new Error(`Class '${input.classId}' is not allowed for race '${input.raceId}'`);
+    }
+    throw new Error(`Race '${input.raceId}' requires a class`);
+  }
   const level = input.level ?? 1;
-  const maxHp = deriveMaxHp(input.attributes, level);
+  const attributes = { ...race.baseStats, ...input.attributeOverrides };
+  const maxHp = deriveMaxHp(input.raceId, attributes, level);
+  const maxMp = deriveMaxMp(input.raceId, attributes, level);
+
+  const components: Record<string, unknown> = {
+    fighters: {
+      attributes,
+      blocksRemaining: 0,
+      classId: input.classId,
+      hp: maxHp,
+      level,
+      maxHp,
+      maxMp,
+      mp: maxMp,
+      raceId: input.raceId,
+    },
+    renderables: {
+      name: input.name,
+      fgColor: input.fgColor ?? race.fgColor,
+      glyph: input.glyph ?? race.glyph,
+      renderOrder: RenderOrder.Actor,
+    },
+  };
+
+  if (input.aiType) {
+    components.ais = {
+      type: input.aiType,
+      ...(input.canMove === false && { canMove: false }),
+      ...(input.canAttack === false && { canAttack: false }),
+    };
+  }
+
   return {
     name: input.id,
-    tags: ['blockers'],
-    components: {
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Actor },
-      ais: {
-        type: input.aiType,
-        ...(input.canMove === false && { canMove: false }),
-        ...(input.canAttack === false && { canAttack: false }),
-      },
-      fighters: {
-        attributes: input.attributes,
-        blocksRemaining: 0,
-        hp: maxHp,
-        level,
-        maxHp,
-        maxMp: 0,
-        mp: 0,
-      },
-    },
+    components,
+    tags: input.tags ?? ['blockers'],
   };
 }
 
 interface PlayerInput {
   name: string;
-  attributes: Attributes;
-  fgColor: string;
-  glyph: string;
+  classId?: string;
+  fgColor?: string;
+  glyph?: string;
+  raceId: string;
 }
 
 export function player(input: PlayerInput): EntityTemplate {
+  const race = getRace(input.raceId);
+  if (!isClassAllowed(race, input.classId)) {
+    if (input.classId) {
+      throw new Error(`Class '${input.classId}' is not allowed for race '${input.raceId}'`);
+    }
+    throw new Error(`Race '${input.raceId}' requires a class`);
+  }
   const level = 1;
-  const maxHp = deriveMaxHp(input.attributes, level);
-  const maxMp = deriveMaxMp(input.attributes, level);
+  const attributes = { ...race.baseStats };
+  const maxHp = deriveMaxHp(input.raceId, attributes, level);
+  const maxMp = deriveMaxMp(input.raceId, attributes, level);
   return {
     name: 'player',
     tags: ['players', 'blockers'],
     components: {
       inventories: { items: [] },
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Actor },
       equipments: {
         slots: {
           [EquipmentSlot.Amulet]: null,
@@ -88,13 +124,21 @@ export function player(input: PlayerInput): EntityTemplate {
         },
       },
       fighters: {
-        attributes: input.attributes,
+        attributes,
         blocksRemaining: 0,
+        classId: input.classId,
         hp: maxHp,
         level,
         maxHp,
         maxMp,
         mp: maxMp,
+        raceId: input.raceId,
+      },
+      renderables: {
+        name: input.name,
+        fgColor: input.fgColor ?? race.fgColor,
+        glyph: input.glyph ?? race.glyph,
+        renderOrder: RenderOrder.Actor,
       },
     },
   };

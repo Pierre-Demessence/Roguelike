@@ -3,7 +3,6 @@ import type { EntityTemplate } from '@/ecs/template';
 import { EquipmentSlot } from '@/components';
 
 import { armor, consumable, shield, weapon } from './builders';
-import { content } from './registry';
 
 export const ITEM_TEMPLATES: EntityTemplate[] = [
   consumable({ id: 'healPotion', name: 'Health Potion', effect: { amount: 8, type: 'heal' }, fgColor: '#a0f', glyph: '!' }),
@@ -48,8 +47,3 @@ export const ITEM_TEMPLATES: EntityTemplate[] = [
   armor({ id: 'copperRing', name: 'Copper Ring', acBonus: 0, evBonus: 0, fgColor: '#b74', glyph: '=', slot: EquipmentSlot.Ring2 }),
   armor({ id: 'boneAmulet', name: 'Bone Amulet', acBonus: 0, evBonus: 0, fgColor: '#dda', glyph: '"', slot: EquipmentSlot.Amulet }),
 ];
-
-content.registerItems(ITEM_TEMPLATES);
-if (import.meta.hot) {
-  import.meta.hot.accept();
-}

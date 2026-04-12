@@ -10,10 +10,6 @@ export const TILE_SIZE = 20;
 
 // --- Combat & attribute constants ---
 
-export const BASE_HP = 20;
-export const BASE_MP = 10;
-export const HP_GROWTH = 3;
-export const MP_GROWTH = 2;
 export const MIN_STAT = 1;
 export const MIN_DAMAGE = 1;
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FighterDef } from '@/components/fighter';
 import { PositionDef } from '@/components/position';
-import { ENEMY_TEMPLATES } from '@/content/enemies';
+import { creature } from '@/content/builders';
 import { World } from '@/game/world';
 import { entity } from '@/test/helpers';
 
@@ -33,11 +33,11 @@ describe('world', () => {
   describe('spawn (templates)', () => {
     it('spawns an enemy from a template with position override', () => {
       const world = new World();
-      const orc = ENEMY_TEMPLATES[0];
-      const id = world.spawn(orc, { positions: { x: 5, y: 5 } });
+      const troll = creature({ id: 'troll', name: 'Troll', aiType: 'basic', raceId: 'troll' });
+      const id = world.spawn(troll, { positions: { x: 5, y: 5 } });
 
       expect(world.positions.get(id)).toEqual({ x: 5, y: 5 });
-      expect(world.renderables.get(id)?.name).toBe('Orc');
+      expect(world.renderables.get(id)?.name).toBe('Troll');
       expect(world.fighters.has(id)).toBe(true);
       expect(world.ais.has(id)).toBe(true);
       expect(world.blockers.has(id)).toBe(true);

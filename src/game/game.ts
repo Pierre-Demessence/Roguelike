@@ -7,7 +7,8 @@ import type { EngineActions } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
-import { content } from '@/content/registry';
+import { creature } from '@/content/builders';
+import { content, getAllClassIds, getAllRaces, getGameClass } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
@@ -18,6 +19,7 @@ import { applySessionSettings, collectSessionSettings } from '@/persistence/sett
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { TileRenderer } from '@/rendering/tile-renderer';
 import { aiSystem, fovSystem, playerActionSystem, renderSystem } from '@/systems';
+import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
 import { deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, topScreen } from '@/ui/store';
@@ -26,9 +28,7 @@ import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
 import { World } from './world';
 
-import '@/content/enemies';
-import '@/content/items';
-import '@/content/player';
+import '@/content/loader';
 
 const AUTO_SAVE_INTERVAL_MS = 60000;
 
@@ -347,13 +347,33 @@ export class Game {
     const monsterCount = randomInt(0, MAX_MONSTERS_PER_ROOM);
     const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
 
+    const allClassIds = getAllClassIds();
+    const spawnableRaces = getAllRaces().filter(r => r.id !== 'construct');
+    const combos: { raceId: string; classId?: string; name: string }[] = [];
+
+    for (const race of spawnableRaces) {
+      if (!requiresClass(race)) {
+        combos.push({ name: race.name, raceId: race.id });
+      }
+      const validClasses = getValidClassIds(race, allClassIds);
+      for (const cid of validClasses) {
+        const cls = getGameClass(cid);
+        combos.push({ name: `${race.name} ${cls.name}`, classId: cid, raceId: race.id });
+      }
+    }
+
     for (let i = 0; i < monsterCount; i++) {
       const pos = this.randomInRoom(room);
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
-      const template = Math.random() < 0.8
-        ? content.enemies.find(t => t.name === 'orc')!
-        : content.enemies.find(t => t.name === 'troll')!;
+      const combo = combos[Math.floor(Math.random() * combos.length)];
+      const template = creature({
+        id: `${combo.raceId}${combo.classId ? `-${combo.classId}` : ''}`,
+        name: combo.name,
+        aiType: 'basic',
+        classId: combo.classId,
+        raceId: combo.raceId,
+      });
       spawnEnemy(this.world, template, pos);
     }
 

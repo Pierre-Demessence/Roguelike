@@ -77,8 +77,23 @@ They delegate to `world.spawn(template, overrides)` internally:
 - `spawnItem(world, template, position)` — spawns from `EntityTemplate`
 
 Content templates are defined in `src/content/` using builder functions
-(`enemy()`, `consumable()`, `weapon()`, `armor()`) from
-`src/content/builders.ts`. See [Entity Templates](ecs/template.md).
+(`creature()`, `player()`, `consumable()`, `weapon()`, `armor()`) from
+`src/content/builders.ts`. Race and class data live in `src/content/races.ts`
+and `src/content/classes.ts`. See [Entity Templates](ecs/template.md).
+
+### Race/Class System
+
+Races (`src/content/races.ts`) define base attributes, HP/MP base values and
+growth rates, glyph/color defaults, and a `classRestriction` (include/exclude
+mode) controlling which classes are allowed. Classes (`src/content/classes.ts`)
+are identity-only for now (no stat bonuses or abilities).
+
+The `Fighter` component stores `raceId` (required) and `classId` (optional).
+HP/MP are derived from race values via `deriveMaxHp(raceId, attrs, level)` and
+`deriveMaxMp(raceId, attrs, level)`.
+
+Enemy generation in `populateRoom()` is fully procedural: it builds all valid
+race×class combinations and picks randomly from the pool.
 
 ### Builder functions (`src/content/builders.ts`)
 
@@ -86,8 +101,8 @@ Designer-friendly helpers that return `EntityTemplate`:
 
 | Builder | Purpose |
 |---------|---------|
-| `player(input)` | Builds fighter/inventory/equipment/renderable with HP and MP derivation |
-| `enemy(input)` | Computes maxHp from attributes + baseHp, builds fighter/ai/renderable/blocker |
+| `creature(input)` | Builds fighter/renderable from race data, optional AI, validates class compatibility |
+| `player(input)` | Builds fighter/inventory/equipment/renderable from race+class |
 | `consumable(input)` | Wraps item effect into item + renderable |
 | `weapon(input)` | Builds equippable (weapon stats) + renderable |
 | `armor(input)` | Builds equippable (armor stats) + renderable |
@@ -95,12 +110,11 @@ Designer-friendly helpers that return `EntityTemplate`:
 Content authoring example:
 
 ```ts
-enemy({
-  name: 'orc',
-  glyph: 'o', fgColor: '#3f3',
-  attributes: { str: 16, dex: 12, int: 7 },
-  baseHp: 10, baseAc: 12, baseEv: 8,
-  damageDice: 1, damageSides: 6,
+creature({
+  id: 'orc-warrior',
+  name: 'Orc Warrior',
+  raceId: 'orc',
+  classId: 'warrior',
   aiType: 'basic',
 })
 ```

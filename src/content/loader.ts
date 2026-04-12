@@ -1,0 +1,21 @@
+import { CLASSES } from './classes';
+import { RACES } from './races';
+import { content } from './registry';
+
+content.registerRaces(RACES);
+content.registerClasses(CLASSES);
+
+// Builders in enemies/items/player call getRace() at module scope, so races must be registered first
+/* eslint-disable antfu/no-top-level-await */
+const { ENEMY_TEMPLATES } = await import('./enemies');
+const { ITEM_TEMPLATES } = await import('./items');
+const { PLAYER_TEMPLATE } = await import('./player');
+/* eslint-enable antfu/no-top-level-await */
+
+content.registerEnemies(ENEMY_TEMPLATES);
+content.registerItems(ITEM_TEMPLATES);
+content.registerPlayer(PLAYER_TEMPLATE);
+
+if (import.meta.hot) {
+  import.meta.hot.accept();
+}
