@@ -2,37 +2,36 @@ import type { ComponentDef } from '@/ecs/component-store';
 
 import { asNumber, asObject } from '@/ecs/validation';
 
-/** D&D-style ability scores — modifiers are derived via floor((stat − 10) / 2). */
 export interface Attributes {
+  agi: number;
+  con: number;
   dex: number;
   int: number;
+  lck: number;
+  per: number;
   str: number;
+  wil: number;
 }
 
-/** Combat stats for an entity — AC (armor class) reduces damage taken, EV (evasion) is the target number for hit rolls. */
 export interface Fighter {
-  accuracyBonus?: number;
-  attributes?: Attributes;
-  baseAc: number;
-  baseEv: number;
-  damageBonus?: number;
-  /** Number of dice to roll for unarmed damage (the N in NdS). */
-  damageDice?: number;
-  /** Sides per die for unarmed damage (the S in NdS). */
-  damageSides?: number;
+  attributes: Attributes;
+  blocksRemaining: number;
   hp: number;
+  level: number;
   maxHp: number;
   maxMp: number;
   mp: number;
 }
 
+const ATTRIBUTE_KEYS: (keyof Attributes)[] = ['str', 'dex', 'int', 'con', 'agi', 'wil', 'per', 'lck'];
+
 function parseAttributes(raw: unknown, label: string): Attributes {
   const p = asObject(raw, label);
-  return {
-    dex: asNumber(p.dex, `${label}.dex`),
-    int: asNumber(p.int, `${label}.int`),
-    str: asNumber(p.str, `${label}.str`),
-  };
+  const attrs = {} as Record<string, number>;
+  for (const key of ATTRIBUTE_KEYS) {
+    attrs[key] = asNumber(p[key], `${label}.${key}`);
+  }
+  return attrs as unknown as Attributes;
 }
 
 export const FighterDef: ComponentDef<Fighter> = {
@@ -42,14 +41,10 @@ export const FighterDef: ComponentDef<Fighter> = {
   deserialize(raw, label) {
     const p = asObject(raw, label);
     return {
-      accuracyBonus: p.accuracyBonus == null ? undefined : asNumber(p.accuracyBonus, `${label}.accuracyBonus`),
-      attributes: p.attributes ? parseAttributes(p.attributes, `${label}.attributes`) : undefined,
-      baseAc: asNumber(p.baseAc, `${label}.baseAc`),
-      baseEv: asNumber(p.baseEv, `${label}.baseEv`),
-      damageBonus: p.damageBonus == null ? undefined : asNumber(p.damageBonus, `${label}.damageBonus`),
-      damageDice: p.damageDice == null ? undefined : asNumber(p.damageDice, `${label}.damageDice`),
-      damageSides: p.damageSides == null ? undefined : asNumber(p.damageSides, `${label}.damageSides`),
+      attributes: parseAttributes(p.attributes, `${label}.attributes`),
+      blocksRemaining: p.blocksRemaining == null ? 0 : asNumber(p.blocksRemaining, `${label}.blocksRemaining`),
       hp: asNumber(p.hp, `${label}.hp`),
+      level: p.level == null ? 1 : asNumber(p.level, `${label}.level`),
       maxHp: asNumber(p.maxHp, `${label}.maxHp`),
       maxMp: asNumber(p.maxMp, `${label}.maxMp`),
       mp: asNumber(p.mp, `${label}.mp`),

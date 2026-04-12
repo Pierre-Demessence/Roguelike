@@ -1,74 +1,401 @@
-import { describe, expect, it } from 'vitest';
+import type { CombatStats } from '@/mechanics/combat';
+
+import { describe, expect, it, vi } from 'vitest';
 
 import { World } from '@/game/world';
-import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
-import { attributeModifier } from '@/mechanics/dice';
+import {
+  computeCombatStats,
+  computeHitChance,
+  meleeAttack,
+  resetBlocksForTurn,
+  resolveAttack,
+} from '@/mechanics/combat';
+import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { entity } from '@/test/helpers';
 
+// ---------------------------------------------------------------------------
+// attributeModifier  (stat - 10)
+// ---------------------------------------------------------------------------
 describe('attributeModifier', () => {
-  it('returns correct modifiers', () => {
-    expect(attributeModifier(10)).toBe(0);
-    expect(attributeModifier(12)).toBe(1);
-    expect(attributeModifier(8)).toBe(-1);
-    expect(attributeModifier(20)).toBe(5);
-    expect(attributeModifier(1)).toBe(-5);
+  it('returns 0 for stat 10', () => expect(attributeModifier(10)).toBe(0));
+  it('positive modifier', () => expect(attributeModifier(14)).toBe(4));
+  it('negative modifier', () => expect(attributeModifier(7)).toBe(-3));
+  it('extreme high', () => expect(attributeModifier(20)).toBe(10));
+  it('stat of 1', () => expect(attributeModifier(1)).toBe(-9));
+});
+
+// ---------------------------------------------------------------------------
+// clampStat  (floor at MIN_STAT = 1)
+// ---------------------------------------------------------------------------
+describe('clampStat', () => {
+  it('passes through values above MIN_STAT', () => expect(clampStat(10)).toBe(10));
+  it('clamps 0 to 1', () => expect(clampStat(0)).toBe(1));
+  it('clamps negative to 1', () => expect(clampStat(-5)).toBe(1));
+  it('leaves 1 unchanged', () => expect(clampStat(1)).toBe(1));
+});
+
+// ---------------------------------------------------------------------------
+// computeHitChance  –  clamp(50 + (acc-def)*2.5, 5, 100)
+// ---------------------------------------------------------------------------
+describe('computeHitChance', () => {
+  it('50% when accuracy equals defense', () => {
+    expect(computeHitChance(0, 0)).toBe(50);
+    expect(computeHitChance(5, 5)).toBe(50);
+  });
+
+  it('increases with accuracy advantage', () => {
+    expect(computeHitChance(10, 0)).toBe(75);
+  });
+
+  it('decreases with defense advantage', () => {
+    expect(computeHitChance(0, 10)).toBe(25);
+  });
+
+  it('caps at 100%', () => {
+    expect(computeHitChance(30, 0)).toBe(100);
+  });
+
+  it('floors at 5%', () => {
+    expect(computeHitChance(0, 30)).toBe(5);
   });
 });
 
+// ---------------------------------------------------------------------------
+// computeCombatStats
+// ---------------------------------------------------------------------------
 describe('computeCombatStats', () => {
-  it('returns base stats for unequipped entity', () => {
+  it('computes stats for all-10 attributes (zero modifiers)', () => {
     const world = new World();
     const id = entity(world)
       .at(0, 0)
       .renderable()
-      .fighter({ attributes: { dex: 12, int: 10, str: 14 }, baseAc: 2, baseEv: 10 })
+      .fighter() // defaults: all stats 10, level 1
       .build();
 
     const stats = computeCombatStats(world, id);
 
-    expect(stats.totalAc).toBe(2);
-    expect(stats.totalEv).toBe(11); // 10 + dexMod(12)=1
-    expect(stats.strMod).toBe(2); // (14-10)/2
-    expect(stats.dexMod).toBe(1); // (12-10)/2
+    expect(stats.strMod).toBe(0);
+    expect(stats.dexMod).toBe(0);
+    expect(stats.intMod).toBe(0);
+    expect(stats.conMod).toBe(0);
+    expect(stats.agiMod).toBe(0);
+    expect(stats.wilMod).toBe(0);
+    expect(stats.perMod).toBe(0);
+    expect(stats.lckMod).toBe(0);
+
+    expect(stats.accuracy).toBe(0); // dexMod(0) + unarmed(0)
+    expect(stats.defense).toBe(0); // agiMod(0)
+    expect(stats.critChance).toBe(0); // unarmed(0) + 0*0.5 + 0*0.25
+    expect(stats.totalArmor).toBe(0);
+    expect(stats.maxHp).toBe(23); // max(1, 20 + 1*(3 + max(0, 0)))
+    expect(stats.maxMp).toBe(12); // max(1, 10 + 1*(2 + max(0, 0)))
+    expect(stats.fovRadius).toBe(10); // 10 + 0
+
+    expect(stats.weapon.damageDice).toBe(1); // unarmed
+    expect(stats.weapon.damageSides).toBe(4);
+    expect(stats.shield).toBeNull();
+  });
+
+  it('uses attribute modifiers correctly', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({
+        attributes: { agi: 14, con: 16, dex: 12, int: 8, lck: 8, per: 12, str: 14, wil: 10 },
+      })
+      .build();
+
+    const stats = computeCombatStats(world, id);
+
+    expect(stats.strMod).toBe(4);
+    expect(stats.dexMod).toBe(2);
+    expect(stats.intMod).toBe(-2);
+    expect(stats.conMod).toBe(6);
+    expect(stats.agiMod).toBe(4);
+    expect(stats.perMod).toBe(2);
+    expect(stats.lckMod).toBe(-2);
+
+    expect(stats.accuracy).toBe(2); // dexMod(2) + unarmed(0)
+    expect(stats.defense).toBe(4); // agiMod(4)
+    // critChance: 0 + 2*0.5 + (-2)*0.25 = 0.5
+    expect(stats.critChance).toBeCloseTo(0.5);
+
+    // maxHp: max(1, 20 + 1*(3 + max(0, 6))) = 29
+    expect(stats.maxHp).toBe(29);
+    // maxMp: max(1, 10 + 1*(2 + max(0, -2))) = 12  (intMod floored at 0)
+    expect(stats.maxMp).toBe(12);
+    expect(stats.fovRadius).toBe(12); // 10 + 2
+  });
+
+  it('negative CON does not reduce HP growth below base', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({
+        attributes: { agi: 10, con: 6, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 },
+        level: 5,
+      })
+      .build();
+
+    const stats = computeCombatStats(world, id);
+    // con=6 → conMod=-4 → max(0,-4)=0 → maxHp = 20 + 5*(3+0) = 35
+    expect(stats.maxHp).toBe(35);
   });
 });
 
+// ---------------------------------------------------------------------------
+// resolveAttack
+// ---------------------------------------------------------------------------
+describe('resolveAttack', () => {
+  function makeStats(overrides: Partial<CombatStats> = {}): CombatStats {
+    return {
+      accuracy: 0,
+      agiMod: 0,
+      conMod: 0,
+      critChance: 0,
+      defense: 0,
+      dexMod: 0,
+      fovRadius: 10,
+      intMod: 0,
+      lckMod: 0,
+      maxHp: 20,
+      maxMp: 10,
+      perMod: 0,
+      shield: null,
+      strMod: 0,
+      totalArmor: 0,
+      wilMod: 0,
+      weapon: {
+        accuracyBonus: 0,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 0,
+        blockBypass: 0,
+        critMultiplier: 2,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 6,
+        twoHanded: false,
+      },
+      ...overrides,
+    };
+  }
+
+  it('miss returns 0 damage', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // hitRoll=99 > any reasonable hitChance
+    const result = resolveAttack(makeStats(), makeStats({ defense: 20 }), 0);
+    expect(result.hit).toBe(false);
+    expect(result.damage).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it('hit always deals at least MIN_DAMAGE (1)', () => {
+    // Force hit (low roll), force no crit, defender has huge armor
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const result = resolveAttack(
+      makeStats({ accuracy: 20 }),
+      makeStats({ totalArmor: 999 }),
+      0,
+    );
+    expect(result.hit).toBe(true);
+    expect(result.damage).toBe(1);
+    vi.restoreAllMocks();
+  });
+
+  it('armor reduces damage', () => {
+    // Force hit, no crit — roll always returns 0.5 → rollDice(1,6) produces a deterministic value
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const atkStats = makeStats({ accuracy: 20, strMod: 0 });
+    const noArmor = resolveAttack(atkStats, makeStats(), 0);
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const withArmor = resolveAttack(atkStats, makeStats({ totalArmor: 2 }), 0);
+
+    expect(withArmor.damage).toBeLessThanOrEqual(noArmor.damage);
+    vi.restoreAllMocks();
+  });
+
+  it('armor penetration reduces effective armor', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const weapon = {
+      accuracyBonus: 0,
+      armorPenFlat: 0,
+      armorPenPercent: 1, // 100% pen
+      baseCritChance: 0,
+      blockBypass: 0,
+      critMultiplier: 2,
+      damageBonus: 0,
+      damageDice: 1,
+      damageSides: 6,
+      twoHanded: false,
+    };
+    const result = resolveAttack(
+      makeStats({ accuracy: 20, weapon }),
+      makeStats({ totalArmor: 10 }),
+      0,
+    );
+    // With 100% armorPenPercent, effective armor = max(0, 10*(1-1) - 0) = 0
+    expect(result.damage).toBeGreaterThanOrEqual(1);
+    vi.restoreAllMocks();
+  });
+
+  it('block reduces damage when shield present and blocks remaining', () => {
+    // Random sequence: hitRoll, rollDice, critRoll, blockRoll
+    let callIndex = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      const values = [0.01, 0.5, 0.99, 0.01]; // hit, dieRoll, noCrit, blockSucceeds
+      return values[callIndex++] ?? 0.5;
+    });
+
+    const shield = { acBonus: 0, blockChance: 50, blockValue: 100, evBonus: 0, maxBlocksPerTurn: 1 };
+    const result = resolveAttack(
+      makeStats({ accuracy: 20 }),
+      makeStats({ shield }),
+      1,
+    );
+    expect(result.hit).toBe(true);
+    expect(result.blocked).toBe(true);
+    // blockValue(100) absorbs all raw damage → floored to 0 → min 1
+    expect(result.damage).toBe(1);
+    vi.restoreAllMocks();
+  });
+
+  it('exhausted blocks skip block check entirely', () => {
+    let callIndex = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      const values = [0.01, 0.99]; // hit, noCrit
+      return values[callIndex++] ?? 0.5;
+    });
+
+    const shield = { acBonus: 0, blockChance: 100, blockValue: 999, evBonus: 0, maxBlocksPerTurn: 1 };
+    const result = resolveAttack(
+      makeStats({ accuracy: 20, strMod: 5 }),
+      makeStats({ shield }),
+      0, // no blocks remaining
+    );
+    expect(result.hit).toBe(true);
+    expect(result.blocked).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it('blockBypass skips block when roll succeeds', () => {
+    let callIndex = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      // hit, noCrit, bypassRoll(0.01 < 100 = bypassed)
+      const values = [0.01, 0.99, 0.01];
+      return values[callIndex++] ?? 0.5;
+    });
+
+    const weapon = {
+      accuracyBonus: 0,
+      armorPenFlat: 0,
+      armorPenPercent: 0,
+      baseCritChance: 0,
+      blockBypass: 100,
+      critMultiplier: 2, // 100% bypass
+      damageBonus: 0,
+      damageDice: 1,
+      damageSides: 6,
+      twoHanded: false,
+    };
+    const shield = { acBonus: 0, blockChance: 100, blockValue: 999, evBonus: 0, maxBlocksPerTurn: 1 };
+    const result = resolveAttack(
+      makeStats({ accuracy: 20, weapon }),
+      makeStats({ shield }),
+      1,
+    );
+    expect(result.hit).toBe(true);
+    expect(result.blocked).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it('crit multiplies damage before armor', () => {
+    let callIndex = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      // hit, dieRoll, critRoll(0.01 < critChance → crit!)
+      const values = [0.01, 0.5, 0.01];
+      return values[callIndex++] ?? 0.5;
+    });
+
+    const result = resolveAttack(
+      makeStats({ accuracy: 20, critChance: 50, strMod: 0 }),
+      makeStats(),
+      0,
+    );
+    expect(result.hit).toBe(true);
+    expect(result.isCrit).toBe(true);
+    expect(result.critMultiplier).toBe(2);
+    // rawDamage is multiplied by crit before any reductions
+    expect(result.rawDamage).toBe(result.damage); // no armor → raw = final (both > 0)
+    vi.restoreAllMocks();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// resetBlocksForTurn
+// ---------------------------------------------------------------------------
+describe('resetBlocksForTurn', () => {
+  it('resets blocksRemaining from equipped shield', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({ blocksRemaining: 0 })
+      .build();
+
+    const shieldId = world.createEntity();
+    world.equippables.set(shieldId, {
+      shieldStats: { acBonus: 0, blockChance: 50, blockValue: 5, evBonus: 0, maxBlocksPerTurn: 3 },
+      slot: 'offHand',
+    });
+    world.equipments.set(id, {
+      slots: { body: null, feet: null, head: null, mainHand: null, offHand: shieldId },
+    });
+
+    resetBlocksForTurn(world, id);
+    expect(world.fighters.get(id)!.blocksRemaining).toBe(3);
+  });
+
+  it('sets blocksRemaining to 0 when no shield equipped', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({ blocksRemaining: 5 })
+      .build();
+
+    resetBlocksForTurn(world, id);
+    expect(world.fighters.get(id)!.blocksRemaining).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// meleeAttack (integration)
+// ---------------------------------------------------------------------------
 describe('meleeAttack', () => {
-  it('applies damage when attack hits', () => {
+  it('applies damage on hit', () => {
     const world = new World();
     const attacker = entity(world)
       .at(0, 0)
       .renderable({ name: 'Attacker' })
-      .fighter({
-        attributes: { dex: 10, int: 10, str: 10 },
-        baseAc: 0,
-        baseEv: 10,
-        damageDice: 1,
-        damageSides: 4,
-        hp: 20,
-        maxHp: 20,
-      })
+      .fighter({ hp: 20, maxHp: 20 })
       .build();
-
     const defender = entity(world)
       .at(1, 0)
       .renderable({ name: 'Defender' })
-      .fighter({
-        attributes: { dex: 10, int: 10, str: 10 },
-        baseAc: 0,
-        baseEv: 1,
-        hp: 20,
-        maxHp: 20,
-      })
+      .fighter({ hp: 20, maxHp: 20 })
       .build();
 
-    // EV=1 means almost any hit roll succeeds
+    vi.spyOn(Math, 'random').mockReturnValue(0.01); // force hit
+
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
     meleeAttack(world, attacker, defender, atkStats, defStats);
 
-    const defFighter = world.fighters.get(defender)!;
-    expect(defFighter.hp).toBeLessThanOrEqual(20);
+    expect(world.fighters.get(defender)!.hp).toBeLessThan(20);
+    vi.restoreAllMocks();
   });
 
   it('does not damage dead defenders', () => {
@@ -76,13 +403,12 @@ describe('meleeAttack', () => {
     const attacker = entity(world)
       .at(0, 0)
       .renderable({ name: 'Attacker' })
-      .fighter({ baseAc: 0, baseEv: 10, hp: 20, maxHp: 20 })
+      .fighter({ hp: 20, maxHp: 20 })
       .build();
-
     const defender = entity(world)
       .at(1, 0)
       .renderable({ name: 'Defender' })
-      .fighter({ baseAc: 0, baseEv: 10, hp: 5, maxHp: 20 })
+      .fighter({ hp: 5, maxHp: 20 })
       .tagged('dead')
       .build();
 
@@ -93,42 +419,33 @@ describe('meleeAttack', () => {
     expect(world.fighters.get(defender)!.hp).toBe(5);
   });
 
-  it('kills defender when hp drops to 0', () => {
+  it('marks defender dead when hp drops to 0', () => {
     const world = new World();
     const attacker = entity(world)
       .at(0, 0)
       .renderable({ name: 'Attacker' })
       .fighter({
-        attributes: { dex: 30, int: 10, str: 30 },
-        baseAc: 0,
-        baseEv: 10,
-        damageDice: 10,
-        damageSides: 10,
-        hp: 20,
-        maxHp: 20,
+        attributes: { agi: 10, con: 10, dex: 30, int: 10, lck: 10, per: 10, str: 30, wil: 10 },
+        hp: 50,
+        maxHp: 50,
       })
       .build();
-
     const defender = entity(world)
       .at(1, 0)
       .renderable({ name: 'Defender' })
-      .fighter({
-        attributes: { dex: 10, int: 10, str: 10 },
-        baseAc: 0,
-        baseEv: 1,
-        hp: 1,
-        maxHp: 1,
-      })
+      .fighter({ hp: 1, maxHp: 1 })
       .tagged('blocker')
       .build();
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01); // force hit
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
     meleeAttack(world, attacker, defender, atkStats, defStats);
 
-    const defFighter = world.fighters.get(defender)!;
-    if (defFighter.hp <= 0) {
-      expect(world.dead.has(defender)).toBe(true);
-    }
+    // strMod=20 + 1d4 unarmed → guaranteed kill on 1 HP
+    expect(world.fighters.get(defender)!.hp).toBeLessThanOrEqual(0);
+    expect(world.dead.has(defender)).toBe(true);
+    vi.restoreAllMocks();
   });
 });

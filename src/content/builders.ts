@@ -4,30 +4,32 @@ import type { EntityTemplate } from '@/ecs/template';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
+import { BASE_HP, BASE_MP, HP_GROWTH, MP_GROWTH } from '@/config/constants';
 import { attributeModifier } from '@/mechanics/dice';
 
-const HP_PER_STR = 4;
-const HP_PER_STR_PLAYER = 5;
-const MP_PER_INT = 5;
+function deriveMaxHp(attributes: Attributes, level: number): number {
+  const conMod = attributeModifier(attributes.con);
+  return Math.max(1, BASE_HP + level * (HP_GROWTH + Math.max(0, conMod)));
+}
+
+function deriveMaxMp(attributes: Attributes, level: number): number {
+  const intMod = attributeModifier(attributes.int);
+  return Math.max(1, BASE_MP + level * (MP_GROWTH + Math.max(0, intMod)));
+}
 
 interface EnemyInput {
   id: string;
   name: string;
   aiType: string;
   attributes: Attributes;
-  baseAc: number;
-  baseEv: number;
-  baseHp: number;
-  damageDice: number;
-  damageSides: number;
   fgColor: string;
   glyph: string;
+  level?: number;
 }
 
-/** Build an enemy template — maxHp is computed from baseHp plus STR modifier × HP_PER_STR. */
 export function enemy(input: EnemyInput): EntityTemplate {
-  const strMod = attributeModifier(input.attributes.str);
-  const maxHp = input.baseHp + strMod * HP_PER_STR;
+  const level = input.level ?? 1;
+  const maxHp = deriveMaxHp(input.attributes, level);
   return {
     name: input.id,
     tags: ['blockers'],
@@ -35,14 +37,10 @@ export function enemy(input: EnemyInput): EntityTemplate {
       ais: { type: input.aiType },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Actor },
       fighters: {
-        accuracyBonus: 0,
         attributes: input.attributes,
-        baseAc: input.baseAc,
-        baseEv: input.baseEv,
-        damageBonus: 0,
-        damageDice: input.damageDice,
-        damageSides: input.damageSides,
+        blocksRemaining: 0,
         hp: maxHp,
+        level,
         maxHp,
         maxMp: 0,
         mp: 0,
@@ -54,21 +52,14 @@ export function enemy(input: EnemyInput): EntityTemplate {
 interface PlayerInput {
   name: string;
   attributes: Attributes;
-  baseEv: number;
-  baseHp: number;
-  baseMp: number;
-  damageDice: number;
-  damageSides: number;
   fgColor: string;
   glyph: string;
 }
 
-/** Build the player template — maxHp/maxMp derived from attributes with player-specific multipliers. */
 export function player(input: PlayerInput): EntityTemplate {
-  const strMod = attributeModifier(input.attributes.str);
-  const intMod = attributeModifier(input.attributes.int);
-  const maxHp = input.baseHp + strMod * HP_PER_STR_PLAYER;
-  const maxMp = input.baseMp + intMod * MP_PER_INT;
+  const level = 1;
+  const maxHp = deriveMaxHp(input.attributes, level);
+  const maxMp = deriveMaxMp(input.attributes, level);
   return {
     name: 'player',
     tags: ['players', 'blockers'],
@@ -85,14 +76,10 @@ export function player(input: PlayerInput): EntityTemplate {
         },
       },
       fighters: {
-        accuracyBonus: 0,
         attributes: input.attributes,
-        baseAc: 0,
-        baseEv: input.baseEv,
-        damageBonus: 0,
-        damageDice: input.damageDice,
-        damageSides: input.damageSides,
+        blocksRemaining: 0,
         hp: maxHp,
+        level,
         maxHp,
         maxMp,
         mp: maxMp,
@@ -123,19 +110,40 @@ interface WeaponInput {
   id: string;
   name: string;
   accuracyBonus: number;
+  armorPenFlat?: number;
+  armorPenPercent?: number;
+  baseCritChance?: number;
+  blockBypass?: number;
+  critMultiplier?: number;
+  damageBonus?: number;
   damageDice: number;
   damageSides: number;
   fgColor: string;
   glyph: string;
   slot: EquipmentSlot;
+  twoHanded?: boolean;
 }
 
 export function weapon(input: WeaponInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      equippables: { slot: input.slot, weaponStats: { accuracyBonus: input.accuracyBonus, damageDice: input.damageDice, damageSides: input.damageSides } },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: input.slot,
+        weaponStats: {
+          accuracyBonus: input.accuracyBonus,
+          armorPenFlat: input.armorPenFlat ?? 0,
+          armorPenPercent: input.armorPenPercent ?? 0,
+          baseCritChance: input.baseCritChance ?? 0,
+          blockBypass: input.blockBypass ?? 0,
+          critMultiplier: input.critMultiplier ?? 2,
+          damageBonus: input.damageBonus ?? 0,
+          damageDice: input.damageDice,
+          damageSides: input.damageSides,
+          twoHanded: input.twoHanded ?? false,
+        },
+      },
     },
   };
 }
@@ -156,6 +164,37 @@ export function armor(input: ArmorInput): EntityTemplate {
     components: {
       equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, slot: input.slot },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+    },
+  };
+}
+
+interface ShieldInput {
+  id: string;
+  name: string;
+  acBonus?: number;
+  blockChance: number;
+  blockValue: number;
+  evBonus?: number;
+  fgColor: string;
+  glyph: string;
+  maxBlocksPerTurn: number;
+}
+
+export function shield(input: ShieldInput): EntityTemplate {
+  return {
+    name: input.id,
+    components: {
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      equippables: {
+        slot: EquipmentSlot.OffHand,
+        shieldStats: {
+          acBonus: input.acBonus ?? 0,
+          blockChance: input.blockChance,
+          blockValue: input.blockValue,
+          evBonus: input.evBonus ?? 0,
+          maxBlocksPerTurn: input.maxBlocksPerTurn,
+        },
+      },
     },
   };
 }

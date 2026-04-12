@@ -4,7 +4,7 @@ import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 
 import { AIDef } from '@/components/ai';
-import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics/combat';
 
 /** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
@@ -16,6 +16,8 @@ export function processAI(
   const ai = world.ais.get(entityId);
   if (!ai || world.dead.has(entityId))
     return;
+
+  resetBlocksForTurn(world, entityId);
 
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;

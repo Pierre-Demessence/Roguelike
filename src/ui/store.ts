@@ -35,17 +35,25 @@ export interface InventoryItemInfo {
 
 /** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */
 export interface PlayerStatus {
+  accuracy: number;
+  agi: number;
+  con: number;
+  critChance: number;
+  defense: number;
   dex: number;
   dungeonLevel: number;
-  effectiveAc: number;
-  effectiveEv: number;
   hp: number;
   int: number;
   inventoryItems: InventoryItemInfo[];
+  lck: number;
+  level: number;
   maxHp: number;
   maxMp: number;
   mp: number;
+  per: number;
   str: number;
+  totalArmor: number;
+  wil: number;
   equipment: {
     mainHand: EquipmentSlotInfo;
     offHand: EquipmentSlotInfo;

@@ -9,30 +9,31 @@ export interface EntityMovedEvent {
   type: 'EntityMoved';
 }
 
-/** Fired after damage is applied — hitRoll and targetEv are the final modified values used in the hit check. */
+/** Fired after damage is applied. */
 export interface DamageTakenEvent {
   amount: number;
   attackerId: EntityId;
   attackerName: string;
+  blocked: boolean;
+  blockReduction: number;
   defenderName: string;
   entityId: EntityId;
-  hitRoll: number;
+  hitChance: number;
+  isCrit: boolean;
   isPlayerAttacker: boolean;
   newHp: number;
-  targetEv: number;
   type: 'DamageTaken';
   weaponName: string;
 }
 
-/** Fired when an attack misses — hitRoll is dexMod + weaponAccuracy + d20, targetEv includes equipment. */
+/** Fired when an attack misses. */
 export interface AttackMissedEvent {
   attackerId: EntityId;
   attackerName: string;
   defenderId: EntityId;
   defenderName: string;
-  hitRoll: number;
+  hitChance: number;
   isPlayerAttacker: boolean;
-  targetEv: number;
   type: 'AttackMissed';
   weaponName: string;
 }

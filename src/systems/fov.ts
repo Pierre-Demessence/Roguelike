@@ -1,7 +1,7 @@
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 
-import { FOV_RADIUS } from '@/config/constants';
+import { computeCombatStats } from '@/mechanics/combat';
 
 // Recursive shadowcasting FOV — 8 octant multipliers
 // Ref: http://www.roguebasin.com/index.php/FOV_using_recursive_shadowcasting
@@ -88,6 +88,7 @@ export const fovSystem: System = {
     if (!ctx.world.positions.isDirty(ctx.playerId))
       return;
     const pos = ctx.world.positions.get(ctx.playerId)!;
-    computeFov(ctx.map, pos.x, pos.y, FOV_RADIUS);
+    const stats = computeCombatStats(ctx.world, ctx.playerId);
+    computeFov(ctx.map, pos.x, pos.y, stats.fovRadius);
   },
 };

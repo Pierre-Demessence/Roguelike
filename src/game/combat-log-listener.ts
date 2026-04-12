@@ -5,27 +5,32 @@ import type { MessageLog } from '@/ui/message-log';
 /** Wire up EventBus → MessageLog listeners for all combat/loot/level events. */
 export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): void {
   bus.on('AttackMissed', (event) => {
-    const { attackerName, defenderName, hitRoll, targetEv, weaponName } = event;
+    const { attackerName, defenderName, hitChance, weaponName } = event;
     log.add(
       `${attackerName} attacks ${defenderName} with ${weaponName} but misses.`,
       {
         category: 'combat',
         color: '#aaa',
-        detail: `Roll: ${hitRoll} vs EV ${targetEv} — miss`,
+        detail: `${Math.round(hitChance)}% hit chance — miss`,
         importance: 'minor',
       },
     );
   });
 
   bus.on('DamageTaken', (event) => {
-    const { amount, attackerName, defenderName, hitRoll, isPlayerAttacker, targetEv } = event;
+    const { amount, attackerName, blocked, blockReduction, defenderName, isCrit, isPlayerAttacker } = event;
     const importance = amount >= 10 ? 'important' as const : 'normal' as const;
+    let detail = `${amount} dmg`;
+    if (isCrit)
+      detail = `CRIT! ${detail}`;
+    if (blocked)
+      detail += ` (blocked ${blockReduction})`;
     log.add(
       `${attackerName} hits ${defenderName} for ${amount} damage.`,
       {
         category: 'combat',
         color: isPlayerAttacker ? '#fff' : '#faa',
-        detail: `Roll: ${hitRoll} vs EV ${targetEv} — ${amount} dmg`,
+        detail,
         importance,
       },
     );

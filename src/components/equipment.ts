@@ -11,23 +11,35 @@ export const EquipmentSlot = {
 } as const;
 export type EquipmentSlot = (typeof EquipmentSlot)[keyof typeof EquipmentSlot];
 
-/** Weapon damage in NdS notation, plus an accuracy modifier on hit rolls. */
 export interface WeaponStats {
   accuracyBonus: number;
-  /** Number of dice to roll (the N in NdS, e.g. 2 in "2d6"). */
+  armorPenFlat: number;
+  armorPenPercent: number;
+  baseCritChance: number;
+  blockBypass: number;
+  critMultiplier: number;
+  damageBonus: number;
   damageDice: number;
-  /** Sides per die (the S in NdS, e.g. 6 in "2d6"). */
   damageSides: number;
+  twoHanded: boolean;
 }
 
-/** Armor bonuses — acBonus reduces damage, evBonus adjusts evasion (can be negative for heavy armor). */
 export interface ArmorStats {
   acBonus: number;
   evBonus: number;
 }
 
+export interface ShieldStats {
+  acBonus: number;
+  blockChance: number;
+  blockValue: number;
+  evBonus: number;
+  maxBlocksPerTurn: number;
+}
+
 export interface Equippable {
   armorStats?: ArmorStats;
+  shieldStats?: ShieldStats;
   slot: EquipmentSlot;
   weaponStats?: WeaponStats;
 }
@@ -36,8 +48,15 @@ function parseWeaponStats(raw: unknown, label: string): WeaponStats {
   const p = asObject(raw, label);
   return {
     accuracyBonus: asNumber(p.accuracyBonus, `${label}.accuracyBonus`),
+    armorPenFlat: p.armorPenFlat == null ? 0 : asNumber(p.armorPenFlat, `${label}.armorPenFlat`),
+    armorPenPercent: p.armorPenPercent == null ? 0 : asNumber(p.armorPenPercent, `${label}.armorPenPercent`),
+    baseCritChance: p.baseCritChance == null ? 0 : asNumber(p.baseCritChance, `${label}.baseCritChance`),
+    blockBypass: p.blockBypass == null ? 0 : asNumber(p.blockBypass, `${label}.blockBypass`),
+    critMultiplier: p.critMultiplier == null ? 2 : asNumber(p.critMultiplier, `${label}.critMultiplier`),
+    damageBonus: p.damageBonus == null ? 0 : asNumber(p.damageBonus, `${label}.damageBonus`),
     damageDice: asNumber(p.damageDice, `${label}.damageDice`),
     damageSides: asNumber(p.damageSides, `${label}.damageSides`),
+    twoHanded: p.twoHanded == null ? false : !!p.twoHanded,
   };
 }
 
@@ -46,6 +65,17 @@ function parseArmorStats(raw: unknown, label: string): ArmorStats {
   return {
     acBonus: asNumber(p.acBonus, `${label}.acBonus`),
     evBonus: asNumber(p.evBonus, `${label}.evBonus`),
+  };
+}
+
+function parseShieldStats(raw: unknown, label: string): ShieldStats {
+  const p = asObject(raw, label);
+  return {
+    acBonus: p.acBonus == null ? 0 : asNumber(p.acBonus, `${label}.acBonus`),
+    blockChance: asNumber(p.blockChance, `${label}.blockChance`),
+    blockValue: asNumber(p.blockValue, `${label}.blockValue`),
+    evBonus: p.evBonus == null ? 0 : asNumber(p.evBonus, `${label}.evBonus`),
+    maxBlocksPerTurn: asNumber(p.maxBlocksPerTurn, `${label}.maxBlocksPerTurn`),
   };
 }
 
@@ -60,6 +90,7 @@ export const EquippableDef: ComponentDef<Equippable> = {
     }
     return {
       armorStats: p.armorStats ? parseArmorStats(p.armorStats, `${label}.armorStats`) : undefined,
+      shieldStats: p.shieldStats ? parseShieldStats(p.shieldStats, `${label}.shieldStats`) : undefined,
       slot: slot as EquipmentSlot,
       weaponStats: p.weaponStats ? parseWeaponStats(p.weaponStats, `${label}.weaponStats`) : undefined,
     };

@@ -1,7 +1,7 @@
 import type { EquipmentSlot } from '@/components/equipment';
 import type { System, TurnContext } from '@/types';
 
-import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics/combat';
 import { TileType } from '@/types';
 
 function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
@@ -198,6 +198,8 @@ export const playerActionSystem: System = {
     if (!action)
       return;
     ctx.pendingAction = null;
+
+    resetBlocksForTurn(ctx.world, ctx.playerId);
 
     switch (action.type) {
       case 'move':

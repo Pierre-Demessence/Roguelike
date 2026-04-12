@@ -66,17 +66,33 @@ export function CharacterPanel() {
             <AttrRow name="STR" value={status.str} />
             <AttrRow name="DEX" value={status.dex} />
             <AttrRow name="INT" value={status.int} />
+            <AttrRow name="CON" value={status.con} />
+            <AttrRow name="AGI" value={status.agi} />
+            <AttrRow name="WIL" value={status.wil} />
+            <AttrRow name="PER" value={status.per} />
+            <AttrRow name="LCK" value={status.lck} />
           </div>
 
           <div class="character-panel__section">
-            <div class="character-panel__heading">Defense</div>
+            <div class="character-panel__heading">Combat</div>
             <div class="attr-row">
-              <span class="attr-row__name">AC</span>
-              <span class="attr-row__value">{status.effectiveAc}</span>
+              <span class="attr-row__name">Acc</span>
+              <span class="attr-row__value">{status.accuracy}</span>
             </div>
             <div class="attr-row">
-              <span class="attr-row__name">EV</span>
-              <span class="attr-row__value">{status.effectiveEv}</span>
+              <span class="attr-row__name">Def</span>
+              <span class="attr-row__value">{status.defense}</span>
+            </div>
+            <div class="attr-row">
+              <span class="attr-row__name">Armor</span>
+              <span class="attr-row__value">{status.totalArmor}</span>
+            </div>
+            <div class="attr-row">
+              <span class="attr-row__name">Crit</span>
+              <span class="attr-row__value">
+                {status.critChance.toFixed(1)}
+                %
+              </span>
             </div>
           </div>
         </div>

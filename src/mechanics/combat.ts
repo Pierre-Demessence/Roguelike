@@ -1,26 +1,78 @@
 import type { EntityId } from '@/components';
+import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { World } from '@/game/world';
 
 import { RenderOrder } from '@/components';
+import {
+  BASE_FOV_RADIUS,
+  BASE_HIT_CHANCE,
+  BASE_HP,
+  BASE_MP,
+  CRIT_PER_DEX,
+  CRIT_PER_LCK,
+  DEFAULT_CRIT_MULTIPLIER,
+  HIT_CHANCE_PER_POINT,
+  HP_GROWTH,
+  MAX_HIT_CHANCE,
+  MIN_DAMAGE,
+  MIN_HIT_CHANCE,
+  MP_GROWTH,
+} from '@/config/constants';
 
-import { attributeModifier, roll1d20, rollDice } from './dice';
+import { attributeModifier, clampStat, rollDice } from './dice';
 
-/** Fully resolved combat stats including equipment bonuses and attribute modifiers. */
+const UNARMED_WEAPON: WeaponStats = {
+  accuracyBonus: 0,
+  armorPenFlat: 0,
+  armorPenPercent: 0,
+  baseCritChance: 0,
+  blockBypass: 0,
+  critMultiplier: DEFAULT_CRIT_MULTIPLIER,
+  damageBonus: 0,
+  damageDice: 1,
+  damageSides: 4,
+  twoHanded: false,
+};
+
 export interface CombatStats {
+  accuracy: number;
+  agiMod: number;
+  conMod: number;
+  critChance: number;
+  defense: number;
   dexMod: number;
+  fovRadius: number;
+  intMod: number;
+
+  lckMod: number;
+  maxHp: number;
+  maxMp: number;
+  perMod: number;
+  shield: ShieldStats | null;
   strMod: number;
-  totalAc: number;
-  totalEv: number;
+  totalArmor: number;
+
+  weapon: WeaponStats;
+  wilMod: number;
 }
 
-/** Aggregate base fighter stats, equipment bonuses, and attribute modifiers into final combat values. */
 export function computeCombatStats(world: World, entityId: EntityId): CombatStats {
   const fighter = world.fighters.get(entityId)!;
-  const strMod = fighter.attributes ? attributeModifier(fighter.attributes.str) : 0;
-  const dexMod = fighter.attributes ? attributeModifier(fighter.attributes.dex) : 0;
+  const attrs = fighter.attributes;
 
-  let totalAc = fighter.baseAc;
-  let totalEv = fighter.baseEv + dexMod;
+  const strMod = attributeModifier(clampStat(attrs.str));
+  const dexMod = attributeModifier(clampStat(attrs.dex));
+  const intMod = attributeModifier(clampStat(attrs.int));
+  const conMod = attributeModifier(clampStat(attrs.con));
+  const agiMod = attributeModifier(clampStat(attrs.agi));
+  const wilMod = attributeModifier(clampStat(attrs.wil));
+  const perMod = attributeModifier(clampStat(attrs.per));
+  const lckMod = attributeModifier(clampStat(attrs.lck));
+
+  let weapon: WeaponStats = UNARMED_WEAPON;
+  let shield: ShieldStats | null = null;
+  let totalArmor = 0;
+  let totalEvBonus = 0;
 
   const equip = world.equipments.get(entityId);
   if (equip) {
@@ -28,17 +80,118 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
       if (itemId === null)
         continue;
       const eq = world.equippables.get(itemId);
-      if (!eq?.armorStats)
+      if (!eq)
         continue;
-      totalAc += eq.armorStats.acBonus;
-      totalEv += eq.armorStats.evBonus;
+
+      if (eq.weaponStats && eq.slot === 'mainHand') {
+        weapon = eq.weaponStats;
+      }
+      if (eq.shieldStats) {
+        shield = eq.shieldStats;
+        totalArmor += eq.shieldStats.acBonus;
+        totalEvBonus += eq.shieldStats.evBonus;
+      }
+      if (eq.armorStats) {
+        totalArmor += eq.armorStats.acBonus;
+        totalEvBonus += eq.armorStats.evBonus;
+      }
     }
   }
 
-  return { dexMod, strMod, totalAc, totalEv };
+  const accuracy = dexMod + weapon.accuracyBonus;
+  const defense = agiMod + totalEvBonus;
+  const critChance = weapon.baseCritChance + dexMod * CRIT_PER_DEX + lckMod * CRIT_PER_LCK;
+
+  const level = fighter.level;
+  const maxHp = Math.max(1, BASE_HP + level * (HP_GROWTH + Math.max(0, conMod)));
+  const maxMp = Math.max(1, BASE_MP + level * (MP_GROWTH + Math.max(0, intMod)));
+  const fovRadius = BASE_FOV_RADIUS + perMod;
+
+  return {
+    accuracy,
+    agiMod,
+    conMod,
+    critChance,
+    defense,
+    dexMod,
+    fovRadius,
+    intMod,
+    lckMod,
+    maxHp,
+    maxMp,
+    perMod,
+    shield,
+    strMod,
+    totalArmor,
+    weapon,
+    wilMod,
+  };
 }
 
-/** Resolve a melee attack: roll to-hit vs EV, apply damage minus AC, emit events, and kill if HP ≤ 0. */
+export function computeHitChance(accuracy: number, defense: number): number {
+  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - defense) * HIT_CHANCE_PER_POINT));
+}
+
+export interface AttackResult {
+  blocked: boolean;
+  blockReduction: number;
+  critMultiplier: number;
+  damage: number;
+  hit: boolean;
+  hitChance: number;
+  isCrit: boolean;
+  rawDamage: number;
+}
+
+export function resolveAttack(
+  attackerStats: CombatStats,
+  defenderStats: CombatStats,
+  defenderBlocksRemaining: number,
+): AttackResult {
+  const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.defense);
+  const hitRoll = Math.random() * 100;
+  const hit = hitRoll < hitChance;
+
+  if (!hit) {
+    return { blocked: false, blockReduction: 0, critMultiplier: 1, damage: 0, hit: false, hitChance, isCrit: false, rawDamage: 0 };
+  }
+
+  const weapon = attackerStats.weapon;
+  let rawDamage = rollDice(weapon.damageDice, weapon.damageSides) + attackerStats.strMod + weapon.damageBonus;
+
+  // Crit: before armor
+  const critRoll = Math.random() * 100;
+  const isCrit = critRoll < attackerStats.critChance;
+  const critMult = isCrit ? weapon.critMultiplier : 1;
+  rawDamage = Math.floor(rawDamage * critMult);
+
+  let damage = rawDamage;
+  let blocked = false;
+  let blockReduction = 0;
+
+  // Block check
+  if (defenderStats.shield && defenderBlocksRemaining > 0) {
+    const bypassed = weapon.blockBypass > 0 && Math.random() * 100 < weapon.blockBypass;
+    if (!bypassed) {
+      const blockRoll = Math.random() * 100;
+      if (blockRoll < defenderStats.shield.blockChance) {
+        blocked = true;
+        blockReduction = defenderStats.shield.blockValue;
+        damage = Math.max(0, damage - blockReduction);
+      }
+    }
+  }
+
+  // Armor: percent pen first, then flat pen
+  const effectiveArmor = Math.max(0, defenderStats.totalArmor * (1 - weapon.armorPenPercent) - weapon.armorPenFlat);
+  damage = Math.max(0, damage - effectiveArmor);
+
+  // Min 1 damage on a hit
+  damage = Math.max(MIN_DAMAGE, damage);
+
+  return { blocked, blockReduction, critMultiplier: critMult, damage, hit: true, hitChance, isCrit, rawDamage };
+}
+
 export function meleeAttack(
   world: World,
   attackerId: EntityId,
@@ -54,57 +207,41 @@ export function meleeAttack(
   const atkName = world.renderables.get(attackerId)?.name ?? '?';
   const defName = world.renderables.get(defenderId)?.name ?? '?';
   const isPlayer = world.players.has(attackerId);
+  const weaponName = getWeaponName(world, attackerId) ?? 'fists';
 
-  let damageDice = atkFighter.damageDice ?? 1;
-  let damageSides = atkFighter.damageSides ?? 4;
-  let weaponAccuracy = atkFighter.accuracyBonus ?? 0;
-  let weaponName = 'fists';
+  const result = resolveAttack(attackerStats, defenderStats, defFighter.blocksRemaining);
 
-  const equip = world.equipments.get(attackerId);
-  const mainHandId = equip?.slots.mainHand ?? null;
-  if (mainHandId !== null) {
-    const weaponEq = world.equippables.get(mainHandId);
-    if (weaponEq?.weaponStats) {
-      damageDice = weaponEq.weaponStats.damageDice;
-      damageSides = weaponEq.weaponStats.damageSides;
-      weaponAccuracy = weaponEq.weaponStats.accuracyBonus;
-      weaponName = world.renderables.get(mainHandId)?.name ?? '?';
-    }
-  }
-
-  const hitRoll = roll1d20();
-  const totalHit = hitRoll + attackerStats.dexMod + weaponAccuracy;
-  const targetEv = defenderStats.totalEv;
-
-  if (totalHit < targetEv) {
+  if (!result.hit) {
     world.events.emit({
       attackerId,
       attackerName: atkName,
       defenderId,
       defenderName: defName,
-      hitRoll: totalHit,
+      hitChance: result.hitChance,
       isPlayerAttacker: isPlayer,
-      targetEv,
       type: 'AttackMissed',
       weaponName,
     });
     return;
   }
 
-  const rawDamage = rollDice(damageDice, damageSides) + attackerStats.strMod + (atkFighter.damageBonus ?? 0);
-  const damage = Math.max(1, rawDamage - defenderStats.totalAc);
+  if (result.blocked) {
+    defFighter.blocksRemaining--;
+  }
 
-  defFighter.hp -= damage;
+  defFighter.hp -= result.damage;
   world.events.emit({
-    amount: damage,
+    amount: result.damage,
     attackerId,
     attackerName: atkName,
+    blocked: result.blocked,
+    blockReduction: result.blockReduction,
     defenderName: defName,
     entityId: defenderId,
-    hitRoll: totalHit,
+    hitChance: result.hitChance,
+    isCrit: result.isCrit,
     isPlayerAttacker: isPlayer,
     newHp: defFighter.hp,
-    targetEv,
     type: 'DamageTaken',
     weaponName,
   });
@@ -112,6 +249,18 @@ export function meleeAttack(
   if (defFighter.hp <= 0) {
     kill(world, defenderId, attackerId);
   }
+}
+
+function getWeaponName(world: World, entityId: EntityId): string | undefined {
+  const equip = world.equipments.get(entityId);
+  const mainHandId = equip?.slots.mainHand ?? null;
+  if (mainHandId !== null) {
+    const weaponEq = world.equippables.get(mainHandId);
+    if (weaponEq?.weaponStats) {
+      return world.renderables.get(mainHandId)?.name;
+    }
+  }
+  return undefined;
 }
 
 function kill(world: World, entityId: EntityId, killerId: EntityId): void {
@@ -128,4 +277,27 @@ function kill(world: World, entityId: EntityId, killerId: EntityId): void {
   world.ais.delete(entityId);
 
   world.events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
+}
+
+export function resetBlocksForTurn(world: World, entityId: EntityId): void {
+  const fighter = world.fighters.get(entityId);
+  if (!fighter)
+    return;
+
+  const equip = world.equipments.get(entityId);
+  if (!equip) {
+    fighter.blocksRemaining = 0;
+    return;
+  }
+
+  for (const itemId of Object.values(equip.slots)) {
+    if (itemId === null)
+      continue;
+    const shield = world.equippables.get(itemId)?.shieldStats;
+    if (shield) {
+      fighter.blocksRemaining = shield.maxBlocksPerTurn;
+      return;
+    }
+  }
+  fighter.blocksRemaining = 0;
 }

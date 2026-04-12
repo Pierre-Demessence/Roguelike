@@ -47,14 +47,10 @@ const DEFAULT_RENDERABLE: Renderable = {
 };
 
 const DEFAULT_FIGHTER: Fighter = {
-  accuracyBonus: 0,
-  attributes: { dex: 10, int: 10, str: 10 },
-  baseAc: 0,
-  baseEv: 10,
-  damageBonus: 0,
-  damageDice: 1,
-  damageSides: 4,
+  attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 },
+  blocksRemaining: 0,
   hp: 10,
+  level: 1,
   maxHp: 10,
   maxMp: 0,
   mp: 0,

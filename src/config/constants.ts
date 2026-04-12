@@ -5,7 +5,25 @@ export const ROOM_MIN = 6;
 export const ROOM_MAX = 12;
 export const MAX_MONSTERS_PER_ROOM = 2;
 export const MAX_ITEMS_PER_ROOM = 2;
-/** Set high to effectively mean "entire map" — FOV covers all visible tiles. */
-export const FOV_RADIUS = 80;
 /** Size of each map cell in pixels (width and height). */
 export const TILE_SIZE = 20;
+
+// --- Combat & attribute constants ---
+
+export const BASE_HP = 20;
+export const BASE_MP = 10;
+export const HP_GROWTH = 3;
+export const MP_GROWTH = 2;
+export const MIN_STAT = 1;
+export const MIN_DAMAGE = 1;
+
+export const BASE_HIT_CHANCE = 50;
+export const HIT_CHANCE_PER_POINT = 2.5;
+export const MIN_HIT_CHANCE = 5;
+export const MAX_HIT_CHANCE = 100;
+
+export const CRIT_PER_DEX = 0.5;
+export const CRIT_PER_LCK = 0.25;
+export const DEFAULT_CRIT_MULTIPLIER = 2;
+
+export const BASE_FOV_RADIUS = 10;
