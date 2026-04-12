@@ -18,16 +18,17 @@ export interface PanelState {
 
 // Must match .hud-strip { z-index } in style.css
 const HUD_STRIP_Z = 5;
+const OFFSET = 0;
 
 const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   'character': {
     bgOpacity: 0.95,
     collapsed: false,
-    h: 320,
+    h: 360,
     open: true,
-    w: 390,
-    x: window.innerWidth - 400,
-    y: 8,
+    w: 300,
+    x: window.innerWidth - 300 - OFFSET,
+    y: OFFSET,
     zIndex: 1,
   },
   'inventory': {
@@ -36,8 +37,8 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     h: 200,
     open: true,
     w: 230,
-    x: window.innerWidth - 240,
-    y: 340,
+    x: window.innerWidth - 230 - OFFSET,
+    y: 360,
     zIndex: 2,
   },
   'launcher': {
@@ -46,18 +47,18 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     h: 100,
     open: true,
     w: 300,
-    x: 8,
-    y: 8,
+    x: OFFSET,
+    y: OFFSET,
     zIndex: 4,
   },
   'message-log': {
     bgOpacity: 0.85,
     collapsed: false,
-    h: 220,
+    h: 250,
     open: true,
-    w: 420,
-    x: 8,
-    y: window.innerHeight - 180,
+    w: 500,
+    x: OFFSET,
+    y: window.innerHeight - 250 - HUD_STRIP_HEIGHT - OFFSET,
     zIndex: 3,
   },
 };
