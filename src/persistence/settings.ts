@@ -18,19 +18,6 @@ export interface GlobalPreferences {
 
 const PREFERENCES_KEY = 'roguelike-preferences';
 
-const OLD_KEYS = [
-  'roguelike-renderer',
-  'roguelike-log-filters',
-  'roguelike-log-view-mode',
-  'roguelike-panel-layout',
-] as const;
-
-export function migrateOldKeys(): void {
-  for (const key of OLD_KEYS) {
-    localStorage.removeItem(key);
-  }
-}
-
 /** Snapshot current UI signal values into a SessionSettings object (for embedding in a save blob). */
 export function collectSessionSettings(): SessionSettings {
   return {
