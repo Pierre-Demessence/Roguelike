@@ -20,7 +20,6 @@ export {
   MAX_CHARACTERS,
   SLOTS_PER_CHARACTER,
 } from './character-registry';
-export { migrateLegacySaves } from './legacy-migration';
 export { MigrationRegistry, migrations } from './migrations';
 export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
