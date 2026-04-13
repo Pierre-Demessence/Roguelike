@@ -10,6 +10,11 @@
       "url": "/sprites/tileset-items.png",
       "tileWidth": 32,
       "tileHeight": 32
+    },
+    "monsters": {
+      "url": "/sprites/tileset-monsters.png",
+      "tileWidth": 32,
+      "tileHeight": 32
     }
   },
   "sprites": {
@@ -18,6 +23,7 @@
       "type": "image",
       "url": "/sprites/stiletto.png",
       "materialChromakey": true
-    }
+    },
+    "hat": { "type": "atlas", "atlas": "items", "index": 161 }
   }
 }

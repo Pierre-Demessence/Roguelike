@@ -29,6 +29,8 @@ export type SpriteEntry = AtlasIndexSpriteEntry | AtlasRegionSpriteEntry | Image
 export interface AtlasConfig {
   tileHeight?: number;
   tileWidth?: number;
+  /** Pixels matching this color will be made transparent (e.g. '#FF00FF'). */
+  transparencyColor?: string;
   url: string;
 }
 

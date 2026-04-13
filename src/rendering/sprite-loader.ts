@@ -53,6 +53,32 @@ export function isAtlasIndex(entry: SpriteEntry): entry is SpriteEntry & { index
   return entry.type === 'atlas' && 'index' in entry;
 }
 
+function applyTransparencyColor(canvas: HTMLCanvasElement, colorHex: string): void {
+  const ctx = canvas.getContext('2d')!;
+  let imageData: ImageData;
+  try {
+    imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+  catch {
+    console.warn('[sprite-loader] Cannot read image data for transparency (CORS / tainted canvas)');
+    return;
+  }
+  const data = imageData.data;
+  const [tR, tG, tB] = parseHexColor(colorHex);
+  const tolerance = 10;
+
+  for (let i = 0; i < data.length; i += 4) {
+    if (
+      Math.abs(data[i] - tR) <= tolerance
+      && Math.abs(data[i + 1] - tG) <= tolerance
+      && Math.abs(data[i + 2] - tB) <= tolerance
+    ) {
+      data[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
 export interface MaterialInfo {
   id: string;
   fgColor: string;
@@ -188,6 +214,8 @@ export async function loadSpritePack(
         const x = (entry.index % cols) * tw;
         const y = Math.floor(entry.index / cols) * th;
         baseCanvas = drawToCanvas(atlasImg, x, y, tw, th);
+        if (cfg.transparencyColor)
+          applyTransparencyColor(baseCanvas, cfg.transparencyColor);
       }
       else {
         const atlasImg = atlasImages.get(entry.atlas);
@@ -198,10 +226,12 @@ export async function loadSpritePack(
         const h = entry.h ?? cfg.tileHeight ?? TILE_SIZE;
         if (entry.x + w > atlasImg.width || entry.y + h > atlasImg.height) {
           throw new Error(
-            `Atlas region out of bounds for "${key}": x=${entry.x} y=${entry.y} w=${w} h=${h}, atlas=${atlasImg.width}x${atlasImg.height}`,
+            `Atlas region out of bounds for "${key}": x=${entry.x} y=${entry.y} w=${w} h=${h}, atlas=${atlasImg.width}x=${atlasImg.height}`,
           );
         }
         baseCanvas = drawToCanvas(atlasImg, entry.x, entry.y, w, h);
+        if (cfg.transparencyColor)
+          applyTransparencyColor(baseCanvas, cfg.transparencyColor);
       }
 
       const hasMaterialChromakey = 'materialChromakey' in entry && entry.materialChromakey;

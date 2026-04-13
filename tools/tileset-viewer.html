@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tileset Index Viewer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 16px 24px;
+    background: #16213e;
+    border-bottom: 1px solid #0f3460;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e94560;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .controls label {
+    font-size: 13px;
+    color: #a0a0b8;
+  }
+
+  .controls input[type="number"] {
+    width: 60px;
+    padding: 4px 8px;
+    background: #0f3460;
+    border: 1px solid #533483;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 13px;
+  }
+
+  .controls input[type="file"] { display: none; }
+
+  .btn {
+    padding: 6px 16px;
+    background: #533483;
+    border: none;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn:hover { background: #e94560; }
+
+  #info {
+    padding: 4px 12px;
+    font-size: 13px;
+    color: #a0a0b8;
+    min-width: 200px;
+  }
+
+  #info strong { color: #e94560; }
+
+  .canvas-area {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    position: relative;
+  }
+
+  .canvas-area.drop-active { background: rgba(83, 52, 131, 0.15); }
+
+  #drop-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    border: 2px dashed #533483;
+    border-radius: 8px;
+    color: #533483;
+    font-size: 16px;
+  }
+
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 8px 16px;
+    background: #e94560;
+    color: #fff;
+    border-radius: 4px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Tileset Index Viewer</h1>
+    <div class="controls">
+      <button class="btn" id="loadBtn">Load tileset</button>
+      <input type="file" id="fileInput" accept="image/*">
+      <label>Tile W <input type="number" id="tw" value="32" min="1"></label>
+      <label>Tile H <input type="number" id="th" value="32" min="1"></label>
+      <label>Zoom <input type="number" id="zoom" value="2" min="1" max="8"></label>
+    </div>
+    <div id="info">Drop an image or click "Load tileset"</div>
+  </header>
+
+  <div class="canvas-area" id="dropZone">
+    <div id="drop-hint">Drop a tileset image here</div>
+    <canvas id="canvas" style="display:none"></canvas>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const fileInput = document.getElementById('fileInput');
+    const loadBtn = document.getElementById('loadBtn');
+    const twInput = document.getElementById('tw');
+    const thInput = document.getElementById('th');
+    const zoomInput = document.getElementById('zoom');
+    const info = document.getElementById('info');
+    const dropZone = document.getElementById('dropZone');
+    const dropHint = document.getElementById('drop-hint');
+    const toast = document.getElementById('toast');
+
+    let img = null;
+    let hoveredIndex = -1;
+
+    loadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadImageFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drop-active');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) loadImageFile(file);
+    });
+
+    function loadImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img = new Image();
+        img.onload = () => {
+          dropHint.style.display = 'none';
+          canvas.style.display = 'block';
+          redraw();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getParams() {
+      return {
+        tw: Math.max(1, parseInt(twInput.value) || 32),
+        th: Math.max(1, parseInt(thInput.value) || 32),
+        zoom: Math.max(1, parseInt(zoomInput.value) || 2),
+      };
+    }
+
+    function redraw() {
+      if (!img) return;
+      const { tw, th, zoom } = getParams();
+      const w = img.width * zoom;
+      const h = img.height * zoom;
+      canvas.width = w;
+      canvas.height = h;
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const cols = Math.floor(img.width / tw);
+      const rows = Math.floor(img.height / th);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(233, 69, 96, 0.5)';
+      ctx.lineWidth = 1;
+      for (let c = 0; c <= cols; c++) {
+        const x = c * tw * zoom;
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, rows * th * zoom);
+        ctx.stroke();
+      }
+      for (let r = 0; r <= rows; r++) {
+        const y = r * th * zoom;
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(cols * tw * zoom, y + 0.5);
+        ctx.stroke();
+      }
+
+      // Highlight hovered tile
+      if (hoveredIndex >= 0) {
+        const col = hoveredIndex % cols;
+        const row = Math.floor(hoveredIndex / cols);
+        ctx.fillStyle = 'rgba(233, 69, 96, 0.25)';
+        ctx.fillRect(col * tw * zoom, row * th * zoom, tw * zoom, th * zoom);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.min(tw * zoom * 0.4, 16)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          String(hoveredIndex),
+          (col + 0.5) * tw * zoom,
+          (row + 0.5) * th * zoom
+        );
+      }
+
+      info.innerHTML = `${img.width}×${img.height}px · ${cols}×${rows} tiles (${cols * rows} total)` +
+        (hoveredIndex >= 0 ? ` · <strong>Index: ${hoveredIndex}</strong>` : '');
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!img) return;
+      const { tw, th, zoom } = getParams();
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / zoom;
+      const y = (e.clientY - rect.top) / zoom;
+      const cols = Math.floor(img.width / tw);
+      const col = Math.floor(x / tw);
+      const row = Math.floor(y / th);
+      const maxRows = Math.floor(img.height / th);
+      if (col >= 0 && col < cols && row >= 0 && row < maxRows) {
+        const idx = row * cols + col;
+        if (idx !== hoveredIndex) {
+          hoveredIndex = idx;
+          redraw();
+        }
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      hoveredIndex = -1;
+      redraw();
+    });
+
+    canvas.addEventListener('click', () => {
+      if (hoveredIndex < 0) return;
+      navigator.clipboard.writeText(String(hoveredIndex)).then(() => {
+        showToast(`Index ${hoveredIndex} copied!`);
+      });
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+
+    twInput.addEventListener('change', redraw);
+    thInput.addEventListener('change', redraw);
+    zoomInput.addEventListener('change', redraw);
+  </script>
+</body>
+</html>
