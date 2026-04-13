@@ -8,6 +8,7 @@ import { useContext } from 'preact/hooks';
 
 /** Façade of game engine actions exposed to the Preact UI layer via context. */
 export interface EngineActions {
+  cancelAutoPath: () => void;
   getCamera: () => CameraInfo;
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
@@ -20,6 +21,7 @@ export interface EngineActions {
   onSaveToSlot: (index: number) => void;
   onSetRenderer: (type: 'ascii' | 'tiles') => void;
   onStartTestRoom: () => void;
+  requestAutoPath: (x: number, y: number) => boolean;
   requestRender: () => void;
   submitAction: (action: ActionType) => void;
 }

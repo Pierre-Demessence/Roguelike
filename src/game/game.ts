@@ -1,4 +1,5 @@
 import type { EntityId, Position } from '@/components';
+import type { PathNode } from '@/mechanics/pathfinding';
 import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
@@ -14,6 +15,7 @@ import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
+import { findPath } from '@/mechanics/pathfinding';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { deleteSlot, getMostRecentSlot, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
@@ -25,7 +27,7 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, topScreen } from '@/ui/store';
+import { autoPathOverlay, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -34,6 +36,7 @@ import { World } from './world';
 import '@/content/loader';
 
 const AUTO_SAVE_INTERVAL_MS = 60000;
+const AUTO_PATH_STEP_DELAY_MS = 80;
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -41,6 +44,8 @@ function randomInt(min: number, max: number): number {
 
 export class Game {
   private asciiRenderer: AsciiRenderer;
+  private autoPath: PathNode[] = [];
+  private autoPathRafId = 0;
   private autoSaveIntervalId: number;
   private dungeonLevel = 1;
   private elapsedTime = 0;
@@ -95,6 +100,10 @@ export class Game {
 
   private attachWorldListeners(): void {
     registerCombatLogListeners(this.world.events, this.log);
+    this.world.events.on('DamageTaken', (event) => {
+      if (event.entityId === this.playerId && this.autoPath.length > 0)
+        this.cancelAutoPath();
+    });
     this.world.events.on('EntityDied', (event) => {
       if (!event.isPlayer) {
         this.killCount++;
@@ -120,7 +129,19 @@ export class Game {
     };
   }
 
+  private cancelAutoPath(): void {
+    if (this.autoPath.length === 0)
+      return;
+    this.autoPath = [];
+    autoPathOverlay.value = [];
+    if (this.autoPathRafId) {
+      clearTimeout(this.autoPathRafId);
+      this.autoPathRafId = 0;
+    }
+  }
+
   dispose(): void {
+    this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
   }
@@ -164,6 +185,7 @@ export class Game {
 
   getActions(): EngineActions {
     return {
+      cancelAutoPath: () => this.cancelAutoPath(),
       getCamera: () => this.renderer.getCamera(),
       getMostRecentSave: () => getMostRecentSlot(),
       getSaveSlots: () => listSlots(),
@@ -176,6 +198,7 @@ export class Game {
       onSaveToSlot: index => this.saveToSlot(index),
       onSetRenderer: type => this.setRenderer(type),
       onStartTestRoom: () => this.startTestRoom(),
+      requestAutoPath: (x, y) => this.requestAutoPath(x, y),
       requestRender: () => this.requestRender(),
       submitAction: action => this.submitAction(action),
     };
@@ -202,7 +225,22 @@ export class Game {
     };
   }
 
+  private getVisibleEnemyIds(): Set<number> {
+    const ids = new Set<number>();
+    for (const [id] of this.world.ais) {
+      if (this.world.dead.has(id))
+        continue;
+      const pos = this.world.positions.get(id);
+      if (!pos)
+        continue;
+      if (this.map.isInBounds(pos.x, pos.y) && this.map.tiles[pos.y][pos.x].visible)
+        ids.add(id);
+    }
+    return ids;
+  }
+
   private handleDescend(): void {
+    this.cancelAutoPath();
     this.dungeonLevel++;
     this.generateLevel();
     this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
@@ -237,6 +275,8 @@ export class Game {
   private handleInput(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
       return;
+
+    this.cancelAutoPath();
 
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -311,6 +351,7 @@ export class Game {
     this.world = nextWorld;
     this.map = nextMap;
     this.log = nextLog;
+    this.cancelAutoPath();
     this.playerId = nextPlayerId;
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
@@ -414,6 +455,7 @@ export class Game {
   }
 
   private quitToMenu(): void {
+    this.cancelAutoPath();
     this.syncElapsedTime();
     this.tryAutoSave();
     popAllScreens();
@@ -445,6 +487,32 @@ export class Game {
     return materialItem(bt.id, mat.id);
   }
 
+  private requestAutoPath(tx: number, ty: number): boolean {
+    this.cancelAutoPath();
+    if (this.state !== 'playing')
+      return false;
+
+    if (this.getVisibleEnemyIds().size > 0)
+      return false;
+
+    const pos = this.world.positions.get(this.playerId);
+    if (!pos)
+      return false;
+
+    const path = findPath(this.map, pos.x, pos.y, tx, ty);
+    if (!path || path.length === 0) {
+      this.log.add('No path to that tile.', { category: 'system', color: '#aaa', importance: 'minor' });
+      this.syncLogMessages();
+      return false;
+    }
+
+    this.autoPath = path;
+    autoPathOverlay.value = [...path];
+    this.requestRender();
+    this.scheduleAutoPathStep();
+    return true;
+  }
+
   private requestRender(): void {
     if (this.state !== 'playing' && this.state !== 'paused')
       return;
@@ -455,6 +523,68 @@ export class Game {
   private resumeGame(): void {
     popAllScreens();
     this.enterPlayingState();
+  }
+
+  private runAutoPathStep(): void {
+    if (this.state !== 'playing' || this.autoPath.length === 0)
+      return;
+
+    const pos = this.world.positions.get(this.playerId);
+    if (!pos) {
+      this.cancelAutoPath();
+      return;
+    }
+
+    const next = this.autoPath[0];
+    const dx = next.x - pos.x;
+    const dy = next.y - pos.y;
+
+    // Validate the next step is still walkable and unblocked by entity
+    if (this.map.isBlocked(next.x, next.y) || this.world.getBlockingAt(next.x, next.y) !== undefined) {
+      this.cancelAutoPath();
+      return;
+    }
+
+    // Snapshot visible enemies before this step
+    const enemiesBefore = this.getVisibleEnemyIds();
+
+    // Execute one step
+    this.pendingAction = { dx, dy, type: 'move' };
+    this.runSystems();
+    this.maybeAutoSave();
+
+    // Check interrupts after systems run
+    if (this.world.dead.has(this.playerId)) {
+      this.cancelAutoPath();
+      return;
+    }
+
+    // If player didn't end up where expected (e.g. bump attack, teleport), cancel
+    const posAfter = this.world.positions.get(this.playerId);
+    if (!posAfter || posAfter.x !== next.x || posAfter.y !== next.y) {
+      this.cancelAutoPath();
+      return;
+    }
+
+    // Check for new enemies in FOV
+    const enemiesAfter = this.getVisibleEnemyIds();
+    for (const id of enemiesAfter) {
+      if (!enemiesBefore.has(id)) {
+        this.cancelAutoPath();
+        return;
+      }
+    }
+
+    // Pop the consumed step and update overlay
+    this.autoPath.shift();
+    autoPathOverlay.value = [...this.autoPath];
+
+    if (this.autoPath.length === 0) {
+      this.cancelAutoPath();
+      return;
+    }
+
+    this.scheduleAutoPathStep();
   }
 
   private runSystems(): void {
@@ -497,6 +627,13 @@ export class Game {
     saveGameToSlot(index, this);
   }
 
+  private scheduleAutoPathStep(): void {
+    this.autoPathRafId = window.setTimeout(() => {
+      this.autoPathRafId = 0;
+      this.runAutoPathStep();
+    }, AUTO_PATH_STEP_DELAY_MS) as unknown as number;
+  }
+
   private setRenderer(type: 'ascii' | 'tiles'): void {
     this.renderer = type === 'ascii' ? this.asciiRenderer : this.tileRenderer;
     rendererType.value = type;
@@ -505,6 +642,8 @@ export class Game {
       renderSystem.run(ctx);
     }
   }
+
+  // --- Auto-path ---
 
   private spawnTestRoomDummies(playerX: number, playerY: number): void {
     const targetDummy = content.enemies.find(t => t.name === 'targetDummy');

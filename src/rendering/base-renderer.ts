@@ -3,7 +3,7 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
 import { TILE_SIZE } from '@/config/constants';
-import { hoveredTile } from '@/ui/store';
+import { autoPathOverlay, hoveredTile } from '@/ui/store';
 
 /** Camera viewport state in map-cell coordinates — camX/camY is the top-left map cell visible on screen. */
 export interface CameraInfo {
@@ -87,6 +87,7 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
+    this.renderPathOverlay(map, camX, camY);
     this.renderHoverHighlight(map, camX, camY);
   }
 
@@ -117,6 +118,25 @@ export abstract class BaseRenderer {
   }
 
   protected abstract renderMap(map: GameMap, camX: number, camY: number): void;
+
+  protected renderPathOverlay(_map: GameMap, camX: number, camY: number): void {
+    const path = autoPathOverlay.peek();
+    if (path.length === 0)
+      return;
+
+    for (const node of path) {
+      const vx = node.x - camX;
+      const vy = node.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+        continue;
+
+      const x = vx * this.cellW;
+      const y = vy * this.cellH;
+      this.ctx.fillStyle = 'rgba(80, 160, 255, 0.2)';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+    }
+  }
+
   protected sizeCanvas(): void {
     this.canvas.width = this.vpW * this.cellW;
     this.canvas.height = this.vpH * this.cellH;

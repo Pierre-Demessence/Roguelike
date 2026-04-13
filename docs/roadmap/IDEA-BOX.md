@@ -120,7 +120,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Log bookmarks / pins | Bookmark key log messages; toggle "pinned only" view to see highlights | Short |
 | Experience bar | XP progress toward next level | Short |
 | ✅ ~~**Mouse click-to-move**~~ | ~~**Click a tile on the canvas to move one step toward it**~~ | ~~**Short**~~ |
-| **Multi-turn auto-pathing** | **Click a distant tile → character walks the full path over multiple turns, auto-stopping on enemy detection or obstacle** | **Mid** |
+| ✅ ~~**Multi-turn auto-pathing**~~ | ~~**Click a distant tile → character walks the full path over multiple turns, auto-stopping on enemy detection or obstacle**~~ | ~~**Mid**~~ |
 | ✅ ~~**Tile hover highlight**~~ | ~~**Highlight the tile under the mouse cursor on the canvas**~~ | ~~**Short**~~ |
 | **Tile info on hover** | **Show tile/entity info (terrain, enemy stats, items) in a tooltip or side panel when hovering** | **Short** |
 | **Right-click context menu** | **Context actions on tiles/entities: examine, attack, pick up, interact** | **Short** |

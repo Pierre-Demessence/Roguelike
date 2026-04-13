@@ -90,6 +90,7 @@ export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
+export const autoPathOverlay = signal<{ x: number; y: number }[]>([]);
 
 export const logFilters = signal<Set<LogCategory>>(new Set());
 export const logSearchQuery = signal('');

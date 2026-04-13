@@ -76,7 +76,23 @@ canvas.addEventListener('click', (e) => {
     return;
 
   const tile = pixelToTile(e.offsetX, e.offsetY);
-  actions.submitAction(tileToAction(tile.x, tile.y));
+  const cam = actions.getCamera();
+  const playerX = cam.camX + Math.floor(cam.vpW / 2);
+  const playerY = cam.camY + Math.floor(cam.vpH / 2);
+  const dx = tile.x - playerX;
+  const dy = tile.y - playerY;
+
+  // Adjacent or same tile → single-step action
+  if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+    actions.cancelAutoPath();
+    actions.submitAction(tileToAction(tile.x, tile.y));
+    return;
+  }
+
+  // Distant tile → auto-path (falls back to single-step if enemies visible)
+  if (!actions.requestAutoPath(tile.x, tile.y)) {
+    actions.submitAction(tileToAction(tile.x, tile.y));
+  }
 });
 
 function tileToAction(tx: number, ty: number): import('@/types/actions').ActionType {
