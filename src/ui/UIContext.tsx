@@ -9,6 +9,7 @@ import { useContext } from 'preact/hooks';
 export interface TileTooltipEntity {
   name: string;
   dead?: boolean;
+  entityId: number;
   fgColor: string;
   glyph: string;
   isPlayer?: boolean;

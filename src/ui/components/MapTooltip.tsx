@@ -45,8 +45,8 @@ export function MapTooltip() {
       {data.visible && hasEntities && (
         <>
           <hr class="tooltip__separator" />
-          {data.entities.map((e, i) => (
-            <div key={i} class="tooltip__entity">
+          {data.entities.map(e => (
+            <div key={e.entityId} class="tooltip__entity">
               <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} />
               <span class="tooltip__entity-name" style={{ color: e.fgColor }}>
                 {e.isPlayer

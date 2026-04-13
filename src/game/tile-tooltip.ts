@@ -33,6 +33,7 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
 
       const entry: TileTooltipEntity = {
         name: r.name,
+        entityId: id,
         fgColor: r.fgColor,
         glyph: r.glyph,
         materialId: r.materialId,
