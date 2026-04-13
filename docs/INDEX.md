@@ -10,6 +10,7 @@
 - [Tech Stack](technical/tech-stack.md) — languages, runtimes, versions
 - [Features](technical/features.md) — implemented feature list
 - [Save and Load](technical/save-load.md) — persistence system
+- [Pathfinding & Auto-Pathing](technical/pathfinding.md) — A\* algorithm, auto-path controller, interrupt conditions
 - [ECS Engine](technical/ecs/README.md) — project-agnostic ECS primitives
   - [Component Store](technical/ecs/component-store.md)
   - [Event Bus](technical/ecs/event-bus.md)
