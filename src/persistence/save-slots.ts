@@ -1,6 +1,8 @@
 import type { SaveBlob } from './save-load';
 import type { Game } from '@/game/game';
 
+import { getGameClass, getRace } from '@/content/registry';
+
 import { AUTO_SAVE_SLOT, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
 
@@ -13,13 +15,19 @@ export interface SaveSlotMetadata {
   name: string;
   characterId: string;
   characterName: string;
+  className?: string;
   dungeonLevel: number;
   elapsedTime: number;
   index: number;
   isAutoSave: boolean;
   killCount: number;
+  level: number;
+  playerGlyph: string;
   playerHp: number;
+  playerMaterialId?: string;
   playerMaxHp: number;
+  playerSpriteKey?: string;
+  raceName: string;
   savedAt: string;
   version: number;
 }
@@ -133,22 +141,43 @@ function createMetadata(
 ): SaveSlotMetadata {
   const playerEntry = blob.world.fighters.find(([entityId]) => entityId === blob.engine.playerId);
   const playerFighter = playerEntry?.[1];
+  const playerRenderable = blob.world.renderables.find(([entityId]) => entityId === blob.engine.playerId)?.[1];
 
   if (!playerFighter) {
     throw new Error('Save data is missing the player fighter component.');
+  }
+
+  let raceName = playerFighter.raceId;
+  let className: string | undefined;
+  try {
+    raceName = getRace(playerFighter.raceId).name;
+  }
+  catch { /* keep raw ID */ }
+  if (playerFighter.classId) {
+    className = playerFighter.classId;
+    try {
+      className = getGameClass(playerFighter.classId).name;
+    }
+    catch { /* keep raw ID */ }
   }
 
   return {
     name: index === AUTO_SAVE_SLOT ? AUTO_SAVE_LABEL : existing?.name ?? 'Manual Save',
     characterId,
     characterName,
+    className,
     dungeonLevel: blob.engine.dungeonLevel,
     elapsedTime: blob.engine.elapsedTime,
     index,
     isAutoSave: index === AUTO_SAVE_SLOT,
     killCount: blob.engine.killCount,
+    level: playerFighter.level ?? 1,
+    playerGlyph: playerRenderable?.glyph ?? '@',
     playerHp: playerFighter.hp,
+    playerMaterialId: playerRenderable?.materialId,
     playerMaxHp: playerFighter.maxHp,
+    playerSpriteKey: playerRenderable?.spriteKey,
+    raceName,
     savedAt: blob.savedAt,
     version: SAVE_VERSION,
   };

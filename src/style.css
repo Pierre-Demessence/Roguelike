@@ -162,6 +162,11 @@ body {
   background: #311;
 }
 
+.menu-btn--small {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.78rem;
+}
+
 /* ── Settings ── */
 
 .setting-row {
@@ -337,8 +342,6 @@ body {
 .slot-card__actions--dual .menu-btn {
   padding-inline: 1rem;
 }
-
-
 
 /* ── Status panel (floating panel content) ── */
 

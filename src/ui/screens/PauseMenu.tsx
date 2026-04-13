@@ -1,8 +1,13 @@
-import { pushScreen } from '../store';
+import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 
 export function PauseMenu() {
   const { onQuit, onResume } = useEngine();
+
+  function openLoad(): void {
+    loadScreenCharacterOnly.value = true;
+    pushScreen('load-screen');
+  }
 
   return (
     <div class="overlay overlay--translucent">
@@ -13,6 +18,9 @@ export function PauseMenu() {
         </button>
         <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('save-screen')}>
           Save Game
+        </button>
+        <button class="menu-btn menu-btn--dim" onClick={openLoad}>
+          Load Game
         </button>
         <button
           class="menu-btn menu-btn--dim"

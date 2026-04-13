@@ -104,6 +104,7 @@ export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });
 export const autoPathOverlay = signal<{ x: number; y: number }[]>([]);
+export const loadScreenCharacterOnly = signal(false);
 
 export interface HoveredItemData {
   name: string;

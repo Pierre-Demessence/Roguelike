@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 
-import { pushScreen } from '../store';
+import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 
 const TITLE_ART = ` ____                        _ _ _        
@@ -64,7 +64,13 @@ export function MainMenu() {
         <button class="menu-btn" onClick={onNewGame}>
           New Game
         </button>
-        <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('load-screen')}>
+        <button
+          class="menu-btn menu-btn--dim"
+          onClick={() => {
+            loadScreenCharacterOnly.value = false;
+            pushScreen('load-screen');
+          }}
+        >
           Load Game
         </button>
         <button
