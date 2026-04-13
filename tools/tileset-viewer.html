@@ -97,6 +97,7 @@
     border-radius: 8px;
     color: #533483;
     font-size: 16px;
+    cursor: pointer;
   }
 
   canvas {
@@ -126,17 +127,16 @@
   <header>
     <h1>Tileset Index Viewer</h1>
     <div class="controls">
-      <button class="btn" id="loadBtn">Load tileset</button>
       <input type="file" id="fileInput" accept="image/*">
       <label>Tile W <input type="number" id="tw" value="32" min="1"></label>
       <label>Tile H <input type="number" id="th" value="32" min="1"></label>
       <label>Zoom <input type="number" id="zoom" value="2" min="1" max="8"></label>
     </div>
-    <div id="info">Drop an image or click "Load tileset"</div>
+    <div id="info">Drop an image or click the area below</div>
   </header>
 
   <div class="canvas-area" id="dropZone">
-    <div id="drop-hint">Drop a tileset image here</div>
+    <div id="drop-hint">Drop or click to load a tileset</div>
     <canvas id="canvas" style="display:none"></canvas>
   </div>
 
@@ -146,7 +146,6 @@
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const fileInput = document.getElementById('fileInput');
-    const loadBtn = document.getElementById('loadBtn');
     const twInput = document.getElementById('tw');
     const thInput = document.getElementById('th');
     const zoomInput = document.getElementById('zoom');
@@ -158,7 +157,10 @@
     let img = null;
     let hoveredIndex = -1;
 
-    loadBtn.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', (e) => {
+      if (e.target === canvas) return;
+      fileInput.click();
+    });
     fileInput.addEventListener('change', (e) => {
       if (e.target.files[0]) loadImageFile(e.target.files[0]);
     });
