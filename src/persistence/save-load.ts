@@ -1,4 +1,5 @@
 import type { AI, EntityId, Equipment, Equippable, Fighter, Inventory, ItemComponent, Position, Renderable } from '@/components';
+import type { SaveMode } from '@/persistence/save-mode';
 import type { SessionSettings } from '@/persistence/settings';
 import type { GameState, TileType } from '@/types';
 import type { Message } from '@/ui/message-log';
@@ -66,6 +67,7 @@ export interface SaveBlob {
   engine: SavedEngineData;
   log: SavedLogData;
   map: SavedMapData;
+  mode?: SaveMode;
   savedAt: string;
   session?: SessionSettings;
   version: number;

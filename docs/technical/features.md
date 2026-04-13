@@ -9,7 +9,7 @@
 | Monster AI | ✅ | Chase behavior when visible to player; generic canMove/canAttack behavior flags for diverse entity archetypes |
 | Monster types | ✅ | Procedural race×class enemies: Human, Dwarf, Elf, Orc, Troll races combined with Warrior, Rogue, Mage classes; Troll is classless, Construct race for test dummies |
 | Race/Class system | ✅ | 5 races (Human, Dwarf, Elf, Orc, Troll) + Construct; 3 classes (Warrior, Rogue, Mage); include/exclude compatibility matrix; race-based HP/MP/stat derivation; procedural enemy generation from all valid race×class combinations |
-| Permadeath | ✅ | Game ends on death |
+| Permadeath | ✅ | Permadeath mode (default): auto-save only, character and saves deleted on death. Adventure mode: auto + manual saves, no deletion on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
 | Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping |
 | Material × Base Type system | ✅ | 22 base types × 6 materials (wood, cloth, bone, leather, iron, steel); compatibility matrix; procedural item generation; stats computed from base type + material modifiers; shields are block-only |
@@ -24,7 +24,7 @@
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |
 | Main menu | ✅ | HTML overlay on launch with New Game and Settings buttons |
 | Pause menu | ✅ | ESC during gameplay; Resume, Settings, Quit to Menu |
-| Save / load system | ✅ | JSON localStorage saves with versioned blobs, 1 auto-save slot + 4 manual slots, continue/load/delete flows |
+| Save / load system | ✅ | JSON localStorage saves with versioned blobs, per-character slots (1 auto + 1 manual), save modes (permadeath/adventure), continue/load/delete flows |
 | Settings screen | ✅ | Context-aware: per-save settings (renderer toggle, reset layout) shown in-game only; global preferences placeholder on main menu |
 | Death screen | ✅ | "You Died" overlay with depth reached and enemies killed stats |
 | UI Manager | ✅ | Signal-based screen stack navigation via Preact + @preact/signals; push/pop/replace with computed topScreen |

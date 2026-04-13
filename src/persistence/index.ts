@@ -8,6 +8,7 @@ export type {
   SavedMapTile,
   SavedWorldData,
 } from './save-load';
+export type { SaveMode } from './save-mode';
 export type { SaveSlotMetadata, SaveSlotSummary } from './save-slots';
 
 export {
@@ -23,6 +24,7 @@ export { migrateLegacySaves } from './legacy-migration';
 export { MigrationRegistry, migrations } from './migrations';
 export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
+export { canManualSave, DEFAULT_SAVE_MODE, saveMode } from './save-mode';
 export {
   AUTO_SAVE_LABEL,
   deleteSlot,

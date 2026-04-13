@@ -173,16 +173,16 @@ bumps to `1`, register a migration that adds `mode: 'adventure'` explicitly.
 
 ## Tasks
 
-- [ ] **T1** — Create `src/persistence/save-mode.ts` with `SaveMode` type, signal, `canManualSave()`, and `DEFAULT_SAVE_MODE`.
-- [ ] **T2** — Add `mode: SaveMode` to `CharacterRecord`; update `createCharacter()` to accept mode.
-- [ ] **T3** — Add `mode: SaveMode` to `SaveBlob`; default missing `mode` to `'adventure'` in `parseSaveBlob()`.
-- [ ] **T4** — Update `save-slots.ts`: `listSlots()` filters by mode, `saveToSlot()` rejects manual slots in permadeath.
-- [ ] **T5** — Update `game.ts`: set `saveModeSignal` on new game / load, delete saves on death in permadeath, gate manual save.
-- [ ] **T6** — Update `PauseMenu.tsx`: hide "Save Game" button when `saveModeSignal` is `permadeath`.
-- [ ] **T7** — Update `LoadScreen.tsx`: show mode badge per save entry.
-- [ ] **T8** — Write unit tests: permadeath death-deletes, permadeath blocks manual save, adventure mode unchanged, mode signal updates on load.
-- [ ] **T9** — Update `src/persistence/index.ts` barrel to export new types and helpers.
-- [ ] **T10** — Update `docs/technical/save-load.md` and `docs/technical/features.md` to document both modes.
+- [x] **T1** — Create `src/persistence/save-mode.ts` with `SaveMode` type, signal, `canManualSave()`, and `DEFAULT_SAVE_MODE`.
+- [x] **T2** — Add `mode: SaveMode` to `CharacterRecord`; update `createCharacter()` to accept mode.
+- [x] **T3** — Add `mode: SaveMode` to `SaveBlob`; default missing `mode` to `'adventure'` in `parseSaveBlob()`.
+- [x] **T4** — Update `save-slots.ts`: `listSlots()` filters by mode, `saveToSlot()` rejects manual slots in permadeath.
+- [x] **T5** — Update `game.ts`: set `saveModeSignal` on new game / load, delete saves on death in permadeath, gate manual save.
+- [x] **T6** — Update `PauseMenu.tsx`: hide "Save Game" button when `saveModeSignal` is `permadeath`.
+- [x] **T7** — Update `LoadScreen.tsx`: show mode badge per save entry.
+- [x] **T8** — Write unit tests: permadeath death-deletes, permadeath blocks manual save, adventure mode unchanged, mode signal updates on load.
+- [x] **T9** — Update `src/persistence/index.ts` barrel to export new types and helpers.
+- [x] **T10** — Update `docs/technical/save-load.md` and `docs/technical/features.md` to document both modes.
 
 ## Edge Cases
 

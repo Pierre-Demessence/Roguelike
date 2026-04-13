@@ -1,3 +1,5 @@
+import { saveMode } from '@/persistence/save-mode';
+
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 
@@ -16,12 +18,16 @@ export function PauseMenu() {
         <button class="menu-btn" onClick={onResume}>
           Resume
         </button>
-        <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('save-screen')}>
-          Save Game
-        </button>
-        <button class="menu-btn menu-btn--dim" onClick={openLoad}>
-          Load Game
-        </button>
+        {saveMode.value === 'adventure' && (
+          <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('save-screen')}>
+            Save Game
+          </button>
+        )}
+        {saveMode.value === 'adventure' && (
+          <button class="menu-btn menu-btn--dim" onClick={openLoad}>
+            Load Game
+          </button>
+        )}
         <button
           class="menu-btn menu-btn--dim"
           onClick={() => pushScreen('settings-screen')}

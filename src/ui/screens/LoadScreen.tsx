@@ -103,6 +103,12 @@ export function LoadScreen() {
                           {save.metadata.dungeonLevel}
                         </span>
                       )}
+                      {save.metadata?.mode === 'permadeath' && (
+                        <span class={styles.badgePermadeath}>Permadeath</span>
+                      )}
+                      {save.metadata?.mode === 'adventure' && (
+                        <span class={styles.badge}>Adventure</span>
+                      )}
                       {save.isAutoSave && (
                         <span class={styles.badge}>Auto</span>
                       )}

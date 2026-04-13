@@ -101,6 +101,16 @@
   flex-shrink: 0;
 }
 
+.badgePermadeath {
+  border: 1px solid #e44;
+  color: #e44;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+
 .name {
   font-size: 1.25rem;
   color: #e0c080;

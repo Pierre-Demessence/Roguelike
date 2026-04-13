@@ -18,6 +18,7 @@ import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter } from '@/persistence/character-registry';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
+import { saveMode } from '@/persistence/save-mode';
 import { deleteSlot, getMostRecentSlot, listAllSaves, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
@@ -415,6 +416,7 @@ export class Game {
     this.cancelAutoPath();
     this.playerId = nextPlayerId;
     this.currentCharacterId = blob.characterId ?? null;
+    saveMode.value = blob.mode ?? 'adventure';
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
@@ -677,6 +679,15 @@ export class Game {
       this.state = 'dead';
       gameStateSignal.value = 'dead';
       pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
+
+      if (saveMode.value === 'permadeath' && this.currentCharacterId) {
+        try {
+          deleteCharacterRecord(this.currentCharacterId);
+        }
+        catch (err) {
+          console.error('[permadeath] Failed to delete character saves:', err);
+        }
+      }
     }
   }
 
@@ -760,6 +771,7 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
+    saveMode.value = character.mode;
     this.world = new World();
     this.playerId = -1;
     this.currentCharacterId = character.id;

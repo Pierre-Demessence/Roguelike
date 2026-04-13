@@ -1,9 +1,13 @@
+import type { SaveMode } from './save-mode';
+
 import { generateName } from './name-generator';
+import { DEFAULT_SAVE_MODE } from './save-mode';
 
 export interface CharacterRecord {
   id: string;
   name: string;
   createdAt: string;
+  mode: SaveMode;
 }
 
 const REGISTRY_KEY = 'roguelike_characters';
@@ -20,7 +24,7 @@ export function listCharacters(): CharacterRecord[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed))
       return [];
-    return parsed.filter(isCharacterRecord);
+    return parsed.filter(isCharacterRecord).map(normalizeRecord);
   }
   catch {
     return [];
@@ -31,7 +35,7 @@ export function getCharacter(id: string): CharacterRecord | null {
   return listCharacters().find(c => c.id === id) ?? null;
 }
 
-export function createCharacter(): CharacterRecord {
+export function createCharacter(mode: SaveMode = DEFAULT_SAVE_MODE): CharacterRecord {
   const existing = listCharacters();
   if (existing.length >= MAX_CHARACTERS) {
     throw new Error(`Maximum of ${MAX_CHARACTERS} characters reached. Delete a character to start a new game.`);
@@ -42,6 +46,7 @@ export function createCharacter(): CharacterRecord {
     id: crypto.randomUUID(),
     name: generateName(usedNames),
     createdAt: new Date().toISOString(),
+    mode,
   };
 
   try {
@@ -89,4 +94,12 @@ function isCharacterRecord(value: unknown): value is CharacterRecord {
     && typeof c.name === 'string'
     && typeof c.createdAt === 'string'
     && Number.isFinite(Date.parse(c.createdAt));
+}
+
+// Backfill missing `mode` for legacy records created before permadeath support
+function normalizeRecord(value: CharacterRecord): CharacterRecord {
+  if (!value.mode) {
+    return { ...value, mode: 'adventure' as SaveMode };
+  }
+  return value;
 }

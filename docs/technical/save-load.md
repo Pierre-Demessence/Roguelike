@@ -6,6 +6,21 @@
 - Each character has its own isolated save slots: slot `0` (auto-save) and slot `1` (manual save).
 - A character registry tracks all created characters and their metadata.
 - Characters are auto-named from a built-in fantasy name list on creation.
+- Each character has a **save mode** (`permadeath` or `adventure`) that governs slot availability and death behavior.
+
+## Save Modes
+
+| Mode | Slots | Manual Save | Death Behavior |
+|------|-------|-------------|----------------|
+| `permadeath` | Auto-save only (slot 0) | Blocked | Character record and all saves deleted |
+| `adventure` | Auto-save (slot 0) + manual (slot 1) | Allowed | Saves preserved, player can reload freely |
+
+- New games default to **permadeath** mode.
+- The mode is stored on both `CharacterRecord.mode` and `SaveBlob.mode`.
+- Legacy records/blobs without a `mode` field default to `adventure` (safe — no accidental deletion).
+- The `saveMode` signal (`src/persistence/save-mode.ts`) is set on new game and on load so UI components react to the active mode.
+- In permadeath, the pause menu hides "Save Game" and shows "Quit to Menu" (auto-save still occurs on quit).
+- The load screen shows a `[Permadeath]` or `[Adventure]` badge per save entry.
 
 ## Character System
 

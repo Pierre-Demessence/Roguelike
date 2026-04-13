@@ -1,10 +1,12 @@
 import type { SaveBlob } from './save-load';
+import type { SaveMode } from './save-mode';
 import type { Game } from '@/game/game';
 
 import { getGameClass, getRace } from '@/content/registry';
 
-import { AUTO_SAVE_SLOT, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
+import { AUTO_SAVE_SLOT, getCharacter, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
+import { canManualSave } from './save-mode';
 
 export { AUTO_SAVE_SLOT } from './character-registry';
 export const MANUAL_SAVE_SLOT = 1;
@@ -22,6 +24,7 @@ export interface SaveSlotMetadata {
   isAutoSave: boolean;
   killCount: number;
   level: number;
+  mode: SaveMode;
   playerGlyph: string;
   playerHp: number;
   playerMaterialId?: string;
@@ -48,14 +51,17 @@ type SaveEngine = Pick<Game, 'getSerializableState' | 'loadFromState'>;
 
 export function listSlots(characterId: string): SaveSlotSummary[] {
   const store = loadMetadataStore(characterId);
+  const character = getCharacter(characterId);
+  const mode = character?.mode ?? 'adventure';
+  const allowManual = canManualSave(mode);
 
   return Array.from({ length: SLOTS_PER_CHARACTER }, (_, index) => ({
-    canManualSave: index !== AUTO_SAVE_SLOT,
+    canManualSave: index !== AUTO_SAVE_SLOT && allowManual,
     characterId,
     index,
     isAutoSave: index === AUTO_SAVE_SLOT,
     metadata: store.slots[index] ?? null,
-  }));
+  })).filter(slot => slot.isAutoSave || allowManual);
 }
 
 export function listAllSaves(): SaveSlotSummary[] {
@@ -87,10 +93,18 @@ export function getMostRecentSlot(): SaveSlotSummary | null {
 
 export function saveToSlot(characterId: string, index: number, engine: SaveEngine): SaveSlotMetadata {
   assertValidSlot(index);
+
+  const character = getCharacter(characterId);
+  const mode = character?.mode ?? 'adventure';
+  if (index !== AUTO_SAVE_SLOT && !canManualSave(mode)) {
+    throw new Error('Manual saves are not available in permadeath mode.');
+  }
+
   const existing = loadMetadataStore(characterId).slots[index];
   const blob: SaveBlob = {
     ...engine.getSerializableState(),
     characterId,
+    mode,
     savedAt: new Date().toISOString(),
   };
 
@@ -172,6 +186,7 @@ function createMetadata(
     isAutoSave: index === AUTO_SAVE_SLOT,
     killCount: blob.engine.killCount,
     level: playerFighter.level ?? 1,
+    mode: blob.mode ?? 'adventure',
     playerGlyph: playerRenderable?.glyph ?? '@',
     playerHp: playerFighter.hp,
     playerMaterialId: playerRenderable?.materialId,
@@ -198,7 +213,10 @@ function loadMetadataStore(characterId: string): SaveMetadataStore {
     const slots = createEmptySlots();
     for (let index = 0; index < SLOTS_PER_CHARACTER; index++) {
       const slot = parsed.slots[index];
-      slots[index] = isSaveSlotMetadata(slot, index) ? slot : null;
+      if (isSaveSlotMetadata(slot, index)) {
+        slot.mode ??= 'adventure' as SaveMode;
+        slots[index] = slot;
+      }
     }
 
     return { slots };
@@ -233,6 +251,7 @@ function isSaveSlotMetadata(value: unknown, index: number): value is SaveSlotMet
   return candidate.index === index
     && typeof candidate.name === 'string'
     && typeof candidate.isAutoSave === 'boolean'
+    && (candidate.mode === 'permadeath' || candidate.mode === 'adventure' || candidate.mode === undefined)
     && hasValidDungeonLevel
     && hasValidKillCount
     && hasValidPlayerHp

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
+import styles from './MainMenu.module.css';
 
 const TITLE_ART = ` ____                        _ _ _        
 |  _ \\ ___   __ _ _   _  ___| (_) | _____ 
@@ -44,21 +45,31 @@ export function MainMenu() {
           Continue
         </button>
         {preview && (
-          <p class="menu-preview">
-            {preview.characterName}
-            {' '}
-            | Depth
-            {' '}
-            {preview.dungeonLevel}
-            {' '}
-            |
-            {' '}
-            {formatElapsedTime(preview.elapsedTime)}
-            {' '}
-            |
-            {' '}
-            {formatTimestamp(preview.savedAt)}
-          </p>
+          <div class={styles.preview}>
+            <div class={styles.previewTop}>
+              <span class={styles.previewName}>{preview.characterName}</span>
+              <span class={styles.previewStats}>
+                {'Lvl '}
+                {preview.level}
+                {' '}
+                {preview.raceName}
+                {preview.className ? ` ${preview.className}` : ''}
+                {' — Depth '}
+                {preview.dungeonLevel}
+              </span>
+              {preview.mode === 'permadeath' && (
+                <span class={styles.previewBadgePermadeath}>Permadeath</span>
+              )}
+              {preview.mode === 'adventure' && (
+                <span class={styles.previewBadge}>Adventure</span>
+              )}
+            </div>
+            <div class={styles.previewBottom}>
+              {formatTimestamp(preview.savedAt)}
+              {' — Playtime: '}
+              {formatElapsedTime(preview.elapsedTime)}
+            </div>
+          </div>
         )}
         {error && <p class="screen-error">{error}</p>}
         <button class="menu-btn" onClick={onNewGame}>
