@@ -5,7 +5,7 @@ import { signal } from '@preact/signals';
 import { useCallback, useState } from 'preact/hooks';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
-import { getSpriteUrl } from '@/rendering/sprite-urls';
+import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 import { playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
@@ -30,9 +30,9 @@ export function decodeDrag(raw: string): DragData | null {
   }
 }
 
-export function ItemIcon({ fgColor, glyph }: { glyph: string; fgColor: string }) {
+export function ItemIcon({ fgColor, glyph, materialId, spriteKey }: { glyph: string; fgColor: string; spriteKey?: string; materialId?: string }) {
   if (rendererType.value === 'tiles') {
-    const url = getSpriteUrl(glyph);
+    const url = resolveSpriteUrl(glyph, spriteKey, materialId);
     if (url)
       return <img class="item-slot__icon" src={url} alt={glyph} draggable={false} />;
   }
@@ -119,7 +119,7 @@ function EquipCell({
       onDrop={onDrop}
     >
       {occupied && info.glyph && info.fgColor
-        ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} />
+        ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} />
         : <span class="item-slot__label">{label}</span>}
     </div>
   );

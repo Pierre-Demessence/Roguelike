@@ -1,3 +1,4 @@
+import type { SpritePackConfig } from './sprite-config';
 import type { SpriteMap } from './tiles';
 import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
@@ -8,6 +9,7 @@ import { RenderableDef } from '@/components/renderable';
 import { TileType } from '@/types';
 
 import { BaseRenderer, COLORS } from './base-renderer';
+import { loadSpritePack } from './sprite-loader';
 import { generateSprites } from './tiles';
 
 const TILE_SPRITE_KEYS: Record<TileType, string> = {
@@ -22,6 +24,13 @@ export class TileRenderer extends BaseRenderer {
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
     this.sprites = generateSprites();
+  }
+
+  async applySpritePack(
+    config: SpritePackConfig,
+    materials: { id: string; fgColor: string }[],
+  ): Promise<void> {
+    this.sprites = await loadSpritePack(config, materials, this.sprites);
   }
 
   protected clear(): void {
@@ -59,6 +68,10 @@ export class TileRenderer extends BaseRenderer {
     }
   }
 
+  getSprites(): SpriteMap {
+    return this.sprites;
+  }
+
   protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
     const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
 
@@ -76,14 +89,14 @@ export class TileRenderer extends BaseRenderer {
     visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
 
     for (const { r, vx, vy } of visible) {
-      if (this.sprites[r.glyph]) {
-        this.drawTileSprite(vx, vy, 'floor', true);
+      const key = this.resolveSpriteKey(r);
+      this.drawTileSprite(vx, vy, 'floor', true);
+      if (key) {
         const x = vx * this.cellW;
         const y = vy * this.cellH;
-        this.ctx.drawImage(this.sprites[r.glyph], x, y, this.cellW, this.cellH);
+        this.ctx.drawImage(this.sprites[key], x, y, this.cellW, this.cellH);
       }
       else {
-        this.drawTileSprite(vx, vy, 'floor', true);
         this.drawEntityFallback(vx, vy, r);
       }
     }
@@ -104,5 +117,18 @@ export class TileRenderer extends BaseRenderer {
         this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
       }
     }
+  }
+
+  private resolveSpriteKey(r: Renderable): string | undefined {
+    if (r.spriteKey && r.materialId) {
+      const compositeKey = `${r.spriteKey}-${r.materialId}`;
+      if (this.sprites[compositeKey])
+        return compositeKey;
+    }
+    if (r.spriteKey && this.sprites[r.spriteKey])
+      return r.spriteKey;
+    if (this.sprites[r.glyph])
+      return r.glyph;
+    return undefined;
   }
 }

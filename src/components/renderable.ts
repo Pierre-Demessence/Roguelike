@@ -15,7 +15,9 @@ export interface Renderable {
   bgColor?: string;
   fgColor: string;
   glyph: string;
+  materialId?: string;
   renderOrder: RenderOrder;
+  spriteKey?: string;
 }
 
 export const RenderableDef: ComponentDef<Renderable> = {
@@ -28,7 +30,9 @@ export const RenderableDef: ComponentDef<Renderable> = {
       bgColor: typeof p.bgColor === 'string' ? p.bgColor : undefined,
       fgColor: String(p.fgColor ?? '#fff'),
       glyph: String(p.glyph ?? '?'),
+      materialId: typeof p.materialId === 'string' ? p.materialId : undefined,
       renderOrder: asNumber(p.renderOrder, `${label}.renderOrder`) as RenderOrder,
+      spriteKey: typeof p.spriteKey === 'string' ? p.spriteKey : undefined,
     };
   },
 };

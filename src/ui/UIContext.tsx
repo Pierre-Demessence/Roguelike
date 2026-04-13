@@ -1,5 +1,6 @@
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
+import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType } from '@/types/actions';
 
 import { createContext } from 'preact';
@@ -10,6 +11,7 @@ export interface EngineActions {
   getCamera: () => CameraInfo;
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
+  loadSpritePack: (config: SpritePackConfig) => Promise<void>;
   onDeleteSaveSlot: (index: number) => void;
   onLoadFromSlot: (index: number) => void;
   onNewGame: () => void;

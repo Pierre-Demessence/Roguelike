@@ -62,7 +62,7 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
       onDragEnd={onDragEnd}
       title={item.name}
     >
-      <ItemIcon glyph={item.glyph} fgColor={item.fgColor} />
+      <ItemIcon glyph={item.glyph} fgColor={item.fgColor} spriteKey={item.spriteKey} materialId={item.materialId} />
     </div>
   );
 }

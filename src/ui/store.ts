@@ -23,6 +23,8 @@ export interface EquipmentSlotInfo {
   entityId: number | null;
   fgColor: string | null;
   glyph: string | null;
+  materialId?: string;
+  spriteKey?: string;
 }
 
 export interface InventoryItemInfo {
@@ -31,6 +33,8 @@ export interface InventoryItemInfo {
   equippableSlot: EquipmentSlot | null;
   fgColor: string;
   glyph: string;
+  materialId?: string;
+  spriteKey?: string;
 }
 
 /** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */

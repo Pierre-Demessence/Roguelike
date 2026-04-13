@@ -68,6 +68,7 @@ export function creature(input: CreatureInput): EntityTemplate {
       fgColor: input.fgColor ?? race.fgColor,
       glyph: input.glyph ?? race.glyph,
       renderOrder: RenderOrder.Actor,
+      spriteKey: input.id,
     },
   };
 
@@ -141,6 +142,7 @@ export function player(input: PlayerInput): EntityTemplate {
         fgColor: input.fgColor ?? race.fgColor,
         glyph: input.glyph ?? race.glyph,
         renderOrder: RenderOrder.Actor,
+        spriteKey: input.raceId,
       },
     },
   };
@@ -159,7 +161,7 @@ export function consumable(input: ConsumableInput): EntityTemplate {
     name: input.id,
     components: {
       items: { effect: input.effect },
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
 }
@@ -187,7 +189,7 @@ export function weapon(input: WeaponInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         requirements: input.requirements,
         slot: input.slot,
@@ -224,7 +226,7 @@ export function armor(input: ArmorInput): EntityTemplate {
     name: input.id,
     components: {
       equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, requirements: input.requirements, slot: input.slot },
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
 }
@@ -243,7 +245,7 @@ export function shield(input: ShieldInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         slot: EquipmentSlot.OffHand,
         shieldStats: {
@@ -260,7 +262,7 @@ function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): 
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
         weaponStats: {
@@ -284,7 +286,7 @@ function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): 
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
         shieldStats: {
@@ -301,7 +303,7 @@ function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): E
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
         armorStats: {
@@ -317,7 +319,7 @@ function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, renderOrder: RenderOrder.Item },
+      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
         armorStats: {

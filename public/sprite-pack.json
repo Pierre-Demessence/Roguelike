@@ -1,0 +1,23 @@
+{
+  "name": "test-pack",
+  "atlases": {
+    "dungeon": {
+      "url": "/sprites/tileset-dungeon.png",
+      "tileWidth": 32,
+      "tileHeight": 32
+    },
+    "items": {
+      "url": "/sprites/tileset-items.png",
+      "tileWidth": 32,
+      "tileHeight": 32
+    }
+  },
+  "sprites": {
+    "wall": { "type": "atlas", "atlas": "dungeon", "index": 2 },
+    "longSword": {
+      "type": "image",
+      "url": "/sprites/stiletto.png",
+      "materialChromakey": true
+    }
+  }
+}

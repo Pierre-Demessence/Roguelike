@@ -1,6 +1,7 @@
 import type { EntityId, Position } from '@/components';
 import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
+import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, GameState, System, TurnContext } from '@/types';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions } from '@/ui/UIContext';
@@ -17,6 +18,7 @@ import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-l
 import { deleteSlot, getMostRecentSlot, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
+import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
 import { aiSystem, fovSystem, playerActionSystem, renderSystem } from '@/systems';
 import { isMaterialCompatible } from '@/types/material';
@@ -83,6 +85,8 @@ export class Game {
     window.addEventListener('keydown', e => this.handleInput(e));
     window.addEventListener('beforeunload', this.handleBeforeUnload);
     this.autoSaveIntervalId = window.setInterval(() => this.handleRealtimeTick(), 1000);
+
+    this.tryAutoLoadSpritePack();
   }
 
   addSystem(system: System): void {
@@ -163,6 +167,7 @@ export class Game {
       getCamera: () => this.renderer.getCamera(),
       getMostRecentSave: () => getMostRecentSlot(),
       getSaveSlots: () => listSlots(),
+      loadSpritePack: config => this.loadSpritePack(config),
       onDeleteSaveSlot: index => deleteSlot(index),
       onLoadFromSlot: index => this.loadFromSlot(index),
       onNewGame: () => this.startNewGame(),
@@ -325,6 +330,15 @@ export class Game {
     const ctx = this.buildContext();
     fovSystem.run(ctx);
     renderSystem.run(ctx);
+  }
+
+  private async loadSpritePack(config: SpritePackConfig): Promise<void> {
+    const materials = getAllMaterials().map(m => ({ id: m.id, fgColor: m.fgColor }));
+    await this.tileRenderer.applySpritePack(config, materials);
+    setSpriteSource(this.tileRenderer.getSprites());
+    if (this.renderer === this.tileRenderer) {
+      this.requestRender();
+    }
   }
 
   private maybeAutoSave(): void {
@@ -634,7 +648,7 @@ export class Game {
       if (itemId === null)
         return { name: null, entityId: null, fgColor: null, glyph: null };
       const r = this.world.renderables.get(itemId);
-      return { name: r?.name ?? null, entityId: itemId, fgColor: r?.fgColor ?? null, glyph: r?.glyph ?? null };
+      return { name: r?.name ?? null, entityId: itemId, fgColor: r?.fgColor ?? null, glyph: r?.glyph ?? null, materialId: r?.materialId, spriteKey: r?.spriteKey };
     };
 
     const inv = this.world.inventories.get(this.playerId);
@@ -647,6 +661,8 @@ export class Game {
         equippableSlot: eq?.slot ?? null,
         fgColor: r?.fgColor ?? '#fff',
         glyph: r?.glyph ?? '?',
+        materialId: r?.materialId,
+        spriteKey: r?.spriteKey,
       };
     });
 
@@ -683,6 +699,24 @@ export class Game {
         ring2: slotInfo(EquipmentSlot.Ring2),
       },
     };
+  }
+
+  private tryAutoLoadSpritePack(): void {
+    fetch('/sprite-pack.json')
+      .then((res) => {
+        if (!res.ok) {
+          console.warn('[sprite-pack] No sprite-pack.json found:', res.status);
+          return;
+        }
+        return res.json();
+      })
+      .then((config) => {
+        if (config)
+          return this.loadSpritePack(config as SpritePackConfig);
+      })
+      .catch((err) => {
+        console.warn('[sprite-pack] Failed to load:', err);
+      });
   }
 
   private tryAutoSave(): void {
