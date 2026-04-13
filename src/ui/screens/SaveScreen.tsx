@@ -88,20 +88,24 @@ function SlotMetadata({ slot }: { slot: SaveSlotSummary }) {
     <div class="slot-card__meta">
       <span>
         Depth
+        {' '}
         {metadata.dungeonLevel}
       </span>
       <span>
         HP
+        {' '}
         {metadata.playerHp}
         /
         {metadata.playerMaxHp}
       </span>
       <span>
         Kills
+        {' '}
         {metadata.killCount}
       </span>
       <span>
         Playtime
+        {' '}
         {formatElapsedTime(metadata.elapsedTime)}
       </span>
       <span>{formatTimestamp(metadata.savedAt)}</span>
