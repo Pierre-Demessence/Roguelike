@@ -67,8 +67,9 @@ export function creature(input: CreatureInput): EntityTemplate {
       name: input.name,
       fgColor: input.fgColor ?? race.fgColor,
       glyph: input.glyph ?? race.glyph,
+      ...(input.classId && { materialId: input.classId }),
       renderOrder: RenderOrder.Actor,
-      spriteKey: input.id,
+      spriteKey: input.raceId,
     },
   };
 
@@ -141,6 +142,7 @@ export function player(input: PlayerInput): EntityTemplate {
         name: input.name,
         fgColor: input.fgColor ?? race.fgColor,
         glyph: input.glyph ?? race.glyph,
+        ...(input.classId && { materialId: input.classId }),
         renderOrder: RenderOrder.Actor,
         spriteKey: input.raceId,
       },
