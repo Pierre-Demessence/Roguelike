@@ -595,6 +595,10 @@ export class Game {
     const centerY = Math.floor(TEST_ROOM_H / 2);
     this.playerId = createPlayer(this.world, { x: centerX, y: centerY });
 
+    // Max out perception so FOV covers the entire test room
+    const fighter = this.world.fighters.get(this.playerId)!;
+    fighter.attributes.per = Math.max(TEST_ROOM_W, TEST_ROOM_H);
+
     const dagger = materialItem('dagger', 'iron');
     const daggerId = spawnItem(this.world, dagger, { x: centerX, y: centerY });
     this.world.positions.delete(daggerId);
