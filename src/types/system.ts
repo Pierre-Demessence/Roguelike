@@ -10,11 +10,14 @@ export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
 
 /** Per-tick context passed to each system — set pendingAction to null after consuming it. */
 export interface TurnContext {
+  /** Entity with ActiveTurnTag — receives player input this tick. */
+  activeEntityId: EntityId;
   dungeonLevel: number;
   gameState: GameState;
   log: MessageLog;
   map: GameMap;
   pendingAction: ActionType | null;
+  /** PlayerTag entity (the hero) — used for FOV, AI targeting, death checks, UI. */
   playerId: EntityId;
   renderer: BaseRenderer;
   world: World;

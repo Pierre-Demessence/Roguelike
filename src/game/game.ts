@@ -101,6 +101,43 @@ export class Game {
     this.systems.add(system);
   }
 
+  /**
+   * Cycle ActiveTurnTag + CameraTargetTag to the next PlayerControlled entity.
+   * When all controlled entities have acted, returns true (AI turn should run).
+   * With only one controlled entity this is a no-op that returns true immediately.
+   */
+  advanceTurn(): boolean {
+    const controlled = [...this.world.playerControlled];
+    if (controlled.length <= 1)
+      return true;
+
+    const currentActive = this.getActiveEntityId();
+    const idx = controlled.indexOf(currentActive);
+    if (idx === -1)
+      return true;
+    const nextIdx = (idx + 1) % controlled.length;
+
+    this.world.activeTurn.delete(currentActive);
+    this.world.cameraTarget.delete(currentActive);
+
+    const next = controlled[nextIdx]!;
+    this.world.activeTurn.add(next);
+    this.world.cameraTarget.add(next);
+
+    // Wrapped around to first entity → all have acted
+    return nextIdx === 0;
+  }
+
+  /** True when every PlayerControlled entity has acted this round. */
+  allControlledEntitiesActed(): boolean {
+    const controlled = [...this.world.playerControlled];
+    if (controlled.length <= 1)
+      return true;
+    // If ActiveTurnTag is back on the first controlled entity, all have acted
+    const currentActive = this.getActiveEntityId();
+    return controlled[0] === currentActive;
+  }
+
   private attachWorldListeners(): void {
     registerCombatLogListeners(this.world.events, this.log);
     this.world.events.on('DamageTaken', (event) => {
@@ -120,6 +157,7 @@ export class Game {
 
   private buildContext(): TurnContext {
     return {
+      activeEntityId: this.getActiveEntityId(),
       dungeonLevel: this.dungeonLevel,
       gameState: this.state,
       log: this.log,
@@ -212,6 +250,12 @@ export class Game {
       requestRender: () => this.requestRender(),
       submitAction: action => this.submitAction(action),
     };
+  }
+
+  /** Resolve the entity with ActiveTurnTag; falls back to playerId if no tag is set. */
+  private getActiveEntityId(): EntityId {
+    const [first] = this.world.activeTurn;
+    return first !== undefined ? first : this.playerId;
   }
 
   getSerializableState(): SaveBlob {
@@ -514,7 +558,8 @@ export class Game {
     if (this.getVisibleEnemyIds().size > 0)
       return false;
 
-    const pos = this.world.positions.get(this.playerId);
+    const activeId = this.getActiveEntityId();
+    const pos = this.world.positions.get(activeId);
     if (!pos)
       return false;
 
@@ -548,7 +593,8 @@ export class Game {
     if (this.state !== 'playing' || this.autoPath.length === 0)
       return;
 
-    const pos = this.world.positions.get(this.playerId);
+    const activeId = this.getActiveEntityId();
+    const pos = this.world.positions.get(activeId);
     if (!pos) {
       this.cancelAutoPath();
       return;
@@ -573,13 +619,13 @@ export class Game {
     this.maybeAutoSave();
 
     // Check interrupts after systems run
-    if (this.world.dead.has(this.playerId)) {
+    if (this.world.dead.has(activeId)) {
       this.cancelAutoPath();
       return;
     }
 
-    // If player didn't end up where expected (e.g. bump attack, teleport), cancel
-    const posAfter = this.world.positions.get(this.playerId);
+    // If active entity didn't end up where expected (e.g. bump attack, teleport), cancel
+    const posAfter = this.world.positions.get(activeId);
     if (!posAfter || posAfter.x !== next.x || posAfter.y !== next.y) {
       this.cancelAutoPath();
       return;

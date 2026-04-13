@@ -27,13 +27,15 @@ export function createMockRenderer(): BaseRenderer {
 
 export function createTestContext(overrides: Partial<TurnContext> = {}): TurnContext {
   const world = overrides.world ?? new World();
+  const playerId = overrides.playerId ?? -1;
   return {
+    activeEntityId: overrides.activeEntityId ?? playerId,
     dungeonLevel: overrides.dungeonLevel ?? 1,
     gameState: overrides.gameState ?? 'playing',
     log: overrides.log ?? new MessageLog(),
     map: overrides.map ?? createTestMap(),
     pendingAction: overrides.pendingAction ?? null,
-    playerId: overrides.playerId ?? -1,
+    playerId,
     renderer: overrides.renderer ?? createMockRenderer(),
     requestDescend: overrides.requestDescend ?? (() => {}),
     world,
@@ -95,7 +97,7 @@ export class EntityBuilder {
     return this;
   }
 
-  tagged(...tags: ('player' | 'blocker' | 'dead')[]): this {
+  tagged(...tags: ('player' | 'blocker' | 'dead' | 'playerControlled' | 'activeTurn' | 'cameraTarget')[]): this {
     for (const tag of tags) {
       if (tag === 'player')
         this.world.players.add(this.id);
@@ -103,6 +105,12 @@ export class EntityBuilder {
         this.world.blockers.add(this.id);
       else if (tag === 'dead')
         this.world.dead.add(this.id);
+      else if (tag === 'playerControlled')
+        this.world.playerControlled.add(this.id);
+      else if (tag === 'activeTurn')
+        this.world.activeTurn.add(this.id);
+      else if (tag === 'cameraTarget')
+        this.world.cameraTarget.add(this.id);
     }
     return this;
   }

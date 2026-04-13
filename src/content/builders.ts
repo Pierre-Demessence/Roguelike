@@ -110,7 +110,7 @@ export function player(input: PlayerInput): EntityTemplate {
   const maxMp = deriveMaxMp(input.raceId, attributes, level);
   return {
     name: 'player',
-    tags: ['players', 'blockers'],
+    tags: ['players', 'blockers', 'playerControlled', 'activeTurn', 'cameraTarget'],
     components: {
       inventories: { items: [] },
       equipments: {

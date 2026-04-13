@@ -19,6 +19,31 @@ For game design docs, see [Race & Class](../design/race-class.md), [Material Sys
 | [Systems, Events & Turn Flow](systems.md) | System interface, scheduler, registered systems, event bus, turn flow, level transitions, spatial index, query DSL |
 | [Rendering & UI](rendering.md) | Renderer hierarchy (ASCII/Tile), toggle mechanism, floating panel system, UI layer strategy |
 
+## Player Identity Tags
+
+Four tags separate the roles previously conflated by a single `playerId`:
+
+| Tag | Store | Cardinality | Purpose |
+|-----|-------|-------------|---------|
+| `PlayerTag` | `world.players` | Exactly one | The hero — FOV origin, AI chase target, death = game over, UI panels |
+| `PlayerControlledTag` | `world.playerControlled` | One or more | Entities that can receive player input (hero + summons) |
+| `ActiveTurnTag` | `world.activeTurn` | Exactly one | Entity receiving input RIGHT NOW |
+| `CameraTargetTag` | `world.cameraTarget` | Exactly one | Entity the renderer centers the viewport on |
+
+### Which field to use in systems
+
+| System | Uses | Why |
+|--------|------|-----|
+| `player-action.ts` | `ctx.activeEntityId` | Input goes to whichever entity has the turn |
+| `fov.ts` | `ctx.playerId` | FOV always originates from the hero |
+| `ai.ts` | `ctx.playerId` | AI chases and targets the hero |
+| `render.ts` | `world.cameraTarget` | Camera follows the tagged entity |
+| `base-renderer.ts` | `cameraTarget` param | Centers viewport on the passed entity |
+
+In normal play (no summons), all four tags are on the hero and
+`activeEntityId === playerId`. The system behaves identically to
+the original single-`playerId` design.
+
 ## Combat Interfaces
 
 Canonical TypeScript interfaces for combat-related data. All plans

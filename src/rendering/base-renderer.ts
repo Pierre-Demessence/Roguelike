@@ -74,14 +74,14 @@ export abstract class BaseRenderer {
 
   render(
     world: World,
-    playerId: EntityId,
+    cameraTarget: EntityId,
     map: GameMap,
   ): void {
     this.clear();
 
-    const playerPos = world.positions.get(playerId)!;
-    const camX = playerPos.x - Math.floor(this.vpW / 2);
-    const camY = playerPos.y - Math.floor(this.vpH / 2);
+    const cameraPos = world.positions.get(cameraTarget)!;
+    const camX = cameraPos.x - Math.floor(this.vpW / 2);
+    const camY = cameraPos.y - Math.floor(this.vpH / 2);
     this.lastCamX = camX;
     this.lastCamY = camY;
 

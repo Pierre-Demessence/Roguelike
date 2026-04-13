@@ -6,7 +6,7 @@ import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics
 import { TileType } from '@/types';
 
 function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
-  const pos = ctx.world.positions.get(ctx.playerId)!;
+  const pos = ctx.world.positions.get(ctx.activeEntityId)!;
   const nx = pos.x + dx;
   const ny = pos.y + dy;
 
@@ -15,17 +15,17 @@ function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
 
   const blockerId = ctx.world.getBlockingAt(nx, ny);
   if (blockerId !== undefined) {
-    const atkStats = computeCombatStats(ctx.world, ctx.playerId);
+    const atkStats = computeCombatStats(ctx.world, ctx.activeEntityId);
     const defStats = computeCombatStats(ctx.world, blockerId);
-    meleeAttack(ctx.world, ctx.playerId, blockerId, atkStats, defStats);
+    meleeAttack(ctx.world, ctx.activeEntityId, blockerId, atkStats, defStats);
     return;
   }
 
   const fromX = pos.x;
   const fromY = pos.y;
-  ctx.world.move(ctx.playerId, nx, ny);
+  ctx.world.move(ctx.activeEntityId, nx, ny);
   ctx.world.events.emit({
-    entityId: ctx.playerId,
+    entityId: ctx.activeEntityId,
     fromX,
     fromY,
     toX: nx,
@@ -35,21 +35,21 @@ function movePlayer(ctx: TurnContext, dx: number, dy: number): void {
 }
 
 function pickup(ctx: TurnContext): void {
-  const pos = ctx.world.positions.get(ctx.playerId)!;
+  const pos = ctx.world.positions.get(ctx.activeEntityId)!;
   const itemIds = ctx.world.getItemsAt(pos.x, pos.y);
   if (itemIds.length === 0) {
     ctx.log.add('Nothing to pick up here.', { category: 'loot', color: '#aaa', importance: 'minor' });
     return;
   }
 
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
 
   const itemId = itemIds[0];
   inv.items.push(itemId);
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
   ctx.world.events.emit({
-    entityId: ctx.playerId,
+    entityId: ctx.activeEntityId,
     itemId,
     itemName: name,
     type: 'ItemPickedUp',
@@ -59,7 +59,7 @@ function pickup(ctx: TurnContext): void {
 function meetsRequirements(ctx: TurnContext, reqs: EquipRequirements | undefined): boolean {
   if (!reqs)
     return true;
-  const attrs = ctx.world.fighters.get(ctx.playerId)!.attributes;
+  const attrs = ctx.world.fighters.get(ctx.activeEntityId)!.attributes;
   if (reqs.str != null && attrs.str < reqs.str)
     return false;
   if (reqs.dex != null && attrs.dex < reqs.dex)
@@ -72,8 +72,8 @@ function meetsRequirements(ctx: TurnContext, reqs: EquipRequirements | undefined
 }
 
 function unequipSlotToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
-  const equip = ctx.world.equipments.get(ctx.playerId)!;
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const equip = ctx.world.equipments.get(ctx.activeEntityId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
   const currentId = equip.slots[slot];
   if (currentId === null)
     return;
@@ -84,7 +84,7 @@ function unequipSlotToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
 }
 
 function activateItem(ctx: TurnContext, index: number): void {
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
   if (index < 0 || index >= inv.items.length)
     return;
 
@@ -99,7 +99,7 @@ function activateItem(ctx: TurnContext, index: number): void {
     }
 
     const slot = equippable.slot;
-    const equip = ctx.world.equipments.get(ctx.playerId)!;
+    const equip = ctx.world.equipments.get(ctx.activeEntityId)!;
 
     // Two-handed: equipping a 2H weapon also clears offHand
     if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
@@ -138,7 +138,7 @@ function activateItem(ctx: TurnContext, index: number): void {
   const effect = item.effect;
   switch (effect.type) {
     case 'heal': {
-      const fighter = ctx.world.fighters.get(ctx.playerId);
+      const fighter = ctx.world.fighters.get(ctx.activeEntityId);
       if (!fighter)
         return;
       const healed = Math.min(
@@ -155,7 +155,7 @@ function activateItem(ctx: TurnContext, index: number): void {
   inv.items.splice(index, 1);
   ctx.world.events.emit({
     effectType: effect.type,
-    entityId: ctx.playerId,
+    entityId: ctx.activeEntityId,
     itemId,
     type: 'ItemUsed',
   });
@@ -163,7 +163,7 @@ function activateItem(ctx: TurnContext, index: number): void {
 }
 
 function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): void {
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
   if (itemIndex < 0 || itemIndex >= inv.items.length)
     return;
 
@@ -180,7 +180,7 @@ function equipToSlot(ctx: TurnContext, itemIndex: number, slot: EquipmentSlot): 
     return;
   }
 
-  const equip = ctx.world.equipments.get(ctx.playerId)!;
+  const equip = ctx.world.equipments.get(ctx.activeEntityId)!;
 
   if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
     unequipSlotToInventory(ctx, ES.OffHand);
@@ -214,7 +214,7 @@ function unequipToInventory(ctx: TurnContext, slot: EquipmentSlot): void {
 }
 
 function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number): void {
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
   if (fromIndex < 0 || fromIndex >= inv.items.length)
     return;
   if (toIndex < 0 || toIndex >= inv.items.length)
@@ -227,20 +227,20 @@ function reorderInventory(ctx: TurnContext, fromIndex: number, toIndex: number):
 }
 
 function dropItem(ctx: TurnContext, itemIndex: number): void {
-  const inv = ctx.world.inventories.get(ctx.playerId)!;
+  const inv = ctx.world.inventories.get(ctx.activeEntityId)!;
   if (itemIndex < 0 || itemIndex >= inv.items.length)
     return;
 
   const itemId = inv.items[itemIndex];
   inv.items.splice(itemIndex, 1);
-  const pos = ctx.world.positions.get(ctx.playerId)!;
+  const pos = ctx.world.positions.get(ctx.activeEntityId)!;
   ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
   ctx.log.add(`You drop ${itemName}.`, { category: 'loot', color: '#aaa' });
 }
 
 function descend(ctx: TurnContext): void {
-  const pos = ctx.world.positions.get(ctx.playerId)!;
+  const pos = ctx.world.positions.get(ctx.activeEntityId)!;
   const tile = ctx.map.tiles[pos.y][pos.x];
   if (tile.type !== TileType.StairsDown) {
     ctx.log.add('There are no stairs here.', { category: 'system', color: '#aaa', importance: 'minor' });
@@ -259,7 +259,7 @@ export const playerActionSystem: System = {
       return;
     ctx.pendingAction = null;
 
-    resetBlocksForTurn(ctx.world, ctx.playerId);
+    resetBlocksForTurn(ctx.world, ctx.activeEntityId);
 
     switch (action.type) {
       case 'move':

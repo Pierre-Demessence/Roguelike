@@ -32,14 +32,14 @@ Root cause: `TurnContext.playerId` is a hardcoded `EntityId` field, not discover
 
 **What it blocks**: multi-entity control, possession/mind-control, spectator mode, party-based play.
 
-### Resolution (when needed)
+### Resolution ~~(when needed)~~ — DONE
 
-See [player-controlled-camera-target.md](player-controlled-camera-target.md) for the full
+See [player-controlled-camera-target.md](done/player-controlled-camera-target.md) for the full
 implementation plan with phased checklist, usage map, and risk analysis.
 
-- [ ] Add a `PlayerControlled` tag or component
-- [ ] Replace `ctx.playerId` with a query at the top of each system
-- [ ] Optionally split into `PlayerControlled` (input source) vs `CameraTarget` (view)
+- [x] Add `PlayerControlledTag`, `ActiveTurnTag`, `CameraTargetTag` tags
+- [x] Replace `ctx.playerId` with `ctx.activeEntityId` in player-action system
+- [x] Split into `PlayerControlled` (input source), `ActiveTurn` (current turn), `CameraTarget` (view)
 
 ---
 
@@ -103,5 +103,5 @@ None of these require immediate action. They should be revisited when:
 - [x] Catalogue game state stored outside ECS
 - [x] Catalogue UI signal sync points
 - [x] Document pure-ECS alternatives for each
-- [ ] Implement Category A (when gameplay demands it)
+- [x] Implement Category A (gameplay demands it — summons support)
 - [ ] Implement Category C (when sync bugs appear)

@@ -14,9 +14,15 @@ interface System {
 }
 ```
 
-`TurnContext` is a per-turn bag containing `world`, `playerId`, `map`, `log`,
-`renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
+`TurnContext` is a per-turn bag containing `world`, `playerId`, `activeEntityId`,
+`map`, `log`, `renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
 `requestDescend` callback.
+
+- **`playerId`** — the hero entity (`PlayerTag`). Used for FOV origin,
+  AI chase target, death = game over, and UI stat display.
+- **`activeEntityId`** — the entity with `ActiveTurnTag` right now.
+  Used by `player-action.ts` for all input-driven actions (move, pickup,
+  equip, etc.). When no summons exist, equals `playerId`.
 
 ## System Scheduler
 

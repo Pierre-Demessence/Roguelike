@@ -10,8 +10,10 @@ import { migrations } from '@/persistence/migrations';
 export const SAVE_VERSION = 0;
 
 export interface SavedWorldData {
+  activeTurn: EntityId[];
   ais: Array<[EntityId, AI]>;
   blockers: EntityId[];
+  cameraTarget: EntityId[];
   dead: EntityId[];
   equipments: Array<[EntityId, Equipment]>;
   equippables: Array<[EntityId, Equippable]>;
@@ -19,6 +21,7 @@ export interface SavedWorldData {
   inventories: Array<[EntityId, Inventory]>;
   items: Array<[EntityId, ItemComponent]>;
   nextId: number;
+  playerControlled: EntityId[];
   players: EntityId[];
   positions: Array<[EntityId, Position]>;
   renderables: Array<[EntityId, Renderable]>;

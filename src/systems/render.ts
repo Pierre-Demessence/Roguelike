@@ -4,6 +4,8 @@ export const renderSystem: System = {
   name: 'Render',
   runAfter: ['FOV'],
   run(ctx) {
-    ctx.renderer.render(ctx.world, ctx.playerId, ctx.map);
+    const [camId] = ctx.world.cameraTarget;
+    const cameraTarget = camId !== undefined ? camId : ctx.playerId;
+    ctx.renderer.render(ctx.world, cameraTarget, ctx.map);
   },
 };

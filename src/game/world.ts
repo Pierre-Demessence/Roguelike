@@ -17,7 +17,7 @@ import { EquipmentDef, InventoryDef } from '@/components/inventory';
 import { ItemDef } from '@/components/item';
 import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
-import { BlockerTag, DeadTag, PlayerTag } from '@/components/tags';
+import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
 import { ComponentStore, TagStore } from '@/ecs/component-store';
 import { EventBus } from '@/ecs/event-bus';
 import { QueryBuilder } from '@/ecs/query';
@@ -25,9 +25,11 @@ import { SpatialIndex } from '@/ecs/spatial';
 import { asNumber, asObject } from '@/ecs/validation';
 
 export class World {
-  private _ais: ComponentStore<AI>;
+  private _activeTurn: TagStore;
 
+  private _ais: ComponentStore<AI>;
   private _blockers: TagStore;
+  private _cameraTarget: TagStore;
   private _dead: TagStore;
 
   private _equipments: ComponentStore<Equipment>;
@@ -36,6 +38,7 @@ export class World {
   private _inventories: ComponentStore<Inventory>;
 
   private _items: ComponentStore<ItemComponent>;
+  private _playerControlled: TagStore;
   private _players: TagStore;
   private _positions: ComponentStore<Position>;
   private _renderables: ComponentStore<Renderable>;
@@ -62,6 +65,9 @@ export class World {
     this._players = this.registerTag(PlayerTag);
     this._blockers = this.registerTag(BlockerTag);
     this._dead = this.registerTag(DeadTag);
+    this._playerControlled = this.registerTag(PlayerControlledTag);
+    this._activeTurn = this.registerTag(ActiveTurnTag);
+    this._cameraTarget = this.registerTag(CameraTargetTag);
 
     this._positions.onSet = (id, pos) => {
       this._spatial.add(id, pos.x, pos.y);
@@ -71,9 +77,13 @@ export class World {
     };
   }
 
+  get activeTurn() { return this._activeTurn; }
+
   get ais() { return this._ais; }
 
   get blockers() { return this._blockers; }
+
+  get cameraTarget() { return this._cameraTarget; }
 
   clearAllDirty(): void {
     for (const { store } of this.componentRegistry) store.clearDirty();
@@ -166,6 +176,8 @@ export class World {
     pos.y = y;
     this._positions.markDirty(id);
   }
+
+  get playerControlled() { return this._playerControlled; }
 
   get players() { return this._players; }
 
@@ -318,5 +330,8 @@ export class World {
     }
     this.players.add(playerId);
     this.blockers.add(playerId);
+    this.playerControlled.add(playerId);
+    this.activeTurn.add(playerId);
+    this.cameraTarget.add(playerId);
   }
 }

@@ -15,4 +15,4 @@ export { ItemDef } from './item';
 export { PositionDef } from './position';
 export { RenderOrder } from './renderable';
 export { RenderableDef } from './renderable';
-export { BlockerTag, DeadTag, PlayerTag } from './tags';
+export { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from './tags';
