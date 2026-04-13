@@ -1,29 +1,71 @@
 {
+  "$schema": "./sprite-pack.schema.json",
   "name": "test-pack",
   "atlases": {
     "dungeon": {
       "url": "/sprites/tileset-dungeon.png",
       "tileWidth": 32,
-      "tileHeight": 32
+      "tileHeight": 32,
+      "transparencyColor": "#000000"
     },
     "items": {
       "url": "/sprites/tileset-items.png",
       "tileWidth": 32,
-      "tileHeight": 32
+      "tileHeight": 32,
+      "transparencyColor": "#476c6c"
     },
     "monsters": {
       "url": "/sprites/tileset-monsters.png",
       "tileWidth": 32,
-      "tileHeight": 32
+      "tileHeight": 32,
+      "transparencyColor": "#476c6c"
     }
   },
   "sprites": {
     "wall": { "type": "atlas", "atlas": "dungeon", "index": 2 },
-    "longSword": {
-      "type": "image",
-      "url": "/sprites/stiletto.png",
-      "materialChromakey": true
-    },
-    "hat": { "type": "atlas", "atlas": "items", "index": 161 }
+    "floor": { "type": "atlas", "atlas": "dungeon", "index": 30 },
+    "stairs": { "type": "atlas", "atlas": "dungeon", "index": 39 },
+
+    "dagger": { "type": "image", "url": "/sprites/plain-dagger.png", "materialChromakey": true },
+    "longSword": { "type": "image", "url": "/sprites/stiletto.png", "materialChromakey": true },
+    "warAxe": { "type": "image", "url": "/sprites/hatchet.png", "materialChromakey": true },
+    "club": { "type": "image", "url": "/sprites/wood-club.png", "materialChromakey": true },
+    "mace": { "type": "image", "url": "/sprites/spiked-mace.png", "materialChromakey": true },
+
+    "greatsword": { "type": "image", "url": "/sprites/katana.png", "materialChromakey": true },
+    "battleaxe": { "type": "image", "url": "/sprites/battle-axe.png", "materialChromakey": true },
+    "greatMace": { "type": "image", "url": "/sprites/warhammer.png", "materialChromakey": true },
+
+    "robe": { "type": "atlas", "atlas": "items", "index": 111 },
+    "armor": { "type": "atlas", "atlas": "items", "index": 116 },
+
+    "hat": { "type": "atlas", "atlas": "items", "index": 161 },
+    "helmet": { "type": "atlas", "atlas": "items", "index": 163 },
+
+    "boots": { "type": "atlas", "atlas": "items", "index": 170 },
+    "greaves": { "type": "atlas", "atlas": "items", "index": 171 },
+
+    "cloak": { "type": "atlas", "atlas": "items", "index": 156 },
+
+    "gloves": { "type": "atlas", "atlas": "items", "index": 166 },
+    "gauntlets": { "type": "atlas", "atlas": "items", "index": 168 },
+
+    "ring": { "type": "atlas", "atlas": "items", "index": 212 },
+    "amulet": { "type": "atlas", "atlas": "items", "index": 239 },
+
+    "towerShield": { "type": "atlas", "atlas": "items", "index": 154 },
+    "kiteShield": { "type": "atlas", "atlas": "items", "index": 153 },
+    "buckler": { "type": "atlas", "atlas": "items", "index": 151 },
+
+    "orc": { "type": "atlas", "atlas": "monsters", "index": 288 },
+    "orc-mage": { "type": "atlas", "atlas": "monsters", "index": 294 },
+    "troll": { "type": "atlas", "atlas": "monsters", "index": 106 },
+    "human": { "type": "atlas", "atlas": "monsters", "index": 63 },
+    "human-mage": { "type": "atlas", "atlas": "monsters", "index": 68 },
+    "human-rogue": { "type": "atlas", "atlas": "monsters", "index": 67 },
+    "elf": { "type": "atlas", "atlas": "monsters", "index": 241 },
+    "elf-warrior": { "type": "atlas", "atlas": "monsters", "index": 242 },
+    "elf-mage": { "type": "atlas", "atlas": "monsters", "index": 245 },
+    "dwarf": { "type": "atlas", "atlas": "monsters", "index": 256 }
   }
 }

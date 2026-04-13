@@ -16,5 +16,11 @@
   "editor.tabSize": 2,
   "eslint.useFlatConfig": true,
   "files.eol": "\n",
+  "json.schemas": [
+    {
+      "fileMatch": ["sprite-pack.json", "sprite-pack.*.json"],
+      "url": "./public/sprite-pack.schema.json"
+    }
+  ],
   "js/ts.tsdk.path": "node_modules/typescript/lib"
 }
