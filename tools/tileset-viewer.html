@@ -131,6 +131,7 @@
       <label>Tile W <input type="number" id="tw" value="32" min="1"></label>
       <label>Tile H <input type="number" id="th" value="32" min="1"></label>
       <label>Zoom <input type="number" id="zoom" value="2" min="1" max="8"></label>
+      <button class="btn" id="toggleIndices">Show indices</button>
     </div>
     <div id="info">Drop an image or click the area below</div>
   </header>
@@ -153,9 +154,17 @@
     const dropZone = document.getElementById('dropZone');
     const dropHint = document.getElementById('drop-hint');
     const toast = document.getElementById('toast');
+    const toggleBtn = document.getElementById('toggleIndices');
 
     let img = null;
     let hoveredIndex = -1;
+    let showAllIndices = false;
+
+    toggleBtn.addEventListener('click', () => {
+      showAllIndices = !showAllIndices;
+      toggleBtn.textContent = showAllIndices ? 'Hide indices' : 'Show indices';
+      redraw();
+    });
 
     dropZone.addEventListener('click', (e) => {
       if (e.target === canvas) return;
@@ -231,6 +240,26 @@
         ctx.moveTo(0, y + 0.5);
         ctx.lineTo(cols * tw * zoom, y + 0.5);
         ctx.stroke();
+      }
+
+      // All-indices overlay
+      if (showAllIndices) {
+        const fontSize = Math.max(8, Math.min(tw * zoom * 0.35, 14));
+        ctx.font = `bold ${fontSize}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const cx = (c + 0.5) * tw * zoom;
+            const cy = (r + 0.5) * th * zoom;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            const textW = ctx.measureText(String(idx)).width + 4;
+            ctx.fillRect(cx - textW / 2, cy - fontSize / 2 - 1, textW, fontSize + 2);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(String(idx), cx, cy);
+          }
+        }
       }
 
       // Highlight hovered tile
