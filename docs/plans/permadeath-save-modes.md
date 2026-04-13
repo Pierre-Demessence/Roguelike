@@ -160,7 +160,7 @@ can default a missing `mode` to `'adventure'`.
 - [ ] **T4** — Update `game.ts`: set `saveModeSignal` on new game / load, delete save on death in permadeath, gate manual save behind mode check.
 - [ ] **T5** — Update `getActions()` / UI-facing API so `canManualSave` is mode-aware and surfaces in `EngineActions`.
 - [ ] **T6** — Write unit tests: permadeath death-deletes, permadeath blocks manual save, adventure mode unchanged.
-- [ ] **T7** — Update `docs/save-load.md` and `docs/features.md` to document both modes.
+- [ ] **T7** — Update `docs/technical/save-load.md` and `docs/technical/features.md` to document both modes.
 - [ ] **T8** — Update `src/persistence/index.ts` barrel to export new types and helpers.
 
 ## Edge Cases

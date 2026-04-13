@@ -10,6 +10,7 @@ Project-agnostic ECS primitives in `src/ecs/`. These modules have
 - [Scheduler](scheduler.md) — DAG-based system ordering with topological sort
 - [Spatial Index](spatial-index.md) — hash grid for O(1) position lookups
 - [Event Bus](event-bus.md) — generic queue-and-flush pub/sub system
+- [Entity Templates](template.md) — declarative entity blueprints & `World.spawn()`
 
 ## Supporting Files
 

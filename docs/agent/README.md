@@ -64,4 +64,4 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Game constants in `config/constants.ts`
 - Content files contain only pure arrays; spawn logic in `core/entity.ts`
 - Import components from `@/components` (barrel), not individual files
-- **`docs/ecs/` is strictly engine-agnostic**: must only document code in `src/ecs/`. Never reference game-specific code (builders, content, game entities, etc.) in `docs/ecs/` files. Game-specific usage belongs in `docs/architecture.md`.
+- **`docs/technical/ecs/` is strictly engine-agnostic**: must only document code in `src/ecs/`. Never reference game-specific code (builders, content, game entities, etc.) in `docs/technical/ecs/` files. Game-specific usage belongs in `docs/technical/architecture.md`.

@@ -1,28 +1,53 @@
 # Documentation Index
 
-- [Tech Stack](tech-stack.md)
-- [Codebase](codebase.md)
-- [Architecture](architecture.md) — game-specific architecture
-- [ECS Engine](ecs/README.md) — project-agnostic ECS primitives
-  - [Entity Templates](ecs/template.md) — EntityTemplate interface & World.spawn()
-- [Architecture Roadmap](architecture-roadmap.md)
-- [Features](features.md)
-- [Save and Load](save-load.md)
-- [Agent Operational Doc](agent/README.md)
+## Technical
+
+- [Architecture](technical/architecture.md) — game architecture overview & combat interfaces
+  - [World, Entities & Factories](technical/world.md) — World class, stores, entity lifecycle, builders
+  - [Systems, Events & Turn Flow](technical/systems.md) — system interface, scheduler, event bus, turn flow
+  - [Rendering & UI](technical/rendering.md) — renderer hierarchy, toggle, floating panel system
+- [Codebase](technical/codebase.md) — directory tree, naming conventions
+- [Tech Stack](technical/tech-stack.md) — languages, runtimes, versions
+- [Features](technical/features.md) — implemented feature list
+- [Save and Load](technical/save-load.md) — persistence system
+- [ECS Engine](technical/ecs/README.md) — project-agnostic ECS primitives
+  - [Component Store](technical/ecs/component-store.md)
+  - [Event Bus](technical/ecs/event-bus.md)
+  - [Query Builder](technical/ecs/query.md)
+  - [Scheduler](technical/ecs/scheduler.md)
+  - [Spatial Index](technical/ecs/spatial-index.md)
+  - [Entity Templates](technical/ecs/template.md)
 
 ## Design
 
-- [Combat & Attribute System](design/combat-attribute-system.md) — master design doc
+- [Combat & Attribute System](design/combat/README.md) — master design doc (overview, risks, flow summary)
+  - [Attributes](design/combat/attributes.md) — 8 stats, modifier formula, HP/MP derivation
+  - [Combat Formulas](design/combat/combat-formulas.md) — hit resolution, damage pipeline, crits, weapons, derived stats
+  - [Decision Log](design/combat/decisions.md) — resolved design questions with rationale
+- [Race & Class System](design/race-class.md) — race/class axes, compatibility, stat derivation
+- [Material × Base Type System](design/material-system.md) — item decomposition, stat computation
 
-## Research
+### Research
 
-- [Combat System Comparison](research/combat-system-comparison.md) — 6-game reference study
+- [Combat System Comparison](design/research/combat-system-comparison.md) — 6-game reference study
+
+## Roadmap
+
+- [Architecture Roadmap](roadmap/architecture-roadmap.md) — engine/ECS improvement tiers
+- [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
+
+## Agent
+
+- [Agent Operational Doc](agent/README.md) — scripts, key paths, invariants
 
 ## Plans
 
-- [Expanded Attributes](plans/expanded-attributes.md) — 8-stat system, combat formulas
-- [Equipment System](plans/equipment-system.md) — slots, shields, two-handed, equip pipeline
-- [Race & Class](plans/race-class.md) — race/class axes for entities
-- [Material System](plans/material-system.md) — base type × material item decomposition
-- [ECS Purity Audit](plans/ecs-purity-audit.md) — known ECS exemptions & technical debt backlog
-- [Tile & Terrain Evolution](plans/tile-terrain-evolution.md) — hybrid tile grid + feature entities strategy
+Active feature plans (completed plans move to `plans/done/`):
+
+- [Cheat Console](plans/cheat-console.md)
+- [ECS Purity Audit](plans/ecs-purity-audit.md)
+- [External Sprites](plans/external-sprites.md)
+- [Keybinding System](plans/keybinding-system.md)
+- [Permadeath & Save Modes](plans/permadeath-save-modes.md)
+- [Sturdy Saves](plans/sturdy-saves.md)
+- [Tile & Terrain Evolution](plans/tile-terrain-evolution.md)

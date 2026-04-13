@@ -123,7 +123,7 @@ On load: merge with defaults (new actions get default key; removed actions are d
 - [ ] **9. Persistence** — save on every rebind, load on app init, reset button.
 - [ ] **10. Update initial help message** — dynamically build from registry instead of magic string.
 - [ ] **11. Manual testing** — verify rebinding, conflicts, persistence, reset, panel display.
-- [ ] **12. Update docs** — features.md, codebase.md, IDEA-BOX checkboxes.
+- [ ] **12. Update docs** — technical/features.md, technical/codebase.md, roadmap/IDEA-BOX checkboxes.
 
 ## Edge Cases
 

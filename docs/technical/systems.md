@@ -1,0 +1,107 @@
+# Systems, Events & Turn Flow
+
+## System Interface (`src/types/system.ts`)
+
+The engine uses a formal **System Registration** pattern. Each system
+implements a `System` interface and is scheduled via a DAG-based scheduler.
+
+```typescript
+interface System {
+  readonly name: string;
+  readonly runAfter?: readonly string[];
+  readonly runBefore?: readonly string[];
+  run(ctx: TurnContext): void;
+}
+```
+
+`TurnContext` is a per-turn bag containing `world`, `playerId`, `map`, `log`,
+`renderer`, `dungeonLevel`, `gameState`, `pendingAction`, and
+`requestDescend` callback.
+
+## System Scheduler
+
+See [ECS Scheduler](ecs/scheduler.md) for the engine primitive.
+
+The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
+`runBefore` via the `System` interface (which extends `SchedulableSystem<TurnContext>`).
+
+## Registered Systems (turn order)
+
+| # | System | File | runAfter | Purpose |
+|---|--------|------|----------|---------|
+| 1 | PlayerAction | `src/systems/player-action.ts` | — | Dispatches pending action (move/attack/pickup/use/descend) |
+| 2 | AI | `src/systems/ai.ts` | PlayerAction | Iterates `world.ais`, calls `processAI` per enemy |
+| 3 | FOV | `src/systems/fov.ts` | AI | Recursive shadowcast from player position |
+| 4 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
+
+## Event Bus
+
+See [ECS Event Bus](ecs/event-bus.md) for the engine primitive.
+
+The game instantiates `EventBus<GameEvent>` on `World.events`.
+Systems emit events during their turn; the engine flushes after all systems run.
+
+### Event Types (`src/types/events.ts`)
+
+| Event | Key Fields | Emitted By |
+|-------|-----------|------------|
+| `EntityMoved` | `entityId`, `fromX/Y`, `toX/Y` | player-action, ai |
+| `DamageTaken` | `attackerName`, `defenderName`, `damage`, `hitRoll`, `targetEv` | combat |
+| `AttackMissed` | `attackerName`, `defenderName`, `hitRoll`, `targetEv` | combat |
+| `EntityDied` | `entityId`, `killerId`, `entityName` | combat |
+| `ItemPickedUp` | `entityId`, `itemId`, `itemName` | player-action |
+| `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | player-action |
+| `LevelChanged` | `newLevel` | engine |
+
+### Combat Log Listener (`src/game/combat-log-listener.ts`)
+
+Bridges events to the `MessageLog`. Subscribes to `AttackMissed`,
+`DamageTaken`, and `EntityDied`, formatting them into the same colored
+messages the old direct-call code produced.
+
+### Lifecycle on Descend
+
+When the player descends, a new `World` is created. The engine preserves the
+EventBus by transferring the reference: `newWorld.events = oldWorld.events`.
+All listener registrations survive level transitions.
+
+## Turn Flow
+
+```
+keydown → mapKeyToAction → pendingAction set → runSystems()
+  ├─ PlayerActionSystem consumes pendingAction
+  ├─ AISystem processes enemies (skipped if player dead)
+  ├─ FOVSystem recomputes visibility
+  └─ RenderSystem draws frame
+→ death check → state update
+```
+
+## Level Transition (Descend)
+
+When the player descends stairs, `PlayerActionSystem` calls
+`ctx.requestDescend()`. The engine's `handleDescend()` callback creates a
+new `World` and `GameMap`. After `handleDescend` returns, `runSystems()`
+detects the world reference changed and rebuilds `TurnContext` so
+subsequent systems (FOV, Render) operate on the new level.
+
+## Standalone Logic Functions
+
+These are utility functions that systems call — not systems themselves:
+| Combat | `src/mechanics/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
+| AI | `src/systems/ai.ts` | `processAI(world, entityId, playerId, map, log)` |
+| FOV | `src/systems/fov.ts` | `computeFOV(cx, cy, range, isBlocked)` — pure, no World dependency |
+
+## Spatial Index
+
+See [ECS Spatial Index](ecs/spatial-index.md) for the engine primitive.
+
+World integrates the spatial index via `ComponentStore.onSet`/`onDelete`
+callbacks on the position store. `world.move(id, x, y)` is the only way
+to move entities — direct position mutation bypasses the index.
+
+## Entity Query DSL
+
+See [ECS Query Builder](ecs/query.md) for the engine primitive.
+
+`World.query()` provides typed overloads (1-4 component defs) that resolve
+defs to stores and return a `QueryBuilder`.

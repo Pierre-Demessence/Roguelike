@@ -22,7 +22,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Dual wielding | Two one-handed weapons for two attacks per turn with accuracy penalty | Short |
 | Multi-hit weapons | Daggers/flails attack twice with lower per-hit damage | Short |
 | Critical hit threshold | Nat 20 always hits for 2× damage | Short |
-| **Expanded attributes** | **Offensive: STR/DEX/INT (existing). Defensive: CON (health/resilience), AGI (dodge/speed), WIL (magic resist/willpower). Optional: PER (spot traps, see hidden enemies, wider FOV) and LCK (hidden stat — improves crit odds, loot quality, generation luck; can be negative).** | **Mid** |
+| ✅ ~~**Expanded attributes**~~ | ~~**Offensive: STR/DEX/INT (existing). Defensive: CON (health/resilience), AGI (dodge/speed), WIL (magic resist/willpower). Optional: PER (spot traps, see hidden enemies, wider FOV) and LCK (hidden stat — improves crit odds, loot quality, generation luck; can be negative).**~~ | ~~**Mid**~~ |
 | Area-of-effect attacks | Grenades, shout attacks, or spells hitting adjacent tiles | Mid |
 | Stealth / sneak attack | Bonus damage from unseen position; detection based on noise | Mid |
 | Berserk mode | Temporary +damage buff that also damages self — high risk/reward | Short |
@@ -31,7 +31,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Rest & recovery | Spend a turn resting to heal slowly, but enemies may close in | Short |
 | **Dual progression: Character XP + Skill XP** | **Character XP from kills → character levels → attribute points or perk unlocks. Skill XP from usage (swing sword → sword XP, take hit → armor/dodge XP). Scale skill XP by impact magnitude (harder hit = more XP) to prevent conflict where fast kills starve skill growth.** | **Mid** |
 | **Skill system** | **Skills: Sword, Axe, Melee Fighting, Dodging, Blocking, Spellcasting, Fire Magic, etc. Every action tied to 1+ skills. XP-on-use. Skill levels provide passive bonuses. Perks unlockable at thresholds or via character level.** | **Mid** |
-| **Race & Class system** | **Two separate, composable axes for all entities (players AND enemies). Race (mandatory): base stat mods, passive traits (darkvision, poison resist, horn slot restriction), physical properties (glyph/sprite). Class (optional): active abilities, skill bonuses, combat techniques. Classless entities (wolves, slimes) are race-only. Compatibility matrix same architecture as material compat — races define allowed class categories + optional per-class exclusions. `playable` flag: some races/classes enemy-only; some unlockable via achievements. Slot restrictions: physical traits (horns) remove equip slots — doesn't affect loot drops, only equip-time check. Player-enemy symmetry: same system for all entities; adding a Troll race for enemies makes it player-available if flagged. Enemies become race+class combos (Orc Warrior, Orc Shaman). Risk: many modifier layers — prefer additive bonuses over multiplicative. Depends on expanded attributes + power budget.** | **Long** |
+| ✅ ~~**Race & Class system**~~ | ~~**Two separate, composable axes for all entities (players AND enemies). Race (mandatory): base stat mods, passive traits (darkvision, poison resist, horn slot restriction), physical properties (glyph/sprite). Class (optional): active abilities, skill bonuses, combat techniques. Classless entities (wolves, slimes) are race-only. Compatibility matrix same architecture as material compat — races define allowed class categories + optional per-class exclusions. `playable` flag: some races/classes enemy-only; some unlockable via achievements. Slot restrictions: physical traits (horns) remove equip slots — doesn't affect loot drops, only equip-time check. Player-enemy symmetry: same system for all entities; adding a Troll race for enemies makes it player-available if flagged. Enemies become race+class combos (Orc Warrior, Orc Shaman). Risk: many modifier layers — prefer additive bonuses over multiplicative. Depends on expanded attributes + power budget.**~~ | ~~**Long**~~ |
 | Hunger clock | Food items manage hunger; starvation weakens stats | Mid |
 | Armor degradation | Durability stat; gear weakens over many hits, needs repair | Mid |
 | Fortitude saves | Resist status effects via CON-like attribute | Short |
@@ -41,7 +41,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 
 | Idea | Description | Scale |
 |------|-------------|-------|
-| **Material × Base Type system** | **Decompose items into orthogonal axes: base type (sword, axe, helm, boots) × material (wood, iron, steel, silver, leather, bone…). Stats computed from material × type tables. Two-tier compat: materials define allowed categories (weapon, armor, shield) with optional per-type exclusions. Material drives glyph color; base type drives glyph character. Material properties: weight mod, damage/AC mod, special bonuses (silver → bonus vs undead). Materials are depth-gated (wood early, mithril late). Depends on power budget for balance.** | **Long** |
+| ✅ ~~**Material × Base Type system**~~ | ~~**Decompose items into orthogonal axes: base type (sword, axe, helm, boots) × material (wood, iron, steel, silver, leather, bone…). Stats computed from material × type tables. Two-tier compat: materials define allowed categories (weapon, armor, shield) with optional per-type exclusions. Material drives glyph color; base type drives glyph character. Material properties: weight mod, damage/AC mod, special bonuses (silver → bonus vs undead). Materials are depth-gated (wood early, mithril late). Depends on power budget for balance.**~~ | ~~**Long**~~ |
 | **Two-tier enchantment** | **Replaces simple "Enchantments" idea. (1) Enhancement (+N): flat stat upgrades (+damage, +AC, +accuracy); represents refinement/quality; depth-gated independently. (2) Named enchantment (Flaming, Vampiric, Frost): special effect properties. Both axes are independent — "Flaming Iron Sword +3" is valid. Combined with material system gives 4-axis item identity: `{Enchant?} {Material} {Type} {+N?}`. Cursed items may have negative +N or harmful named enchants.** | **Mid** |
 | **Unique / legendary items** | **Hand-authored named items that bypass the material × type formula. Fixed stats, potentially unique abilities (e.g. "Moonblade" — a specific longsword with special powers). Serve as memorable loot punctuation (~5% of drops). Tie into holy relics and artifact armor sets. Whether uniques can be further enchanted or enhanced (+N) is TBD — design space is open.** | **Mid** |
 | Cursed items | Bonus stats but inflict DoT or stat drain until uncursed | Short |
@@ -154,10 +154,10 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Deterministic seeding | Hash-based RNG seeding for reproducible dungeon gen and combat | Short |
 | Event replay system | Log all events for deterministic session replay and debugging | Mid |
 | Undo / redo stack | Record player actions; rewind-one-turn feature | Mid |
-| Testing utilities | WorldBuilder, EntityBuilder, mock renderers for unit tests | Mid |
+| ✅ ~~Testing utilities~~ | ~~WorldBuilder, EntityBuilder, mock renderers for unit tests~~ | ~~Mid~~ |
 | System debug profiler | Instrument system `run()` times; FPS/entity/memory overlay | Short |
 | Entity inspector GUI | Dev overlay showing all entities and component values live | Mid |
-| Hot reload for content | Watch `/content/` and reload templates without restart | Short |
+| ✅ ~~Hot reload for content~~ | ~~Watch `/content/` and reload templates without restart~~ | ~~Short~~ |
 | Data-driven config | Move constants to JSON/YAML; difficulty flags swap configs | Short |
 | ✅ ~~Component validation~~ | ~~Enforce consistency (Fighter requires Position, etc.)~~ | ~~Short~~ |
 | Particle system | Canvas-based visual effects (blood spray, item glow, spell VFX) | Mid |

@@ -90,4 +90,4 @@ Game
 - [ ] Wire up `CheatConsole` in `Game` (expose internals + mount on window)
 - [ ] Implement all v1 cheat commands
 - [ ] Test cheats manually via DevTools console
-- [ ] Update `docs/features.md` with cheat console entry
+- [ ] Update `docs/technical/features.md` with cheat console entry

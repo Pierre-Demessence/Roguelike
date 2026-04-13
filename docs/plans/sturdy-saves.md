@@ -209,7 +209,7 @@ size and is compatible with both localStorage and IndexedDB backends.
 - [ ] **T8** — Call `recoverOrphanedSaves()` from game init.
 - [ ] **T9** — Write unit tests: atomic write integrity, checksum validation, backup fallback, orphaned recovery, legacy save compatibility.
 - [ ] **T10** — Update `src/persistence/index.ts` barrel to export new types and helpers.
-- [ ] **T11** — Update `docs/save-load.md` to document atomic writes, checksums, and backup rotation.
+- [ ] **T11** — Update `docs/technical/save-load.md` to document atomic writes, checksums, and backup rotation.
 
 ## Edge Cases
 

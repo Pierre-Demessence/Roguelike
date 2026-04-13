@@ -1,0 +1,114 @@
+# Game Architecture
+
+## Overview
+
+The game uses an Entity-Component-System (ECS) pattern centered on a `World`
+class that owns all component data. Entities are plain numeric IDs (`EntityId`);
+components are stored in typed `ComponentStore<T>` instances; boolean flags are
+`TagStore` instances. Both are managed via a generic registration system.
+
+For project-agnostic ECS engine primitives, see [ECS Engine Documentation](ecs/README.md).
+
+For game design docs, see [Race & Class](../design/race-class.md), [Material System](../design/material-system.md), [Combat & Attributes](../design/combat/README.md).
+
+## Sub-documents
+
+| Document | Contents |
+|---|---|
+| [World, Entities & Factories](world.md) | World class, component/tag stores, entity lifecycle, factories, builder functions |
+| [Systems, Events & Turn Flow](systems.md) | System interface, scheduler, registered systems, event bus, turn flow, level transitions, spatial index, query DSL |
+| [Rendering & UI](rendering.md) | Renderer hierarchy (ASCII/Tile), toggle mechanism, floating panel system, UI layer strategy |
+
+## Combat Interfaces
+
+Canonical TypeScript interfaces for combat-related data. All plans
+and implementations MUST use these shapes.
+See [Combat & Attribute System Design](../design/combat/README.md) for the
+game design rationale behind these structures.
+
+`computeCombatStats(world, entityId)` in `src/mechanics/combat.ts` derives the full
+`CombatStats` bag from base Fighter attributes + equipment bonuses. All downstream
+consumers (hit resolution, damage pipeline, UI stat display) read from this bag.
+
+```typescript
+interface WeaponStats {
+  accuracyBonus: number;
+  damageDice: number;
+  damageSides: number;
+  damageBonus: number;         // flat bonus (from material, enchants, etc.)
+  baseCritChance: number;
+  critMultiplier: number;
+  armorPenFlat: number;        // default 0
+  armorPenPercent: number;     // default 0
+  blockBypass: number;         // default 0 (percentage)
+  twoHanded: boolean;          // default false
+}
+
+interface ArmorStats {
+  acBonus: number;
+  evBonus: number;             // can be negative (heavy armor penalty)
+}
+
+interface ShieldStats {
+  blockChance: number;         // percentage per attack
+  blockValue: number;          // flat damage absorbed
+  maxBlocksPerTurn: number;    // buckler:1, kite:2, tower:3
+  acBonus: number;             // minor passive AC (optional, 0 default)
+  evBonus: number;             // EV penalty for heavy shields
+}
+
+interface EquipRequirements {
+  str?: number;
+  dex?: number;
+  int?: number;
+  agi?: number;
+}
+
+interface Equippable {
+  slot: EquipmentSlot;
+  weaponStats?: WeaponStats;
+  armorStats?: ArmorStats;
+  shieldStats?: ShieldStats;
+  requirements?: EquipRequirements;
+  material?: string;           // material ID (from material system)
+  baseType?: string;           // base type ID (from material system)
+}
+
+interface CombatStats {
+  strMod: number; dexMod: number; intMod: number; conMod: number;
+  agiMod: number; wilMod: number; perMod: number; lckMod: number;
+  maxHp: number;               // max(1, base + level × (growth + max(0, CON_mod)))
+  maxMp: number;               // max(1, base + level × (growth + max(0, INT_mod)))
+  accuracy: number;            // DEX_mod + weapon.accuracyBonus
+  defense: number;             // AGI_mod + Σ(equipment.evBonus)
+  totalArmor: number;          // Σ(equipment.acBonus)
+  critChance: number;          // weapon.baseCrit + DEX_mod × K + LCK_mod × J
+  fovRadius: number;           // BASE_FOV + PER_mod
+  weapon: WeaponStats;
+  shield: ShieldStats | null;
+}
+```
+
+**Rules:**
+
+- Stat clamping (`max(1, effectiveStat)`) happens ONCE inside
+  `computeCombatStats()`, after summing base + race + equipment + buffs.
+- `baseEv` and `baseAc` do NOT exist on Fighter — all defense comes
+  from attributes and equipment.
+- `level` is a field on Fighter (default 1, stub until leveling system).
+- `blocksRemaining` is a transient field on Fighter, reset each turn.
+
+## Material × Base Type System
+
+See [Material × Base Type System](../design/material-system.md) for the full design doc.
+
+## Invariants
+
+- Player entity always has: position, renderable, fighter, inventory, equipment
+- Every entity has: position + renderable (at minimum)
+- `Fighter.attributes` is always set on player and enemies (optional in type
+  for extensibility, but always initialized by factories)
+- Items removed from the floor have their position deleted (not on map,
+  but still in inventory store)
+- Equipment slots reference `EntityId | null` — equipped items exist in
+  `equippables` and `renderables` but not in `positions`
