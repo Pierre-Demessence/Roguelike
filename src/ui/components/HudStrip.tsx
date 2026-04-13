@@ -1,5 +1,7 @@
 import { playerStatus } from '@/ui/store';
 
+import styles from './HudStrip.module.css';
+
 export function HudStrip() {
   const status = playerStatus.value;
   if (!status)
@@ -13,30 +15,30 @@ export function HudStrip() {
     : 0;
 
   return (
-    <div class="hud-strip">
-      <div class="hud-strip__bar">
-        <span class="hud-strip__label">HP</span>
-        <div class="hud-strip__track">
-          <div class="hud-strip__fill hud-strip__fill--hp" style={{ width: `${hpPct}%` }} />
+    <div class={styles.strip}>
+      <div class={styles.bar}>
+        <span class={styles.label}>HP</span>
+        <div class={styles.track}>
+          <div class={`${styles.fill} ${styles.fillHp}`} style={{ width: `${hpPct}%` }} />
         </div>
-        <span class="hud-strip__value">
+        <span class={styles.value}>
           {status.hp}
           /
           {status.maxHp}
         </span>
       </div>
-      <div class="hud-strip__bar">
-        <span class="hud-strip__label">MP</span>
-        <div class="hud-strip__track">
-          <div class="hud-strip__fill hud-strip__fill--mp" style={{ width: `${mpPct}%` }} />
+      <div class={styles.bar}>
+        <span class={styles.label}>MP</span>
+        <div class={styles.track}>
+          <div class={`${styles.fill} ${styles.fillMp}`} style={{ width: `${mpPct}%` }} />
         </div>
-        <span class="hud-strip__value">
+        <span class={styles.value}>
           {status.mp}
           /
           {status.maxMp}
         </span>
       </div>
-      <span class="hud-strip__depth">
+      <span class={styles.depth}>
         D:
         {status.dungeonLevel}
       </span>

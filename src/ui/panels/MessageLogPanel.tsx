@@ -14,6 +14,8 @@ import {
   toggleLogViewMode,
 } from '@/ui/store';
 
+import styles from './MessageLogPanel.module.css';
+
 const CATEGORY_META: Record<LogCategory, { icon: string; color: string; label: string }> = {
   combat: { color: '#f88', icon: '⚔️', label: 'Combat' },
   dialogue: { color: '#af8', icon: '💬', label: 'Dialogue' },
@@ -32,9 +34,9 @@ const ALL_CATEGORIES: LogCategory[] = [
 ];
 
 const IMPORTANCE_CLASS: Record<string, string> = {
-  critical: 'msg-log__line--critical',
-  important: 'msg-log__line--important',
-  minor: 'msg-log__line--minor',
+  critical: styles.lineCritical,
+  important: styles.lineImportant,
+  minor: styles.lineMinor,
   normal: '',
 };
 
@@ -52,14 +54,14 @@ function MessageRow({ detailed, msg }: { msg: LogEntry; detailed: boolean }) {
 
   return (
     <div
-      class={`msg-log__line ${impClass} ${msg.detail ? 'msg-log__line--expandable' : ''}`}
+      class={`${styles.line} ${impClass} ${msg.detail ? styles.lineExpandable : ''}`}
       style={{ color: msg.color }}
       onClick={toggle}
     >
-      {detailed && <span class="msg-log__icon" title={meta.label}>{meta.icon}</span>}
-      <span class="msg-log__text">{text}</span>
+      {detailed && <span class={styles.icon} title={meta.label}>{meta.icon}</span>}
+      <span class={styles.text}>{text}</span>
       {expanded.value && msg.detail && (
-        <div class="msg-log__detail">{msg.detail}</div>
+        <div class={styles.detail}>{msg.detail}</div>
       )}
     </div>
   );
@@ -67,7 +69,7 @@ function MessageRow({ detailed, msg }: { msg: LogEntry; detailed: boolean }) {
 
 function TurnSeparator({ turn }: { turn: number }) {
   return (
-    <div class="msg-log__turn-sep">
+    <div class={styles.turnSep}>
       — Turn
       {turn}
       {' '}
@@ -145,17 +147,17 @@ export function MessageLogPanel() {
 
   return (
     <FloatingPanel id="message-log" title="Log (l)" minW={260} minH={100}>
-      <div class="msg-log__wrapper">
+      <div class={styles.wrapper}>
         {/* Toolbar — single row: filter pills | search | buttons */}
-        <div class="msg-log__toolbar">
-          <div class="msg-log__filters">
+        <div class={styles.toolbar}>
+          <div class={styles.filters}>
             {ALL_CATEGORIES.map((cat) => {
               const meta = CATEGORY_META[cat];
               const active = filters.size === 0 || filters.has(cat);
               return (
                 <button
                   key={cat}
-                  class={`msg-log__filter-pill ${active ? 'msg-log__filter-pill--active' : ''}`}
+                  class={`${styles.filterPill} ${active ? styles.filterPillActive : ''}`}
                   onClick={() => toggleLogFilter(cat)}
                   title={meta.label}
                   aria-label={`Filter: ${meta.label}`}
@@ -166,14 +168,14 @@ export function MessageLogPanel() {
             })}
           </div>
           <input
-            class="msg-log__search"
+            class={styles.search}
             type="text"
             placeholder="Search…"
             value={search}
             onInput={onSearchInput}
           />
           <button
-            class="msg-log__action-btn"
+            class={styles.actionBtn}
             onClick={toggleLogViewMode}
             title={detailed ? 'Compact mode' : 'Detailed mode'}
             aria-label={detailed ? 'Switch to compact mode' : 'Switch to detailed mode'}
@@ -181,7 +183,7 @@ export function MessageLogPanel() {
             {detailed ? '≡' : '☰'}
           </button>
           <button
-            class="msg-log__action-btn"
+            class={styles.actionBtn}
             onClick={onExport}
             title="Copy log to clipboard"
             aria-label="Copy log to clipboard"
@@ -191,16 +193,16 @@ export function MessageLogPanel() {
         </div>
 
         {/* Messages */}
-        <div class="msg-log" ref={scrollRef} onScroll={onScroll}>
+        <div class={styles.log} ref={scrollRef} onScroll={onScroll}>
           {rows}
           {messages.length === 0 && (
-            <div class="msg-log__line" style={{ color: '#555' }}>No messages yet.</div>
+            <div class={styles.line} style={{ color: '#555' }}>No messages yet.</div>
           )}
         </div>
 
         {/* New messages button */}
         {showNewBtn.value && (
-          <button class="msg-log__new-btn" onClick={scrollToBottom} aria-label="Scroll to new messages">↓ New messages</button>
+          <button class={styles.newBtn} onClick={scrollToBottom} aria-label="Scroll to new messages">↓ New messages</button>
         )}
       </div>
     </FloatingPanel>

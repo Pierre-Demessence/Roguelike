@@ -1,5 +1,6 @@
 import { deathData } from '../store';
 import { useEngine } from '../UIContext';
+import styles from './DeathScreen.module.css';
 
 export function DeathScreen() {
   const { onQuit } = useEngine();
@@ -9,14 +10,14 @@ export function DeathScreen() {
     <div class="overlay overlay--opaque">
       <div class="overlay__content">
         <h2 class="overlay__heading overlay__heading--death">You Died</h2>
-        <div class="death-stats">
-          <div class="death-stat">
-            <span class="death-stat__label">Depth Reached</span>
-            <span class="death-stat__value">{data?.depth ?? 1}</span>
+        <div class={styles.stats}>
+          <div class={styles.stat}>
+            <span class={styles.label}>Depth Reached</span>
+            <span class={styles.value}>{data?.depth ?? 1}</span>
           </div>
-          <div class="death-stat">
-            <span class="death-stat__label">Enemies Slain</span>
-            <span class="death-stat__value">{data?.kills ?? 0}</span>
+          <div class={styles.stat}>
+            <span class={styles.label}>Enemies Slain</span>
+            <span class={styles.value}>{data?.kills ?? 0}</span>
           </div>
         </div>
         <button class="menu-btn" onClick={onQuit}>

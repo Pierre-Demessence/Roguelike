@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 
 import { playerStatus, popScreen } from '../store';
 import { useEngine } from '../UIContext';
+import styles from './SaveScreen.module.css';
 
 export function SaveScreen() {
   const actions = useEngine();
@@ -48,17 +49,17 @@ export function SaveScreen() {
         </h2>
         <p class="screen-note">Auto-save is managed automatically. Use the manual slot to save on demand.</p>
         {error && <p class="screen-error">{error}</p>}
-        <div class="slot-list">
+        <div class={styles.list}>
           {slots.map(slot => (
-            <article class={`slot-card ${slot.canManualSave ? '' : 'slot-card--disabled'}`} key={slot.index}>
-              <div class="slot-card__header">
+            <article class={`${styles.card} ${slot.canManualSave ? '' : styles.cardDisabled}`} key={slot.index}>
+              <div class={styles.header}>
                 <div>
-                  <div class="slot-card__title">{slot.metadata?.name ?? (slot.isAutoSave ? 'Auto-save' : 'Manual Save')}</div>
+                  <div class={styles.title}>{slot.metadata?.name ?? (slot.isAutoSave ? 'Auto-save' : 'Manual Save')}</div>
                 </div>
-                {slot.isAutoSave && <span class="slot-card__badge">Auto</span>}
+                {slot.isAutoSave && <span class={styles.badge}>Auto</span>}
               </div>
-              {slot.metadata ? <SlotMetadata slot={slot} /> : <p class="slot-card__empty">Empty slot</p>}
-              <div class="slot-card__actions">
+              {slot.metadata ? <SlotMetadata slot={slot} /> : <p class={styles.empty}>Empty slot</p>}
+              <div class={styles.actions}>
                 <button
                   class={`menu-btn ${slot.canManualSave ? '' : 'menu-btn--disabled'}`}
                   disabled={!slot.canManualSave}
@@ -85,7 +86,7 @@ function SlotMetadata({ slot }: { slot: SaveSlotSummary }) {
   }
 
   return (
-    <div class="slot-card__meta">
+    <div class={styles.meta}>
       <span>
         Depth
         {' '}

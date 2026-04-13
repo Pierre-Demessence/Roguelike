@@ -1,0 +1,94 @@
+.tooltip {
+  font-family: monospace;
+  font-size: 0.85rem;
+  background: rgba(17, 17, 17, 0.95);
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 0.4rem 0.6rem;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.map {
+  position: fixed;
+  z-index: 100;
+  max-width: 240px;
+}
+
+.item {
+  max-width: 280px;
+}
+
+.emptySlot {
+  padding: 0.3rem 0.5rem;
+}
+
+.tileLabel {
+  color: #888;
+  font-size: 0.8rem;
+}
+
+.separator {
+  border: none;
+  border-top: 1px solid #333;
+  margin: 0.25rem 0;
+}
+
+.entity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1px 0;
+}
+
+.entity :global(.item-slot__icon) {
+  width: 16px;
+  height: 16px;
+}
+
+.entity :global(.item-slot__glyph) {
+  font-size: 0.9rem;
+  width: 16px;
+  text-align: center;
+}
+
+.entityName {
+  font-size: 0.85rem;
+}
+
+.name {
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+.category {
+  color: #555;
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+
+.stats {
+  margin-top: 0.25rem;
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1px 0;
+}
+
+.statLabel {
+  color: #777;
+}
+
+.statValue {
+  color: #ccc;
+}
+
+.requirements {
+  margin-top: 0.3rem;
+  color: #a86;
+  font-size: 0.8rem;
+}

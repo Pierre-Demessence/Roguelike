@@ -5,6 +5,8 @@ import { computeTooltipPosition } from '@/ui/components/tooltip-position';
 import { gameState, hoveredTile, mouseClientPos, playerStatus } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
+import tt from './tooltip.module.css';
+
 export function MapTooltip() {
   const { getTileTooltipData } = useEngine();
   const tile = hoveredTile.value;
@@ -38,17 +40,17 @@ export function MapTooltip() {
   return (
     <div
       ref={ref}
-      class="tooltip tooltip--map"
+      class={`${tt.tooltip} ${tt.map}`}
       style={{ left: '0px', top: '0px', visibility: 'hidden' }}
     >
-      <div class="tooltip__tile-label">{data.tileLabel}</div>
+      <div class={tt.tileLabel}>{data.tileLabel}</div>
       {data.visible && hasEntities && (
         <>
-          <hr class="tooltip__separator" />
+          <hr class={tt.separator} />
           {data.entities.map(e => (
-            <div key={e.entityId} class="tooltip__entity">
+            <div key={e.entityId} class={tt.entity}>
               <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} />
-              <span class="tooltip__entity-name" style={{ color: e.fgColor }}>
+              <span class={tt.entityName} style={{ color: e.fgColor }}>
                 {e.isPlayer
                   ? `${playerStatus.value?.characterName || 'You'} (You)`
                   : e.dead

@@ -1,6 +1,7 @@
 import { resetLayout } from '../panel-manager';
 import { gameState, popScreen, rendererType } from '../store';
 import { useEngine } from '../UIContext';
+import styles from './Settings.module.css';
 
 export function Settings() {
   const { onSetRenderer } = useEngine();
@@ -13,17 +14,17 @@ export function Settings() {
         <h2 class="overlay__heading">Settings</h2>
         {inGame && (
           <>
-            <div class="setting-row">
-              <span class="setting-label">Renderer</span>
-              <div class="setting-toggle">
+            <div class={styles.row}>
+              <span class={styles.label}>Renderer</span>
+              <div class={styles.toggle}>
                 <button
-                  class={`toggle-btn ${current === 'ascii' ? 'toggle-btn--active' : ''}`}
+                  class={`${styles.toggleBtn} ${current === 'ascii' ? styles.toggleBtnActive : ''}`}
                   onClick={() => onSetRenderer('ascii')}
                 >
                   ASCII
                 </button>
                 <button
-                  class={`toggle-btn ${current === 'tiles' ? 'toggle-btn--active' : ''}`}
+                  class={`${styles.toggleBtn} ${current === 'tiles' ? styles.toggleBtnActive : ''}`}
                   onClick={() => onSetRenderer('tiles')}
                 >
                   Tiles
@@ -36,7 +37,7 @@ export function Settings() {
           </>
         )}
         {!inGame && (
-          <p class="setting-label" style="opacity: 0.5; text-align: center;">
+          <p class={styles.label} style="opacity: 0.5; text-align: center;">
             No global settings available yet.
           </p>
         )}

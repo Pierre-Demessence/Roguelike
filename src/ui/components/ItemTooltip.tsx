@@ -6,6 +6,8 @@ import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { computeTooltipPosition } from '@/ui/components/tooltip-position';
 import { hoveredItemTooltip, mouseClientPos } from '@/ui/store';
 
+import tt from './tooltip.module.css';
+
 const SLOT_DISPLAY_NAMES: Record<string, string> = {
   amulet: 'Amulet',
   body: 'Body',
@@ -48,10 +50,10 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
   const slotLabel = slot ? slotDisplayName(slot) : null;
 
   return (
-    <div class="tooltip tooltip--item">
-      <div class="tooltip__name" style={{ color: fgColor }}>{name}</div>
-      <hr class="tooltip__separator" />
-      <div class="tooltip__category">
+    <div class={`${tt.tooltip} ${tt.item}`}>
+      <div class={tt.name} style={{ color: fgColor }}>{name}</div>
+      <hr class={tt.separator} />
+      <div class={tt.category}>
         {categoryLabel}
         {slotLabel && ` · ${slotLabel}`}
       </div>
@@ -69,7 +71,7 @@ function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
   const diceLabel = `${stats.damageDice}d${stats.damageSides}${stats.damageBonus ? ` + ${stats.damageBonus}` : ''}`;
 
   return (
-    <div class="tooltip__stats">
+    <div class={tt.stats}>
       <StatRow label="Damage" value={diceLabel} />
       {stats.accuracyBonus !== 0 && <StatRow label="Accuracy" value={signed(stats.accuracyBonus)} />}
       {(stats.baseCritChance > 0 || stats.critMultiplier !== 2) && (
@@ -85,7 +87,7 @@ function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
 
 function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
   return (
-    <div class="tooltip__stats">
+    <div class={tt.stats}>
       {stats.acBonus !== 0 && <StatRow label="AC" value={signed(stats.acBonus)} />}
       {stats.evBonus !== 0 && <StatRow label="EV" value={signed(stats.evBonus)} />}
     </div>
@@ -94,7 +96,7 @@ function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
 
 function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
   return (
-    <div class="tooltip__stats">
+    <div class={tt.stats}>
       <StatRow label="Block" value={`${stats.blockChance}%`} />
       <StatRow label="Block Val" value={String(stats.blockValue)} />
       <StatRow label="Blocks/Turn" value={String(stats.maxBlocksPerTurn)} />
@@ -105,7 +107,7 @@ function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
 function EffectBlock({ effect }: { effect: ItemEffect }) {
   if (effect.type === 'heal') {
     return (
-      <div class="tooltip__stats">
+      <div class={tt.stats}>
         <StatRow label="Heals" value={`${effect.amount} HP`} />
       </div>
     );
@@ -128,7 +130,7 @@ function RequirementsBlock({ requirements }: { requirements: EquipRequirements }
     return null;
 
   return (
-    <div class="tooltip__requirements">
+    <div class={tt.requirements}>
       Requires:
       {' '}
       {parts.join(', ')}
@@ -138,9 +140,9 @@ function RequirementsBlock({ requirements }: { requirements: EquipRequirements }
 
 function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <div class="tooltip__stat">
-      <span class="tooltip__stat-label">{label}</span>
-      <span class="tooltip__stat-value">{value}</span>
+    <div class={tt.stat}>
+      <span class={tt.statLabel}>{label}</span>
+      <span class={tt.statValue}>{value}</span>
     </div>
   );
 }
@@ -151,8 +153,8 @@ function signed(n: number): string {
 
 export function EmptySlotTooltip({ slotKey }: { slotKey: string }) {
   return (
-    <div class="tooltip tooltip--item tooltip--empty-slot">
-      <div class="tooltip__name">{slotDisplayName(slotKey)}</div>
+    <div class={`${tt.tooltip} ${tt.item} ${tt.emptySlot}`}>
+      <div class={tt.name}>{slotDisplayName(slotKey)}</div>
     </div>
   );
 }
@@ -192,10 +194,10 @@ export function ItemTooltipOverlay() {
     return (
       <div
         ref={ref}
-        class="tooltip tooltip--item tooltip--empty-slot"
+        class={`${tt.tooltip} ${tt.item} ${tt.emptySlot}`}
         style={{ left: '0px', pointerEvents: 'none', position: 'fixed', top: '0px', visibility: 'hidden', zIndex: 100 }}
       >
-        <div class="tooltip__name">{slotDisplayName(stableData.slotKey)}</div>
+        <div class={tt.name}>{slotDisplayName(stableData.slotKey)}</div>
       </div>
     );
   }

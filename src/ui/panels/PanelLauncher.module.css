@@ -1,0 +1,45 @@
+.grid {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 56px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #999;
+  cursor: pointer;
+  font-family: monospace;
+  padding: 4px 6px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ddd;
+  border-color: #555;
+}
+
+.btnActive {
+  border-color: #4a9;
+  color: #4a9;
+  background: rgba(68, 170, 153, 0.12);
+}
+
+.icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.label {
+  font-size: 0.9rem;
+  line-height: 1;
+  margin-top: 2px;
+}

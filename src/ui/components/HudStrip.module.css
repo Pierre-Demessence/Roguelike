@@ -1,0 +1,61 @@
+.strip {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.75);
+  border-top: 1px solid #222;
+  font-family: monospace;
+  font-size: 0.9rem;
+  z-index: 5;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.label {
+  color: #666;
+  min-width: 1.5em;
+}
+
+.track {
+  width: 80px;
+  height: 6px;
+  background: #1a1a1a;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.15s ease;
+}
+
+.fillHp {
+  background: #2a6;
+}
+
+.fillMp {
+  background: #36c;
+}
+
+.value {
+  color: #aaa;
+  min-width: 4em;
+}
+
+.depth {
+  color: #ff0;
+  margin-left: auto;
+}

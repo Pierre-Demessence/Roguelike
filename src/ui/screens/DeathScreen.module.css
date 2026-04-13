@@ -1,0 +1,26 @@
+.stats {
+  display: flex;
+  gap: 3rem;
+  margin: 1rem 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.label {
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.value {
+  font-family: monospace;
+  font-size: 2rem;
+  color: #c99;
+}

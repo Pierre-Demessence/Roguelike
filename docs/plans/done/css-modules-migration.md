@@ -1,7 +1,7 @@
 ---
 title: CSS Modules Migration
 created: 2025-01-24
-status: in-progress
+status: done
 ---
 
 ## Overview
@@ -70,15 +70,15 @@ Migrate one component at a time. Priority based on size and isolation:
 
 - [x] `LoadScreen` — pilot migration (16 selectors, fully self-contained)
 - [x] `CharacterPanel` — 13 selectors (incl. attr-row), self-contained
-- [ ] `MessageLogPanel` / `msg-log` — 24 selectors, largest block
-- [ ] `HudStrip` — 10 selectors
-- [ ] `FloatingPanel` / `fp-*` — 9+ selectors (resize handles)
-- [ ] `ItemTooltip` / `MapTooltip` / `tooltip` — 20 selectors
-- [ ] `InventoryPanel` / `equip-grid` / `item-slot` / `inv-container` — 20 selectors
-- [ ] `DeathScreen` / `death-stats` — 6 selectors
-- [ ] `Settings` / `setting-row` / `setting-toggle` — 8 selectors
-- [ ] `SaveScreen` / `slot-card` / `slot-list` — 14 selectors
-- [ ] `PanelLauncher` / `launcher-*` — 6 selectors
+- [x] `MessageLogPanel` / `msg-log` — 24 selectors, largest block
+- [x] `HudStrip` — 10 selectors
+- [ ] `FloatingPanel` / `fp-*` — 9+ selectors (resize handles) — **DEFERRED**: uses `.closest()` JS lookups on class names; needs refactoring to refs first
+- [x] `ItemTooltip` / `MapTooltip` / `tooltip` — 20 selectors (shared `tooltip.module.css`)
+- [ ] `InventoryPanel` / `equip-grid` / `item-slot` / `inv-container` — **DEFERRED**: DnD feedback classes (`drag-over`, `drag-compatible`) cross component boundaries
+- [x] `DeathScreen` / `death-stats` — 6 selectors
+- [x] `Settings` / `setting-row` / `setting-toggle` — 8 selectors
+- [x] `SaveScreen` / `slot-card` / `slot-list` — 14 selectors
+- [x] `PanelLauncher` / `launcher-*` — 6 selectors
 
 ## What stays global
 
@@ -88,4 +88,8 @@ After full migration, `style.css` retains only:
 - `.overlay` / `.overlay__content` / `.overlay__heading`
 - `.menu-btn` and all variants
 - `.menu-title`, `.screen-note`, `.screen-error`, `.menu-preview`
+- `.floating-panel` / `.fp-*` — deferred (JS `.closest()` lookups)
+- `.inventory-panel` / `.equip-grid` / `.item-slot` / `.inv-container` / `.drag-*` — deferred (cross-component DnD feedback)
 - Any future shared utility classes
+
+**See [css-modules-deferred.md](../css-modules-deferred.md) for the deferred components plan.**
