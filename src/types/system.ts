@@ -3,10 +3,18 @@ import type { EntityId } from '@/components';
 import type { SchedulableSystem } from '@/ecs/scheduler';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
+import type { SaveMode } from '@/persistence/save-mode';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { MessageLog } from '@/ui/message-log';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
+
+export interface CharacterCreationOptions {
+  name: string;
+  classId?: string;
+  mode: SaveMode;
+  raceId: string;
+}
 
 /** Per-tick context passed to each system — set pendingAction to null after consuming it. */
 export interface TurnContext {

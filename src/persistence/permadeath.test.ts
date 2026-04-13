@@ -28,18 +28,18 @@ afterEach(() => {
 });
 
 describe('permadeath save-mode integration', () => {
-  it('createCharacter defaults to permadeath mode', () => {
-    const char = createCharacter();
+  it('createCharacter uses provided mode (permadeath)', () => {
+    const char = createCharacter('Hero', 'permadeath');
     expect(char.mode).toBe('permadeath');
   });
 
   it('createCharacter accepts adventure mode', () => {
-    const char = createCharacter('adventure');
+    const char = createCharacter('Hero', 'adventure');
     expect(char.mode).toBe('adventure');
   });
 
   it('listSlots returns only auto-save slot for permadeath character', () => {
-    const char = createCharacter('permadeath');
+    const char = createCharacter('Hero', 'permadeath');
     const slots = listSlots(char.id);
     expect(slots).toHaveLength(1);
     expect(slots[0].isAutoSave).toBe(true);
@@ -47,7 +47,7 @@ describe('permadeath save-mode integration', () => {
   });
 
   it('listSlots returns both slots for adventure character', () => {
-    const char = createCharacter('adventure');
+    const char = createCharacter('Hero', 'adventure');
     const slots = listSlots(char.id);
     expect(slots).toHaveLength(2);
     expect(slots[0].isAutoSave).toBe(true);
@@ -63,13 +63,13 @@ describe('permadeath save-mode integration', () => {
   });
 
   it('getCharacter returns mode for created character', () => {
-    const char = createCharacter('permadeath');
+    const char = createCharacter('Hero', 'permadeath');
     const found = getCharacter(char.id);
     expect(found?.mode).toBe('permadeath');
   });
 
   it('saveToSlot rejects manual save for permadeath character', () => {
-    const char = createCharacter('permadeath');
+    const char = createCharacter('Hero', 'permadeath');
     const mockEngine = {
       getSerializableState: () => { throw new Error('should not be called'); },
       loadFromState: () => {},
@@ -78,7 +78,7 @@ describe('permadeath save-mode integration', () => {
   });
 
   it('saveToSlot allows auto-save for permadeath character', () => {
-    const char = createCharacter('permadeath');
+    const char = createCharacter('Hero', 'permadeath');
     expect(() => saveToSlot(char.id, 0, {
       getSerializableState: () => { throw new Error('mock stop'); },
       loadFromState: () => {},

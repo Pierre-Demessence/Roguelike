@@ -5,7 +5,7 @@ import type { LogCategory, LogImportance } from '@/ui/message-log';
 
 import { computed, signal } from '@preact/signals';
 
-export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen' | 'save-screen' | 'load-screen';
+export type ScreenId = 'main-menu' | 'pause-menu' | 'settings-screen' | 'death-screen' | 'save-screen' | 'load-screen' | 'character-creation';
 
 export interface DeathData {
   depth: number;

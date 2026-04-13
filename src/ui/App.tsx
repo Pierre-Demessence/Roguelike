@@ -7,6 +7,7 @@ import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { PanelLauncher } from './panels/PanelLauncher';
+import { CharacterCreation } from './screens/CharacterCreation';
 import { DeathScreen } from './screens/DeathScreen';
 import { LoadScreen } from './screens/LoadScreen';
 import { MainMenu } from './screens/MainMenu';
@@ -35,6 +36,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <MapTooltip />}
       {showPanels && <ItemTooltipOverlay />}
       {screen === 'main-menu' && <MainMenu />}
+      {screen === 'character-creation' && <CharacterCreation />}
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}
       {screen === 'death-screen' && <DeathScreen />}

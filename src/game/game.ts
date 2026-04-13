@@ -3,7 +3,7 @@ import type { PathNode } from '@/mechanics/pathfinding';
 import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
-import type { ActionType, GameState, System, TurnContext } from '@/types';
+import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
@@ -16,7 +16,8 @@ import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
-import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter } from '@/persistence/character-registry';
+import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter, listCharacters } from '@/persistence/character-registry';
+import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { saveMode } from '@/persistence/save-mode';
 import { deleteSlot, getMostRecentSlot, listAllSaves, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
@@ -50,6 +51,7 @@ export class Game {
   private autoPath: PathNode[] = [];
   private autoPathRafId = 0;
   private autoSaveIntervalId: number;
+  private characterOptions: CharacterCreationOptions | null = null;
   private currentCharacterId: string | null = null;
   private dungeonLevel = 1;
   private elapsedTime = 0;
@@ -215,7 +217,11 @@ export class Game {
       this.world.positions.set(this.playerId, spawnPos);
     }
     else {
-      this.playerId = createPlayer(this.world, spawnPos);
+      this.playerId = createPlayer(this.world, spawnPos, {
+        name: this.characterOptions!.name,
+        classId: this.characterOptions!.classId,
+        raceId: this.characterOptions!.raceId,
+      });
       const dagger = materialItem('dagger', 'iron');
       const daggerId = spawnItem(this.world, dagger, spawnPos);
       // Auto-equip starting dagger
@@ -241,7 +247,7 @@ export class Game {
       onDeleteCharacter: id => this.deleteCharacter(id),
       onDeleteSave: (characterId, index) => deleteSlot(characterId, index),
       onLoadSave: (characterId, index) => this.loadFromSlot(characterId, index),
-      onNewGame: () => this.startNewGame(),
+      onNewGame: opts => this.startNewGame(opts),
       onQuit: () => this.quitToMenu(),
       onResume: () => this.resumeGame(),
       onSaveToSlot: index => this.saveToSlot(index),
@@ -317,7 +323,7 @@ export class Game {
   private handleEscape(): void {
     const top = topScreen.value;
 
-    if (top === 'settings-screen' || top === 'save-screen' || top === 'load-screen') {
+    if (top === 'settings-screen' || top === 'save-screen' || top === 'load-screen' || top === 'character-creation') {
       popScreen();
       return;
     }
@@ -432,6 +438,12 @@ export class Game {
     this.enterPlayingState();
     this.syncPlayerStatus();
     this.syncLogMessages();
+
+    const fighter = this.world.fighters.get(this.playerId);
+    const renderable = this.world.renderables.get(this.playerId);
+    this.characterOptions = fighter
+      ? { name: renderable?.name ?? '', classId: fighter.classId, mode: saveMode.value, raceId: fighter.raceId }
+      : null;
 
     if (blob.session) {
       applySessionSettings(blob.session);
@@ -765,13 +777,15 @@ export class Game {
     }
   }
 
-  private startNewGame(): void {
-    const character = createCharacter();
+  private startNewGame(opts: CharacterCreationOptions): void {
+    const characterName = opts.name.trim() || generateName(new Set(listCharacters().map(c => c.name)));
+    const character = createCharacter(characterName, opts.mode);
 
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
     saveMode.value = character.mode;
+    this.characterOptions = { ...opts, name: characterName };
     this.world = new World();
     this.playerId = -1;
     this.currentCharacterId = character.id;
@@ -817,7 +831,11 @@ export class Game {
 
     const centerX = Math.floor(TEST_ROOM_W / 2);
     const centerY = Math.floor(TEST_ROOM_H / 2);
-    this.playerId = createPlayer(this.world, { x: centerX, y: centerY });
+    this.playerId = createPlayer(this.world, { x: centerX, y: centerY }, {
+      name: 'Test Player',
+      classId: 'warrior',
+      raceId: 'human',
+    });
 
     // Max out perception so FOV covers the entire test room
     const fighter = this.world.fighters.get(this.playerId)!;

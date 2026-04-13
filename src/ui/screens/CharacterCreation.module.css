@@ -1,0 +1,314 @@
+/* ── Layout ── */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+}
+
+/* ── Name row ── */
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nameLabel {
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: #888;
+  flex-shrink: 0;
+}
+
+.nameInput {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #444;
+  background: #111;
+  color: #eee;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.nameInput::placeholder {
+  color: #555;
+}
+
+.nameInput:focus {
+  border-color: #4a9;
+}
+
+.randomBtn {
+  font-family: monospace;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #444;
+  background: #111;
+  color: #888;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.randomBtn:hover {
+  background: #1a2a22;
+  border-color: #4a9;
+  color: #4a9;
+}
+
+/* ── Three-column body ── */
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 1rem;
+  min-height: 0;
+}
+
+/* ── List columns (race + class) ── */
+
+.listColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.listHeading {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #333;
+}
+
+.listScroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  max-height: 22rem;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+}
+
+/* ── List item (race/class card) ── */
+
+.listItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #333;
+  background: #0a0a0a;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.listItem:hover {
+  background: #151515;
+  border-color: #555;
+}
+
+.listItemSelected {
+  background: #0f1f18;
+  border-color: #4a9;
+}
+
+.listItemDisabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.listItemDisabled:hover {
+  background: #0a0a0a;
+  border-color: #333;
+}
+
+.listItemHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.listItemName {
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: #ccc;
+}
+
+.listItemSelected .listItemName {
+  color: #4a9;
+}
+
+.listItemDisabled .listItemName {
+  color: #666;
+}
+
+.listItemSprite {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.listItemStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  font-family: monospace;
+  font-size: 0.72rem;
+}
+
+/* ── Preview column ── */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem;
+  border: 1px solid #333;
+  background: #0a0a0a;
+}
+
+.previewSprite {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.previewTitle {
+  font-family: monospace;
+  font-size: 1rem;
+  color: #ccc;
+  text-align: center;
+}
+
+.previewStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem 1.5rem;
+  font-family: monospace;
+  font-size: 0.85rem;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.previewStatRow {
+  display: flex;
+  justify-content: space-between;
+}
+
+.previewStatLabel {
+  color: #888;
+  text-transform: uppercase;
+}
+
+.previewStatValue {
+  color: #ccc;
+}
+
+.previewDerived {
+  display: flex;
+  gap: 1.5rem;
+  font-family: monospace;
+  font-size: 0.9rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #333;
+  width: 100%;
+  max-width: 16rem;
+  justify-content: center;
+}
+
+.previewDerivedLabel {
+  color: #888;
+}
+
+.previewDerivedValue {
+  color: #ccc;
+}
+
+/* ── Stat delta colors (after preview rules for specificity) ── */
+
+.statUp {
+  color: #5c5;
+}
+
+.statDown {
+  color: #c55;
+}
+
+.statNeutral {
+  color: #ccc;
+}
+
+/* ── Mode toggle ── */
+
+.modeRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.modeBtn {
+  font-family: monospace;
+  font-size: 0.9rem;
+  padding: 0.4rem 1.5rem;
+  border: 1px solid #444;
+  background: #111;
+  color: #666;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.modeBtn:first-child {
+  border-right: none;
+}
+
+.modeBtn:hover {
+  color: #aaa;
+}
+
+.modeBtnActive {
+  background: #1a2a22;
+  color: #4a9;
+  border-color: #4a9;
+}
+
+.modeBtnPermadeath.modeBtnActive {
+  background: #2a1515;
+  color: #c55;
+  border-color: #c55;
+}
+
+.modeBtnActive+.modeBtn {
+  border-left-color: #4a9;
+}
+
+.modeBtnPermadeath.modeBtnActive+.modeBtn {
+  border-left-color: #c55;
+}
+
+.modeDesc {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #666;
+  text-align: center;
+  margin-top: 0.3rem;
+}
+
+/* ── Action buttons ── */
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}

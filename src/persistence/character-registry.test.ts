@@ -63,20 +63,20 @@ describe('character-registry', () => {
   });
 
   it('creates a character with an id, name, and createdAt', () => {
-    const char = createCharacter();
+    const char = createCharacter('Hero', 'permadeath');
     expect(char.id).toBeTruthy();
-    expect(char.name).toBeTruthy();
+    expect(char.name).toBe('Hero');
     expect(char.createdAt).toBeTruthy();
   });
 
   it('lists created characters', () => {
-    createCharacter();
-    createCharacter();
+    createCharacter('Hero A', 'permadeath');
+    createCharacter('Hero B', 'permadeath');
     expect(listCharacters()).toHaveLength(2);
   });
 
   it('gets a character by id', () => {
-    const char = createCharacter();
+    const char = createCharacter('Hero', 'permadeath');
     expect(getCharacter(char.id)).toEqual(char);
   });
 
@@ -86,13 +86,13 @@ describe('character-registry', () => {
 
   it('enforces MAX_CHARACTERS limit', () => {
     for (let i = 0; i < MAX_CHARACTERS; i++) {
-      createCharacter();
+      createCharacter(`Hero ${i}`, 'permadeath');
     }
-    expect(() => createCharacter()).toThrow(/maximum/i);
+    expect(() => createCharacter('Overflow', 'permadeath')).toThrow(/maximum/i);
   });
 
   it('deletes a character and its data', () => {
-    const char = createCharacter();
+    const char = createCharacter('Hero', 'permadeath');
 
     localStorage.setItem(getSlotKey(char.id, 0), 'blob0');
     localStorage.setItem(getSlotKey(char.id, 1), 'blob1');
@@ -106,10 +106,11 @@ describe('character-registry', () => {
     expect(localStorage.getItem(getMetaKey(char.id))).toBeNull();
   });
 
-  it('generates unique names for each character', () => {
-    const a = createCharacter();
-    const b = createCharacter();
-    expect(a.name).not.toBe(b.name);
+  it('uses the provided name', () => {
+    const a = createCharacter('Alpha', 'permadeath');
+    const b = createCharacter('Beta', 'adventure');
+    expect(a.name).toBe('Alpha');
+    expect(b.name).toBe('Beta');
   });
 
   it('survives corrupt registry JSON gracefully', () => {

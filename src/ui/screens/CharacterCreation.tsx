@@ -1,0 +1,316 @@
+import type { Attributes } from '@/components/fighter';
+import type { SaveMode } from '@/persistence/save-mode';
+import type { GameClass } from '@/types/class';
+import type { Race } from '@/types/race';
+
+import { useMemo, useState } from 'preact/hooks';
+
+import { BASELINE_RACE_ID, DEFAULT_CLASS_ID, DEFAULT_RACE_ID } from '@/config/character-creation';
+import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
+import { getAllClasses, getAllClassIds, getAllRaces, getRace } from '@/content/registry';
+import { listCharacters } from '@/persistence/character-registry';
+import { generateName } from '@/persistence/name-generator';
+import { resolveSpriteUrl } from '@/rendering/sprite-urls';
+import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
+
+import { popScreen } from '../store';
+import { useEngine } from '../UIContext';
+import styles from './CharacterCreation.module.css';
+
+const STAT_LABELS: Record<keyof Attributes, string> = {
+  agi: 'AGI',
+  con: 'CON',
+  dex: 'DEX',
+  int: 'INT',
+  lck: 'LCK',
+  per: 'PER',
+  str: 'STR',
+  wil: 'WIL',
+};
+
+const STAT_ORDER: (keyof Attributes)[] = ['str', 'dex', 'int', 'con', 'agi', 'wil', 'per', 'lck'];
+
+function getBaselineStats(): Attributes {
+  return { ...getRace(BASELINE_RACE_ID).baseStats };
+}
+
+function statDeltaClass(value: number, baseline: number): string {
+  if (value > baseline)
+    return styles.statUp;
+  if (value < baseline)
+    return styles.statDown;
+  return styles.statNeutral;
+}
+
+function formatDelta(value: number, baseline: number): string {
+  const diff = value - baseline;
+  if (diff > 0)
+    return `+${diff}`;
+  if (diff < 0)
+    return `${diff}`;
+  return '';
+}
+
+function RaceSprite({ race }: { race: Race }) {
+  const url = resolveSpriteUrl(race.glyph, race.id);
+  if (!url)
+    return null;
+  return <img class={styles.listItemSprite} src={url} alt="" />;
+}
+
+export function CharacterCreation() {
+  const engine = useEngine();
+
+  const playableRaces = useMemo(() => {
+    const races = getAllRaces().filter(r => r.playable);
+    return races.toSorted((a, b) => {
+      if (a.id === DEFAULT_RACE_ID)
+        return -1;
+      if (b.id === DEFAULT_RACE_ID)
+        return 1;
+      return 0;
+    });
+  }, []);
+  const allClasses = useMemo(() => {
+    return getAllClasses().toSorted((a, b) => {
+      if (a.id === DEFAULT_CLASS_ID)
+        return -1;
+      if (b.id === DEFAULT_CLASS_ID)
+        return 1;
+      return 0;
+    });
+  }, []);
+  const allClassIds = useMemo(() => getAllClassIds(), []);
+  const baselineStats = useMemo(() => getBaselineStats(), []);
+
+  const [name, setName] = useState('');
+  const [raceId, setRaceId] = useState(DEFAULT_RACE_ID);
+  const [classId, setClassId] = useState<string | undefined>(DEFAULT_CLASS_ID);
+  const [mode, setMode] = useState<SaveMode>('permadeath');
+
+  const selectedRace = useMemo(() => getRace(raceId), [raceId]);
+  const validClassIds = useMemo(() => new Set(getValidClassIds(selectedRace, allClassIds)), [selectedRace, allClassIds]);
+
+  // Auto-correct class when race changes and current class becomes invalid
+  const effectiveClassId = classId && validClassIds.has(classId) ? classId : undefined;
+
+  const attributes = useMemo(() => ({ ...selectedRace.baseStats }), [selectedRace]);
+  const maxHp = useMemo(() => deriveMaxHp(raceId, attributes, 1), [raceId, attributes]);
+  const maxMp = useMemo(() => deriveMaxMp(raceId, attributes, 1), [raceId, attributes]);
+
+  const baselineHp = useMemo(() => deriveMaxHp(BASELINE_RACE_ID, baselineStats, 1), [baselineStats]);
+  const baselineMp = useMemo(() => deriveMaxMp(BASELINE_RACE_ID, baselineStats, 1), [baselineStats]);
+
+  const spriteUrl = useMemo(
+    () => resolveSpriteUrl(selectedRace.glyph, raceId, effectiveClassId),
+    [selectedRace, raceId, effectiveClassId],
+  );
+
+  const canStart = !requiresClass(selectedRace) || !!effectiveClassId;
+
+  function handleRandomName(): void {
+    const usedNames = new Set(listCharacters().map(c => c.name));
+    setName(generateName(usedNames));
+  }
+
+  function handleSelectRace(race: Race): void {
+    setRaceId(race.id);
+    if (classId && !isClassAllowed(race, classId)) {
+      const valid = getValidClassIds(race, allClassIds);
+      setClassId(valid.at(0));
+    }
+  }
+
+  function handleSelectClass(cls: GameClass): void {
+    if (!validClassIds.has(cls.id))
+      return;
+    setClassId(cls.id);
+  }
+
+  function handleStart(): void {
+    engine.onNewGame({ name, classId: effectiveClassId, mode, raceId });
+  }
+
+  function renderRaceDeltas(race: Race): preact.JSX.Element | null {
+    const deltas = STAT_ORDER
+      .map((key) => {
+        const diff = race.baseStats[key] - baselineStats[key];
+        if (diff === 0)
+          return null;
+        const sign = diff > 0 ? '+' : '';
+        const cls = diff > 0 ? styles.statUp : styles.statDown;
+        return (
+          <span key={key} class={cls}>
+            {sign}
+            {diff}
+            {' '}
+            {STAT_LABELS[key]}
+          </span>
+        );
+      })
+      .filter(Boolean);
+
+    if (deltas.length === 0)
+      return null;
+    return <>{deltas}</>;
+  }
+
+  function renderClassSprite(cls: GameClass): preact.JSX.Element | null {
+    if (!validClassIds.has(cls.id))
+      return null;
+    const url = resolveSpriteUrl(selectedRace.glyph, raceId, cls.id);
+    if (!url)
+      return null;
+    return <img class={styles.listItemSprite} src={url} alt="" />;
+  }
+
+  return (
+    <div class="overlay overlay--opaque">
+      <div class={`overlay__content ${styles.screen}`}>
+        <h2 class="overlay__heading">Create Character</h2>
+
+        {/* Name row */}
+        <div class={styles.nameRow}>
+          <span class={styles.nameLabel}>Name</span>
+          <input
+            class={styles.nameInput}
+            type="text"
+            maxLength={30}
+            placeholder="Leave blank for random"
+            value={name}
+            onInput={e => setName((e.target as HTMLInputElement).value)}
+          />
+          <button class={styles.randomBtn} onClick={handleRandomName} title="Generate random name" type="button">
+            🎲
+          </button>
+        </div>
+
+        {/* Three columns */}
+        <div class={styles.columns}>
+          {/* Race list */}
+          <div class={styles.listColumn}>
+            <div class={styles.listHeading}>Race</div>
+            <div class={styles.listScroll}>
+              {playableRaces.map(race => (
+                <div
+                  key={race.id}
+                  class={`${styles.listItem} ${race.id === raceId ? styles.listItemSelected : ''}`}
+                  onClick={() => handleSelectRace(race)}
+                >
+                  <div class={styles.listItemHeader}>
+                    <RaceSprite race={race} />
+                    <span class={styles.listItemName}>{race.name}</span>
+                  </div>
+                  <div class={styles.listItemStats}>
+                    {renderRaceDeltas(race)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Class list */}
+          <div class={styles.listColumn}>
+            <div class={styles.listHeading}>Class</div>
+            <div class={styles.listScroll}>
+              {allClasses.map((cls) => {
+                const allowed = validClassIds.has(cls.id);
+                const selected = cls.id === effectiveClassId;
+                return (
+                  <div
+                    key={cls.id}
+                    class={[
+                      styles.listItem,
+                      selected ? styles.listItemSelected : '',
+                      !allowed ? styles.listItemDisabled : '',
+                    ].join(' ')}
+                    onClick={() => handleSelectClass(cls)}
+                  >
+                    <div class={styles.listItemHeader}>
+                      {renderClassSprite(cls)}
+                      <span class={styles.listItemName}>{cls.name}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div class={styles.preview}>
+            {spriteUrl && (
+              <img class={styles.previewSprite} src={spriteUrl} alt="Character preview" />
+            )}
+            <div class={styles.previewTitle}>
+              {selectedRace.name}
+              {effectiveClassId ? ` ${allClasses.find(c => c.id === effectiveClassId)?.name ?? ''}` : ''}
+            </div>
+            <div class={styles.previewStats}>
+              {STAT_ORDER.map(key => (
+                <div key={key} class={styles.previewStatRow}>
+                  <span class={styles.previewStatLabel}>{STAT_LABELS[key]}</span>
+                  <span class={`${styles.previewStatValue} ${statDeltaClass(attributes[key], baselineStats[key])}`}>
+                    {attributes[key]}
+                    {formatDelta(attributes[key], baselineStats[key]) && (
+                      <>
+                        {' '}
+                        (
+                        {formatDelta(attributes[key], baselineStats[key])}
+                        )
+                      </>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div class={styles.previewDerived}>
+              <span>
+                <span class={styles.previewDerivedLabel}>HP </span>
+                <span class={`${styles.previewDerivedValue} ${statDeltaClass(maxHp, baselineHp)}`}>{maxHp}</span>
+              </span>
+              <span>
+                <span class={styles.previewDerivedLabel}>MP </span>
+                <span class={`${styles.previewDerivedValue} ${statDeltaClass(maxMp, baselineMp)}`}>{maxMp}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Mode toggle */}
+        <div class={styles.modeRow}>
+          <div style={{ display: 'flex' }}>
+            <button
+              class={`${styles.modeBtn} ${styles.modeBtnPermadeath} ${mode === 'permadeath' ? styles.modeBtnActive : ''}`}
+              onClick={() => setMode('permadeath')}
+              type="button"
+            >
+              Permadeath
+            </button>
+            <button
+              class={`${styles.modeBtn} ${mode === 'adventure' ? styles.modeBtnActive : ''}`}
+              onClick={() => setMode('adventure')}
+              type="button"
+            >
+              Adventure
+            </button>
+          </div>
+          <div class={styles.modeDesc}>
+            {mode === 'permadeath'
+              ? 'The intended experience. Death is permanent.'
+              : 'Casual mode. Manual saves allowed, no deletion on death.'}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div class={styles.actions}>
+          <button class="menu-btn menu-btn--dim" onClick={() => popScreen()} type="button">
+            ← Back
+          </button>
+          <button class="menu-btn" disabled={!canStart} onClick={handleStart} type="button">
+            Start Game →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

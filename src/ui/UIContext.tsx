@@ -1,7 +1,7 @@
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
-import type { ActionType } from '@/types/actions';
+import type { ActionType, CharacterCreationOptions } from '@/types';
 
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
@@ -38,7 +38,7 @@ export interface EngineActions {
   onDeleteCharacter: (characterId: string) => void;
   onDeleteSave: (characterId: string, index: number) => void;
   onLoadSave: (characterId: string, index: number) => void;
-  onNewGame: () => void;
+  onNewGame: (opts: CharacterCreationOptions) => void;
   onQuit: () => void;
   onResume: () => void;
   onSaveToSlot: (index: number) => void;

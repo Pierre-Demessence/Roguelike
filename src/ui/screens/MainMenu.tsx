@@ -12,7 +12,7 @@ const TITLE_ART = ` ____                        _ _ _
             |___/                          `;
 
 export function MainMenu() {
-  const { getMostRecentSave, onLoadSave, onNewGame, onStartTestRoom } = useEngine();
+  const { getMostRecentSave, onLoadSave, onStartTestRoom } = useEngine();
   const [error, setError] = useState<string | null>(null);
   const mostRecentSave = getMostRecentSave();
   const preview = mostRecentSave?.metadata;
@@ -72,7 +72,7 @@ export function MainMenu() {
           </div>
         )}
         {error && <p class="screen-error">{error}</p>}
-        <button class="menu-btn" onClick={onNewGame}>
+        <button class="menu-btn" onClick={() => pushScreen('character-creation')}>
           New Game
         </button>
         <button

@@ -1,8 +1,5 @@
 import type { SaveMode } from './save-mode';
 
-import { generateName } from './name-generator';
-import { DEFAULT_SAVE_MODE } from './save-mode';
-
 export interface CharacterRecord {
   id: string;
   name: string;
@@ -35,16 +32,15 @@ export function getCharacter(id: string): CharacterRecord | null {
   return listCharacters().find(c => c.id === id) ?? null;
 }
 
-export function createCharacter(mode: SaveMode = DEFAULT_SAVE_MODE): CharacterRecord {
+export function createCharacter(name: string, mode: SaveMode): CharacterRecord {
   const existing = listCharacters();
   if (existing.length >= MAX_CHARACTERS) {
     throw new Error(`Maximum of ${MAX_CHARACTERS} characters reached. Delete a character to start a new game.`);
   }
 
-  const usedNames = new Set(existing.map(c => c.name));
   const record: CharacterRecord = {
     id: crypto.randomUUID(),
-    name: generateName(usedNames),
+    name,
     createdAt: new Date().toISOString(),
     mode,
   };
