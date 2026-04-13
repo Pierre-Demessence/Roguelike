@@ -3,15 +3,17 @@ import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { playerStatus } from '@/ui/store';
 
+import styles from './CharacterPanel.module.css';
+
 function AttrRow({ name, value }: { name: string; value: number }) {
   const mod = attributeModifier(value);
   const sign = mod >= 0 ? '+' : '';
-  const modClass = mod < 0 ? 'attr-row__mod attr-row__mod--negative' : 'attr-row__mod';
+  const modClass = mod < 0 ? `${styles.attrMod} ${styles.attrModNegative}` : styles.attrMod;
 
   return (
-    <div class="attr-row">
-      <span class="attr-row__name">{name}</span>
-      <span class="attr-row__value">
+    <div class={styles.attrRow}>
+      <span class={styles.attrName}>{name}</span>
+      <span class={styles.attrValue}>
         {value}
         <span class={modClass}>
           {' '}
@@ -32,41 +34,41 @@ export function CharacterPanel() {
 
   return (
     <FloatingPanel id="character" title="Character (c)" minW={280} minH={100}>
-      <div class="character-panel">
+      <div class={styles.root}>
         {status.characterName && (
-          <div class="character-panel__name">{status.characterName}</div>
+          <div class={styles.name}>{status.characterName}</div>
         )}
-        <div class="character-panel__body">
-          <div class="character-panel__equipment">
+        <div class={styles.body}>
+          <div class={styles.equipment}>
             <EquipmentGrid />
           </div>
 
-          <div class="character-panel__stats">
-            <div class="character-panel__section">
-              <div class="attr-row">
-                <span class="attr-row__name">HP</span>
-                <span class="attr-row__value">
+          <div class={styles.stats}>
+            <div class={styles.section}>
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>HP</span>
+                <span class={styles.attrValue}>
                   {status.hp}
                   /
                   {status.maxHp}
                 </span>
               </div>
-              <div class="attr-row">
-                <span class="attr-row__name">MP</span>
-                <span class="attr-row__value">
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>MP</span>
+                <span class={styles.attrValue}>
                   {status.mp}
                   /
                   {status.maxMp}
                 </span>
               </div>
-              <div class="attr-row">
-                <span class="attr-row__name">Depth</span>
-                <span class="attr-row__value">{status.dungeonLevel}</span>
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>Depth</span>
+                <span class={styles.attrValue}>{status.dungeonLevel}</span>
               </div>
             </div>
 
-            <div class="character-panel__section">
-              <div class="character-panel__heading">Attributes</div>
+            <div class={styles.section}>
+              <div class={styles.heading}>Attributes</div>
               <AttrRow name="STR" value={status.str} />
               <AttrRow name="DEX" value={status.dex} />
               <AttrRow name="INT" value={status.int} />
@@ -77,23 +79,23 @@ export function CharacterPanel() {
               <AttrRow name="LCK" value={status.lck} />
             </div>
 
-            <div class="character-panel__section">
-              <div class="character-panel__heading">Combat</div>
-              <div class="attr-row">
-                <span class="attr-row__name">Acc</span>
-                <span class="attr-row__value">{status.accuracy}</span>
+            <div class={styles.section}>
+              <div class={styles.heading}>Combat</div>
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>Acc</span>
+                <span class={styles.attrValue}>{status.accuracy}</span>
               </div>
-              <div class="attr-row">
-                <span class="attr-row__name">Def</span>
-                <span class="attr-row__value">{status.defense}</span>
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>Def</span>
+                <span class={styles.attrValue}>{status.defense}</span>
               </div>
-              <div class="attr-row">
-                <span class="attr-row__name">Armor</span>
-                <span class="attr-row__value">{status.totalArmor}</span>
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>Armor</span>
+                <span class={styles.attrValue}>{status.totalArmor}</span>
               </div>
-              <div class="attr-row">
-                <span class="attr-row__name">Crit</span>
-                <span class="attr-row__value">
+              <div class={styles.attrRow}>
+                <span class={styles.attrName}>Crit</span>
+                <span class={styles.attrValue}>
                   {status.critChance.toFixed(1)}
                   %
                 </span>

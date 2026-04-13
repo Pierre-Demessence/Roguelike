@@ -69,7 +69,7 @@ These stay in `style.css` (or a future `global.css`) and are NOT migrated to mod
 Migrate one component at a time. Priority based on size and isolation:
 
 - [x] `LoadScreen` — pilot migration (16 selectors, fully self-contained)
-- [ ] `CharacterPanel` — 11 selectors, self-contained
+- [x] `CharacterPanel` — 13 selectors (incl. attr-row), self-contained
 - [ ] `MessageLogPanel` / `msg-log` — 24 selectors, largest block
 - [ ] `HudStrip` — 10 selectors
 - [ ] `FloatingPanel` / `fp-*` — 9+ selectors (resize handles)
