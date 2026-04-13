@@ -16,8 +16,9 @@ import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
+import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter } from '@/persistence/character-registry';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
-import { deleteSlot, getMostRecentSlot, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
+import { deleteSlot, getMostRecentSlot, listAllSaves, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
@@ -48,13 +49,14 @@ export class Game {
   private autoPath: PathNode[] = [];
   private autoPathRafId = 0;
   private autoSaveIntervalId: number;
+  private currentCharacterId: string | null = null;
   private dungeonLevel = 1;
   private elapsedTime = 0;
   private handleBeforeUnload = () => {
-    if (this.state === 'playing' || this.state === 'paused') {
+    if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
       try {
-        saveGameToSlot(0, this);
+        saveGameToSlot(this.currentCharacterId, 0, this);
       }
       catch { /* best-effort */ }
     }
@@ -141,6 +143,10 @@ export class Game {
     }
   }
 
+  private deleteCharacter(id: string): void {
+    deleteCharacterRecord(id);
+  }
+
   dispose(): void {
     this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
@@ -187,13 +193,15 @@ export class Game {
   getActions(): EngineActions {
     return {
       cancelAutoPath: () => this.cancelAutoPath(),
+      getAllSaves: () => listAllSaves(),
       getCamera: () => this.renderer.getCamera(),
       getMostRecentSave: () => getMostRecentSlot(),
-      getSaveSlots: () => listSlots(),
+      getSaveSlots: () => this.currentCharacterId ? listSlots(this.currentCharacterId) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
       loadSpritePack: config => this.loadSpritePack(config),
-      onDeleteSaveSlot: index => deleteSlot(index),
-      onLoadFromSlot: index => this.loadFromSlot(index),
+      onDeleteCharacter: id => this.deleteCharacter(id),
+      onDeleteSave: (characterId, index) => deleteSlot(characterId, index),
+      onLoadSave: (characterId, index) => this.loadFromSlot(characterId, index),
       onNewGame: () => this.startNewGame(),
       onQuit: () => this.quitToMenu(),
       onResume: () => this.resumeGame(),
@@ -210,6 +218,7 @@ export class Game {
     this.syncElapsedTime();
 
     return {
+      characterId: this.currentCharacterId ?? '',
       log: this.log.toJSON(),
       map: this.map.toJSON(),
       savedAt: new Date().toISOString(),
@@ -332,8 +341,8 @@ export class Game {
     this.maybeAutoSave();
   }
 
-  private loadFromSlot(index: number): void {
-    loadGameFromSlot(index, this);
+  private loadFromSlot(characterId: string, index: number): void {
+    loadGameFromSlot(characterId, index, this);
   }
 
   loadFromState(blob: SaveBlob): void {
@@ -361,6 +370,7 @@ export class Game {
     this.log = nextLog;
     this.cancelAutoPath();
     this.playerId = nextPlayerId;
+    this.currentCharacterId = blob.characterId ?? null;
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
@@ -470,6 +480,7 @@ export class Game {
     playerStatus.value = null;
     this.pendingAction = null;
     this.lastTickTime = null;
+    this.currentCharacterId = null;
     this.state = 'menu';
     gameStateSignal.value = 'menu';
     pushScreen('main-menu');
@@ -632,7 +643,11 @@ export class Game {
       throw new Error('The auto-save slot is reserved.');
     }
 
-    saveGameToSlot(index, this);
+    if (!this.currentCharacterId) {
+      throw new Error('No active character.');
+    }
+
+    saveGameToSlot(this.currentCharacterId, index, this);
   }
 
   private scheduleAutoPathStep(): void {
@@ -694,11 +709,14 @@ export class Game {
   }
 
   private startNewGame(): void {
+    const character = createCharacter();
+
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
     this.world = new World();
     this.playerId = -1;
+    this.currentCharacterId = character.id;
     this.dungeonLevel = 1;
     this.killCount = 0;
     this.turnNumber = 0;
@@ -723,6 +741,7 @@ export class Game {
     playerStatus.value = null;
     this.world = new World();
     this.playerId = -1;
+    this.currentCharacterId = null;
     this.dungeonLevel = 0;
     this.killCount = 0;
     this.turnNumber = 0;
@@ -846,6 +865,7 @@ export class Game {
     playerStatus.value = {
       accuracy: stats.accuracy,
       agi: fighter.attributes.agi,
+      characterName: getCharacter(this.currentCharacterId ?? '')?.name ?? '',
       con: fighter.attributes.con,
       critChance: stats.critChance,
       defense: stats.defense,
@@ -897,8 +917,11 @@ export class Game {
   }
 
   private tryAutoSave(): void {
+    if (!this.currentCharacterId)
+      return;
+
     try {
-      saveGameToSlot(0, this);
+      saveGameToSlot(this.currentCharacterId, 0, this);
       this.lastAutoSaveElapsed = this.elapsedTime;
       this.log.add('Game auto-saved.', {
         category: 'system',

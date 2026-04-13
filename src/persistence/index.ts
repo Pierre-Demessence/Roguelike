@@ -1,3 +1,4 @@
+export type { CharacterRecord } from './character-registry';
 export type {
   SaveBlob,
   SavedEngineData,
@@ -9,16 +10,26 @@ export type {
 } from './save-load';
 export type { SaveSlotMetadata, SaveSlotSummary } from './save-slots';
 
+export {
+  AUTO_SAVE_SLOT,
+  createCharacter,
+  deleteCharacter,
+  getCharacter,
+  listCharacters,
+  MAX_CHARACTERS,
+  SLOTS_PER_CHARACTER,
+} from './character-registry';
+export { migrateLegacySaves } from './legacy-migration';
 export { MigrationRegistry, migrations } from './migrations';
+export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
 export {
   AUTO_SAVE_LABEL,
-  AUTO_SAVE_SLOT,
   deleteSlot,
   getMostRecentSlot,
+  listAllSaves,
   listSlots,
   loadFromSlot,
-  MANUAL_SAVE_SLOTS,
-  SAVE_SLOT_COUNT,
+  MANUAL_SAVE_SLOT,
   saveToSlot,
 } from './save-slots';

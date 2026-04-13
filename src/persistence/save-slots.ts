@@ -1,20 +1,18 @@
 import type { SaveBlob } from './save-load';
 import type { Game } from '@/game/game';
 
+import { AUTO_SAVE_SLOT, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
 
-export const SAVE_SLOT_COUNT = 5;
-/** Slot index reserved for automatic saves — cannot be manually overwritten. */
-export const AUTO_SAVE_SLOT = 0;
-export const MANUAL_SAVE_SLOTS = [1, 2, 3, 4] as const;
+export { AUTO_SAVE_SLOT } from './character-registry';
+export const MANUAL_SAVE_SLOT = 1;
 export const AUTO_SAVE_LABEL = 'Auto-save';
-
-const SAVE_META_KEY = 'roguelike_save_meta';
-const SAVE_KEY_PREFIX = 'roguelike_save_';
 
 /** Lightweight slot summary displayed in save/load UI — extracted from the full SaveBlob on write. */
 export interface SaveSlotMetadata {
   name: string;
+  characterId: string;
+  characterName: string;
   dungeonLevel: number;
   elapsedTime: number;
   index: number;
@@ -28,6 +26,7 @@ export interface SaveSlotMetadata {
 
 export interface SaveSlotSummary {
   canManualSave: boolean;
+  characterId: string;
   index: number;
   isAutoSave: boolean;
   metadata: SaveSlotMetadata | null;
@@ -39,42 +38,60 @@ interface SaveMetadataStore {
 
 type SaveEngine = Pick<Game, 'getSerializableState' | 'loadFromState'>;
 
-export function listSlots(): SaveSlotSummary[] {
-  const store = loadMetadataStore();
+export function listSlots(characterId: string): SaveSlotSummary[] {
+  const store = loadMetadataStore(characterId);
 
-  return Array.from({ length: SAVE_SLOT_COUNT }, (_, index) => ({
+  return Array.from({ length: SLOTS_PER_CHARACTER }, (_, index) => ({
     canManualSave: index !== AUTO_SAVE_SLOT,
+    characterId,
     index,
     isAutoSave: index === AUTO_SAVE_SLOT,
     metadata: store.slots[index] ?? null,
   }));
 }
 
-export function getMostRecentSlot(): SaveSlotSummary | null {
-  const occupied = listSlots()
-    .filter(slot => slot.metadata)
-    .sort((left, right) => {
-      const leftTime = Date.parse(left.metadata?.savedAt ?? '');
-      const rightTime = Date.parse(right.metadata?.savedAt ?? '');
-      return rightTime - leftTime;
-    });
+export function listAllSaves(): SaveSlotSummary[] {
+  const characters = listCharacters();
+  const all: SaveSlotSummary[] = [];
 
-  return occupied[0] ?? null;
+  for (const char of characters) {
+    const slots = listSlots(char.id);
+    for (const slot of slots) {
+      if (slot.metadata) {
+        all.push(slot);
+      }
+    }
+  }
+
+  all.sort((a, b) => {
+    const aTime = Date.parse(a.metadata?.savedAt ?? '');
+    const bTime = Date.parse(b.metadata?.savedAt ?? '');
+    return bTime - aTime;
+  });
+
+  return all;
 }
 
-export function saveToSlot(index: number, engine: SaveEngine): SaveSlotMetadata {
+export function getMostRecentSlot(): SaveSlotSummary | null {
+  const all = listAllSaves();
+  return all[0] ?? null;
+}
+
+export function saveToSlot(characterId: string, index: number, engine: SaveEngine): SaveSlotMetadata {
   assertValidSlot(index);
-  const existing = loadMetadataStore().slots[index];
-  const savedAt = new Date().toISOString();
+  const existing = loadMetadataStore(characterId).slots[index];
   const blob: SaveBlob = {
     ...engine.getSerializableState(),
-    savedAt,
+    characterId,
+    savedAt: new Date().toISOString(),
   };
-  const metadata = createMetadata(index, blob, existing);
+
+  const characterName = listCharacters().find(c => c.id === characterId)?.name ?? 'Unknown';
+  const metadata = createMetadata(characterId, characterName, index, blob, existing);
 
   try {
-    localStorage.setItem(getSlotDataKey(index), JSON.stringify(blob));
-    writeMetadata(index, metadata);
+    localStorage.setItem(getSlotKey(characterId, index), JSON.stringify(blob));
+    writeMetadata(characterId, index, metadata);
   }
   catch (error) {
     throw toStorageError(error);
@@ -83,9 +100,9 @@ export function saveToSlot(index: number, engine: SaveEngine): SaveSlotMetadata 
   return metadata;
 }
 
-export function loadFromSlot(index: number, engine: SaveEngine): SaveBlob {
+export function loadFromSlot(characterId: string, index: number, engine: SaveEngine): SaveBlob {
   assertValidSlot(index);
-  const raw = localStorage.getItem(getSlotDataKey(index));
+  const raw = localStorage.getItem(getSlotKey(characterId, index));
   if (!raw) {
     throw new Error('This save slot is empty.');
   }
@@ -95,12 +112,12 @@ export function loadFromSlot(index: number, engine: SaveEngine): SaveBlob {
   return blob;
 }
 
-export function deleteSlot(index: number): void {
+export function deleteSlot(characterId: string, index: number): void {
   assertValidSlot(index);
 
   try {
-    localStorage.removeItem(getSlotDataKey(index));
-    writeMetadata(index, null);
+    localStorage.removeItem(getSlotKey(characterId, index));
+    writeMetadata(characterId, index, null);
   }
   catch (error) {
     throw toStorageError(error);
@@ -108,6 +125,8 @@ export function deleteSlot(index: number): void {
 }
 
 function createMetadata(
+  characterId: string,
+  characterName: string,
   index: number,
   blob: SaveBlob,
   existing: SaveSlotMetadata | null,
@@ -120,7 +139,9 @@ function createMetadata(
   }
 
   return {
-    name: index === AUTO_SAVE_SLOT ? AUTO_SAVE_LABEL : existing?.name ?? `Save Slot ${index}`,
+    name: index === AUTO_SAVE_SLOT ? AUTO_SAVE_LABEL : existing?.name ?? 'Manual Save',
+    characterId,
+    characterName,
     dungeonLevel: blob.engine.dungeonLevel,
     elapsedTime: blob.engine.elapsedTime,
     index,
@@ -133,9 +154,9 @@ function createMetadata(
   };
 }
 
-function loadMetadataStore(): SaveMetadataStore {
+function loadMetadataStore(characterId: string): SaveMetadataStore {
   try {
-    const raw = localStorage.getItem(SAVE_META_KEY);
+    const raw = localStorage.getItem(getMetaKey(characterId));
     if (!raw) {
       return { slots: createEmptySlots() };
     }
@@ -146,7 +167,7 @@ function loadMetadataStore(): SaveMetadataStore {
     }
 
     const slots = createEmptySlots();
-    for (let index = 0; index < SAVE_SLOT_COUNT; index++) {
+    for (let index = 0; index < SLOTS_PER_CHARACTER; index++) {
       const slot = parsed.slots[index];
       slots[index] = isSaveSlotMetadata(slot, index) ? slot : null;
     }
@@ -158,10 +179,10 @@ function loadMetadataStore(): SaveMetadataStore {
   }
 }
 
-function writeMetadata(index: number, metadata: SaveSlotMetadata | null): void {
-  const store = loadMetadataStore();
+function writeMetadata(characterId: string, index: number, metadata: SaveSlotMetadata | null): void {
+  const store = loadMetadataStore(characterId);
   store.slots[index] = metadata;
-  localStorage.setItem(SAVE_META_KEY, JSON.stringify(store));
+  localStorage.setItem(getMetaKey(characterId), JSON.stringify(store));
 }
 
 function isSaveSlotMetadata(value: unknown, index: number): value is SaveSlotMetadata {
@@ -195,15 +216,11 @@ function isSaveSlotMetadata(value: unknown, index: number): value is SaveSlotMet
 }
 
 function createEmptySlots(): Array<SaveSlotMetadata | null> {
-  return Array.from<SaveSlotMetadata | null>({ length: SAVE_SLOT_COUNT }).fill(null);
-}
-
-function getSlotDataKey(index: number): string {
-  return `${SAVE_KEY_PREFIX}${index}`;
+  return Array.from<SaveSlotMetadata | null>({ length: SLOTS_PER_CHARACTER }).fill(null);
 }
 
 function assertValidSlot(index: number): void {
-  if (!Number.isInteger(index) || index < 0 || index >= SAVE_SLOT_COUNT) {
+  if (!Number.isInteger(index) || index < 0 || index >= SLOTS_PER_CHARACTER) {
     throw new Error(`Invalid save slot: ${index}.`);
   }
 }

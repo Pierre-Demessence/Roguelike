@@ -1,6 +1,7 @@
 import { render } from 'preact';
 
 import { Game } from '@/game/game';
+import { migrateLegacySaves } from '@/persistence/legacy-migration';
 import { migrateOldKeys } from '@/persistence/settings';
 import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
@@ -10,6 +11,7 @@ import { gameState, hoveredTile, mouseClientPos } from '@/ui/store';
 import './style.css';
 
 migrateOldKeys();
+migrateLegacySaves();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const engine = new Game(canvas);

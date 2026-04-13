@@ -7,37 +7,37 @@ import { useEngine } from '../UIContext';
 
 export function LoadScreen() {
   const actions = useEngine();
-  const [slots, setSlots] = useState<SaveSlotSummary[]>(() => actions.getSaveSlots());
+  const [saves, setSaves] = useState<SaveSlotSummary[]>(() => actions.getAllSaves());
   const [error, setError] = useState<string | null>(null);
 
-  function refreshSlots(): void {
-    setSlots(actions.getSaveSlots());
+  function refreshSaves(): void {
+    setSaves(actions.getAllSaves());
   }
 
-  function handleLoad(index: number): void {
+  function handleLoad(save: SaveSlotSummary): void {
     try {
       setError(null);
-      actions.onLoadFromSlot(index);
+      actions.onLoadSave(save.characterId, save.index);
     }
     catch (loadError) {
       setError(getErrorMessage(loadError));
-      refreshSlots();
+      refreshSaves();
     }
   }
 
-  function handleDelete(slot: SaveSlotSummary): void {
-    if (!slot.metadata) {
+  function handleDelete(save: SaveSlotSummary): void {
+    if (!save.metadata) {
       return;
     }
 
-    if (!window.confirm(`Delete ${slot.metadata.name}?`)) {
+    if (!window.confirm(`Delete ${save.metadata.characterName} — ${save.metadata.name}?`)) {
       return;
     }
 
     try {
       setError(null);
-      actions.onDeleteSaveSlot(slot.index);
-      refreshSlots();
+      actions.onDeleteSave(save.characterId, save.index);
+      refreshSaves();
     }
     catch (deleteError) {
       setError(getErrorMessage(deleteError));
@@ -48,34 +48,31 @@ export function LoadScreen() {
     <div class="overlay overlay--translucent">
       <div class="overlay__content overlay__content--wide">
         <h2 class="overlay__heading">Load Game</h2>
-        <p class="screen-note">All five slots are shown, including the dedicated auto-save slot.</p>
+        <p class="screen-note">All saves across all characters, sorted by most recent.</p>
         {error && <p class="screen-error">{error}</p>}
+        {saves.length === 0 && <p class="slot-card__empty">No saves found.</p>}
         <div class="slot-list">
-          {slots.map(slot => (
-            <article class={`slot-card ${slot.metadata ? '' : 'slot-card--empty-card'}`} key={slot.index}>
+          {saves.map(save => (
+            <article class="slot-card" key={`${save.characterId}-${save.index}`}>
               <div class="slot-card__header">
                 <div>
-                  <div class="slot-card__title">{slot.metadata?.name ?? `Save Slot ${slot.index}`}</div>
-                  <div class="slot-card__subtitle">
-                    Slot
-                    {slot.index}
-                  </div>
+                  <div class="slot-card__title">{save.metadata?.characterName ?? 'Unknown'}</div>
+                  <div class="slot-card__subtitle">{save.metadata?.name}</div>
                 </div>
-                {slot.isAutoSave && <span class="slot-card__badge">Auto</span>}
+                {save.isAutoSave && <span class="slot-card__badge">Auto</span>}
+                {!save.isAutoSave && <span class="slot-card__badge slot-card__badge--manual">Manual</span>}
               </div>
-              {slot.metadata ? <SlotMetadata slot={slot} /> : <p class="slot-card__empty">Empty slot</p>}
+              {save.metadata && <SlotMetadata slot={save} />}
               <div class="slot-card__actions slot-card__actions--dual">
                 <button
-                  class={`menu-btn ${slot.metadata ? '' : 'menu-btn--disabled'}`}
-                  disabled={!slot.metadata}
-                  onClick={() => handleLoad(slot.index)}
+                  class="menu-btn"
+                  onClick={() => handleLoad(save)}
                 >
                   Load
                 </button>
                 <button
-                  class={`menu-btn menu-btn--danger ${slot.metadata ? '' : 'menu-btn--disabled'}`}
-                  disabled={!slot.metadata}
-                  onClick={() => handleDelete(slot)}
+                  class="menu-btn menu-btn--danger"
+                  onClick={() => handleDelete(save)}
                 >
                   Delete
                 </button>

@@ -344,6 +344,20 @@ body {
 
 .character-panel {
   display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.character-panel__name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e0c080;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+.character-panel__body {
+  display: flex;
   gap: 0.8rem;
 }
 

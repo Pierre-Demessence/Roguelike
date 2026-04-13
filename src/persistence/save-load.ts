@@ -59,6 +59,7 @@ export interface SavedEngineData {
 }
 
 export interface SaveBlob {
+  characterId?: string;
   engine: SavedEngineData;
   log: SavedLogData;
   map: SavedMapData;
@@ -88,6 +89,11 @@ export function parseSaveBlob(raw: string): SaveBlob {
   asObject(root.world, 'Save world payload');
   asObject(root.map, 'Save map payload');
   asObject(root.log, 'Save log payload');
+
+  // Legacy saves (pre-character system) may not have characterId
+  if (root.characterId !== undefined) {
+    asString(root.characterId, 'Save character ID');
+  }
 
   const migrated = migrations.run(root, version, SAVE_VERSION);
   return migrated as unknown as SaveBlob;

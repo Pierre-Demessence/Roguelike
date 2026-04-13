@@ -2,13 +2,16 @@ import type { SaveSlotSummary } from '@/persistence/save-slots';
 
 import { useState } from 'preact/hooks';
 
-import { popScreen } from '../store';
+import { playerStatus, popScreen } from '../store';
 import { useEngine } from '../UIContext';
 
 export function SaveScreen() {
   const actions = useEngine();
   const [slots, setSlots] = useState<SaveSlotSummary[]>(() => actions.getSaveSlots());
   const [error, setError] = useState<string | null>(null);
+
+  const characterName = playerStatus.value?.characterName
+    || (slots[0]?.metadata?.characterName ?? slots[1]?.metadata?.characterName ?? 'Character');
 
   function refreshSlots(): void {
     setSlots(actions.getSaveSlots());
@@ -38,19 +41,19 @@ export function SaveScreen() {
   return (
     <div class="overlay overlay--translucent">
       <div class="overlay__content overlay__content--wide">
-        <h2 class="overlay__heading">Save Game</h2>
-        <p class="screen-note">Auto-save is managed automatically. Manual saves use slots 1-4.</p>
+        <h2 class="overlay__heading">
+          Save Game —
+          {' '}
+          {characterName}
+        </h2>
+        <p class="screen-note">Auto-save is managed automatically. Use the manual slot to save on demand.</p>
         {error && <p class="screen-error">{error}</p>}
         <div class="slot-list">
           {slots.map(slot => (
             <article class={`slot-card ${slot.canManualSave ? '' : 'slot-card--disabled'}`} key={slot.index}>
               <div class="slot-card__header">
                 <div>
-                  <div class="slot-card__title">{slot.metadata?.name ?? `Save Slot ${slot.index}`}</div>
-                  <div class="slot-card__subtitle">
-                    Slot
-                    {slot.index}
-                  </div>
+                  <div class="slot-card__title">{slot.metadata?.name ?? (slot.isAutoSave ? 'Auto-save' : 'Manual Save')}</div>
                 </div>
                 {slot.isAutoSave && <span class="slot-card__badge">Auto</span>}
               </div>

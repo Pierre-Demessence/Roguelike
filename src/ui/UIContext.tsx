@@ -28,13 +28,15 @@ export interface TileTooltipData {
 /** Façade of game engine actions exposed to the Preact UI layer via context. */
 export interface EngineActions {
   cancelAutoPath: () => void;
+  getAllSaves: () => SaveSlotSummary[];
   getCamera: () => CameraInfo;
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
   getTileTooltipData: (x: number, y: number) => TileTooltipData | null;
   loadSpritePack: (config: SpritePackConfig) => Promise<void>;
-  onDeleteSaveSlot: (index: number) => void;
-  onLoadFromSlot: (index: number) => void;
+  onDeleteCharacter: (characterId: string) => void;
+  onDeleteSave: (characterId: string, index: number) => void;
+  onLoadSave: (characterId: string, index: number) => void;
   onNewGame: () => void;
   onQuit: () => void;
   onResume: () => void;

@@ -52,6 +52,7 @@ export interface InventoryItemInfo {
 export interface PlayerStatus {
   accuracy: number;
   agi: number;
+  characterName: string;
   con: number;
   critChance: number;
   defense: number;

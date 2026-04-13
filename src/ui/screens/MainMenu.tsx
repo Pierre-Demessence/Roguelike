@@ -11,7 +11,7 @@ const TITLE_ART = ` ____                        _ _ _
             |___/                          `;
 
 export function MainMenu() {
-  const { getMostRecentSave, onLoadFromSlot, onNewGame, onStartTestRoom } = useEngine();
+  const { getMostRecentSave, onLoadSave, onNewGame, onStartTestRoom } = useEngine();
   const [error, setError] = useState<string | null>(null);
   const mostRecentSave = getMostRecentSave();
   const preview = mostRecentSave?.metadata;
@@ -23,7 +23,7 @@ export function MainMenu() {
 
     try {
       setError(null);
-      onLoadFromSlot(mostRecentSave.index);
+      onLoadSave(mostRecentSave.characterId, mostRecentSave.index);
     }
     catch (loadError) {
       setError(getErrorMessage(loadError));
@@ -45,7 +45,9 @@ export function MainMenu() {
         </button>
         {preview && (
           <p class="menu-preview">
-            Depth
+            {preview.characterName}
+            {' '}
+            | Depth
             {' '}
             {preview.dungeonLevel}
             {' '}

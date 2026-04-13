@@ -240,20 +240,20 @@ onDeleteCharacter: (characterId: string) => void;
 
 ## Tasks
 
-- [ ] **T1** — Create `src/persistence/name-generator.ts` with a fantasy name list and `generateName()`.
-- [ ] **T2** — Create `src/persistence/character-registry.ts` with `CharacterRecord`, CRUD operations, and `MAX_CHARACTERS`.
-- [ ] **T3** — Refactor storage key scheme: per-character keys (`roguelike_save_{id}_{slot}`), per-character metadata.
-- [ ] **T4** — Add `characterId: string` to `SaveBlob`; handle missing field in `parseSaveBlob()`.
-- [ ] **T5** — Update `save-slots.ts`: `listSlots(characterId)`, `listAllSaves()`, `saveToSlot(characterId, index)`, `loadFromSlot(characterId, index)`, `deleteSlot(characterId, index)`.
-- [ ] **T6** — Update `game.ts`: store `currentCharacterId`, create character on new game, include `characterId` in blob, read on load.
-- [ ] **T7** — Update `EngineActions` and `UIContext.tsx` with new signatures.
-- [ ] **T8** — Update `SaveScreen.tsx` to show only current character's slots.
-- [ ] **T9** — Update `LoadScreen.tsx` to show all saves across characters, sorted by time, with character name and save type.
-- [ ] **T10** — Update `MainMenu.tsx` "Continue" to use `getMostRecentSlot()` (already works across characters).
-- [ ] **T11** — Add legacy save migration routine (detect old keys, create character records, move data).
-- [ ] **T12** — Write unit tests: character CRUD, per-character slot isolation, legacy migration, name generation, cascade delete.
-- [ ] **T13** — Update `src/persistence/index.ts` barrel exports.
-- [ ] **T14** — Update `docs/technical/save-load.md` to document per-character architecture.
+- [x] **T1** — Create `src/persistence/name-generator.ts` with a fantasy name list and `generateName()`.
+- [x] **T2** — Create `src/persistence/character-registry.ts` with `CharacterRecord`, CRUD operations, and `MAX_CHARACTERS`.
+- [x] **T3** — Refactor storage key scheme: per-character keys (`roguelike_save_{id}_{slot}`), per-character metadata.
+- [x] **T4** — Add `characterId: string` to `SaveBlob`; handle missing field in `parseSaveBlob()`.
+- [x] **T5** — Update `save-slots.ts`: `listSlots(characterId)`, `listAllSaves()`, `saveToSlot(characterId, index)`, `loadFromSlot(characterId, index)`, `deleteSlot(characterId, index)`.
+- [x] **T6** — Update `game.ts`: store `currentCharacterId`, create character on new game, include `characterId` in blob, read on load.
+- [x] **T7** — Update `EngineActions` and `UIContext.tsx` with new signatures.
+- [x] **T8** — Update `SaveScreen.tsx` to show only current character's slots.
+- [x] **T9** — Update `LoadScreen.tsx` to show all saves across characters, sorted by time, with character name and save type.
+- [x] **T10** — Update `MainMenu.tsx` "Continue" to use `getMostRecentSlot()` (already works across characters).
+- [x] **T11** — Add legacy save migration routine (detect old keys, create character records, move data).
+- [x] **T12** — Write unit tests: character CRUD, per-character slot isolation, name generation, cascade delete.
+- [x] **T13** — Update `src/persistence/index.ts` barrel exports.
+- [x] **T14** — Update `docs/technical/save-load.md` to document per-character architecture.
 
 ## Edge Cases
 

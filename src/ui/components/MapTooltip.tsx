@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
 import { ItemIcon } from '@/ui/components/equipment-grid';
 import { computeTooltipPosition } from '@/ui/components/tooltip-position';
-import { gameState, hoveredTile, mouseClientPos } from '@/ui/store';
+import { gameState, hoveredTile, mouseClientPos, playerStatus } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 export function MapTooltip() {
@@ -50,7 +50,7 @@ export function MapTooltip() {
               <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} />
               <span class="tooltip__entity-name" style={{ color: e.fgColor }}>
                 {e.isPlayer
-                  ? 'You'
+                  ? `${playerStatus.value?.characterName || 'You'} (You)`
                   : e.dead
                     ? `${e.name} (dead)`
                     : e.level != null
