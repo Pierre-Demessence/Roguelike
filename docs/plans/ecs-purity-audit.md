@@ -34,6 +34,9 @@ Root cause: `TurnContext.playerId` is a hardcoded `EntityId` field, not discover
 
 ### Resolution (when needed)
 
+See [player-controlled-camera-target.md](player-controlled-camera-target.md) for the full
+implementation plan with phased checklist, usage map, and risk analysis.
+
 - [ ] Add a `PlayerControlled` tag or component
 - [ ] Replace `ctx.playerId` with a query at the top of each system
 - [ ] Optionally split into `PlayerControlled` (input source) vs `CameraTarget` (view)
@@ -89,6 +92,7 @@ implications. Not worth modeling in ECS.
 ## Priority
 
 None of these require immediate action. They should be revisited when:
+
 1. A gameplay feature requires multi-entity player control (possession, party, etc.)
 2. UI sync bugs appear (stale HUD, missing messages)
 3. A major architectural refactor is planned
