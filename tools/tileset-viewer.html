@@ -1,128 +1,144 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tileset Index Viewer</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tileset Index Viewer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: #1a1a2e;
-    color: #e0e0e0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-  header {
-    padding: 16px 24px;
-    background: #16213e;
-    border-bottom: 1px solid #0f3460;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
-  }
+    header {
+      padding: 16px 24px;
+      background: #16213e;
+      border-bottom: 1px solid #0f3460;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
 
-  header h1 {
-    font-size: 18px;
-    font-weight: 600;
-    color: #e94560;
-    white-space: nowrap;
-  }
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #e94560;
+      white-space: nowrap;
+    }
 
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-  .controls label {
-    font-size: 13px;
-    color: #a0a0b8;
-  }
+    .controls label {
+      font-size: 13px;
+      color: #a0a0b8;
+    }
 
-  .controls input[type="number"] {
-    width: 60px;
-    padding: 4px 8px;
-    background: #0f3460;
-    border: 1px solid #533483;
-    border-radius: 4px;
-    color: #e0e0e0;
-    font-size: 13px;
-  }
+    .controls input[type="number"] {
+      width: 60px;
+      padding: 4px 8px;
+      background: #0f3460;
+      border: 1px solid #533483;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
 
-  .controls input[type="file"] { display: none; }
+    .controls input[type="file"] {
+      display: none;
+    }
 
-  .btn {
-    padding: 6px 16px;
-    background: #533483;
-    border: none;
-    border-radius: 4px;
-    color: #e0e0e0;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
+    .btn {
+      padding: 6px 16px;
+      background: #533483;
+      border: none;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
 
-  .btn:hover { background: #e94560; }
+    .btn:hover {
+      background: #e94560;
+    }
 
-  #info {
-    padding: 4px 12px;
-    font-size: 13px;
-    color: #a0a0b8;
-    min-width: 200px;
-  }
+    #info {
+      padding: 4px 12px;
+      font-size: 13px;
+      color: #a0a0b8;
+      min-width: 200px;
+    }
 
-  #info strong { color: #e94560; }
+    #info strong {
+      color: #e94560;
+    }
 
-  .canvas-area {
-    flex: 1;
-    overflow: auto;
-    padding: 16px;
-    position: relative;
-  }
+    .canvas-area {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      position: relative;
+    }
 
-  .canvas-area.drop-active { background: rgba(83, 52, 131, 0.15); }
+    .canvas-area.drop-active {
+      background: rgba(83, 52, 131, 0.15);
+    }
 
-  #drop-hint {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 300px;
-    border: 2px dashed #533483;
-    border-radius: 8px;
-    color: #533483;
-    font-size: 16px;
-    cursor: pointer;
-  }
+    #drop-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 300px;
+      border: 2px dashed #533483;
+      border-radius: 8px;
+      color: #533483;
+      font-size: 16px;
+      cursor: pointer;
+    }
 
-  canvas {
-    display: block;
-    image-rendering: pixelated;
-    cursor: crosshair;
-  }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
 
-  #toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    padding: 8px 16px;
-    background: #e94560;
-    color: #fff;
-    border-radius: 4px;
-    font-size: 13px;
-    opacity: 0;
-    transition: opacity 0.2s;
-    pointer-events: none;
-  }
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 8px 16px;
+      background: #e94560;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
 
-  #toast.show { opacity: 1; }
-</style>
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
 </head>
+
 <body>
   <header>
     <h1>Tileset Index Viewer</h1>
@@ -326,4 +342,5 @@
     zoomInput.addEventListener('change', redraw);
   </script>
 </body>
+
 </html>
