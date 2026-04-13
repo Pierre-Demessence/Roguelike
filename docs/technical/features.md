@@ -41,3 +41,4 @@
 | Testing utilities | ✅ | Vitest test runner + helpers: EntityBuilder (fluent entity assembly), createTestMap, createMockRenderer, createTestContext; collocated tests (*.test.ts next to source) |
 | Auto-pathing | ✅ | Click distant tile → A\* pathfinding walks the full route over multiple turns; auto-stops on enemy detection, damage, obstacle, or any input |
 | Test room / sandbox | ✅ | Main menu "Test Room" mode: single open room, all items in a grid, passive + hostile target dummies for combat testing |
+| Tooltips | ✅ | Map tile hover tooltips (entity names, levels, item categories; hidden for plain Floor/Wall); inventory/equipment tooltips (full item stats, requirements, effects); empty slot name tooltips; viewport-aware positioning (top-right of cursor with flip) |

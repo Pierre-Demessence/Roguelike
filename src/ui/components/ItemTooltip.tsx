@@ -1,0 +1,220 @@
+import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
+import type { ItemEffect } from '@/components/item';
+
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+
+import { computeTooltipPosition } from '@/ui/components/tooltip-position';
+import { hoveredItemTooltip, mouseClientPos } from '@/ui/store';
+
+const SLOT_DISPLAY_NAMES: Record<string, string> = {
+  amulet: 'Amulet',
+  body: 'Body',
+  cloak: 'Cloak',
+  feet: 'Feet',
+  hands: 'Hands',
+  head: 'Head',
+  mainHand: 'Main Hand',
+  offHand: 'Off Hand',
+  ring1: 'Ring 1',
+  ring2: 'Ring 2',
+};
+
+export function slotDisplayName(slot: EquipmentSlot | string): string {
+  return SLOT_DISPLAY_NAMES[slot] ?? slot;
+}
+
+interface ItemTooltipProps {
+  name: string;
+  armorStats?: ArmorStats;
+  fgColor: string;
+  itemEffect?: ItemEffect;
+  requirements?: EquipRequirements;
+  shieldStats?: ShieldStats;
+  slot?: EquipmentSlot | null;
+  weaponStats?: WeaponStats;
+}
+
+export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirements, shieldStats, slot, weaponStats }: ItemTooltipProps) {
+  const categoryLabel = weaponStats
+    ? 'Weapon'
+    : shieldStats
+      ? 'Shield'
+      : armorStats
+        ? 'Armor'
+        : itemEffect
+          ? 'Consumable'
+          : 'Item';
+
+  const slotLabel = slot ? slotDisplayName(slot) : null;
+
+  return (
+    <div class="tooltip tooltip--item">
+      <div class="tooltip__name" style={{ color: fgColor }}>{name}</div>
+      <hr class="tooltip__separator" />
+      <div class="tooltip__category">
+        {categoryLabel}
+        {slotLabel && ` · ${slotLabel}`}
+      </div>
+
+      {weaponStats && <WeaponStatsBlock stats={weaponStats} />}
+      {armorStats && <ArmorStatsBlock stats={armorStats} />}
+      {shieldStats && <ShieldStatsBlock stats={shieldStats} />}
+      {itemEffect && <EffectBlock effect={itemEffect} />}
+      {requirements && <RequirementsBlock requirements={requirements} />}
+    </div>
+  );
+}
+
+function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
+  const diceLabel = `${stats.damageDice}d${stats.damageSides}${stats.damageBonus ? ` + ${stats.damageBonus}` : ''}`;
+
+  return (
+    <div class="tooltip__stats">
+      <StatRow label="Damage" value={diceLabel} />
+      {stats.accuracyBonus !== 0 && <StatRow label="Accuracy" value={signed(stats.accuracyBonus)} />}
+      {(stats.baseCritChance > 0 || stats.critMultiplier !== 2) && (
+        <StatRow label="Crit" value={`${stats.baseCritChance}% (×${stats.critMultiplier.toFixed(1)})`} />
+      )}
+      {stats.armorPenFlat > 0 && <StatRow label="Armor Pen" value={`${stats.armorPenFlat} flat`} />}
+      {stats.armorPenPercent > 0 && <StatRow label="Armor Pen" value={`${stats.armorPenPercent}%`} />}
+      {stats.blockBypass > 0 && <StatRow label="Block Bypass" value={`${stats.blockBypass}%`} />}
+      {stats.twoHanded && <StatRow label="Two-Handed" value="Yes" />}
+    </div>
+  );
+}
+
+function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
+  return (
+    <div class="tooltip__stats">
+      {stats.acBonus !== 0 && <StatRow label="AC" value={signed(stats.acBonus)} />}
+      {stats.evBonus !== 0 && <StatRow label="EV" value={signed(stats.evBonus)} />}
+    </div>
+  );
+}
+
+function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
+  return (
+    <div class="tooltip__stats">
+      <StatRow label="Block" value={`${stats.blockChance}%`} />
+      <StatRow label="Block Val" value={String(stats.blockValue)} />
+      <StatRow label="Blocks/Turn" value={String(stats.maxBlocksPerTurn)} />
+    </div>
+  );
+}
+
+function EffectBlock({ effect }: { effect: ItemEffect }) {
+  if (effect.type === 'heal') {
+    return (
+      <div class="tooltip__stats">
+        <StatRow label="Heals" value={`${effect.amount} HP`} />
+      </div>
+    );
+  }
+  return null;
+}
+
+function RequirementsBlock({ requirements }: { requirements: EquipRequirements }) {
+  const parts: string[] = [];
+  if (requirements.str)
+    parts.push(`STR ${requirements.str}`);
+  if (requirements.dex)
+    parts.push(`DEX ${requirements.dex}`);
+  if (requirements.int)
+    parts.push(`INT ${requirements.int}`);
+  if (requirements.agi)
+    parts.push(`AGI ${requirements.agi}`);
+
+  if (parts.length === 0)
+    return null;
+
+  return (
+    <div class="tooltip__requirements">
+      Requires:
+      {' '}
+      {parts.join(', ')}
+    </div>
+  );
+}
+
+function StatRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div class="tooltip__stat">
+      <span class="tooltip__stat-label">{label}</span>
+      <span class="tooltip__stat-value">{value}</span>
+    </div>
+  );
+}
+
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : String(n);
+}
+
+export function EmptySlotTooltip({ slotKey }: { slotKey: string }) {
+  return (
+    <div class="tooltip tooltip--item tooltip--empty-slot">
+      <div class="tooltip__name">{slotDisplayName(slotKey)}</div>
+    </div>
+  );
+}
+
+export function ItemTooltipOverlay() {
+  const data = hoveredItemTooltip.value;
+  const mouse = mouseClientPos.value;
+  const ref = useRef<HTMLDivElement>(null);
+
+  const stableData = useMemo(() => data, [
+    data?.name,
+    data?.fgColor,
+    data?.slot,
+    data?.slotKey,
+    data?.isEmpty,
+    data?.weaponStats,
+    data?.armorStats,
+    data?.shieldStats,
+    data?.itemEffect,
+    data?.requirements,
+  ]);
+
+  useLayoutEffect(() => {
+    if (!ref.current || !stableData)
+      return;
+    const rect = ref.current.getBoundingClientRect();
+    const pos = computeTooltipPosition(mouse.x, mouse.y, rect.width, rect.height);
+    ref.current.style.left = `${pos.left}px`;
+    ref.current.style.top = `${pos.top}px`;
+    ref.current.style.visibility = 'visible';
+  });
+
+  if (!stableData)
+    return null;
+
+  if (stableData.isEmpty && stableData.slotKey) {
+    return (
+      <div
+        ref={ref}
+        class="tooltip tooltip--item tooltip--empty-slot"
+        style={{ left: '0px', pointerEvents: 'none', position: 'fixed', top: '0px', visibility: 'hidden', zIndex: 100 }}
+      >
+        <div class="tooltip__name">{slotDisplayName(stableData.slotKey)}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={ref}
+      style={{ left: '0px', pointerEvents: 'none', position: 'fixed', top: '0px', visibility: 'hidden', zIndex: 100 }}
+    >
+      <ItemTooltip
+        name={stableData.name}
+        fgColor={stableData.fgColor}
+        slot={stableData.slot}
+        weaponStats={stableData.weaponStats}
+        armorStats={stableData.armorStats}
+        shieldStats={stableData.shieldStats}
+        itemEffect={stableData.itemEffect}
+        requirements={stableData.requirements}
+      />
+    </div>
+  );
+}

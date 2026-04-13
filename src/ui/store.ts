@@ -1,4 +1,5 @@
-import type { EquipmentSlot } from '@/components/equipment';
+import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
+import type { ItemEffect } from '@/components/item';
 import type { GameState } from '@/types/system';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
 
@@ -20,21 +21,31 @@ type ScreenWithoutData = Exclude<ScreenId, ScreenWithData>;
 
 export interface EquipmentSlotInfo {
   name: string | null;
+  armorStats?: ArmorStats;
   entityId: number | null;
   fgColor: string | null;
   glyph: string | null;
+  itemEffect?: ItemEffect;
   materialId?: string;
+  requirements?: EquipRequirements;
+  shieldStats?: ShieldStats;
   spriteKey?: string;
+  weaponStats?: WeaponStats;
 }
 
 export interface InventoryItemInfo {
   name: string;
+  armorStats?: ArmorStats;
   entityId: number;
   equippableSlot: EquipmentSlot | null;
   fgColor: string;
   glyph: string;
+  itemEffect?: ItemEffect;
   materialId?: string;
+  requirements?: EquipRequirements;
+  shieldStats?: ShieldStats;
   spriteKey?: string;
+  weaponStats?: WeaponStats;
 }
 
 /** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */
@@ -90,7 +101,22 @@ export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
+export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });
 export const autoPathOverlay = signal<{ x: number; y: number }[]>([]);
+
+export interface HoveredItemData {
+  name: string;
+  armorStats?: ArmorStats;
+  fgColor: string;
+  isEmpty?: boolean;
+  itemEffect?: ItemEffect;
+  requirements?: EquipRequirements;
+  shieldStats?: ShieldStats;
+  slot?: EquipmentSlot;
+  slotKey?: string;
+  weaponStats?: WeaponStats;
+}
+export const hoveredItemTooltip = signal<HoveredItemData | null>(null);
 
 export const logFilters = signal<Set<LogCategory>>(new Set());
 export const logSearchQuery = signal('');

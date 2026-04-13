@@ -5,7 +5,7 @@ import { migrateOldKeys } from '@/persistence/settings';
 import { App } from '@/ui/App';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
-import { gameState, hoveredTile } from '@/ui/store';
+import { gameState, hoveredTile, mouseClientPos } from '@/ui/store';
 
 import './style.css';
 
@@ -17,6 +17,10 @@ const actions = engine.getActions();
 
 initPanelKeys();
 initPanelManager();
+
+document.addEventListener('mousemove', (e) => {
+  mouseClientPos.value = { x: e.clientX, y: e.clientY };
+});
 
 canvas.addEventListener('dragover', (e) => {
   e.preventDefault();

@@ -4,17 +4,35 @@ import { useCallback, useState } from 'preact/hooks';
 
 import { activeDragSlot, decodeDrag, encodeDrag, ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { playerStatus } from '@/ui/store';
+import { hoveredItemTooltip, playerStatus } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
   const { submitAction } = useEngine();
   const [dragOver, setDragOver] = useState(false);
 
+  const onMouseEnter = useCallback(() => {
+    hoveredItemTooltip.value = {
+      name: item.name,
+      armorStats: item.armorStats,
+      fgColor: item.fgColor,
+      itemEffect: item.itemEffect,
+      requirements: item.requirements,
+      shieldStats: item.shieldStats,
+      slot: item.equippableSlot ?? undefined,
+      weaponStats: item.weaponStats,
+    };
+  }, [item]);
+
+  const onMouseLeave = useCallback(() => {
+    hoveredItemTooltip.value = null;
+  }, []);
+
   const onDragStart = useCallback((e: DragEvent) => {
     e.dataTransfer!.setData('text/plain', encodeDrag({ index, source: 'inventory' }));
     e.dataTransfer!.effectAllowed = 'move';
     activeDragSlot.value = item.equippableSlot;
+    hoveredItemTooltip.value = null;
   }, [index, item.equippableSlot]);
 
   const onDragOver = useCallback((e: DragEvent) => {
@@ -60,7 +78,8 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      title={item.name}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
     >
       <ItemIcon glyph={item.glyph} fgColor={item.fgColor} spriteKey={item.spriteKey} materialId={item.materialId} />
     </div>

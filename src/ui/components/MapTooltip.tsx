@@ -1,0 +1,66 @@
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+
+import { ItemIcon } from '@/ui/components/equipment-grid';
+import { computeTooltipPosition } from '@/ui/components/tooltip-position';
+import { gameState, hoveredTile, mouseClientPos } from '@/ui/store';
+import { useEngine } from '@/ui/UIContext';
+
+export function MapTooltip() {
+  const { getTileTooltipData } = useEngine();
+  const tile = hoveredTile.value;
+  const mouse = mouseClientPos.value;
+  const state = gameState.value;
+  const ref = useRef<HTMLDivElement>(null);
+
+  const data = useMemo(() => {
+    return tile && (state === 'playing' || state === 'paused')
+      ? getTileTooltipData(tile.x, tile.y)
+      : null;
+  }, [tile?.x, tile?.y, state, getTileTooltipData]);
+
+  useLayoutEffect(() => {
+    if (!ref.current || !data)
+      return;
+    const rect = ref.current.getBoundingClientRect();
+    const pos = computeTooltipPosition(mouse.x, mouse.y, rect.width, rect.height);
+    ref.current.style.left = `${pos.left}px`;
+    ref.current.style.top = `${pos.top}px`;
+    ref.current.style.visibility = 'visible';
+  });
+
+  const hasEntities = data ? data.entities.length > 0 : false;
+  const tileOnly = data && !hasEntities
+    && (data.tileLabel === 'Floor' || data.tileLabel === 'Wall');
+
+  if (!data || tileOnly)
+    return null;
+
+  return (
+    <div
+      ref={ref}
+      class="tooltip tooltip--map"
+      style={{ left: '0px', top: '0px', visibility: 'hidden' }}
+    >
+      <div class="tooltip__tile-label">{data.tileLabel}</div>
+      {data.visible && hasEntities && (
+        <>
+          <hr class="tooltip__separator" />
+          {data.entities.map((e, i) => (
+            <div key={i} class="tooltip__entity">
+              <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} />
+              <span class="tooltip__entity-name" style={{ color: e.fgColor }}>
+                {e.isPlayer
+                  ? 'You'
+                  : e.dead
+                    ? `${e.name} (dead)`
+                    : e.level != null
+                      ? `Lvl ${e.level} ${e.name}`
+                      : e.name}
+              </span>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

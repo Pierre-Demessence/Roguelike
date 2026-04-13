@@ -6,12 +6,32 @@ import type { ActionType } from '@/types/actions';
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 
+export interface TileTooltipEntity {
+  name: string;
+  dead?: boolean;
+  fgColor: string;
+  glyph: string;
+  isPlayer?: boolean;
+  itemCategory?: string;
+  level?: number;
+  materialId?: string;
+  spriteKey?: string;
+}
+
+export interface TileTooltipData {
+  entities: TileTooltipEntity[];
+  explored: boolean;
+  tileLabel: string;
+  visible: boolean;
+}
+
 /** Façade of game engine actions exposed to the Preact UI layer via context. */
 export interface EngineActions {
   cancelAutoPath: () => void;
   getCamera: () => CameraInfo;
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
+  getTileTooltipData: (x: number, y: number) => TileTooltipData | null;
   loadSpritePack: (config: SpritePackConfig) => Promise<void>;
   onDeleteSaveSlot: (index: number) => void;
   onLoadFromSlot: (index: number) => void;

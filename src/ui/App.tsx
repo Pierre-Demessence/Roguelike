@@ -1,6 +1,8 @@
 import type { EngineActions } from './UIContext';
 
 import { HudStrip } from './components/HudStrip';
+import { ItemTooltipOverlay } from './components/ItemTooltip';
+import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
@@ -30,6 +32,8 @@ export function App({ actions }: AppProps) {
       {showPanels && <MessageLogPanel />}
       {showPanels && <PanelLauncher />}
       {showPanels && <HudStrip />}
+      {showPanels && <MapTooltip />}
+      {showPanels && <ItemTooltipOverlay />}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'pause-menu' && <PauseMenu />}
       {screen === 'settings-screen' && <Settings />}

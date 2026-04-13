@@ -1008,3 +1008,106 @@ body {
   outline: 2px solid #8df;
   outline-offset: 1px;
 }
+
+/* ── Tooltips ─────────────────────────────────────────────── */
+
+.tooltip-anchor {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.tooltip {
+  font-family: monospace;
+  font-size: 0.85rem;
+  background: rgba(17, 17, 17, 0.95);
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 0.4rem 0.6rem;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.tooltip--map {
+  position: fixed;
+  z-index: 100;
+  max-width: 240px;
+}
+
+.tooltip--item {
+  max-width: 280px;
+}
+
+.tooltip--empty-slot {
+  padding: 0.3rem 0.5rem;
+}
+
+.tooltip__tile-label {
+  color: #888;
+  font-size: 0.8rem;
+}
+
+.tooltip__separator {
+  border: none;
+  border-top: 1px solid #333;
+  margin: 0.25rem 0;
+}
+
+.tooltip__entity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1px 0;
+}
+
+.tooltip__entity .item-slot__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tooltip__entity .item-slot__glyph {
+  font-size: 0.9rem;
+  width: 16px;
+  text-align: center;
+}
+
+.tooltip__entity-name {
+  font-size: 0.85rem;
+}
+
+.tooltip__name {
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+.tooltip__category {
+  color: #555;
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+
+.tooltip__stats {
+  margin-top: 0.25rem;
+}
+
+.tooltip__stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1px 0;
+}
+
+.tooltip__stat-label {
+  color: #777;
+}
+
+.tooltip__stat-value {
+  color: #ccc;
+}
+
+.tooltip__requirements {
+  margin-top: 0.3rem;
+  color: #a86;
+  font-size: 0.8rem;
+}

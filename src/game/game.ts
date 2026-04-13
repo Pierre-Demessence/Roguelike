@@ -5,7 +5,7 @@ import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, GameState, System, TurnContext } from '@/types';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
-import type { EngineActions } from '@/ui/UIContext';
+import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
@@ -31,6 +31,7 @@ import { autoPathOverlay, deathData, gameState as gameStateSignal, logMessages, 
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
+import { buildTileTooltipData } from './tile-tooltip';
 import { World } from './world';
 
 import '@/content/loader';
@@ -189,6 +190,7 @@ export class Game {
       getCamera: () => this.renderer.getCamera(),
       getMostRecentSave: () => getMostRecentSlot(),
       getSaveSlots: () => listSlots(),
+      getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteSaveSlot: index => deleteSlot(index),
       onLoadFromSlot: index => this.loadFromSlot(index),
@@ -223,6 +225,12 @@ export class Game {
         turnNumber: this.turnNumber,
       },
     };
+  }
+
+  private getTileTooltipData(x: number, y: number): TileTooltipData | null {
+    if (!this.map)
+      return null;
+    return buildTileTooltipData(this.world, this.map, x, y);
   }
 
   private getVisibleEnemyIds(): Set<number> {
@@ -797,21 +805,41 @@ export class Game {
       if (itemId === null)
         return { name: null, entityId: null, fgColor: null, glyph: null };
       const r = this.world.renderables.get(itemId);
-      return { name: r?.name ?? null, entityId: itemId, fgColor: r?.fgColor ?? null, glyph: r?.glyph ?? null, materialId: r?.materialId, spriteKey: r?.spriteKey };
+      const eqp = this.world.equippables.get(itemId);
+      const item = this.world.items.get(itemId);
+      return {
+        name: r?.name ?? null,
+        armorStats: eqp?.armorStats,
+        entityId: itemId,
+        fgColor: r?.fgColor ?? null,
+        glyph: r?.glyph ?? null,
+        itemEffect: item?.effect,
+        materialId: r?.materialId,
+        requirements: eqp?.requirements,
+        shieldStats: eqp?.shieldStats,
+        spriteKey: r?.spriteKey,
+        weaponStats: eqp?.weaponStats,
+      };
     };
 
     const inv = this.world.inventories.get(this.playerId);
     const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
       const r = this.world.renderables.get(itemId);
       const eq = this.world.equippables.get(itemId);
+      const item = this.world.items.get(itemId);
       return {
         name: r?.name ?? '?',
+        armorStats: eq?.armorStats,
         entityId: itemId,
         equippableSlot: eq?.slot ?? null,
         fgColor: r?.fgColor ?? '#fff',
         glyph: r?.glyph ?? '?',
+        itemEffect: item?.effect,
         materialId: r?.materialId,
+        requirements: eq?.requirements,
+        shieldStats: eq?.shieldStats,
         spriteKey: r?.spriteKey,
+        weaponStats: eq?.weaponStats,
       };
     });
 

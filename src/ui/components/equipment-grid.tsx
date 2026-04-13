@@ -6,7 +6,7 @@ import { useCallback, useState } from 'preact/hooks';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
-import { playerStatus, rendererType } from '@/ui/store';
+import { hoveredItemTooltip, playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 export const activeDragSlot = signal<EquipmentSlot | null>(null);
@@ -55,6 +55,28 @@ function EquipCell({
   const [dragOver, setDragOver] = useState(false);
   const compatible = activeDragSlot.value === slot;
 
+  const onMouseEnter = useCallback(() => {
+    if (occupied && info.name) {
+      hoveredItemTooltip.value = {
+        name: info.name,
+        armorStats: info.armorStats,
+        fgColor: info.fgColor!,
+        itemEffect: info.itemEffect,
+        requirements: info.requirements,
+        shieldStats: info.shieldStats,
+        slot,
+        weaponStats: info.weaponStats,
+      };
+    }
+    else {
+      hoveredItemTooltip.value = { name: '', fgColor: '', isEmpty: true, slotKey: slot };
+    }
+  }, [occupied, info, slot]);
+
+  const onMouseLeave = useCallback(() => {
+    hoveredItemTooltip.value = null;
+  }, []);
+
   const onDragStart = useCallback((e: DragEvent) => {
     if (!occupied) {
       e.preventDefault();
@@ -62,6 +84,7 @@ function EquipCell({
     }
     e.dataTransfer!.setData('text/plain', encodeDrag({ slot, source: 'equipment' }));
     e.dataTransfer!.effectAllowed = 'move';
+    hoveredItemTooltip.value = null;
   }, [occupied, slot]);
 
   const onDragOver = useCallback((e: DragEvent) => {
@@ -117,6 +140,8 @@ function EquipCell({
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
     >
       {occupied && info.glyph && info.fgColor
         ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} />
