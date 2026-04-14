@@ -124,9 +124,9 @@ export function CharacterPanel() {
             </div>
 
             <div class={styles.section}>
-              <div class={styles.heading}>Defense</div>
+              <div class={styles.heading}>Evasion</div>
               <div class={styles.twoCol}>
-                <StatRow name="Evasion" value={status.defense >= 0 ? `+${status.defense}` : String(status.defense)} />
+                <StatRow name="Evasion" value={status.evasion >= 0 ? `+${status.evasion}` : String(status.evasion)} />
                 <StatRow name="Armor" value={status.totalArmor} />
               </div>
               {hasBlock && (

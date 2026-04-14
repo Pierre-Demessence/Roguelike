@@ -105,7 +105,7 @@ interface CombatStats {
   maxHp: number;               // max(1, base + level × (growth + max(0, CON_mod)))
   maxMp: number;               // max(1, base + level × (growth + max(0, INT_mod)))
   accuracy: number;            // DEX_mod + weapon.accuracyBonus
-  defense: number;             // AGI_mod + Σ(equipment.evBonus)
+  evasion: number;             // AGI_mod + Σ(equipment.evBonus)
   totalArmor: number;          // Σ(equipment.acBonus)
   critChance: number;          // weapon.baseCrit + DEX_mod × K + LCK_mod × J
   fovRadius: number;           // BASE_FOV + PER_mod
@@ -118,7 +118,7 @@ interface CombatStats {
 
 - Stat clamping (`max(1, effectiveStat)`) happens ONCE inside
   `computeCombatStats()`, after summing base + race + equipment + buffs.
-- `baseEv` and `baseAc` do NOT exist on Fighter — all defense comes
+- `baseEv` and `baseAc` do NOT exist on Fighter — all evasion comes
   from attributes and equipment.
 - `level` is a field on Fighter (default 1, stub until leveling system).
 - `blocksRemaining` is a transient field on Fighter, reset each turn.

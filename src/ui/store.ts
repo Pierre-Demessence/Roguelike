@@ -67,9 +67,9 @@ export interface PlayerStatus {
   damageBonus: number;
   damageDice: number;
   damageSides: number;
-  defense: number;
   dex: number;
   dungeonLevel: number;
+  evasion: number;
   hp: number;
   int: number;
   inventoryItems: InventoryItemInfo[];

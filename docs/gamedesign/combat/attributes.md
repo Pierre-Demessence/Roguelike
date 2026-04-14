@@ -9,7 +9,7 @@ eight. Modifier formula applies identically to all.
 | **DEX** | Offensive | Precision, hand-eye coordination | Accuracy (to-hit), ranged damage bonus, crit chance, parry |
 | **INT** | Offensive | Magical knowledge | Spell power, max MP, item identification (future) |
 | **CON** | Defensive | Physical toughness | Max HP, poison/disease resist, HP regen rate |
-| **AGI** | Defensive | Bodily quickness | Evasion (dodge defense), AP pool (speed system, future), movement speed |
+| **AGI** | Defensive | Bodily quickness | Evasion, AP pool (speed system, future), movement speed |
 | **WIL** | Defensive | Mental fortitude | Magic resist, mental status resist (confusion, charm, fear) |
 | **PER** | Utility | Awareness, senses | FOV radius, trap detection, see hidden/stealthy enemies |
 | **LCK** | Hidden | Fortune (can go negative) | Crit chance nudge, loot quality modifier, random event outcomes |
@@ -61,7 +61,7 @@ single stat from being too dominant:
 | STR | Melee damage |
 | DEX | Accuracy, crit chance |
 | CON | Max HP |
-| AGI | Evasion (dodge defense) |
+| AGI | Evasion |
 | INT | Spell power, max MP (future) |
 | WIL | Magic resist (future) |
 | PER | FOV radius |

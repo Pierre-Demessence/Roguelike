@@ -37,9 +37,9 @@ export interface CombatStats {
   agiMod: number;
   conMod: number;
   critChance: number;
-  defense: number;
   dexMod: number;
   dualWieldReduction: number;
+  evasion: number;
   fovRadius: number;
   intMod: number;
   isDualWielding: boolean;
@@ -105,7 +105,7 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const dualWieldReduction = isDualWielding ? Math.floor(dexMod / 2) : 0;
 
   const accuracy = dexMod + weapon.accuracyBonus;
-  const defense = agiMod + totalEvBonus;
+  const evasion = agiMod + totalEvBonus;
   const critChance = weapon.baseCritChance + dexMod * CRIT_PER_DEX + lckMod * CRIT_PER_LCK;
 
   const level = fighter.level;
@@ -118,9 +118,9 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
     agiMod,
     conMod,
     critChance,
-    defense,
     dexMod,
     dualWieldReduction,
+    evasion,
     fovRadius,
     intMod,
     isDualWielding,
@@ -137,8 +137,8 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   };
 }
 
-export function computeHitChance(accuracy: number, defense: number): number {
-  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - defense) * HIT_CHANCE_PER_POINT));
+export function computeHitChance(accuracy: number, evasion: number): number {
+  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - evasion) * HIT_CHANCE_PER_POINT));
 }
 
 export interface AttackResult {
@@ -157,7 +157,7 @@ export function resolveAttack(
   defenderStats: CombatStats,
   defenderBlocksRemaining: number,
 ): AttackResult {
-  const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.defense);
+  const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.evasion);
   const hitRoll = Math.random() * 100;
   const hit = hitRoll < hitChance;
 

@@ -38,7 +38,7 @@ describe('clampStat', () => {
 // computeHitChance  –  clamp(50 + (acc-def)*2.5, 5, 100)
 // ---------------------------------------------------------------------------
 describe('computeHitChance', () => {
-  it('50% when accuracy equals defense', () => {
+  it('50% when accuracy equals evasion', () => {
     expect(computeHitChance(0, 0)).toBe(50);
     expect(computeHitChance(5, 5)).toBe(50);
   });
@@ -47,7 +47,7 @@ describe('computeHitChance', () => {
     expect(computeHitChance(10, 0)).toBe(75);
   });
 
-  it('decreases with defense advantage', () => {
+  it('decreases with evasion advantage', () => {
     expect(computeHitChance(0, 10)).toBe(25);
   });
 
@@ -84,7 +84,7 @@ describe('computeCombatStats', () => {
     expect(stats.lckMod).toBe(0);
 
     expect(stats.accuracy).toBe(0); // dexMod(0) + unarmed(0)
-    expect(stats.defense).toBe(0); // agiMod(0)
+    expect(stats.evasion).toBe(0); // agiMod(0)
     expect(stats.critChance).toBe(0); // unarmed(0) + 0*0.5 + 0*0.25
     expect(stats.totalArmor).toBe(0);
     expect(stats.maxHp).toBe(23); // max(1, 20 + 1*(3 + max(0, 0)))
@@ -117,7 +117,7 @@ describe('computeCombatStats', () => {
     expect(stats.lckMod).toBe(-2);
 
     expect(stats.accuracy).toBe(2); // dexMod(2) + unarmed(0)
-    expect(stats.defense).toBe(4); // agiMod(4)
+    expect(stats.evasion).toBe(4); // agiMod(4)
     // critChance: 0 + 2*0.5 + (-2)*0.25 = 0.5
     expect(stats.critChance).toBeCloseTo(0.5);
 
@@ -155,9 +155,9 @@ describe('resolveAttack', () => {
       agiMod: 0,
       conMod: 0,
       critChance: 0,
-      defense: 0,
       dexMod: 0,
       dualWieldReduction: 0,
+      evasion: 0,
       fovRadius: 10,
       intMod: 0,
       isDualWielding: false,
@@ -188,7 +188,7 @@ describe('resolveAttack', () => {
 
   it('miss returns 0 damage', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // hitRoll=99 > any reasonable hitChance
-    const result = resolveAttack(makeStats(), makeStats({ defense: 20 }), 0);
+    const result = resolveAttack(makeStats(), makeStats({ evasion: 20 }), 0);
     expect(result.hit).toBe(false);
     expect(result.damage).toBe(0);
     vi.restoreAllMocks();
