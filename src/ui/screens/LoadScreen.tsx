@@ -106,7 +106,7 @@ export function LoadScreen() {
                       {save.metadata?.mode === 'adventure' && (
                         <span class={styles.badge}>Adventure</span>
                       )}
-                      {save.isAutoSave && (
+                      {save.metadata?.mode !== 'permadeath' && save.metadata?.isAutoSave && (
                         <span class={styles.badge}>Auto</span>
                       )}
                     </div>
