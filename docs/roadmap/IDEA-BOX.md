@@ -106,7 +106,8 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | ✅ ~~Main menu screen~~ | ~~New Game, Continue, Settings, Quit~~ | ~~Short~~ |
 | ✅ ~~Pause menu~~ | ~~ESC → resume, settings, controls reference, quit~~ | ~~Short~~ |
 | ✅ ~~Drag-and-drop inventory~~ | ~~Visual grid with clickable slots and item comparison~~ | ~~Mid~~ |
-| Item tooltips | Hover to see stats and comparison with equipped gear | Short |
+| ✅ ~~Item tooltips~~ | ~~Hover to see stats in inventory/equipment panels~~ | ~~Short~~ |
+| Item comparison on hover | Compare hovered item stats with currently equipped gear | Short |
 | ✅ ~~Equipment slot display~~ | ~~HUD showing what's in each slot with icons~~ | ~~Short~~ |
 | Floating damage numbers | Numbers float above entities on hit/heal | Short |
 | Minimap | Corner overlay showing explored areas and current position | Mid |
@@ -122,7 +123,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | ✅ ~~**Mouse click-to-move**~~ | ~~**Click a tile on the canvas to move one step toward it**~~ | ~~**Short**~~ |
 | ✅ ~~**Multi-turn auto-pathing**~~ | ~~**Click a distant tile → character walks the full path over multiple turns, auto-stopping on enemy detection or obstacle**~~ | ~~**Mid**~~ |
 | ✅ ~~**Tile hover highlight**~~ | ~~**Highlight the tile under the mouse cursor on the canvas**~~ | ~~**Short**~~ |
-| **Tile info on hover** | **Show tile/entity info (terrain, enemy stats, items) in a tooltip or side panel when hovering** | **Short** |
+| ✅ ~~**Tile info on hover**~~ | ~~**Show tile/entity info (terrain, enemy stats, items) in a tooltip or side panel when hovering**~~ | ~~**Short**~~ |
 | **Right-click context menu** | **Context actions on tiles/entities: examine, attack, pick up, interact** | **Short** |
 | Screen shake / camera effects | Brief visual kick on crits and spell casts | Short |
 | Smooth transitions | Fade/slide between screens, inventory open/close, level change | Short |
@@ -131,6 +132,8 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | ✅ ~~Settings menu~~ | ~~Graphics, audio, gameplay speed, accessibility options~~ (renderer toggle only for now) | ~~Mid~~ |
 | Fullscreen toggle | Seamless windowed ↔ fullscreen switch | Short |
 | Visual theme selector | Dark, light, retro, high-contrast UI themes | Short |
+| Graphic pack selector | Choose between different sprite/tile packs; hot-swap at runtime | Short |
+| Translation / i18n | Multi-language support for UI text, messages, and item names | Mid |
 
 ## Accessibility
 
