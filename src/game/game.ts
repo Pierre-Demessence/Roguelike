@@ -10,7 +10,7 @@ import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { creature, materialItem } from '@/content/builders';
-import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
+import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass, getRace } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
@@ -1036,12 +1036,30 @@ export class Game {
       };
     });
 
+    const weapon = stats.weapon;
+    const strMod = stats.strMod;
+    const totalDmgBonus = strMod + weapon.damageBonus;
+    const damageExpr = totalDmgBonus === 0
+      ? `${weapon.damageDice}d${weapon.damageSides}`
+      : `${weapon.damageDice}d${weapon.damageSides}${totalDmgBonus > 0 ? '+' : ''}${totalDmgBonus}`;
+
+    const raceName = getRace(fighter.raceId).name;
+    const className = fighter.classId ? getGameClass(fighter.classId).name : '';
+
     playerStatus.value = {
       accuracy: stats.accuracy,
       agi: fighter.attributes.agi,
+      armorPenFlat: weapon.armorPenFlat,
+      armorPenPercent: weapon.armorPenPercent,
+      blockBypass: weapon.blockBypass,
+      blockChance: stats.shield?.blockChance ?? 0,
+      blockValue: stats.shield?.blockValue ?? 0,
       characterName: this.characterOptions?.name ?? '',
+      className,
       con: fighter.attributes.con,
       critChance: stats.critChance,
+      critMultiplier: weapon.critMultiplier,
+      damageExpr,
       defense: stats.defense,
       dex: fighter.attributes.dex,
       dungeonLevel: this.dungeonLevel,
@@ -1050,10 +1068,12 @@ export class Game {
       inventoryItems,
       lck: fighter.attributes.lck,
       level: fighter.level,
+      maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
       maxHp: fighter.maxHp,
       maxMp: fighter.maxMp,
       mp: fighter.mp,
       per: fighter.attributes.per,
+      raceName,
       str: fighter.attributes.str,
       totalArmor: stats.totalArmor,
       wil: fighter.attributes.wil,

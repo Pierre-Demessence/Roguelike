@@ -7,7 +7,6 @@ import styles from './CharacterPanel.module.css';
 
 function AttrRow({ name, value }: { name: string; value: number }) {
   const mod = attributeModifier(value);
-  const sign = mod >= 0 ? '+' : '';
   const modClass = mod < 0 ? `${styles.attrMod} ${styles.attrModNegative}` : styles.attrMod;
 
   return (
@@ -15,14 +14,25 @@ function AttrRow({ name, value }: { name: string; value: number }) {
       <span class={styles.attrName}>{name}</span>
       <span class={styles.attrValue}>
         {value}
-        <span class={modClass}>
-          {' '}
-          (
-          {sign}
-          {mod}
-          )
-        </span>
+        {mod !== 0 && (
+          <span class={modClass}>
+            {' '}
+            (
+            {mod > 0 ? '+' : ''}
+            {mod}
+            )
+          </span>
+        )}
       </span>
+    </div>
+  );
+}
+
+function StatRow({ name, value }: { name: string; value: string | number }) {
+  return (
+    <div class={styles.attrRow}>
+      <span class={styles.attrName}>{name}</span>
+      <span class={styles.attrValue}>{value}</span>
     </div>
   );
 }
@@ -32,12 +42,36 @@ export function CharacterPanel() {
   if (!status)
     return null;
 
+  const subtitle = [
+    `Lvl ${status.level}`,
+    status.raceName,
+    status.className,
+  ].filter(Boolean).join('  ');
+
+  const hasBlock = status.blockChance > 0;
+  const hasBlockBypass = status.blockBypass > 0;
+  const hasArmorPen = status.armorPenFlat > 0 || status.armorPenPercent > 0;
+
+  let armorPenLabel = '';
+  if (hasArmorPen) {
+    const parts: string[] = [];
+    if (status.armorPenFlat > 0)
+      parts.push(String(status.armorPenFlat));
+    if (status.armorPenPercent > 0)
+      parts.push(`${Math.round(status.armorPenPercent * 100)}%`);
+    armorPenLabel = parts.join(' + ');
+  }
+
   return (
-    <FloatingPanel id="character" title="Character (c)" minW={280} minH={100}>
+    <FloatingPanel id="character" title="Character (c)" minW={320} minH={100}>
       <div class={styles.root}>
-        {status.characterName && (
-          <div class={styles.name}>{status.characterName}</div>
-        )}
+        <div class={styles.header}>
+          {status.characterName && (
+            <div class={styles.name}>{status.characterName}</div>
+          )}
+          {subtitle && <div class={styles.subtitle}>{subtitle}</div>}
+        </div>
+
         <div class={styles.body}>
           <div class={styles.equipment}>
             <EquipmentGrid />
@@ -45,61 +79,62 @@ export function CharacterPanel() {
 
           <div class={styles.stats}>
             <div class={styles.section}>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>HP</span>
-                <span class={styles.attrValue}>
-                  {status.hp}
-                  /
-                  {status.maxHp}
-                </span>
-              </div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>MP</span>
-                <span class={styles.attrValue}>
-                  {status.mp}
-                  /
-                  {status.maxMp}
-                </span>
-              </div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>Depth</span>
-                <span class={styles.attrValue}>{status.dungeonLevel}</span>
+              <div class={styles.twoCol}>
+                <StatRow name="HP" value={`${status.hp}/${status.maxHp}`} />
+                <StatRow name="MP" value={`${status.mp}/${status.maxMp}`} />
               </div>
             </div>
 
             <div class={styles.section}>
               <div class={styles.heading}>Attributes</div>
-              <AttrRow name="STR" value={status.str} />
-              <AttrRow name="DEX" value={status.dex} />
-              <AttrRow name="INT" value={status.int} />
-              <AttrRow name="CON" value={status.con} />
-              <AttrRow name="AGI" value={status.agi} />
-              <AttrRow name="WIL" value={status.wil} />
-              <AttrRow name="PER" value={status.per} />
-              <AttrRow name="LCK" value={status.lck} />
+              <div class={styles.twoCol}>
+                <AttrRow name="STR" value={status.str} />
+                <AttrRow name="CON" value={status.con} />
+              </div>
+              <div class={styles.twoCol}>
+                <AttrRow name="DEX" value={status.dex} />
+                <AttrRow name="AGI" value={status.agi} />
+              </div>
+              <div class={styles.twoCol}>
+                <AttrRow name="INT" value={status.int} />
+                <AttrRow name="WIL" value={status.wil} />
+              </div>
+              <div class={styles.twoCol}>
+                <AttrRow name="PER" value={status.per} />
+                <AttrRow name="LCK" value={status.lck} />
+              </div>
             </div>
 
             <div class={styles.section}>
-              <div class={styles.heading}>Combat</div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>Acc</span>
-                <span class={styles.attrValue}>{status.accuracy}</span>
+              <div class={styles.heading}>Offense</div>
+              <div class={styles.twoCol}>
+                <StatRow name="Acc" value={status.accuracy >= 0 ? `+${status.accuracy}` : String(status.accuracy)} />
+                <StatRow name="Dmg" value={status.damageExpr} />
               </div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>Def</span>
-                <span class={styles.attrValue}>{status.defense}</span>
+              <div class={styles.twoCol}>
+                <StatRow name="Crit" value={`${status.critChance.toFixed(1)}%`} />
+                <StatRow name="Crit×" value={`${status.critMultiplier.toFixed(1)}`} />
               </div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>Armor</span>
-                <span class={styles.attrValue}>{status.totalArmor}</span>
+              {hasBlockBypass && (
+                <StatRow name="Blk Bypass" value={`${status.blockBypass}%`} />
+              )}
+              {hasArmorPen && (
+                <StatRow name="Armor Pen" value={armorPenLabel} />
+              )}
+            </div>
+
+            <div class={styles.section}>
+              <div class={styles.heading}>Defense</div>
+              <div class={styles.twoCol}>
+                <StatRow name="Evasion" value={status.defense >= 0 ? `+${status.defense}` : String(status.defense)} />
+                <StatRow name="Armor" value={status.totalArmor} />
               </div>
-              <div class={styles.attrRow}>
-                <span class={styles.attrName}>Crit</span>
-                <span class={styles.attrValue}>
-                  {status.critChance.toFixed(1)}
-                  %
-                </span>
-              </div>
+              {hasBlock && (
+                <StatRow
+                  name="Block"
+                  value={`${status.blockChance}% / ${status.blockValue}dmg / ${status.maxBlocksPerTurn}/turn`}
+                />
+              )}
             </div>
           </div>
         </div>

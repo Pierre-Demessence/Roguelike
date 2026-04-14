@@ -53,9 +53,17 @@ export interface InventoryItemInfo {
 export interface PlayerStatus {
   accuracy: number;
   agi: number;
+  armorPenFlat: number;
+  armorPenPercent: number;
+  blockBypass: number;
+  blockChance: number;
+  blockValue: number;
   characterName: string;
+  className: string;
   con: number;
   critChance: number;
+  critMultiplier: number;
+  damageExpr: string;
   defense: number;
   dex: number;
   dungeonLevel: number;
@@ -64,10 +72,12 @@ export interface PlayerStatus {
   inventoryItems: InventoryItemInfo[];
   lck: number;
   level: number;
+  maxBlocksPerTurn: number;
   maxHp: number;
   maxMp: number;
   mp: number;
   per: number;
+  raceName: string;
   str: number;
   totalArmor: number;
   wil: number;
