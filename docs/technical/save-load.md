@@ -4,7 +4,8 @@
 
 - Save data is stored in IndexedDB (default) or `localStorage` (fallback) as versioned JSON blobs.
 - Each character has its own isolated save slots: slot `0` (auto-save) and slot `1` (manual save).
-- A character registry tracks all created characters and their metadata.
+- Saves are **self-describing**: each envelope includes a lightweight header with character metadata.
+- Characters are discovered by scanning storage headers — no separate registry.
 - Characters are auto-named from a built-in fantasy name list on creation.
 - Each character has a **save mode** (`permadeath` or `adventure`) that governs slot availability and death behavior.
 
@@ -24,18 +25,18 @@
 
 ## Character System
 
-- Characters are tracked in a registry stored at `roguelike_characters` in localStorage.
-- Each character has a UUID, auto-generated name, and creation timestamp.
+- Characters are discovered by scanning save envelope headers in storage.
+- Each character has a UUID, auto-generated name, and save mode.
 - Maximum 10 characters. Delete a character to make room for new ones.
-- Deleting a character cascade-deletes all its save slots and metadata.
+- Deleting a character cascade-deletes all its save slots.
+- `createCharacter()` is a pure function — the character is persisted when the first auto-save fires.
+- A `saveIndex` signal in `src/ui/store.ts` caches the save list for reactive UI access.
 
 ### Storage Keys
 
 ```
-roguelike_characters           → CharacterRecord[]
-roguelike_save_{charId}_0      → auto-save blob
-roguelike_save_{charId}_1      → manual save blob
-roguelike_meta_{charId}        → per-character slot metadata
+roguelike_save_{charId}_0      → auto-save blob (with header)
+roguelike_save_{charId}_1      → manual save blob (with header)
 ```
 
 ### Key Files
@@ -134,20 +135,24 @@ SaveStorage (abstract base)           IndexedDBBackend (default)
 - **Backend selection**: `storage-provider.ts` probes IndexedDB on startup;
   falls back to localStorage automatically with a console warning.
 
-> **Storage split**: Only save blobs go through the `SaveStorage` abstraction
-> (IndexedDB or localStorage). Character registry and slot metadata are always
-> in localStorage for synchronous access from UI components.
+> All persistence — save blobs, character metadata, and slot listings — flows
+> through the `SaveStorage` abstraction. No direct localStorage access needed.
 
 ### Save Envelope
 
 Every save entry is wrapped in a JSON envelope:
 
 ```json
-{ "checksum": "<hex SHA-256>", "payload": "<serialized SaveBlob JSON>" }
+{
+  "checksum": "<hex SHA-256>",
+  "header": { "characterId": "...", "characterName": "...", "savedAt": "...", ... },
+  "payload": "<serialized SaveBlob JSON>"
+}
 ```
 
-The checksum covers the exact byte sequence of the payload string, making
-verification deterministic.
+The `header` stores lightweight metadata (`SaveSlotMetadata`) extracted at save
+time. It enables listing saves without parsing the full payload. The checksum
+covers the exact byte sequence of the payload string.
 
 ### Atomic Write Pipeline
 

@@ -5,99 +5,50 @@ import { storage } from './storage-provider';
 export interface CharacterRecord {
   id: string;
   name: string;
-  createdAt: string;
   mode: SaveMode;
 }
 
-const REGISTRY_KEY = 'roguelike_characters';
 export const MAX_CHARACTERS = 10;
 export const SLOTS_PER_CHARACTER = 2;
 export const AUTO_SAVE_SLOT = 0;
 export const MANUAL_SAVE_SLOT = 1;
+export const SAVE_KEY_PATTERN = /^roguelike_save_/;
 
-export function listCharacters(): CharacterRecord[] {
-  try {
-    const raw = localStorage.getItem(REGISTRY_KEY);
-    if (!raw)
-      return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed))
-      return [];
-    return parsed.filter(isCharacterRecord).map(normalizeRecord);
-  }
-  catch {
-    return [];
-  }
-}
+export async function listCharacters(): Promise<CharacterRecord[]> {
+  const entries = await storage.listSaves(SAVE_KEY_PATTERN);
+  const charMap = new Map<string, CharacterRecord>();
 
-export function getCharacter(id: string): CharacterRecord | null {
-  return listCharacters().find(c => c.id === id) ?? null;
+  for (const { header } of entries) {
+    const meta = header as Partial<{ characterId: string; characterName: string; mode: SaveMode }>;
+    if (typeof meta?.characterId !== 'string')
+      continue;
+    if (charMap.has(meta.characterId))
+      continue;
+
+    charMap.set(meta.characterId, {
+      id: meta.characterId,
+      name: typeof meta.characterName === 'string' ? meta.characterName : 'Unknown',
+      mode: meta.mode === 'permadeath' || meta.mode === 'adventure' ? meta.mode : 'adventure',
+    });
+  }
+
+  return [...charMap.values()];
 }
 
 export function createCharacter(name: string, mode: SaveMode): CharacterRecord {
-  const existing = listCharacters();
-  if (existing.length >= MAX_CHARACTERS) {
-    throw new Error(`Maximum of ${MAX_CHARACTERS} characters reached. Delete a character to start a new game.`);
-  }
-
-  const record: CharacterRecord = {
+  return {
     id: crypto.randomUUID(),
     name,
-    createdAt: new Date().toISOString(),
     mode,
   };
-
-  try {
-    writeRegistry([...existing, record]);
-  }
-  catch (error) {
-    if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-      throw new Error('Cannot create character because local storage is full.');
-    }
-    throw error;
-  }
-  return record;
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
-  const existing = listCharacters();
-  const filtered = existing.filter(c => c.id !== id);
-
   for (let slot = 0; slot < SLOTS_PER_CHARACTER; slot++) {
-    const key = getSlotKey(id, slot);
-    await storage.delete(key);
+    await storage.delete(getSlotKey(id, slot));
   }
-  localStorage.removeItem(getMetaKey(id));
-
-  writeRegistry(filtered);
 }
 
 export function getSlotKey(characterId: string, slotIndex: number): string {
   return `roguelike_save_${characterId}_${slotIndex}`;
-}
-
-export function getMetaKey(characterId: string): string {
-  return `roguelike_meta_${characterId}`;
-}
-
-function writeRegistry(characters: CharacterRecord[]): void {
-  localStorage.setItem(REGISTRY_KEY, JSON.stringify(characters));
-}
-
-function isCharacterRecord(value: unknown): value is CharacterRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return false;
-  const c = value as Partial<CharacterRecord>;
-  return typeof c.id === 'string'
-    && typeof c.name === 'string'
-    && typeof c.createdAt === 'string'
-    && Number.isFinite(Date.parse(c.createdAt));
-}
-
-// Backfill missing `mode` for legacy records created before permadeath support
-function normalizeRecord(value: CharacterRecord): CharacterRecord {
-  if (!value.mode) {
-    return { ...value, mode: 'adventure' as SaveMode };
-  }
-  return value;
 }

@@ -1,5 +1,6 @@
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item';
+import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
 
@@ -105,6 +106,7 @@ export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });
 export const autoPathOverlay = signal<{ x: number; y: number }[]>([]);
 export const loadScreenCharacterOnly = signal(false);
+export const saveIndex = signal<SaveSlotSummary[]>([]);
 
 export interface HoveredItemData {
   name: string;

@@ -16,11 +16,11 @@ import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
-import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter, listCharacters } from '@/persistence/character-registry';
+import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { saveMode } from '@/persistence/save-mode';
-import { deleteSlot, getMostRecentSlot, listAllSaves, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
+import { buildSlotView, deleteSlot, listAllSaves, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
 import { recoverOrphanedSaves } from '@/persistence/storage-provider';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
@@ -31,7 +31,7 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { autoPathOverlay, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, topScreen } from '@/ui/store';
+import { autoPathOverlay, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -98,6 +98,7 @@ export class Game {
 
     this.tryAutoLoadSpritePack();
     void recoverOrphanedSaves();
+    void this.refreshSaveIndex();
   }
 
   addSystem(system: System): void {
@@ -185,7 +186,9 @@ export class Game {
   }
 
   private async deleteCharacter(id: string): Promise<void> {
+    saveIndex.value = saveIndex.value.filter(s => s.characterId !== id);
     await deleteCharacterRecord(id);
+    await this.refreshSaveIndex();
   }
 
   dispose(): void {
@@ -238,24 +241,27 @@ export class Game {
   getActions(): EngineActions {
     return {
       cancelAutoPath: () => this.cancelAutoPath(),
-      getAllSaves: () => listAllSaves(),
+      getAllSaves: () => saveIndex.value,
       getCamera: () => this.renderer.getCamera(),
-      getMostRecentSave: () => getMostRecentSlot(),
-      getSaveSlots: () => this.currentCharacterId ? listSlots(this.currentCharacterId) : [],
+      getMostRecentSave: () => saveIndex.value[0] ?? null,
+      getSaveSlots: () => this.currentCharacterId ? buildSlotView(this.currentCharacterId, saveIndex.value) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteCharacter: id => this.deleteCharacter(id),
-      onDeleteSave: (characterId, index) => { void deleteSlot(characterId, index); },
       onLoadSave: (characterId, index) => { void this.loadFromSlot(characterId, index); },
       onNewGame: opts => this.startNewGame(opts),
       onQuit: () => this.quitToMenu(),
       onResume: () => this.resumeGame(),
-      onSaveToSlot: (index) => { void this.saveToSlot(index); },
+      onSaveToSlot: (index) => { void this.saveToSlot(index).then(() => this.refreshSaveIndex()); },
       onSetRenderer: type => this.setRenderer(type),
       onStartTestRoom: () => this.startTestRoom(),
       requestAutoPath: (x, y) => this.requestAutoPath(x, y),
       requestRender: () => this.requestRender(),
       submitAction: action => this.submitAction(action),
+      onDeleteSave: (characterId, index) => {
+        saveIndex.value = saveIndex.value.filter(s => !(s.characterId === characterId && s.index === index));
+        void deleteSlot(characterId, index).then(() => this.refreshSaveIndex());
+      },
     };
   }
 
@@ -564,6 +570,10 @@ export class Game {
     return materialItem(bt.id, mat.id);
   }
 
+  private async refreshSaveIndex(): Promise<void> {
+    saveIndex.value = await listAllSaves();
+  }
+
   private requestAutoPath(tx: number, ty: number): boolean {
     this.cancelAutoPath();
     if (this.state !== 'playing')
@@ -775,7 +785,15 @@ export class Game {
   }
 
   private startNewGame(opts: CharacterCreationOptions): void {
-    const characterName = opts.name.trim() || generateName(new Set(listCharacters().map(c => c.name)));
+    const uniqueCharIds = new Set(saveIndex.value.map(s => s.characterId));
+    if (uniqueCharIds.size >= MAX_CHARACTERS) {
+      return;
+    }
+
+    const usedNames = new Set(saveIndex.value.filter(s => s.metadata).map(s => s.metadata!.characterName));
+    const characterName = opts.name.trim() || generateName(usedNames);
+    // Character is not persisted until the first auto-save fires (~1 sec).
+    // The load screen won't list this character until then.
     const character = createCharacter(characterName, opts.mode);
 
     popAllScreens();
@@ -938,7 +956,7 @@ export class Game {
     playerStatus.value = {
       accuracy: stats.accuracy,
       agi: fighter.attributes.agi,
-      characterName: getCharacter(this.currentCharacterId ?? '')?.name ?? '',
+      characterName: this.characterOptions?.name ?? '',
       con: fighter.attributes.con,
       critChance: stats.critChance,
       defense: stats.defense,
@@ -996,6 +1014,7 @@ export class Game {
     try {
       await saveGameToSlot(this.currentCharacterId, 0, this);
       this.lastAutoSaveElapsed = this.elapsedTime;
+      await this.refreshSaveIndex();
       this.log.add('Game auto-saved.', {
         category: 'system',
         color: '#4a9',

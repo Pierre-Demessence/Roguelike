@@ -2,10 +2,9 @@ import type { SaveSlotSummary } from '@/persistence/save-slots';
 
 import { useState } from 'preact/hooks';
 
-import { deleteCharacter, listCharacters } from '@/persistence/character-registry';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 
-import { loadScreenCharacterOnly, playerStatus, popScreen, rendererType } from '../store';
+import { loadScreenCharacterOnly, playerStatus, popScreen, rendererType, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './LoadScreen.module.css';
 
@@ -13,17 +12,9 @@ export function LoadScreen() {
   const actions = useEngine();
   const characterOnly = loadScreenCharacterOnly.value;
 
-  function fetchSaves(): SaveSlotSummary[] {
-    const list = characterOnly ? actions.getSaveSlots() : actions.getAllSaves();
-    return list.filter(s => s.metadata !== null);
-  }
-
-  const [saves, setSaves] = useState<SaveSlotSummary[]>(fetchSaves);
+  const list = characterOnly ? actions.getSaveSlots() : actions.getAllSaves();
+  const saves = list.filter(s => s.metadata !== null);
   const [error, setError] = useState<string | null>(null);
-
-  function refreshSaves(): void {
-    setSaves(fetchSaves());
-  }
 
   function handleLoad(save: SaveSlotSummary): void {
     try {
@@ -32,7 +23,6 @@ export function LoadScreen() {
     }
     catch (loadError) {
       setError(getErrorMessage(loadError));
-      refreshSaves();
     }
   }
 
@@ -45,14 +35,8 @@ export function LoadScreen() {
       return;
     }
 
-    try {
-      setError(null);
-      actions.onDeleteSave(save.characterId, save.index);
-      refreshSaves();
-    }
-    catch (deleteError) {
-      setError(getErrorMessage(deleteError));
-    }
+    setError(null);
+    actions.onDeleteSave(save.characterId, save.index);
   }
 
   function handleDeleteAll(): void {
@@ -60,7 +44,10 @@ export function LoadScreen() {
       return;
     }
 
-    void Promise.all(listCharacters().map(char => deleteCharacter(char.id))).then(refreshSaves);
+    const uniqueCharIds = [...new Set(saveIndex.value.map(s => s.characterId))];
+    for (const id of uniqueCharIds) {
+      actions.onDeleteCharacter(id);
+    }
   }
 
   return (

@@ -8,12 +8,11 @@ import { useMemo, useState } from 'preact/hooks';
 import { BASELINE_RACE_ID, DEFAULT_CLASS_ID, DEFAULT_RACE_ID } from '@/config/character-creation';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getAllClasses, getAllClassIds, getAllRaces, getRace } from '@/content/registry';
-import { listCharacters } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
 
-import { popScreen } from '../store';
+import { popScreen, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './CharacterCreation.module.css';
 
@@ -109,7 +108,7 @@ export function CharacterCreation() {
   const canStart = !requiresClass(selectedRace) || !!effectiveClassId;
 
   function handleRandomName(): void {
-    const usedNames = new Set(listCharacters().map(c => c.name));
+    const usedNames = new Set(saveIndex.value.filter(s => s.metadata).map(s => s.metadata!.characterName));
     setName(generateName(usedNames));
   }
 

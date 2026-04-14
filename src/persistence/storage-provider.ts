@@ -42,4 +42,28 @@ export const storage: SaveStorage = await createStorage();
 
 export async function recoverOrphanedSaves(): Promise<void> {
   await storage.recoverOrphans(SAVE_KEY_PATTERN);
+  cleanupLegacyKeys();
+}
+
+// Remove pre-self-describing-saves keys that are now derived from envelope headers
+function cleanupLegacyKeys(): void {
+  if (typeof localStorage === 'undefined')
+    return;
+
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key)
+      continue;
+    if (key === 'roguelike_characters' || key.startsWith('roguelike_meta_'))
+      keysToRemove.push(key);
+  }
+
+  for (const key of keysToRemove) {
+    localStorage.removeItem(key);
+  }
+
+  if (keysToRemove.length > 0) {
+    console.warn(`[Storage] Cleaned up ${keysToRemove.length} legacy key(s).`);
+  }
 }

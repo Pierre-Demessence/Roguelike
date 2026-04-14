@@ -8,15 +8,11 @@ import styles from './SaveScreen.module.css';
 
 export function SaveScreen() {
   const actions = useEngine();
-  const [slots, setSlots] = useState<SaveSlotSummary[]>(() => actions.getSaveSlots());
+  const slots = actions.getSaveSlots();
   const [error, setError] = useState<string | null>(null);
 
   const characterName = playerStatus.value?.characterName
     || (slots[0]?.metadata?.characterName ?? slots[1]?.metadata?.characterName ?? 'Character');
-
-  function refreshSlots(): void {
-    setSlots(actions.getSaveSlots());
-  }
 
   function handleSave(slot: SaveSlotSummary): void {
     if (!slot.canManualSave) {
@@ -30,12 +26,10 @@ export function SaveScreen() {
     try {
       setError(null);
       actions.onSaveToSlot(slot.index);
-      refreshSlots();
       popScreen();
     }
     catch (saveError) {
       setError(getErrorMessage(saveError));
-      refreshSlots();
     }
   }
 

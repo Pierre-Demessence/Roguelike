@@ -1,5 +1,6 @@
 export interface SaveEnvelope {
   checksum: string;
+  header?: unknown;
   payload: string;
 }
 
@@ -12,8 +13,11 @@ export async function computeChecksum(data: string): Promise<string> {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function createEnvelope(data: string): Promise<SaveEnvelope> {
-  return { checksum: await computeChecksum(data), payload: data };
+export async function createEnvelope(data: string, header?: unknown): Promise<SaveEnvelope> {
+  const envelope: SaveEnvelope = { checksum: await computeChecksum(data), payload: data };
+  if (header !== undefined)
+    envelope.header = header;
+  return envelope;
 }
 
 export async function verifyEnvelope(envelope: SaveEnvelope): Promise<boolean> {
@@ -44,6 +48,25 @@ export abstract class SaveStorage {
     await this.rawDelete(`${key}_tmp`);
   }
 
+  async listSaves(keyPattern: RegExp): Promise<Array<{ header: unknown; key: string }>> {
+    const allKeys = await this.rawKeys();
+    const saveKeys = allKeys.filter(k => keyPattern.test(k) && !k.endsWith('_prev') && !k.endsWith('_tmp'));
+    const results: Array<{ header: unknown; key: string }> = [];
+
+    for (const key of saveKeys) {
+      const raw = await this.rawRead(key);
+      if (!raw)
+        continue;
+      const envelope = parseEnvelope(raw);
+      if (!envelope || !envelope.header)
+        continue;
+      if (await verifyEnvelope(envelope))
+        results.push({ header: envelope.header, key });
+    }
+
+    return results;
+  }
+
   async load(key: string): Promise<string | null> {
     const primary = await this.tryLoadVerified(key);
     if (primary !== null)
@@ -61,9 +84,9 @@ export abstract class SaveStorage {
   protected abstract rawDelete(key: string): Promise<void>;
 
   protected abstract rawKeys(): Promise<string[]>;
-
   protected abstract rawRead(key: string): Promise<string | null>;
   protected abstract rawWrite(key: string, data: string): Promise<void>;
+
   async recoverOrphans(keyPattern: RegExp): Promise<void> {
     const allKeys = await this.rawKeys();
     const tmpKeys = allKeys.filter(k => k.endsWith('_tmp') && keyPattern.test(k));
@@ -97,8 +120,8 @@ export abstract class SaveStorage {
     }
   }
 
-  async save(key: string, data: string): Promise<void> {
-    const envelope = await createEnvelope(data);
+  async save(key: string, data: string, header?: unknown): Promise<void> {
+    const envelope = await createEnvelope(data, header);
     const serialized = JSON.stringify(envelope);
 
     const existing = await this.rawRead(key);
