@@ -60,10 +60,7 @@ export function LoadScreen() {
       return;
     }
 
-    for (const char of listCharacters()) {
-      deleteCharacter(char.id);
-    }
-    refreshSaves();
+    void Promise.all(listCharacters().map(char => deleteCharacter(char.id))).then(refreshSaves);
   }
 
   return (

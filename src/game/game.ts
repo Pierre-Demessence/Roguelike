@@ -17,12 +17,12 @@ import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter, listCharacters } from '@/persistence/character-registry';
-import { recoverOrphanedSaves } from '@/persistence/local-storage-backend';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { saveMode } from '@/persistence/save-mode';
 import { deleteSlot, getMostRecentSlot, listAllSaves, listSlots, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
+import { recoverOrphanedSaves } from '@/persistence/storage-provider';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
@@ -184,8 +184,8 @@ export class Game {
     }
   }
 
-  private deleteCharacter(id: string): void {
-    deleteCharacterRecord(id);
+  private async deleteCharacter(id: string): Promise<void> {
+    await deleteCharacterRecord(id);
   }
 
   dispose(): void {
@@ -693,12 +693,9 @@ export class Game {
       pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
 
       if (saveMode.value === 'permadeath' && this.currentCharacterId) {
-        try {
-          deleteCharacterRecord(this.currentCharacterId);
-        }
-        catch (err) {
+        deleteCharacterRecord(this.currentCharacterId).catch((err) => {
           console.error('[permadeath] Failed to delete character saves:', err);
-        }
+        });
       }
     }
   }

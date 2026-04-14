@@ -21,7 +21,7 @@ export {
   MAX_CHARACTERS,
   SLOTS_PER_CHARACTER,
 } from './character-registry';
-export { recoverOrphanedSaves, storage } from './local-storage-backend';
+export { IndexedDBBackend } from './indexed-db-backend';
 export { MigrationRegistry, migrations } from './migrations';
 export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
@@ -37,3 +37,4 @@ export {
   saveToSlot,
 } from './save-slots';
 export { computeChecksum, createEnvelope, SaveStorage, verifyEnvelope } from './save-storage';
+export { recoverOrphanedSaves, storage } from './storage-provider';

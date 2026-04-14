@@ -91,14 +91,14 @@ describe('character-registry', () => {
     expect(() => createCharacter('Overflow', 'permadeath')).toThrow(/maximum/i);
   });
 
-  it('deletes a character and its data', () => {
+  it('deletes a character and its data', async () => {
     const char = createCharacter('Hero', 'permadeath');
 
     localStorage.setItem(getSlotKey(char.id, 0), 'blob0');
     localStorage.setItem(getSlotKey(char.id, 1), 'blob1');
     localStorage.setItem(getMetaKey(char.id), 'meta');
 
-    deleteCharacter(char.id);
+    await deleteCharacter(char.id);
 
     expect(listCharacters()).toHaveLength(0);
     expect(localStorage.getItem(getSlotKey(char.id, 0))).toBeNull();

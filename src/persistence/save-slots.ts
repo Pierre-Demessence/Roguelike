@@ -5,9 +5,9 @@ import type { Game } from '@/game/game';
 import { getGameClass, getRace } from '@/content/registry';
 
 import { AUTO_SAVE_SLOT, getCharacter, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
-import { storage } from './local-storage-backend';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
 import { canManualSave } from './save-mode';
+import { storage } from './storage-provider';
 
 export { AUTO_SAVE_SLOT } from './character-registry';
 export const MANUAL_SAVE_SLOT = 1;

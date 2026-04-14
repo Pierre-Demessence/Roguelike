@@ -33,11 +33,3 @@ export class LocalStorageBackend extends SaveStorage {
     localStorage.removeItem(tmpKey);
   }
 }
-
-export const storage = new LocalStorageBackend();
-
-const SAVE_KEY_PATTERN = /^roguelike_save_.+_\d+(_prev)?_tmp$/;
-
-export async function recoverOrphanedSaves(): Promise<void> {
-  await storage.recoverOrphans(SAVE_KEY_PATTERN);
-}

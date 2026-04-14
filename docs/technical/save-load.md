@@ -2,7 +2,7 @@
 
 ## Overview
 
-- Save data is stored in `localStorage` as versioned JSON blobs.
+- Save data is stored in IndexedDB (default) or `localStorage` (fallback) as versioned JSON blobs.
 - Each character has its own isolated save slots: slot `0` (auto-save) and slot `1` (manual save).
 - A character registry tracks all created characters and their metadata.
 - Characters are auto-named from a built-in fantasy name list on creation.
@@ -106,24 +106,37 @@ migrations.register(0, 1, (blob) => {
 ## Save Integrity (Sturdy Saves)
 
 Save data is protected by a layered defense against corruption and write
-failures, implemented via an abstract `SaveStorage` base class with a
-`LocalStorageBackend`.
+failures, implemented via an abstract `SaveStorage` base class with two
+concrete backends.
 
 ### Storage Layer Architecture
 
 ```
-SaveStorage (abstract base)           LocalStorageBackend
-├── save(): envelope + rotation       ├── rawWrite(): tmp → verify → swap
-├── load(): verify + _prev fallback   ├── rawRead(): localStorage.getItem
-├── delete(): real + _prev + _tmp     ├── rawDelete(): localStorage.removeItem
-└── recoverOrphans(): scan + promote  └── rawKeys(): enumerate localStorage
+SaveStorage (abstract base)           IndexedDBBackend (default)
+├── save(): envelope + rotation       ├── rawWrite(): IDB readwrite transaction
+├── load(): verify + _prev fallback   ├── rawRead(): IDB readonly transaction
+├── delete(): real + _prev + _tmp     ├── rawDelete(): IDB readwrite transaction
+└── recoverOrphans(): scan + promote  └── rawKeys(): getAllKeys()
+                                      LocalStorageBackend (fallback)
+                                      ├── rawWrite(): tmp → verify → swap
+                                      ├── rawRead(): localStorage.getItem
+                                      ├── rawDelete(): localStorage.removeItem
+                                      └── rawKeys(): enumerate localStorage
 ```
 
 - **Shared (base class)**: envelope wrapping, SHA-256 checksums, backup rotation
   (`_prev`), safe read with fallback, orphan recovery.
-- **Per-backend**: raw I/O and atomicity guarantees. localStorage uses a
-  `_tmp → verify → promote` dance; a future IndexedDB backend would use
-  built-in transactions instead.
+- **IndexedDB** (default): uses real IDB transactions for atomic writes.
+  Database `roguelike`, object store `saves`, out-of-line keys.
+- **localStorage** (fallback): used when IndexedDB is unavailable (e.g. some
+  private browsing modes). Uses a `_tmp → verify → promote` dance for manual
+  atomicity.
+- **Backend selection**: `storage-provider.ts` probes IndexedDB on startup;
+  falls back to localStorage automatically with a console warning.
+
+> **Storage split**: Only save blobs go through the `SaveStorage` abstraction
+> (IndexedDB or localStorage). Character registry and slot metadata are always
+> in localStorage for synchronous access from UI components.
 
 ### Save Envelope
 
@@ -170,8 +183,10 @@ roguelike_save_{charId}_{slot}_tmp    → temporary (during write only)
 
 - `src/persistence/save-storage.ts` — `SaveEnvelope`, `computeChecksum`,
   abstract `SaveStorage` class.
-- `src/persistence/local-storage-backend.ts` — `LocalStorageBackend`,
-  `recoverOrphanedSaves()`, singleton `storage` instance.
+- `src/persistence/indexed-db-backend.ts` — `IndexedDBBackend` (default).
+- `src/persistence/local-storage-backend.ts` — `LocalStorageBackend` (fallback).
+- `src/persistence/storage-provider.ts` — Backend factory, `storage` singleton,
+  `recoverOrphanedSaves()`.
 
 ## Legacy Migration
 

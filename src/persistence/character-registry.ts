@@ -1,5 +1,7 @@
 import type { SaveMode } from './save-mode';
 
+import { storage } from './storage-provider';
+
 export interface CharacterRecord {
   id: string;
   name: string;
@@ -57,13 +59,13 @@ export function createCharacter(name: string, mode: SaveMode): CharacterRecord {
   return record;
 }
 
-export function deleteCharacter(id: string): void {
+export async function deleteCharacter(id: string): Promise<void> {
   const existing = listCharacters();
   const filtered = existing.filter(c => c.id !== id);
 
   for (let slot = 0; slot < SLOTS_PER_CHARACTER; slot++) {
     const key = getSlotKey(id, slot);
-    localStorage.removeItem(key);
+    await storage.delete(key);
   }
   localStorage.removeItem(getMetaKey(id));
 
