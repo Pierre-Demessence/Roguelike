@@ -69,6 +69,13 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
     activeDragSlot.value = null;
   }, []);
 
+  const onDblClick = useCallback(() => {
+    if (item.itemEffect)
+      submitAction({ itemIndex: index, type: 'useItem' });
+    else if (item.equippableSlot)
+      submitAction({ itemIndex: index, slot: item.equippableSlot, type: 'equipToSlot' });
+  }, [index, item, submitAction]);
+
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
     const entries = buildInventoryMenuEntries(index, item, submitAction);
@@ -80,6 +87,7 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
     <div
       class={`item-slot ${dragOver ? 'drag-over' : ''}`}
       draggable
+      onDblClick={onDblClick}
       onContextMenu={onContextMenu}
       onDragStart={onDragStart}
       onDragOver={onDragOver}

@@ -124,6 +124,11 @@ function EquipCell({
     submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
   }, [slot, submitAction]);
 
+  const onDblClick = useCallback(() => {
+    if (occupied)
+      submitAction({ slot, type: 'unequip' });
+  }, [occupied, slot, submitAction]);
+
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
     const entries = buildEquipmentMenuEntries(slot, info, submitAction);
@@ -143,6 +148,7 @@ function EquipCell({
       class={cls}
       style={{ gridArea }}
       draggable={occupied}
+      onDblClick={onDblClick}
       onContextMenu={onContextMenu}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
