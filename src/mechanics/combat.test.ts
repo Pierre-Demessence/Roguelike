@@ -194,7 +194,7 @@ describe('resolveAttack', () => {
     vi.restoreAllMocks();
   });
 
-  it('hit always deals at least MIN_DAMAGE (1)', () => {
+  it('armor can fully negate damage to 0', () => {
     // Force hit (low roll), force no crit, defender has huge armor
     vi.spyOn(Math, 'random').mockReturnValue(0.01);
     const result = resolveAttack(
@@ -203,7 +203,7 @@ describe('resolveAttack', () => {
       0,
     );
     expect(result.hit).toBe(true);
-    expect(result.damage).toBe(1);
+    expect(result.damage).toBe(0);
     vi.restoreAllMocks();
   });
 
@@ -260,8 +260,8 @@ describe('resolveAttack', () => {
     );
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(true);
-    // blockValue(100) absorbs all raw damage → floored to 0 → min 1
-    expect(result.damage).toBe(1);
+    // blockValue(100) absorbs all raw damage → fully blocked to 0
+    expect(result.damage).toBe(0);
     vi.restoreAllMocks();
   });
 

@@ -19,12 +19,16 @@ race/class modifier point is meaningful.
 
 ## 3. Armor break → No
 
-Minimum 1 damage prevents total negation. Armor break may appear
+No global armor break mechanic. Block, armor, and resist can each
+fully negate an attack (0 damage) — this is intentional power
+progression (a knight should shrug off rats). Armor break may appear
 later as a weapon property or enchantment, not a global mechanic.
+If armor stacking trivializes mid-level enemies, a hardiness cap
+(ToME4-style) is the designated safety valve.
 
 ## 4. Crit timing → Before armor
 
-Raw → Crit → Block → Armor → Resist → Min 1. Crits punish
+Raw → Crit → Block → Armor → Resist. Crits punish
 armored targets. Armor still helps but crits have teeth.
 
 ## 5. Block model → Hybrid

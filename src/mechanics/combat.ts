@@ -13,7 +13,6 @@ import {
   DUAL_WIELD_OFF_PENALTY,
   HIT_CHANCE_PER_POINT,
   MAX_HIT_CHANCE,
-  MIN_DAMAGE,
   MIN_HIT_CHANCE,
 } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
@@ -188,6 +187,9 @@ export function resolveAttack(
         blocked = true;
         blockReduction = defenderStats.shield.blockValue;
         damage = Math.max(0, damage - blockReduction);
+        if (damage <= 0) {
+          return { blocked, blockReduction, critMultiplier: critMult, damage: 0, hit: true, hitChance, isCrit, rawDamage };
+        }
       }
     }
   }
@@ -195,9 +197,6 @@ export function resolveAttack(
   // Armor: percent pen first, then flat pen
   const effectiveArmor = Math.max(0, defenderStats.totalArmor * (1 - weapon.armorPenPercent) - weapon.armorPenFlat);
   damage = Math.max(0, damage - effectiveArmor);
-
-  // Min 1 damage on a hit
-  damage = Math.max(MIN_DAMAGE, damage);
 
   return { blocked, blockReduction, critMultiplier: critMult, damage, hit: true, hitChance, isCrit, rawDamage };
 }

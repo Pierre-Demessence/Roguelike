@@ -48,8 +48,8 @@ If testing shows armor trivialization, add a hardiness cap
 
 2. HIT CHECK
    accuracy = DEX_mod + weapon.accuracyBonus
-   defense  = AGI_mod + equipment.evBonus
-   hitChance = clamp(50 + (accuracy - defense) × 2.5, 5, 100)
+   evasion  = AGI_mod + equipment.evBonus
+   hitChance = clamp(50 + (accuracy - evasion) × 2.5, 5, 100)
    → Roll: if rand(100) >= hitChance → MISS, stop
 
 3. RAW DAMAGE
@@ -74,9 +74,9 @@ If testing shows armor trivialization, add a hardiness cap
 
 7. RESISTANCE (future, elemental/magic)
    damage × (1 - resistance%)
+   if damage ≤ 0 → RESISTED, stop
 
 8. APPLY
-   damage = max(1, damage)
    defender.hp -= damage
    if hp ≤ 0 → DEATH
 ```
