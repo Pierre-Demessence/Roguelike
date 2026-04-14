@@ -1,0 +1,32 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.header {
+  text-align: center;
+}
+
+.name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e0c080;
+  letter-spacing: 0.05em;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: #888;
+  letter-spacing: 0.05em;
+}
+
+.body {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.equipment {
+  flex-shrink: 0;
+  width: 130px;
+}

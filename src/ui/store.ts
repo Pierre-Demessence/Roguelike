@@ -118,6 +118,50 @@ export const rendererType = signal<'ascii' | 'tiles'>('tiles');
 export const diceDisplayMode = signal<DiceDisplayMode>('dice');
 export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
+
+/** Shared stat snapshot for displaying any entity's combat information in a panel. */
+export interface EntityStatus {
+  name?: string;
+  accuracy: number;
+  agi: number;
+  armorPenFlat: number;
+  armorPenPercent: number;
+  blockBypass: number;
+  blockChance: number;
+  blockValue: number;
+  className: string;
+  con: number;
+  critChance: number;
+  critMultiplier: number;
+  damageBonus: number;
+  damageDice: number;
+  damageSides: number;
+  dex: number;
+  equipment?: PlayerStatus['equipment'];
+  evasion: number;
+  fgColor?: string;
+  glyph?: string;
+  hp: number;
+  hpRegen: number;
+  int: number;
+  lck: number;
+  level: number;
+  materialId?: string;
+  maxBlocksPerTurn: number;
+  maxHp: number;
+  maxMp: number;
+  mp: number;
+  mpRegen: number;
+  per: number;
+  raceName: string;
+  spriteKey?: string;
+  str: number;
+  totalArmor: number;
+  wil: number;
+}
+
+export const inspectedEntity = signal<EntityStatus | null>(null);
+export const inspectedEntityId = signal<number | null>(null);
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });

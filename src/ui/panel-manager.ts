@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 import { HUD_STRIP_HEIGHT } from '@/ui/snap';
 
-export type PanelId = 'character' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
+export type PanelId = 'character' | 'inspect' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
@@ -29,6 +29,16 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     w: 350,
     x: window.innerWidth - 350 - OFFSET,
     y: OFFSET,
+    zIndex: 1,
+  },
+  'inspect': {
+    bgOpacity: 0.95,
+    collapsed: false,
+    h: 360,
+    open: false,
+    w: 350,
+    x: Math.floor((window.innerWidth - 350) / 2),
+    y: Math.floor((window.innerHeight - 360) / 2),
     zIndex: 1,
   },
   'inventory': {
@@ -122,6 +132,10 @@ export function togglePanel(id: PanelId): void {
 
 export function resetLayout(): void {
   panels.value = structuredClone(DEFAULT_PANELS);
+}
+
+export function resetDefaults(): Record<PanelId, PanelState> {
+  return structuredClone(DEFAULT_PANELS);
 }
 
 /** Reposition all panels so their title bars remain within the viewport. */

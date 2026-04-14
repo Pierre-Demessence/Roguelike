@@ -1,0 +1,88 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.header {
+  text-align: center;
+}
+
+.name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e0c080;
+  letter-spacing: 0.05em;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: #888;
+  letter-spacing: 0.05em;
+}
+
+.body {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.equipment {
+  flex-shrink: 0;
+  width: 130px;
+}
+
+.stats {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.section {
+  border-bottom: 1px solid #1a1a1a;
+  padding-bottom: 0.5rem;
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.heading {
+  font-size: 0.9rem;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 0.35rem;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.5rem;
+}
+
+.attrRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  padding: 1px 0;
+}
+
+.attrName {
+  color: #777;
+}
+
+.attrValue {
+  color: #ccc;
+}
+
+.attrMod {
+  color: #4a9;
+  margin-left: 0.25rem;
+}
+
+.attrModNegative {
+  color: #c66;
+}

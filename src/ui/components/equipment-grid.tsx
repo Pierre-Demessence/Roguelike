@@ -1,5 +1,5 @@
 import type { EquipmentSlot } from '@/components/equipment';
-import type { EquipmentSlotInfo } from '@/ui/store';
+import type { EquipmentSlotInfo, PlayerStatus } from '@/ui/store';
 
 import { signal } from '@preact/signals';
 import { useCallback, useState } from 'preact/hooks';
@@ -44,17 +44,19 @@ function EquipCell({
   gridArea,
   info,
   label,
+  readOnly,
   slot,
 }: {
   slot: EquipmentSlot;
   label: string;
   info: EquipmentSlotInfo;
   gridArea: string;
+  readOnly?: boolean;
 }) {
   const { submitAction } = useEngine();
   const occupied = info.entityId !== null;
   const [dragOver, setDragOver] = useState(false);
-  const compatible = activeDragSlot.value === slot;
+  const compatible = !readOnly && activeDragSlot.value === slot;
 
   const onMouseEnter = useCallback(() => {
     if (occupied && info.name) {
@@ -79,31 +81,31 @@ function EquipCell({
   }, []);
 
   const onDragStart = useCallback((e: DragEvent) => {
-    if (!occupied) {
+    if (readOnly || !occupied) {
       e.preventDefault();
       return;
     }
     e.dataTransfer!.setData('text/plain', encodeDrag({ slot, source: 'equipment' }));
     e.dataTransfer!.effectAllowed = 'move';
     hoveredItemTooltip.value = null;
-  }, [occupied, slot]);
+  }, [readOnly, occupied, slot]);
 
   const onDragOver = useCallback((e: DragEvent) => {
-    if (activeDragSlot.value !== slot)
+    if (readOnly || activeDragSlot.value !== slot)
       return;
     const raw = e.dataTransfer!.types.includes('text/plain');
     if (!raw)
       return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'move';
-  }, [slot]);
+  }, [readOnly, slot]);
 
   const onDragEnter = useCallback((e: DragEvent) => {
-    if (activeDragSlot.value !== slot)
+    if (readOnly || activeDragSlot.value !== slot)
       return;
     e.preventDefault();
     setDragOver(true);
-  }, [slot]);
+  }, [readOnly, slot]);
 
   const onDragLeave = useCallback(() => {
     setDragOver(false);
@@ -112,6 +114,8 @@ function EquipCell({
   const onDrop = useCallback((e: DragEvent) => {
     e.preventDefault();
     setDragOver(false);
+    if (readOnly)
+      return;
     const data = decodeDrag(e.dataTransfer!.getData('text/plain'));
     if (!data || data.source !== 'inventory' || data.index === undefined)
       return;
@@ -122,19 +126,21 @@ function EquipCell({
       return;
 
     submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
-  }, [slot, submitAction]);
+  }, [readOnly, slot, submitAction]);
 
   const onDblClick = useCallback(() => {
-    if (occupied)
+    if (!readOnly && occupied)
       submitAction({ slot, type: 'unequip' });
-  }, [occupied, slot, submitAction]);
+  }, [readOnly, occupied, slot, submitAction]);
 
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
+    if (readOnly)
+      return;
     const entries = buildEquipmentMenuEntries(slot, info, submitAction);
     if (entries.length > 0)
       contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
-  }, [slot, info, submitAction]);
+  }, [readOnly, slot, info, submitAction]);
 
   const cls = [
     'item-slot item-slot--equip',
@@ -147,7 +153,7 @@ function EquipCell({
     <div
       class={cls}
       style={{ gridArea }}
-      draggable={occupied}
+      draggable={!readOnly && occupied}
       onDblClick={onDblClick}
       onContextMenu={onContextMenu}
       onDragStart={onDragStart}
@@ -165,25 +171,23 @@ function EquipCell({
   );
 }
 
-export function EquipmentGrid() {
-  const status = playerStatus.value;
-  if (!status)
+export function EquipmentGrid({ equipment, readOnly }: { equipment?: PlayerStatus['equipment']; readOnly?: boolean } = {}) {
+  const eq = equipment ?? playerStatus.value?.equipment;
+  if (!eq)
     return null;
-
-  const eq = status.equipment;
 
   return (
     <div class="equip-grid">
-      <EquipCell slot={ES.Head} label="He" info={eq.head} gridArea="head" />
-      <EquipCell slot={ES.Cloak} label="Cl" info={eq.cloak} gridArea="cloak" />
-      <EquipCell slot={ES.Ring1} label="R1" info={eq.ring1} gridArea="r1" />
-      <EquipCell slot={ES.Amulet} label="Am" info={eq.amulet} gridArea="am" />
-      <EquipCell slot={ES.Ring2} label="R2" info={eq.ring2} gridArea="r2" />
-      <EquipCell slot={ES.MainHand} label="MH" info={eq.mainHand} gridArea="mh" />
-      <EquipCell slot={ES.Body} label="Bo" info={eq.body} gridArea="body" />
-      <EquipCell slot={ES.OffHand} label="OH" info={eq.offHand} gridArea="oh" />
-      <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" />
-      <EquipCell slot={ES.Feet} label="Fe" info={eq.feet} gridArea="feet" />
+      <EquipCell slot={ES.Head} label="He" info={eq.head} gridArea="head" readOnly={readOnly} />
+      <EquipCell slot={ES.Cloak} label="Cl" info={eq.cloak} gridArea="cloak" readOnly={readOnly} />
+      <EquipCell slot={ES.Ring1} label="R1" info={eq.ring1} gridArea="r1" readOnly={readOnly} />
+      <EquipCell slot={ES.Amulet} label="Am" info={eq.amulet} gridArea="am" readOnly={readOnly} />
+      <EquipCell slot={ES.Ring2} label="R2" info={eq.ring2} gridArea="r2" readOnly={readOnly} />
+      <EquipCell slot={ES.MainHand} label="MH" info={eq.mainHand} gridArea="mh" readOnly={readOnly} />
+      <EquipCell slot={ES.Body} label="Bo" info={eq.body} gridArea="body" readOnly={readOnly} />
+      <EquipCell slot={ES.OffHand} label="OH" info={eq.offHand} gridArea="oh" readOnly={readOnly} />
+      <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" readOnly={readOnly} />
+      <EquipCell slot={ES.Feet} label="Fe" info={eq.feet} gridArea="feet" readOnly={readOnly} />
     </div>
   );
 }

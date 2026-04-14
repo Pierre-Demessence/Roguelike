@@ -2,7 +2,7 @@ import type { DiceDisplayMode } from '@/mechanics/dice';
 import type { LogCategory } from '@/ui/message-log';
 import type { PanelId, PanelState } from '@/ui/panel-manager';
 
-import { clampPanelsToViewport, panels } from '@/ui/panel-manager';
+import { clampPanelsToViewport, panels, resetDefaults } from '@/ui/panel-manager';
 import { diceDisplayMode, logFilters, logViewMode, rendererType } from '@/ui/store';
 
 /** Per-save-file settings that travel with the save blob (renderer choice, log filters, panel layout). */
@@ -34,7 +34,7 @@ export function applySessionSettings(session: SessionSettings): void {
   rendererType.value = session.renderer;
   logFilters.value = new Set(session.logFilters);
   logViewMode.value = session.logViewMode;
-  panels.value = session.panelLayout;
+  panels.value = { ...resetDefaults(), ...session.panelLayout };
   clampPanelsToViewport();
 }
 

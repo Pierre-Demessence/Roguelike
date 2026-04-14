@@ -4,7 +4,7 @@ import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
-import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
+import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
@@ -34,7 +34,8 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { bringToFront, updatePanel } from '@/ui/panel-manager';
+import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, inspectedEntity, inspectedEntityId, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -160,6 +161,10 @@ export class Game {
         this.killCount++;
         this.tryAutoSave();
       }
+      if (inspectedEntityId.value === event.entityId) {
+        inspectedEntity.value = null;
+        inspectedEntityId.value = null;
+      }
     });
     this.world.events.on('ItemPickedUp', () => {
       this.tryAutoSave();
@@ -192,6 +197,98 @@ export class Game {
     }
   }
 
+  private computeEntityStatus(entityId: number): EntityStatus | null {
+    const r = this.world.renderables.get(entityId);
+    const fighter = this.world.fighters.get(entityId);
+    if (!r || !fighter)
+      return null;
+
+    const stats = computeCombatStats(this.world, entityId);
+    const weapon = stats.weapon;
+    const strMod = stats.strMod;
+    const totalDmgBonus = strMod + weapon.damageBonus;
+
+    const raceName = getRace(fighter.raceId).name;
+    const className = fighter.classId ? getGameClass(fighter.classId).name : '';
+
+    const equip = this.world.equipments.get(entityId);
+    let equipment: import('@/ui/store').PlayerStatus['equipment'] | undefined;
+    if (equip) {
+      const slotInfo = (slot: string): EquipmentSlotInfo => {
+        const itemId = equip.slots[slot as keyof typeof equip.slots] ?? null;
+        if (itemId === null)
+          return { name: null, entityId: null, fgColor: null, glyph: null };
+        const ir = this.world.renderables.get(itemId);
+        const eqp = this.world.equippables.get(itemId);
+        const item = this.world.items.get(itemId);
+        return {
+          name: ir?.name ?? null,
+          armorStats: eqp?.armorStats,
+          entityId: itemId,
+          fgColor: ir?.fgColor ?? null,
+          glyph: ir?.glyph ?? null,
+          itemEffect: item?.effect,
+          materialId: ir?.materialId,
+          requirements: eqp?.requirements,
+          shieldStats: eqp?.shieldStats,
+          spriteKey: ir?.spriteKey,
+          weaponStats: eqp?.weaponStats,
+        };
+      };
+      equipment = {
+        amulet: slotInfo(EquipmentSlot.Amulet),
+        body: slotInfo(EquipmentSlot.Body),
+        cloak: slotInfo(EquipmentSlot.Cloak),
+        feet: slotInfo(EquipmentSlot.Feet),
+        hands: slotInfo(EquipmentSlot.Hands),
+        head: slotInfo(EquipmentSlot.Head),
+        mainHand: slotInfo(EquipmentSlot.MainHand),
+        offHand: slotInfo(EquipmentSlot.OffHand),
+        ring1: slotInfo(EquipmentSlot.Ring1),
+        ring2: slotInfo(EquipmentSlot.Ring2),
+      };
+    }
+
+    return {
+      name: r.name,
+      accuracy: stats.accuracy,
+      agi: fighter.attributes.agi,
+      armorPenFlat: weapon.armorPenFlat,
+      armorPenPercent: weapon.armorPenPercent,
+      blockBypass: weapon.blockBypass,
+      blockChance: stats.shield?.blockChance ?? 0,
+      blockValue: stats.shield?.blockValue ?? 0,
+      className,
+      con: fighter.attributes.con,
+      critChance: stats.critChance,
+      critMultiplier: weapon.critMultiplier,
+      damageBonus: totalDmgBonus,
+      damageDice: weapon.damageDice,
+      damageSides: weapon.damageSides,
+      dex: fighter.attributes.dex,
+      equipment,
+      evasion: stats.evasion,
+      fgColor: r.fgColor,
+      glyph: r.glyph,
+      hp: fighter.hp,
+      hpRegen: stats.hpRegen,
+      int: fighter.attributes.int,
+      lck: fighter.attributes.lck,
+      level: fighter.level,
+      maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
+      maxHp: fighter.maxHp,
+      maxMp: fighter.maxMp,
+      mp: fighter.mp,
+      mpRegen: stats.mpRegen,
+      per: fighter.attributes.per,
+      raceName,
+      spriteKey: r.spriteKey,
+      str: fighter.attributes.str,
+      totalArmor: stats.totalArmor,
+      wil: fighter.attributes.wil,
+    };
+  }
+
   private async deleteCharacter(id: string): Promise<void> {
     saveIndex.value = saveIndex.value.filter(s => s.characterId !== id);
     await deleteCharacterRecord(id);
@@ -217,6 +314,15 @@ export class Game {
 
     const fighter = this.world.fighters.get(entityId);
     if (fighter) {
+      const status = this.computeEntityStatus(entityId);
+      if (status) {
+        inspectedEntity.value = status;
+        inspectedEntityId.value = entityId;
+        contextMenu.value = null;
+        updatePanel('inspect', { open: true });
+        bringToFront('inspect');
+      }
+
       const { agi, con, dex, int, str, wil } = fighter.attributes;
       this.log.add(
         `${r.name} — Lvl ${fighter.level} | HP ${fighter.hp}/${fighter.maxHp} | STR ${str} DEX ${dex} INT ${int} CON ${con} AGI ${agi} WIL ${wil}`,
@@ -1009,34 +1115,9 @@ export class Game {
   }
 
   private syncPlayerStatus(): void {
-    const fighter = this.world.fighters.get(this.playerId);
-    if (!fighter)
+    const base = this.computeEntityStatus(this.playerId);
+    if (!base)
       return;
-
-    const stats = computeCombatStats(this.world, this.playerId);
-    const equip = this.world.equipments.get(this.playerId);
-
-    const slotInfo = (slot: string): EquipmentSlotInfo => {
-      const itemId = equip?.slots[slot as keyof typeof equip.slots] ?? null;
-      if (itemId === null)
-        return { name: null, entityId: null, fgColor: null, glyph: null };
-      const r = this.world.renderables.get(itemId);
-      const eqp = this.world.equippables.get(itemId);
-      const item = this.world.items.get(itemId);
-      return {
-        name: r?.name ?? null,
-        armorStats: eqp?.armorStats,
-        entityId: itemId,
-        fgColor: r?.fgColor ?? null,
-        glyph: r?.glyph ?? null,
-        itemEffect: item?.effect,
-        materialId: r?.materialId,
-        requirements: eqp?.requirements,
-        shieldStats: eqp?.shieldStats,
-        spriteKey: r?.spriteKey,
-        weaponStats: eqp?.weaponStats,
-      };
-    };
 
     const inv = this.world.inventories.get(this.playerId);
     const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
@@ -1059,60 +1140,23 @@ export class Game {
       };
     });
 
-    const weapon = stats.weapon;
-    const strMod = stats.strMod;
-    const totalDmgBonus = strMod + weapon.damageBonus;
-
-    const raceName = getRace(fighter.raceId).name;
-    const className = fighter.classId ? getGameClass(fighter.classId).name : '';
-
     playerStatus.value = {
-      accuracy: stats.accuracy,
-      agi: fighter.attributes.agi,
-      armorPenFlat: weapon.armorPenFlat,
-      armorPenPercent: weapon.armorPenPercent,
-      blockBypass: weapon.blockBypass,
-      blockChance: stats.shield?.blockChance ?? 0,
-      blockValue: stats.shield?.blockValue ?? 0,
+      ...base,
       characterName: this.characterOptions?.name ?? '',
-      className,
-      con: fighter.attributes.con,
-      critChance: stats.critChance,
-      critMultiplier: weapon.critMultiplier,
-      damageBonus: totalDmgBonus,
-      damageDice: weapon.damageDice,
-      damageSides: weapon.damageSides,
-      dex: fighter.attributes.dex,
       dungeonLevel: this.dungeonLevel,
-      evasion: stats.evasion,
       gameTime: formatGameTime(this.gameSeconds, DEFAULT_TIME_CONFIG),
-      hp: fighter.hp,
-      hpRegen: stats.hpRegen,
-      int: fighter.attributes.int,
       inventoryItems,
-      lck: fighter.attributes.lck,
-      level: fighter.level,
-      maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
-      maxHp: fighter.maxHp,
-      maxMp: fighter.maxMp,
-      mp: fighter.mp,
-      mpRegen: stats.mpRegen,
-      per: fighter.attributes.per,
-      raceName,
-      str: fighter.attributes.str,
-      totalArmor: stats.totalArmor,
-      wil: fighter.attributes.wil,
-      equipment: {
-        amulet: slotInfo(EquipmentSlot.Amulet),
-        body: slotInfo(EquipmentSlot.Body),
-        cloak: slotInfo(EquipmentSlot.Cloak),
-        feet: slotInfo(EquipmentSlot.Feet),
-        hands: slotInfo(EquipmentSlot.Hands),
-        head: slotInfo(EquipmentSlot.Head),
-        mainHand: slotInfo(EquipmentSlot.MainHand),
-        offHand: slotInfo(EquipmentSlot.OffHand),
-        ring1: slotInfo(EquipmentSlot.Ring1),
-        ring2: slotInfo(EquipmentSlot.Ring2),
+      equipment: base.equipment ?? {
+        amulet: { name: null, entityId: null, fgColor: null, glyph: null },
+        body: { name: null, entityId: null, fgColor: null, glyph: null },
+        cloak: { name: null, entityId: null, fgColor: null, glyph: null },
+        feet: { name: null, entityId: null, fgColor: null, glyph: null },
+        hands: { name: null, entityId: null, fgColor: null, glyph: null },
+        head: { name: null, entityId: null, fgColor: null, glyph: null },
+        mainHand: { name: null, entityId: null, fgColor: null, glyph: null },
+        offHand: { name: null, entityId: null, fgColor: null, glyph: null },
+        ring1: { name: null, entityId: null, fgColor: null, glyph: null },
+        ring2: { name: null, entityId: null, fgColor: null, glyph: null },
       },
     };
   }

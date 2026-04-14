@@ -5,6 +5,7 @@ import { HudStrip } from './components/HudStrip';
 import { ItemTooltipOverlay } from './components/ItemTooltip';
 import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
+import { InspectPanel } from './panels/InspectPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { MinimapPanel } from './panels/MinimapPanel';
@@ -31,6 +32,7 @@ export function App({ actions }: AppProps) {
   return (
     <UIContext.Provider value={actions}>
       {showPanels && <CharacterPanel />}
+      {showPanels && <InspectPanel />}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
       {showPanels && <MinimapPanel />}

@@ -27,6 +27,7 @@
   - [Decision Log](design/combat/decisions.md) — resolved design questions with rationale
 - [Race & Class System](design/race-class.md) — race/class axes, compatibility, stat derivation
 - [Material × Base Type System](design/material-system.md) — item decomposition, stat computation
+- [AI Behavior System](design/ai-behaviors.md) — architecture options, behavior catalog, creature personalities
 
 ### Research
 
