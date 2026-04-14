@@ -7,6 +7,7 @@ const PANEL_KEYS: Record<string, PanelId> = {
   c: 'character',
   i: 'inventory',
   l: 'message-log',
+  m: 'minimap',
 };
 
 function handlePanelKey(e: KeyboardEvent): void {

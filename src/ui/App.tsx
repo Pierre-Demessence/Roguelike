@@ -6,6 +6,7 @@ import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
+import { MinimapPanel } from './panels/MinimapPanel';
 import { PanelLauncher } from './panels/PanelLauncher';
 import { CharacterCreation } from './screens/CharacterCreation';
 import { DeathScreen } from './screens/DeathScreen';
@@ -31,6 +32,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <CharacterPanel />}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
+      {showPanels && <MinimapPanel />}
       {showPanels && <PanelLauncher />}
       {showPanels && <HudStrip />}
       {showPanels && <MapTooltip />}

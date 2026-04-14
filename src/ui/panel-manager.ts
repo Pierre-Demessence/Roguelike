@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 import { HUD_STRIP_HEIGHT } from '@/ui/snap';
 
-export type PanelId = 'character' | 'inventory' | 'message-log' | 'launcher';
+export type PanelId = 'character' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
@@ -60,6 +60,16 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     x: OFFSET,
     y: window.innerHeight - 250 - HUD_STRIP_HEIGHT - OFFSET,
     zIndex: 3,
+  },
+  'minimap': {
+    bgOpacity: 0.9,
+    collapsed: false,
+    h: 200,
+    open: true,
+    w: 200,
+    x: window.innerWidth - 200 - OFFSET,
+    y: window.innerHeight - 200 - HUD_STRIP_HEIGHT - OFFSET,
+    zIndex: 4,
   },
 };
 

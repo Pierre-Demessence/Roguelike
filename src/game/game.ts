@@ -24,6 +24,7 @@ import { buildSlotView, deleteSlot, listAllSaves, loadFromSlot as loadGameFromSl
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
 import { recoverOrphanedSaves } from '@/persistence/storage-provider';
 import { AsciiRenderer } from '@/rendering/ascii-renderer';
+import { MinimapRenderer } from '@/rendering/minimap-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
 import { aiSystem, fovSystem, playerActionSystem, renderSystem } from '@/systems';
@@ -70,6 +71,7 @@ export class Game {
   private log: MessageLog;
   private logEntryId = 0;
   private map: GameMap = null!;
+  private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
   private playerId: EntityId = -1;
   private renderer: BaseRenderer;
@@ -257,6 +259,7 @@ export class Game {
       onStartTestRoom: () => this.startTestRoom(),
       requestAutoPath: (x, y) => this.requestAutoPath(x, y),
       requestRender: () => this.requestRender(),
+      setMinimapCanvas: canvas => this.setMinimapCanvas(canvas),
       submitAction: action => this.submitAction(action),
       onDeleteSave: (characterId, index) => {
         saveIndex.value = saveIndex.value.filter(s => !(s.characterId === characterId && s.index === index));
@@ -317,6 +320,7 @@ export class Game {
     this.cancelAutoPath();
     this.dungeonLevel++;
     this.generateLevel();
+    this.refreshMinimapSize();
     this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
       category: 'system',
       color: '#ff0',
@@ -570,8 +574,23 @@ export class Game {
     return materialItem(bt.id, mat.id);
   }
 
+  private refreshMinimapSize(): void {
+    if (!this.map)
+      return;
+    const canvas = this.minimap.getCanvas();
+    if (canvas) {
+      this.minimap.updateSize(canvas.width || 200, canvas.height || 200, this.map.width, this.map.height);
+    }
+  }
+
   private async refreshSaveIndex(): Promise<void> {
     saveIndex.value = await listAllSaves();
+  }
+
+  private renderMinimap(): void {
+    if (!this.map)
+      return;
+    this.minimap.render(this.map, this.world, this.playerId, this.renderer.getCamera());
   }
 
   private requestAutoPath(tx: number, ty: number): boolean {
@@ -606,6 +625,7 @@ export class Game {
       return;
     const ctx = this.buildContext();
     renderSystem.run(ctx);
+    this.renderMinimap();
   }
 
   private resumeGame(): void {
@@ -695,6 +715,7 @@ export class Game {
     this.world.clearAllDirty();
     this.syncPlayerStatus();
     this.syncLogMessages();
+    this.renderMinimap();
 
     if (this.world.dead.has(this.playerId)) {
       this.lastTickTime = null;
@@ -734,6 +755,14 @@ export class Game {
       this.autoPathRafId = 0;
       this.runAutoPathStep();
     }, AUTO_PATH_STEP_DELAY_MS) as unknown as number;
+  }
+
+  private setMinimapCanvas(canvas: HTMLCanvasElement | null): void {
+    this.minimap.setCanvas(canvas);
+    if (canvas && this.map) {
+      this.minimap.updateSize(canvas.width || 200, canvas.height || 200, this.map.width, this.map.height);
+      this.renderMinimap();
+    }
   }
 
   private setRenderer(type: 'ascii' | 'tiles'): void {

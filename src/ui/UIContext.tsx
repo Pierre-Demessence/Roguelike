@@ -46,6 +46,7 @@ export interface EngineActions {
   onStartTestRoom: () => void;
   requestAutoPath: (x: number, y: number) => boolean;
   requestRender: () => void;
+  setMinimapCanvas: (canvas: HTMLCanvasElement | null) => void;
   submitAction: (action: ActionType) => void;
 }
 

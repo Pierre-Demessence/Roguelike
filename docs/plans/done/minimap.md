@@ -16,35 +16,35 @@ Add a draggable FloatingPanel minimap showing the full dungeon. A `MinimapRender
 
 ### Phase 1: Core Minimap Renderer
 
-- [ ] Add `MINIMAP_CELL_SIZE = 4` constant in `src/config/constants.ts`
-- [ ] Create `src/rendering/minimap-renderer.ts` — `MinimapRenderer` class
+- [x] Add `MINIMAP_CELL_SIZE = 4` constant in `src/config/constants.ts`
+- [x] Create `src/rendering/minimap-renderer.ts` — `MinimapRenderer` class
   - `setCanvas(canvas | null)` — swap canvas at runtime
   - `updateSize(panelW, panelH, mapW, mapH)` — compute `cellSize`, set canvas dimensions, center map
   - `render(map, world, playerId, camera)` — draw tiles (explored/visible colors from `COLORS`), entity dots (player=green, enemies=red, items=cyan), viewport rect outline
   - Fields: `offsetX/offsetY` (future pan, default 0), `cellSize` (computed)
-- [ ] Export `MinimapRenderer` from `src/rendering/index.ts`
+- [x] Export `MinimapRenderer` from `src/rendering/index.ts`
 
 ### Phase 2: Panel Integration
 
-- [ ] Extend `PanelId` in `src/ui/panel-manager.ts` — add `'minimap'` to union + `DEFAULT_PANELS` entry (bottom-right, open by default)
-- [ ] Create `src/ui/panels/MinimapPanel.tsx` — Preact component wrapping `FloatingPanel id="minimap"` with `<canvas ref>`, calls `actions.setMinimapCanvas()` on mount/unmount
-- [ ] Add `setMinimapCanvas` to `EngineActions` in `src/ui/UIContext.ts`
-- [ ] Wire into `Game` class (`src/game/game.ts`):
+- [x] Extend `PanelId` in `src/ui/panel-manager.ts` — add `'minimap'` to union + `DEFAULT_PANELS` entry (bottom-right, open by default)
+- [x] Create `src/ui/panels/MinimapPanel.tsx` — Preact component wrapping `FloatingPanel id="minimap"` with `<canvas ref>`, calls `actions.setMinimapCanvas()` on mount/unmount
+- [x] Add `setMinimapCanvas` to `EngineActions` in `src/ui/UIContext.ts`
+- [x] Wire into `Game` class (`src/game/game.ts`):
   - `private minimap: MinimapRenderer | null`
   - Implement `setMinimapCanvas(canvas)` — create/destroy renderer
   - Call `minimap?.render()` in `requestRender()` and after `runSystems()`
   - Call `minimap?.updateSize()` on level transitions
   - Add to `getActions()` return object
-- [ ] Render `<MinimapPanel />` in `src/ui/App.tsx`
+- [x] Render `<MinimapPanel />` in `src/ui/App.tsx`
 
 ### Phase 3: Toggle & Launcher
 
-- [ ] Add `m: 'minimap'` keybind in `src/ui/panel-keys.ts`
-- [ ] Add 🗺️ Map button in `src/ui/panels/PanelLauncher.tsx`
+- [x] Add `m: 'minimap'` keybind in `src/ui/panel-keys.ts`
+- [x] Add 🗺️ Map button in `src/ui/panels/PanelLauncher.tsx`
 
 ### Phase 4: Tests & Docs
 
-- [ ] Unit tests in `src/rendering/minimap-renderer.test.ts`
+- [x] Unit tests in `src/rendering/minimap-renderer.test.ts`
 - [ ] Update `docs/features.md` with minimap entry
 - [ ] Move this plan to `docs/plans/done/`
 
