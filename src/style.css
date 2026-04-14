@@ -194,7 +194,7 @@ body {
     ".    head   cloak"
     "r1   am     r2"
     "mh   body   oh"
-    ".    feet   .";
+    "hands    feet   .";
   grid-template-columns: repeat(3, 40px);
   grid-template-rows: repeat(4, 40px);
   gap: 3px;

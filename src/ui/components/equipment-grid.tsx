@@ -176,7 +176,7 @@ export function EquipmentGrid() {
       <EquipCell slot={ES.MainHand} label="MH" info={eq.mainHand} gridArea="mh" />
       <EquipCell slot={ES.Body} label="Bo" info={eq.body} gridArea="body" />
       <EquipCell slot={ES.OffHand} label="OH" info={eq.offHand} gridArea="oh" />
-      {/* <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" /> */}
+      <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" />
       <EquipCell slot={ES.Feet} label="Fe" info={eq.feet} gridArea="feet" />
     </div>
   );
