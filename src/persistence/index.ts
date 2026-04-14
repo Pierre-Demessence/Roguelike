@@ -10,6 +10,7 @@ export type {
 } from './save-load';
 export type { SaveMode } from './save-mode';
 export type { SaveSlotMetadata, SaveSlotSummary } from './save-slots';
+export type { SaveEnvelope } from './save-storage';
 
 export {
   AUTO_SAVE_SLOT,
@@ -20,6 +21,7 @@ export {
   MAX_CHARACTERS,
   SLOTS_PER_CHARACTER,
 } from './character-registry';
+export { recoverOrphanedSaves, storage } from './local-storage-backend';
 export { MigrationRegistry, migrations } from './migrations';
 export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
@@ -34,3 +36,4 @@ export {
   MANUAL_SAVE_SLOT,
   saveToSlot,
 } from './save-slots';
+export { computeChecksum, createEnvelope, SaveStorage, verifyEnvelope } from './save-storage';

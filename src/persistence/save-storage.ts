@@ -1,0 +1,127 @@
+export interface SaveEnvelope {
+  checksum: string;
+  payload: string;
+}
+
+const TMP_SUFFIX = /_tmp$/;
+
+export async function computeChecksum(data: string): Promise<string> {
+  const encoded = new TextEncoder().encode(data);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function createEnvelope(data: string): Promise<SaveEnvelope> {
+  return { checksum: await computeChecksum(data), payload: data };
+}
+
+export async function verifyEnvelope(envelope: SaveEnvelope): Promise<boolean> {
+  return (await computeChecksum(envelope.payload)) === envelope.checksum;
+}
+
+function parseEnvelope(raw: string): SaveEnvelope | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed
+      && typeof parsed === 'object'
+      && !Array.isArray(parsed)
+      && typeof (parsed as SaveEnvelope).checksum === 'string'
+      && typeof (parsed as SaveEnvelope).payload === 'string'
+    ) {
+      return parsed as SaveEnvelope;
+    }
+  }
+  catch { /* corrupt or non-envelope data */ }
+  return null;
+}
+
+export abstract class SaveStorage {
+  async delete(key: string): Promise<void> {
+    await this.rawDelete(key);
+    await this.rawDelete(`${key}_prev`);
+    await this.rawDelete(`${key}_tmp`);
+  }
+
+  async load(key: string): Promise<string | null> {
+    const primary = await this.tryLoadVerified(key);
+    if (primary !== null)
+      return primary;
+
+    const backup = await this.tryLoadVerified(`${key}_prev`);
+    if (backup !== null) {
+      console.warn(`[SaveStorage] Primary save "${key}" corrupt — loaded backup. Minor data loss possible.`);
+      return backup;
+    }
+
+    return null;
+  }
+
+  protected abstract rawDelete(key: string): Promise<void>;
+
+  protected abstract rawKeys(): Promise<string[]>;
+
+  protected abstract rawRead(key: string): Promise<string | null>;
+  protected abstract rawWrite(key: string, data: string): Promise<void>;
+  async recoverOrphans(keyPattern: RegExp): Promise<void> {
+    const allKeys = await this.rawKeys();
+    const tmpKeys = allKeys.filter(k => k.endsWith('_tmp') && keyPattern.test(k));
+
+    for (const tmpKey of tmpKeys) {
+      const realKey = tmpKey.replace(TMP_SUFFIX, '');
+      const tmpRaw = await this.rawRead(tmpKey);
+      if (!tmpRaw) {
+        await this.rawDelete(tmpKey);
+        continue;
+      }
+
+      const envelope = parseEnvelope(tmpRaw);
+      if (!envelope || !(await verifyEnvelope(envelope))) {
+        console.warn(`[SaveStorage] Orphaned key "${tmpKey}" has invalid data — removing.`);
+        await this.rawDelete(tmpKey);
+        continue;
+      }
+
+      const realRaw = await this.rawRead(realKey);
+      const realValid = realRaw !== null
+        && parseEnvelope(realRaw) !== null
+        && await verifyEnvelope(parseEnvelope(realRaw)!);
+
+      if (!realValid) {
+        console.warn(`[SaveStorage] Promoting orphaned key "${tmpKey}" → "${realKey}".`);
+        await this.rawWrite(realKey, tmpRaw);
+      }
+
+      await this.rawDelete(tmpKey);
+    }
+  }
+
+  async save(key: string, data: string): Promise<void> {
+    const envelope = await createEnvelope(data);
+    const serialized = JSON.stringify(envelope);
+
+    const existing = await this.rawRead(key);
+    if (existing !== null) {
+      await this.rawWrite(`${key}_prev`, existing);
+    }
+
+    await this.rawWrite(key, serialized);
+  }
+
+  private async tryLoadVerified(key: string): Promise<string | null> {
+    const raw = await this.rawRead(key);
+    if (raw === null)
+      return null;
+
+    const envelope = parseEnvelope(raw);
+    if (!envelope)
+      return null;
+
+    if (await verifyEnvelope(envelope)) {
+      return envelope.payload;
+    }
+
+    return null;
+  }
+}

@@ -5,6 +5,7 @@ import type { Game } from '@/game/game';
 import { getGameClass, getRace } from '@/content/registry';
 
 import { AUTO_SAVE_SLOT, getCharacter, getMetaKey, getSlotKey, listCharacters, SLOTS_PER_CHARACTER } from './character-registry';
+import { storage } from './local-storage-backend';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
 import { canManualSave } from './save-mode';
 
@@ -91,7 +92,7 @@ export function getMostRecentSlot(): SaveSlotSummary | null {
   return all[0] ?? null;
 }
 
-export function saveToSlot(characterId: string, index: number, engine: SaveEngine): SaveSlotMetadata {
+export async function saveToSlot(characterId: string, index: number, engine: SaveEngine): Promise<SaveSlotMetadata> {
   assertValidSlot(index);
 
   const character = getCharacter(characterId);
@@ -112,7 +113,7 @@ export function saveToSlot(characterId: string, index: number, engine: SaveEngin
   const metadata = createMetadata(characterId, characterName, index, blob, existing);
 
   try {
-    localStorage.setItem(getSlotKey(characterId, index), JSON.stringify(blob));
+    await storage.save(getSlotKey(characterId, index), JSON.stringify(blob));
     writeMetadata(characterId, index, metadata);
   }
   catch (error) {
@@ -122,11 +123,11 @@ export function saveToSlot(characterId: string, index: number, engine: SaveEngin
   return metadata;
 }
 
-export function loadFromSlot(characterId: string, index: number, engine: SaveEngine): SaveBlob {
+export async function loadFromSlot(characterId: string, index: number, engine: SaveEngine): Promise<SaveBlob> {
   assertValidSlot(index);
-  const raw = localStorage.getItem(getSlotKey(characterId, index));
+  const raw = await storage.load(getSlotKey(characterId, index));
   if (!raw) {
-    throw new Error('This save slot is empty.');
+    throw new Error('This save slot is empty or corrupted.');
   }
 
   const blob = parseSaveBlob(raw);
@@ -134,11 +135,11 @@ export function loadFromSlot(characterId: string, index: number, engine: SaveEng
   return blob;
 }
 
-export function deleteSlot(characterId: string, index: number): void {
+export async function deleteSlot(characterId: string, index: number): Promise<void> {
   assertValidSlot(index);
 
   try {
-    localStorage.removeItem(getSlotKey(characterId, index));
+    await storage.delete(getSlotKey(characterId, index));
     writeMetadata(characterId, index, null);
   }
   catch (error) {

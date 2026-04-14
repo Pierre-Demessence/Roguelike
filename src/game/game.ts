@@ -17,6 +17,7 @@ import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, getCharacter, listCharacters } from '@/persistence/character-registry';
+import { recoverOrphanedSaves } from '@/persistence/local-storage-backend';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { saveMode } from '@/persistence/save-mode';
@@ -58,10 +59,8 @@ export class Game {
   private handleBeforeUnload = () => {
     if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
-      try {
-        saveGameToSlot(this.currentCharacterId, 0, this);
-      }
-      catch { /* best-effort */ }
+      // Best-effort — fire-and-forget since beforeunload can't await
+      saveGameToSlot(this.currentCharacterId, 0, this).catch(() => {});
     }
   };
 
@@ -98,6 +97,7 @@ export class Game {
     this.autoSaveIntervalId = window.setInterval(() => this.handleRealtimeTick(), 1000);
 
     this.tryAutoLoadSpritePack();
+    void recoverOrphanedSaves();
   }
 
   addSystem(system: System): void {
@@ -245,12 +245,12 @@ export class Game {
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteCharacter: id => this.deleteCharacter(id),
-      onDeleteSave: (characterId, index) => deleteSlot(characterId, index),
-      onLoadSave: (characterId, index) => this.loadFromSlot(characterId, index),
+      onDeleteSave: (characterId, index) => { void deleteSlot(characterId, index); },
+      onLoadSave: (characterId, index) => { void this.loadFromSlot(characterId, index); },
       onNewGame: opts => this.startNewGame(opts),
       onQuit: () => this.quitToMenu(),
       onResume: () => this.resumeGame(),
-      onSaveToSlot: index => this.saveToSlot(index),
+      onSaveToSlot: (index) => { void this.saveToSlot(index); },
       onSetRenderer: type => this.setRenderer(type),
       onStartTestRoom: () => this.startTestRoom(),
       requestAutoPath: (x, y) => this.requestAutoPath(x, y),
@@ -392,8 +392,8 @@ export class Game {
     this.maybeAutoSave();
   }
 
-  private loadFromSlot(characterId: string, index: number): void {
-    loadGameFromSlot(characterId, index, this);
+  private async loadFromSlot(characterId: string, index: number): Promise<void> {
+    await loadGameFromSlot(characterId, index, this);
   }
 
   loadFromState(blob: SaveBlob): void {
@@ -469,7 +469,7 @@ export class Game {
       return;
     }
 
-    this.tryAutoSave();
+    void this.tryAutoSave();
   }
 
   private openSaveScreen(): void {
@@ -703,7 +703,7 @@ export class Game {
     }
   }
 
-  private saveToSlot(index: number): void {
+  private async saveToSlot(index: number): Promise<void> {
     if (this.state !== 'playing' && this.state !== 'paused') {
       throw new Error('You can only save while a game is in progress.');
     }
@@ -716,7 +716,7 @@ export class Game {
       throw new Error('No active character.');
     }
 
-    saveGameToSlot(this.currentCharacterId, index, this);
+    await saveGameToSlot(this.currentCharacterId, index, this);
   }
 
   private scheduleAutoPathStep(): void {
@@ -992,12 +992,12 @@ export class Game {
       });
   }
 
-  private tryAutoSave(): void {
+  private async tryAutoSave(): Promise<void> {
     if (!this.currentCharacterId)
       return;
 
     try {
-      saveGameToSlot(this.currentCharacterId, 0, this);
+      await saveGameToSlot(this.currentCharacterId, 0, this);
       this.lastAutoSaveElapsed = this.elapsedTime;
       this.log.add('Game auto-saved.', {
         category: 'system',

@@ -68,20 +68,20 @@ describe('permadeath save-mode integration', () => {
     expect(found?.mode).toBe('permadeath');
   });
 
-  it('saveToSlot rejects manual save for permadeath character', () => {
+  it('saveToSlot rejects manual save for permadeath character', async () => {
     const char = createCharacter('Hero', 'permadeath');
     const mockEngine = {
       getSerializableState: () => { throw new Error('should not be called'); },
       loadFromState: () => {},
     };
-    expect(() => saveToSlot(char.id, 1, mockEngine)).toThrow(/manual saves/i);
+    await expect(saveToSlot(char.id, 1, mockEngine)).rejects.toThrow(/manual saves/i);
   });
 
-  it('saveToSlot allows auto-save for permadeath character', () => {
+  it('saveToSlot allows auto-save for permadeath character', async () => {
     const char = createCharacter('Hero', 'permadeath');
-    expect(() => saveToSlot(char.id, 0, {
+    await expect(saveToSlot(char.id, 0, {
       getSerializableState: () => { throw new Error('mock stop'); },
       loadFromState: () => {},
-    })).toThrow('mock stop');
+    })).rejects.toThrow('mock stop');
   });
 });

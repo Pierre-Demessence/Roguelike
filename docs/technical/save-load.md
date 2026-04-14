@@ -42,7 +42,8 @@ roguelike_meta_{charId}        → per-character slot metadata
 
 - `src/persistence/character-registry.ts` — CRUD operations, slot key helpers.
 - `src/persistence/name-generator.ts` — Fantasy name list and `generateName()`.
-- `src/persistence/legacy-migration.ts` — One-time migration from old global slots.
+- `src/persistence/save-storage.ts` — Abstract `SaveStorage` class, envelope types, checksum helpers.
+- `src/persistence/local-storage-backend.ts` — localStorage backend with atomic writes.
 
 ## Player Flow
 
@@ -101,6 +102,76 @@ migrations.register(0, 1, (blob) => {
 - Invalid or truncated save blobs are rejected before the active run is replaced.
 - Browser storage quota or permission failures surface a player-facing error message.
 - Auto-save failures are written to the in-game message log.
+
+## Save Integrity (Sturdy Saves)
+
+Save data is protected by a layered defense against corruption and write
+failures, implemented via an abstract `SaveStorage` base class with a
+`LocalStorageBackend`.
+
+### Storage Layer Architecture
+
+```
+SaveStorage (abstract base)           LocalStorageBackend
+├── save(): envelope + rotation       ├── rawWrite(): tmp → verify → swap
+├── load(): verify + _prev fallback   ├── rawRead(): localStorage.getItem
+├── delete(): real + _prev + _tmp     ├── rawDelete(): localStorage.removeItem
+└── recoverOrphans(): scan + promote  └── rawKeys(): enumerate localStorage
+```
+
+- **Shared (base class)**: envelope wrapping, SHA-256 checksums, backup rotation
+  (`_prev`), safe read with fallback, orphan recovery.
+- **Per-backend**: raw I/O and atomicity guarantees. localStorage uses a
+  `_tmp → verify → promote` dance; a future IndexedDB backend would use
+  built-in transactions instead.
+
+### Save Envelope
+
+Every save entry is wrapped in a JSON envelope:
+
+```json
+{ "checksum": "<hex SHA-256>", "payload": "<serialized SaveBlob JSON>" }
+```
+
+The checksum covers the exact byte sequence of the payload string, making
+verification deterministic.
+
+### Atomic Write Pipeline
+
+1. Create envelope (SHA-256 checksum + payload).
+2. Write envelope to `key_tmp` and read back to verify.
+3. Rotate: copy current `key` to `key_prev` (backup).
+4. Promote: write envelope to `key`.
+5. Clean up `key_tmp`.
+
+If any step fails, the previous valid save and backup are preserved.
+
+### Safe Read with Fallback
+
+1. Read primary key → verify checksum → return payload if valid.
+2. If corrupt, read `key_prev` → verify → return with warning.
+3. If both corrupt → return null (save lost).
+
+### Orphan Recovery
+
+On game startup, `recoverOrphanedSaves()` scans for leftover `_tmp` keys
+(from interrupted writes). Valid orphans are promoted to real keys if the
+primary is missing or corrupt; otherwise they're cleaned up.
+
+### Storage Keys (per slot)
+
+```
+roguelike_save_{charId}_{slot}        → current save (envelope)
+roguelike_save_{charId}_{slot}_prev   → backup (previous envelope)
+roguelike_save_{charId}_{slot}_tmp    → temporary (during write only)
+```
+
+### Key Files
+
+- `src/persistence/save-storage.ts` — `SaveEnvelope`, `computeChecksum`,
+  abstract `SaveStorage` class.
+- `src/persistence/local-storage-backend.ts` — `LocalStorageBackend`,
+  `recoverOrphanedSaves()`, singleton `storage` instance.
 
 ## Legacy Migration
 
