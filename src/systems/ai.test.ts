@@ -10,7 +10,7 @@ describe('processAI behavior flags', () => {
     const world = new World();
     const map = createTestMap(20, 20);
 
-    const player = entity(world).at(5, 5).fighter().renderable().tagged('player').build();
+    const player = entity(world).at(5, 5).fighter().renderable().tagged('player', 'blocker').build();
     const enemy = entity(world).at(6, 5).fighter().renderable().ai(aiOverrides).build();
     world.blockers.add(enemy);
 

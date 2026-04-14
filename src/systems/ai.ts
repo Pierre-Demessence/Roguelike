@@ -1,11 +1,14 @@
+import type { ActionContext } from './action-executor';
 import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 
 import { AIDef } from '@/components/ai';
-import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics/combat';
+import { resetBlocksForTurn } from '@/mechanics/combat';
 import { MessageLog } from '@/ui/message-log';
+
+import { executeWorldAction } from './action-executor';
 
 /** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
@@ -13,13 +16,15 @@ export function processAI(
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
-  _log: MessageLog = new MessageLog(),
+  log: MessageLog = new MessageLog(),
 ): void {
   const ai = world.ais.get(entityId);
   if (!ai || world.dead.has(entityId))
     return;
 
   resetBlocksForTurn(world, entityId);
+
+  const ctx: ActionContext = { entityId, log, map, world };
 
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
@@ -38,7 +43,7 @@ export function processAI(
 
   switch (ai.type) {
     case 'basic':
-      basicAI(world, entityId, playerId, map, canSeePlayer);
+      basicAI(ctx, playerId, canSeePlayer);
       break;
     case 'confused':
       break;
@@ -46,15 +51,13 @@ export function processAI(
 }
 
 function basicAI(
-  world: World,
-  entityId: EntityId,
+  ctx: ActionContext,
   playerId: EntityId,
-  map: GameMap,
   canSeePlayer: boolean,
 ): void {
-  const ai = world.ais.get(entityId)!;
-  const pos = world.positions.get(entityId)!;
-  const playerPos = world.positions.get(playerId)!;
+  const ai = ctx.world.ais.get(ctx.entityId)!;
+  const pos = ctx.world.positions.get(ctx.entityId)!;
+  const playerPos = ctx.world.positions.get(playerId)!;
 
   if (canSeePlayer) {
     const dx = playerPos.x - pos.x;
@@ -62,14 +65,12 @@ function basicAI(
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance < 2 && ai.canAttack !== false) {
-      const atkStats = computeCombatStats(world, entityId);
-      const defStats = computeCombatStats(world, playerId);
-      meleeAttack(world, entityId, playerId, atkStats, defStats);
+      executeWorldAction(ctx, { dx: Math.sign(dx), dy: Math.sign(dy), type: 'move' });
       return;
     }
 
     if (ai.canMove !== false) {
-      chaseTarget(world, entityId, playerPos.x, playerPos.y, map);
+      chaseTarget(ctx, playerPos.x, playerPos.y);
     }
     return;
   }
@@ -84,70 +85,56 @@ function basicAI(
   }
 
   if (ai.canMove !== false) {
-    chaseTarget(world, entityId, target.x, target.y, map);
+    chaseTarget(ctx, target.x, target.y);
   }
 }
 
 function chaseTarget(
-  world: World,
-  entityId: EntityId,
+  ctx: ActionContext,
   tx: number,
   ty: number,
-  map: GameMap,
 ): void {
-  const pos = world.positions.get(entityId)!;
+  const pos = ctx.world.positions.get(ctx.entityId)!;
   const dx = tx - pos.x;
   const dy = ty - pos.y;
   const stepX = Math.sign(dx);
   const stepY = Math.sign(dy);
 
   if (stepX !== 0 && stepY !== 0) {
-    if (tryMove(world, entityId, stepX, stepY, map))
+    if (tryMove(ctx, stepX, stepY))
       return;
   }
 
   if (Math.abs(dx) >= Math.abs(dy)) {
-    if (tryMove(world, entityId, stepX, 0, map))
+    if (tryMove(ctx, stepX, 0))
       return;
     if (stepY !== 0)
-      tryMove(world, entityId, 0, stepY, map);
+      tryMove(ctx, 0, stepY);
   }
   else {
-    if (tryMove(world, entityId, 0, stepY, map))
+    if (tryMove(ctx, 0, stepY))
       return;
     if (stepX !== 0)
-      tryMove(world, entityId, stepX, 0, map);
+      tryMove(ctx, stepX, 0);
   }
 }
 
+// Pre-check for blocking entities to avoid bump-attacking allies during chase
 function tryMove(
-  world: World,
-  entityId: EntityId,
+  ctx: ActionContext,
   dx: number,
   dy: number,
-  map: GameMap,
 ): boolean {
-  const pos = world.positions.get(entityId)!;
-  const newX = pos.x + dx;
-  const newY = pos.y + dy;
+  const pos = ctx.world.positions.get(ctx.entityId)!;
+  const nx = pos.x + dx;
+  const ny = pos.y + dy;
 
-  if (map.isBlocked(newX, newY))
+  if (ctx.map.isBlocked(nx, ny))
     return false;
-  if (world.getBlockingAt(newX, newY))
+  if (ctx.world.getBlockingAt(nx, ny) !== undefined)
     return false;
 
-  const fromX = pos.x;
-  const fromY = pos.y;
-  world.move(entityId, newX, newY);
-  world.events.emit({
-    entityId,
-    fromX,
-    fromY,
-    toX: newX,
-    toY: newY,
-    type: 'EntityMoved',
-  });
-  return true;
+  return executeWorldAction(ctx, { dx, dy, type: 'move' }) === 'ok';
 }
 
 export const aiSystem: System = {
