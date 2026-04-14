@@ -966,6 +966,19 @@ export class Game {
       return;
     }
 
+    if (action.type === 'reorderInventory') {
+      const inv = this.world.inventories.get(this.playerId);
+      if (inv) {
+        const { fromIndex, toIndex } = action;
+        if (fromIndex >= 0 && fromIndex < inv.items.length && toIndex >= 0 && toIndex < inv.items.length && fromIndex !== toIndex) {
+          const [item] = inv.items.splice(fromIndex, 1);
+          inv.items.splice(toIndex, 0, item);
+        }
+      }
+      this.syncPlayerStatus();
+      return;
+    }
+
     this.pendingAction = action;
     this.runSystems();
     this.maybeAutoSave();

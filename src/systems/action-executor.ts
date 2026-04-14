@@ -1,0 +1,308 @@
+import type { EntityId } from '@/components';
+import type { EquipmentSlot, Equippable, EquipRequirements } from '@/components/equipment';
+import type { Equipment, Inventory } from '@/components/inventory';
+import type { World } from '@/game/world';
+import type { GameMap } from '@/map/game-map';
+import type { WorldAction } from '@/types/actions';
+import type { MessageLog } from '@/ui/message-log';
+
+import { EquipmentSlot as ES } from '@/components/equipment';
+import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { TileType } from '@/types';
+
+export type ActionResult
+  = 'ok'
+    | 'missing-component'
+    | 'invalid'
+    | 'blocked';
+
+export interface ActionContext {
+  entityId: EntityId;
+  log: MessageLog;
+  map: GameMap;
+  world: World;
+  requestDescend?: () => void;
+}
+
+function actorName(ctx: ActionContext): string {
+  return ctx.world.renderables.get(ctx.entityId)?.name ?? '?';
+}
+
+function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const nx = pos.x + dx;
+  const ny = pos.y + dy;
+
+  if (ctx.map.isBlocked(nx, ny))
+    return 'blocked';
+
+  const blockerId = ctx.world.getBlockingAt(nx, ny);
+  if (blockerId !== undefined) {
+    const fighter = ctx.world.fighters.get(ctx.entityId);
+    if (!fighter)
+      return 'missing-component';
+    const atkStats = computeCombatStats(ctx.world, ctx.entityId);
+    const defStats = computeCombatStats(ctx.world, blockerId);
+    meleeAttack(ctx.world, ctx.entityId, blockerId, atkStats, defStats);
+    return 'ok';
+  }
+
+  const fromX = pos.x;
+  const fromY = pos.y;
+  ctx.world.move(ctx.entityId, nx, ny);
+  ctx.world.events.emit({
+    entityId: ctx.entityId,
+    fromX,
+    fromY,
+    toX: nx,
+    toY: ny,
+    type: 'EntityMoved',
+  });
+  return 'ok';
+}
+
+function pickup(ctx: ActionContext): ActionResult {
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+
+  const itemIds = ctx.world.getItemsAt(pos.x, pos.y);
+  if (itemIds.length === 0) {
+    ctx.log.add(`${actorName(ctx)} finds nothing to pick up.`, { category: 'loot', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  const itemId = itemIds[0];
+  inv.items.push(itemId);
+  ctx.world.positions.delete(itemId);
+  const name = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.world.events.emit({
+    entityId: ctx.entityId,
+    itemId,
+    itemName: name,
+    type: 'ItemPickedUp',
+  });
+  return 'ok';
+}
+
+function meetsRequirements(ctx: ActionContext, reqs: EquipRequirements | undefined): boolean {
+  if (!reqs)
+    return true;
+  const fighter = ctx.world.fighters.get(ctx.entityId);
+  if (!fighter)
+    return false;
+  const attrs = fighter.attributes;
+  if (reqs.str != null && attrs.str < reqs.str)
+    return false;
+  if (reqs.dex != null && attrs.dex < reqs.dex)
+    return false;
+  if (reqs.int != null && attrs.int < reqs.int)
+    return false;
+  if (reqs.agi != null && attrs.agi < reqs.agi)
+    return false;
+  return true;
+}
+
+function unequipSlotToInventory(ctx: ActionContext, slot: EquipmentSlot): ActionResult {
+  const equip = ctx.world.equipments.get(ctx.entityId);
+  if (!equip)
+    return 'missing-component';
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+
+  const currentId = equip.slots[slot];
+  if (currentId === null)
+    return 'ok';
+
+  equip.slots[slot] = null;
+  inv.items.push(currentId);
+  const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
+  ctx.log.add(`${actorName(ctx)} unequips ${currentName}.`, { category: 'loot', color: '#aaa' });
+  return 'ok';
+}
+
+interface EquipSlotArgs {
+  ctx: ActionContext;
+  equip: Equipment;
+  equippable: Equippable;
+  inv: Inventory;
+  itemId: number;
+  itemIndex: number;
+  slot: EquipmentSlot;
+}
+
+function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot }: EquipSlotArgs): ActionResult {
+  // 2H conflict: equipping a 2H weapon clears offhand
+  if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
+    unequipSlotToInventory(ctx, ES.OffHand);
+  }
+  // 2H conflict: equipping offhand clears a 2H mainhand
+  if (slot === ES.OffHand) {
+    const mainId = equip.slots[ES.MainHand];
+    if (mainId !== null) {
+      const mainEq = ctx.world.equippables.get(mainId);
+      if (mainEq?.weaponStats?.twoHanded) {
+        unequipSlotToInventory(ctx, ES.MainHand);
+      }
+    }
+  }
+
+  const currentId = equip.slots[slot];
+  if (currentId !== null) {
+    inv.items.splice(itemIndex, 1, currentId);
+    const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
+    ctx.log.add(`${actorName(ctx)} unequips ${currentName}.`, { category: 'loot', color: '#aaa' });
+  }
+  else {
+    inv.items.splice(itemIndex, 1);
+  }
+  equip.slots[slot] = itemId;
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.log.add(`${actorName(ctx)} equips ${itemName}.`, { category: 'loot', color: '#0ff' });
+  return 'ok';
+}
+
+function activateItem(ctx: ActionContext, index: number): ActionResult {
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+  if (index < 0 || index >= inv.items.length)
+    return 'invalid';
+
+  const itemId = inv.items[index];
+  const equippable = ctx.world.equippables.get(itemId);
+
+  if (equippable) {
+    const equip = ctx.world.equipments.get(ctx.entityId);
+    if (!equip)
+      return 'missing-component';
+
+    if (!meetsRequirements(ctx, equippable.requirements)) {
+      const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+      ctx.log.add(`${actorName(ctx)} doesn't meet the requirements to equip ${itemName}.`, { category: 'loot', color: '#f88' });
+      return 'invalid';
+    }
+
+    return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex: index, slot: equippable.slot });
+  }
+
+  const item = ctx.world.items.get(itemId);
+  if (!item)
+    return 'invalid';
+
+  const effect = item.effect;
+  switch (effect.type) {
+    case 'heal': {
+      const fighter = ctx.world.fighters.get(ctx.entityId);
+      if (!fighter)
+        return 'missing-component';
+      const healed = Math.min(effect.amount, fighter.maxHp - fighter.hp);
+      fighter.hp += healed;
+      const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+      ctx.log.add(`${actorName(ctx)} drinks the ${itemName}, healing ${healed} HP.`, { category: 'combat', color: '#0f0', importance: 'important' });
+      break;
+    }
+  }
+
+  inv.items.splice(index, 1);
+  ctx.world.events.emit({
+    effectType: effect.type,
+    entityId: ctx.entityId,
+    itemId,
+    type: 'ItemUsed',
+  });
+  ctx.world.destroyEntity(itemId);
+  return 'ok';
+}
+
+function equipToSlot(ctx: ActionContext, itemIndex: number, slot: EquipmentSlot): ActionResult {
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+  if (itemIndex < 0 || itemIndex >= inv.items.length)
+    return 'invalid';
+
+  const equip = ctx.world.equipments.get(ctx.entityId);
+  if (!equip)
+    return 'missing-component';
+
+  const itemId = inv.items[itemIndex];
+  const equippable = ctx.world.equippables.get(itemId);
+  if (!equippable || equippable.slot !== slot) {
+    ctx.log.add('That item cannot go in that slot.', { category: 'loot', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  if (!meetsRequirements(ctx, equippable.requirements)) {
+    const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+    ctx.log.add(`${actorName(ctx)} doesn't meet the requirements to equip ${itemName}.`, { category: 'loot', color: '#f88' });
+    return 'invalid';
+  }
+
+  return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot });
+}
+
+function dropItem(ctx: ActionContext, itemIndex: number): ActionResult {
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+  if (itemIndex < 0 || itemIndex >= inv.items.length)
+    return 'invalid';
+
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const itemId = inv.items[itemIndex];
+  inv.items.splice(itemIndex, 1);
+  ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  ctx.log.add(`${actorName(ctx)} drops ${itemName}.`, { category: 'loot', color: '#aaa' });
+  return 'ok';
+}
+
+function descend(ctx: ActionContext): ActionResult {
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const tile = ctx.map.tiles[pos.y][pos.x];
+  if (tile.type !== TileType.StairsDown) {
+    ctx.log.add('There are no stairs here.', { category: 'system', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  if (!ctx.requestDescend)
+    return 'invalid';
+  ctx.requestDescend();
+  return 'ok';
+}
+
+export function executeWorldAction(ctx: ActionContext, action: WorldAction): ActionResult {
+  switch (action.type) {
+    case 'move':
+      return moveEntity(ctx, action.dx, action.dy);
+    case 'wait':
+      return 'ok';
+    case 'pickup':
+      return pickup(ctx);
+    case 'useItem':
+      return activateItem(ctx, action.itemIndex);
+    case 'descend':
+      return descend(ctx);
+    case 'equipToSlot':
+      return equipToSlot(ctx, action.itemIndex, action.slot);
+    case 'unequip':
+      return unequipSlotToInventory(ctx, action.slot);
+    case 'dropItem':
+      return dropItem(ctx, action.itemIndex);
+  }
+}

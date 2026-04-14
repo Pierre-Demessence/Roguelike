@@ -1,4 +1,4 @@
-export type { ActionType } from './actions';
+export type { ActionType, UIAction, WorldAction } from './actions';
 export type { GameClass } from './class';
 export type {
   AttackMissedEvent,

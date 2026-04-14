@@ -1,12 +1,16 @@
 import type { Position } from './position';
 import type { ComponentDef } from '@/ecs/component-store';
+import type { WorldAction } from '@/types/actions';
 
 import { asNumber, asObject } from '@/ecs/validation';
 
 import { PositionDef } from './position';
 
+export type WorldActionType = WorldAction['type'];
+
 /** AI behavior state — lastKnownPlayerPos drives pursuit when the player leaves line of sight. */
 export interface AI {
+  allowedActions?: Set<WorldActionType>;
   canAttack?: boolean;
   canMove?: boolean;
   lastKnownPlayerPos?: Position;
@@ -17,7 +21,6 @@ export interface AI {
 export const AIDef: ComponentDef<AI> = {
   name: 'ais',
   requires: ['positions', 'fighters'],
-  serialize: v => structuredClone(v),
   deserialize(raw, label) {
     const p = asObject(raw, label);
     const type = String(p.type);
@@ -29,9 +32,19 @@ export const AIDef: ComponentDef<AI> = {
       canMove: p.canMove === false ? false : undefined,
       turnsRemaining: p.turnsRemaining == null ? undefined : asNumber(p.turnsRemaining, `${label}.turnsRemaining`),
       type,
+      allowedActions: Array.isArray(p.allowedActions)
+        ? new Set(p.allowedActions as WorldActionType[])
+        : undefined,
       lastKnownPlayerPos: p.lastKnownPlayerPos
         ? PositionDef.deserialize(p.lastKnownPlayerPos, `${label}.lastKnownPlayerPos`)
         : undefined,
     };
+  },
+  serialize: (v) => {
+    const base = structuredClone({ ...v, allowedActions: undefined });
+    if (v.allowedActions) {
+      (base as Record<string, unknown>).allowedActions = [...v.allowedActions];
+    }
+    return base;
   },
 };

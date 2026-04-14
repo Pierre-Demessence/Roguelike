@@ -5,6 +5,7 @@ import type { System } from '@/types';
 
 import { AIDef } from '@/components/ai';
 import { computeCombatStats, meleeAttack, resetBlocksForTurn } from '@/mechanics/combat';
+import { MessageLog } from '@/ui/message-log';
 
 /** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
@@ -12,6 +13,7 @@ export function processAI(
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
+  _log: MessageLog = new MessageLog(),
 ): void {
   const ai = world.ais.get(entityId);
   if (!ai || world.dead.has(entityId))
@@ -156,7 +158,7 @@ export const aiSystem: System = {
       return;
 
     for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players)) {
-      processAI(ctx.world, id, ctx.playerId, ctx.map);
+      processAI(ctx.world, id, ctx.playerId, ctx.map, ctx.log);
     }
   },
 };

@@ -33,6 +33,8 @@ interface CreatureInput {
   classId?: string;
   fgColor?: string;
   glyph?: string;
+  hasEquipment?: boolean;
+  hasInventory?: boolean;
   level?: number;
   raceId: string;
   tags?: string[];
@@ -80,6 +82,28 @@ export function creature(input: CreatureInput): EntityTemplate {
       type: input.aiType,
       ...(input.canMove === false && { canMove: false }),
       ...(input.canAttack === false && { canAttack: false }),
+    };
+  }
+
+  if (input.hasInventory) {
+    components.inventories = { items: [] };
+  }
+
+  if (input.hasEquipment) {
+    components.inventories ??= { items: [] };
+    components.equipments = {
+      slots: {
+        [EquipmentSlot.Amulet]: null,
+        [EquipmentSlot.Body]: null,
+        [EquipmentSlot.Cloak]: null,
+        [EquipmentSlot.Feet]: null,
+        [EquipmentSlot.Hands]: null,
+        [EquipmentSlot.Head]: null,
+        [EquipmentSlot.MainHand]: null,
+        [EquipmentSlot.OffHand]: null,
+        [EquipmentSlot.Ring1]: null,
+        [EquipmentSlot.Ring2]: null,
+      },
     };
   }
 

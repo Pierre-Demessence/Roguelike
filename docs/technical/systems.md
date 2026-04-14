@@ -35,7 +35,7 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 
 | # | System | File | runAfter | Purpose |
 |---|--------|------|----------|---------|
-| 1 | PlayerAction | `src/systems/player-action.ts` | — | Dispatches pending action (move/attack/pickup/use/descend) |
+| 1 | PlayerAction | `src/systems/player-action.ts` | — | Consumes pending action: world actions → generic executor; UI actions handled locally |
 | 2 | AI | `src/systems/ai.ts` | PlayerAction | Iterates `world.ais`, calls `processAI` per enemy |
 | 3 | Regen | `src/systems/regen.ts` | AI | Passive HP/MP regeneration via fractional accumulation |
 | 4 | FOV | `src/systems/fov.ts` | Regen | Recursive shadowcast from player position |
@@ -56,8 +56,8 @@ Systems emit events during their turn; the engine flushes after all systems run.
 | `DamageTaken` | `attackerName`, `defenderName`, `damage`, `hitRoll`, `targetEv` | combat |
 | `AttackMissed` | `attackerName`, `defenderName`, `hitRoll`, `targetEv` | combat |
 | `EntityDied` | `entityId`, `killerId`, `entityName` | combat |
-| `ItemPickedUp` | `entityId`, `itemId`, `itemName` | player-action |
-| `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | player-action |
+| `ItemPickedUp` | `entityId`, `itemId`, `itemName` | action-executor |
+| `ItemUsed` | `entityId`, `itemId`, `itemName`, `effect` | action-executor |
 | `LevelChanged` | `newLevel` | engine |
 
 ### Combat Log Listener (`src/game/combat-log-listener.ts`)
@@ -115,6 +115,7 @@ subsequent systems (FOV, Render) operate on the new level.
 
 These are utility functions that systems call — not systems themselves:
 | Combat | `src/mechanics/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
+| Action Executor | `src/systems/action-executor.ts` | `executeWorldAction(ctx, action)` — entity-agnostic world action dispatch, component-gated |
 | AI | `src/systems/ai.ts` | `processAI(world, entityId, playerId, map, log)` |
 | FOV | `src/systems/fov.ts` | `computeFOV(cx, cy, range, isBlocked)` — pure, no World dependency |
 
