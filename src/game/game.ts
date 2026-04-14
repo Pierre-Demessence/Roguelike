@@ -703,9 +703,12 @@ export class Game {
       pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
 
       if (saveMode.value === 'permadeath' && this.currentCharacterId) {
-        deleteCharacterRecord(this.currentCharacterId).catch((err) => {
-          console.error('[permadeath] Failed to delete character saves:', err);
-        });
+        saveIndex.value = saveIndex.value.filter(s => s.characterId !== this.currentCharacterId);
+        deleteCharacterRecord(this.currentCharacterId)
+          .then(() => this.refreshSaveIndex())
+          .catch((err) => {
+            console.error('[permadeath] Failed to delete character saves:', err);
+          });
       }
     }
   }
