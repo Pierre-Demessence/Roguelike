@@ -29,6 +29,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Teleport spell | Short-range blink for repositioning or escaping | Short |
 | Immobilizing effects | Root / web effects that prevent movement for N turns | Short |
 | Rest & recovery | Spend a turn resting to heal slowly, but enemies may close in | Short |
+| ✅ ~~**HP / MP regeneration**~~ | ~~**Passive per-turn HP and MP regen for all entities. CON drives HP regen, INT drives MP regen. Per-race base regen rates. Fractional accumulation. Shown on character panel.**~~ | ~~**Short**~~ |
 | **Dual progression: Character XP + Skill XP** | **Character XP from kills → character levels → attribute points or perk unlocks. Skill XP from usage (swing sword → sword XP, take hit → armor/dodge XP). Scale skill XP by impact magnitude (harder hit = more XP) to prevent conflict where fast kills starve skill growth.** | **Mid** |
 | **Skill system** | **Skills: Sword, Axe, Melee Fighting, Dodging, Blocking, Spellcasting, Fire Magic, etc. Every action tied to 1+ skills. XP-on-use. Skill levels provide passive bonuses. Perks unlockable at thresholds or via character level.** | **Mid** |
 | ✅ ~~**Race & Class system**~~ | ~~**Two separate, composable axes for all entities (players AND enemies). Race (mandatory): base stat mods, passive traits (darkvision, poison resist, horn slot restriction), physical properties (glyph/sprite). Class (optional): active abilities, skill bonuses, combat techniques. Classless entities (wolves, slimes) are race-only. Compatibility matrix same architecture as material compat — races define allowed class categories + optional per-class exclusions. `playable` flag: some races/classes enemy-only; some unlockable via achievements. Slot restrictions: physical traits (horns) remove equip slots — doesn't affect loot drops, only equip-time check. Player-enemy symmetry: same system for all entities; adding a Troll race for enemies makes it player-available if flagged. Enemies become race+class combos (Orc Warrior, Orc Shaman). Risk: many modifier layers — prefer additive bonuses over multiplicative. Depends on expanded attributes + power budget.**~~ | ~~**Long**~~ |
@@ -67,13 +68,16 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Stone golem | High AC, slow, immune to bleed; drops heavy armor | Short |
 | Necromancer | Summons undead minions; boss-tier on deep levels | Mid |
 | Spellcaster enemy | INT-based, casts fireballs and buffs allies | Mid |
-| Regenerating enemies | Trolls passively heal each turn; requires fast kills or fire | Short |
+| ✅ ~~Regenerating enemies~~ | ~~Trolls passively heal each turn; requires fast kills or fire~~ (covered by HP/MP regen system — Troll race has high baseHpRegen) | ~~Short~~ |
 | Behavior tree AI | Composable behavior trees replacing switch-based AI | Mid |
 | A* pathfinding | Smart enemy movement; tactical positioning | Mid |
 | Boss encounters | Unique enemies on set levels with special AI and guaranteed drops | Mid |
 | **Unique / named enemies** | **Hand-authored enemies that bypass the race × class formula — analogous to unique items. Fixed stats, unique abilities, guaranteed drops, custom AI. Serve as memorable encounters (floor bosses, quest targets, lore characters). Complement the procedural race+class system with authored punctuation.** | **Mid** |
 | Pet / summon system | Spells or items to spawn temporary combat allies | Mid |
 | Ally NPCs | Recruit fallen enemies or NPCs as followers | Mid |
+| **Enemy item pickup** | **Enemies can spend a turn picking up items from the floor, same action economy as the player. AI decides when picking up is worthwhile vs. continuing to fight or chase.** | **Short** |
+| **Enemy inventory & equipping** | **Enemies maintain a live inventory and can spend a turn equipping a picked-up item (same rules as player). AI evaluates whether a found item is an upgrade. Complements the spawn-time "Enemy equipment system" with runtime gear management.** | **Short** |
+| **Faction system** | **Entities belong to factions (e.g. undead, goblinoid, beast, demon, player). Factions have a hostility matrix defining relationships (hostile, neutral, allied). Not all enemies ally against the player — rival factions fight each other. Neutral creatures (animals, golems) only attack if provoked. Player faction interactions TBD (reputation, disguises, ally NPCs). Enables emergent multi-sided combat encounters.** | **Mid** |
 
 ## Content & Worldbuilding
 
