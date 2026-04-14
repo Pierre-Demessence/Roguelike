@@ -34,8 +34,8 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { bringToFront, updatePanel } from '@/ui/panel-manager';
-import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, inspectedEntity, inspectedEntityId, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { closeAllDynamic, closeDynamicPanel, inspectPanelId, openDynamicPanel } from '@/ui/panel-manager';
+import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, inspectedEntities, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -161,9 +161,11 @@ export class Game {
         this.killCount++;
         this.tryAutoSave();
       }
-      if (inspectedEntityId.value === event.entityId) {
-        inspectedEntity.value = null;
-        inspectedEntityId.value = null;
+      if (inspectedEntities.value.has(event.entityId)) {
+        const map = new Map(inspectedEntities.value);
+        map.delete(event.entityId);
+        inspectedEntities.value = map;
+        closeDynamicPanel(inspectPanelId(event.entityId));
       }
     });
     this.world.events.on('ItemPickedUp', () => {
@@ -316,11 +318,18 @@ export class Game {
     if (fighter) {
       const status = this.computeEntityStatus(entityId);
       if (status) {
-        inspectedEntity.value = status;
-        inspectedEntityId.value = entityId;
+        const map = new Map(inspectedEntities.value);
+        map.set(entityId, status);
+        inspectedEntities.value = map;
         contextMenu.value = null;
-        updatePanel('inspect', { open: true });
-        bringToFront('inspect');
+
+        const panelId = inspectPanelId(entityId);
+        const count = inspectedEntities.value.size;
+        const stagger = ((count - 1) % 5) * 30;
+        openDynamicPanel(panelId, {
+          x: Math.floor((window.innerWidth - 350) / 2) + stagger,
+          y: Math.floor((window.innerHeight - 360) / 2) + stagger,
+        });
       }
     }
     else {
@@ -595,9 +604,8 @@ export class Game {
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
-    inspectedEntity.value = null;
-    inspectedEntityId.value = null;
-    updatePanel('inspect', { open: false });
+    inspectedEntities.value = new Map();
+    closeAllDynamic();
 
     this.attachWorldListeners();
     popAllScreens();
@@ -702,6 +710,8 @@ export class Game {
     this.tryAutoSave();
     popAllScreens();
     playerStatus.value = null;
+    inspectedEntities.value = new Map();
+    closeAllDynamic();
     this.pendingAction = null;
     this.lastTickTime = null;
     this.currentCharacterId = null;
@@ -986,9 +996,8 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
-    inspectedEntity.value = null;
-    inspectedEntityId.value = null;
-    updatePanel('inspect', { open: false });
+    inspectedEntities.value = new Map();
+    closeAllDynamic();
     saveMode.value = character.mode;
     this.characterOptions = { ...opts, name: characterName };
     this.world = new World();

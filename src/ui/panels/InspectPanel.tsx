@@ -1,12 +1,27 @@
+import { useCallback } from 'preact/hooks';
+
 import { EntityStatBlock } from '@/ui/components/entity-stats';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { inspectedEntity } from '@/ui/store';
+import { closeDynamicPanel, inspectPanelId } from '@/ui/panel-manager';
+import { inspectedEntities } from '@/ui/store';
 
 import styles from './InspectPanel.module.css';
 
-export function InspectPanel() {
-  const status = inspectedEntity.value;
+interface InspectPanelProps {
+  entityId: number;
+}
+
+export function InspectPanel({ entityId }: InspectPanelProps) {
+  const status = inspectedEntities.value.get(entityId);
+
+  const onClose = useCallback(() => {
+    const map = new Map(inspectedEntities.value);
+    map.delete(entityId);
+    inspectedEntities.value = map;
+    closeDynamicPanel(inspectPanelId(entityId));
+  }, [entityId]);
+
   if (!status)
     return null;
 
@@ -19,7 +34,7 @@ export function InspectPanel() {
   const title = `${status.name ?? 'Unknown'} — Inspect`;
 
   return (
-    <FloatingPanel id="inspect" title={title} minW={320} minH={100}>
+    <FloatingPanel id={inspectPanelId(entityId)} title={title} minW={320} minH={100} onClose={onClose}>
       <div class={styles.root}>
         <div class={styles.header}>
           {subtitle && <div class={styles.subtitle}>{subtitle}</div>}

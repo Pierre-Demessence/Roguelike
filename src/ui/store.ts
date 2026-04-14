@@ -160,8 +160,7 @@ export interface EntityStatus {
   wil: number;
 }
 
-export const inspectedEntity = signal<EntityStatus | null>(null);
-export const inspectedEntityId = signal<number | null>(null);
+export const inspectedEntities = signal<Map<number, EntityStatus>>(new Map());
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });

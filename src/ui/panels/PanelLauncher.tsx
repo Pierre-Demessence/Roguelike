@@ -1,4 +1,4 @@
-import type { PanelId } from '@/ui/panel-manager';
+import type { StaticPanelId } from '@/ui/panel-manager';
 
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { panels, togglePanel } from '@/ui/panel-manager';
@@ -9,7 +9,7 @@ import styles from './PanelLauncher.module.css';
 interface LauncherButton {
   icon: string;
   label: string;
-  panelId?: PanelId;
+  panelId?: StaticPanelId;
   action?: () => void;
 }
 

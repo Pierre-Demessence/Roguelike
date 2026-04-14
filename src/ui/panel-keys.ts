@@ -1,9 +1,9 @@
-import type { PanelId } from '@/ui/panel-manager';
+import type { StaticPanelId } from '@/ui/panel-manager';
 
 import { togglePanel } from '@/ui/panel-manager';
 import { gameState, topScreen } from '@/ui/store';
 
-const PANEL_KEYS: Record<string, PanelId> = {
+const PANEL_KEYS: Record<string, StaticPanelId> = {
   c: 'character',
   i: 'inventory',
   l: 'message-log',

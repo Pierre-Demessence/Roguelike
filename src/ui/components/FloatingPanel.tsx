@@ -1,4 +1,4 @@
-import type { PanelId, PanelState } from '@/ui/panel-manager';
+import type { PanelState } from '@/ui/panel-manager';
 import type { Rect } from '@/ui/snap';
 
 import { useCallback, useRef } from 'preact/hooks';
@@ -7,7 +7,7 @@ import { bringToFront, panels, updatePanel } from '@/ui/panel-manager';
 import { computeSnap, HUD_STRIP_HEIGHT } from '@/ui/snap';
 
 interface FloatingPanelProps {
-  id: PanelId;
+  id: string;
   children: preact.ComponentChildren;
   closable?: boolean;
   maxH?: number;
@@ -15,6 +15,7 @@ interface FloatingPanelProps {
   minH?: number;
   minW?: number;
   title: string;
+  onClose?: () => void;
 }
 
 type Edge = 'right' | 'bottom' | 'corner' | 'left' | 'top' | 'top-left' | 'top-right' | 'bottom-left';
@@ -27,6 +28,7 @@ export function FloatingPanel({
   maxW,
   minH = 60,
   minW = 150,
+  onClose: onCloseProp,
   title,
 }: FloatingPanelProps) {
   const state: PanelState | undefined = panels.value[id];
@@ -39,7 +41,7 @@ export function FloatingPanel({
   function getOtherPanelRects(): Rect[] {
     const rects: Rect[] = [];
     const all = panels.value;
-    for (const pid of Object.keys(all) as PanelId[]) {
+    for (const pid of Object.keys(all)) {
       if (pid === id || !all[pid].open)
         continue;
       const p = all[pid];
@@ -201,8 +203,11 @@ export function FloatingPanel({
   }, [id, state?.collapsed]);
 
   const onClose = useCallback(() => {
-    updatePanel(id, { open: false });
-  }, [id]);
+    if (onCloseProp)
+      onCloseProp();
+    else
+      updatePanel(id, { open: false });
+  }, [id, onCloseProp]);
 
   const onOpacityInput = useCallback((e: Event) => {
     const val = Math.max(0.2, Math.min(1, Number.parseFloat((e.target as HTMLInputElement).value)));

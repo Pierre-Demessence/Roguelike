@@ -1,15 +1,15 @@
 import type { DiceDisplayMode } from '@/mechanics/dice';
 import type { LogCategory } from '@/ui/message-log';
-import type { PanelId, PanelState } from '@/ui/panel-manager';
+import type { PanelState } from '@/ui/panel-manager';
 
-import { clampPanelsToViewport, panels, resetDefaults } from '@/ui/panel-manager';
+import { clampPanelsToViewport, isStaticPanel, panels, resetDefaults } from '@/ui/panel-manager';
 import { diceDisplayMode, logFilters, logViewMode, rendererType } from '@/ui/store';
 
 /** Per-save-file settings that travel with the save blob (renderer choice, log filters, panel layout). */
 export interface SessionSettings {
   logFilters: LogCategory[];
   logViewMode: 'compact' | 'detailed';
-  panelLayout: Record<PanelId, PanelState>;
+  panelLayout: Record<string, PanelState>;
   renderer: 'ascii' | 'tiles';
 }
 
@@ -21,10 +21,15 @@ const PREFERENCES_KEY = 'roguelike-preferences';
 
 /** Snapshot current UI signal values into a SessionSettings object (for embedding in a save blob). */
 export function collectSessionSettings(): SessionSettings {
+  const staticOnly: Record<string, PanelState> = {};
+  for (const [id, state] of Object.entries(panels.value)) {
+    if (isStaticPanel(id))
+      staticOnly[id] = state;
+  }
   return {
     logFilters: [...logFilters.value],
     logViewMode: logViewMode.value,
-    panelLayout: structuredClone(panels.value),
+    panelLayout: structuredClone(staticOnly),
     renderer: rendererType.value,
   };
 }

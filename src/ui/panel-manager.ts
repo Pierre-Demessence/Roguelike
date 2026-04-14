@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 import { HUD_STRIP_HEIGHT } from '@/ui/snap';
 
-export type PanelId = 'character' | 'inspect' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
+export type StaticPanelId = 'character' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
@@ -16,11 +16,26 @@ export interface PanelState {
   zIndex: number;
 }
 
-// Must match .hud-strip { z-index } in style.css
-const HUD_STRIP_Z = 5;
+const STATIC_IDS = new Set<string>(['character', 'inventory', 'message-log', 'minimap', 'launcher']);
+
+export function isStaticPanel(id: string): id is StaticPanelId {
+  return STATIC_IDS.has(id);
+}
+
+export function inspectPanelId(entityId: number): string {
+  return `inspect:${entityId}`;
+}
+
+export function parseInspectId(id: string): number | null {
+  if (!id.startsWith('inspect:'))
+    return null;
+  const n = Number(id.slice(8));
+  return Number.isFinite(n) ? n : null;
+}
+
 const OFFSET = 0;
 
-const DEFAULT_PANELS: Record<PanelId, PanelState> = {
+const DEFAULT_PANELS: Record<StaticPanelId, PanelState> = {
   'character': {
     bgOpacity: 0.95,
     collapsed: false,
@@ -29,16 +44,6 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
     w: 400,
     x: window.innerWidth - 400 - OFFSET,
     y: window.innerHeight - 360 - 200 - HUD_STRIP_HEIGHT - OFFSET,
-    zIndex: 1,
-  },
-  'inspect': {
-    bgOpacity: 0.95,
-    collapsed: false,
-    h: 360,
-    open: false,
-    w: 400,
-    x: Math.floor((window.innerWidth - 400) / 2),
-    y: Math.floor((window.innerHeight - 360) / 2),
     zIndex: 1,
   },
   'inventory': {
@@ -83,10 +88,10 @@ const DEFAULT_PANELS: Record<PanelId, PanelState> = {
   },
 };
 
-function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelState> {
+function clampAll(layout: Record<string, PanelState>): Record<string, PanelState> {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  for (const id of Object.keys(layout) as PanelId[]) {
+  for (const id of Object.keys(layout)) {
     const p = layout[id];
     p.x = Math.max(0, Math.min(p.x, vw - 60));
     p.y = Math.max(0, Math.min(p.y, vh - HUD_STRIP_HEIGHT));
@@ -94,9 +99,9 @@ function clampAll(layout: Record<PanelId, PanelState>): Record<PanelId, PanelSta
   return layout;
 }
 
-export const panels = signal<Record<PanelId, PanelState>>(structuredClone(DEFAULT_PANELS));
+export const panels = signal<Record<string, PanelState>>(structuredClone(DEFAULT_PANELS));
 
-export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
+export function updatePanel(id: string, partial: Partial<PanelState>): void {
   const current = panels.value[id];
   if (!current)
     return;
@@ -104,14 +109,14 @@ export function updatePanel(id: PanelId, partial: Partial<PanelState>): void {
 }
 
 /** Raise a panel above the HUD strip; all other panels stay below it. */
-export function bringToFront(id: PanelId): void {
-  const sorted = (Object.keys(panels.value) as PanelId[])
+export function bringToFront(id: string): void {
+  const sorted = Object.keys(panels.value)
     .sort((a, b) => panels.value[a].zIndex - panels.value[b].zIndex);
   const updated = { ...panels.value };
   let z = 1;
   for (const pid of sorted) {
     if (pid === id) {
-      updated[pid] = { ...updated[pid], zIndex: HUD_STRIP_Z + 1 };
+      updated[pid] = { ...updated[pid], zIndex: sorted.length };
     }
     else {
       updated[pid] = { ...updated[pid], zIndex: z++ };
@@ -120,7 +125,7 @@ export function bringToFront(id: PanelId): void {
   panels.value = updated;
 }
 
-export function togglePanel(id: PanelId): void {
+export function togglePanel(id: string): void {
   const current = panels.value[id];
   if (!current)
     return;
@@ -134,8 +139,49 @@ export function resetLayout(): void {
   panels.value = structuredClone(DEFAULT_PANELS);
 }
 
-export function resetDefaults(): Record<PanelId, PanelState> {
+export function resetDefaults(): Record<string, PanelState> {
   return structuredClone(DEFAULT_PANELS);
+}
+
+/** Create (or re-open) a dynamic panel with given defaults. */
+export function openDynamicPanel(id: string, defaults: Partial<PanelState>): void {
+  const existing = panels.value[id];
+  if (existing) {
+    updatePanel(id, { open: true });
+  }
+  else {
+    const base: PanelState = {
+      bgOpacity: 0.95,
+      collapsed: false,
+      h: 360,
+      open: true,
+      w: 350,
+      x: Math.floor((window.innerWidth - 350) / 2),
+      y: Math.floor((window.innerHeight - 360) / 2),
+      zIndex: 1,
+      ...defaults,
+    };
+    panels.value = { ...panels.value, [id]: base };
+  }
+  bringToFront(id);
+}
+
+/** Remove a dynamic panel from the panel map entirely. */
+export function closeDynamicPanel(id: string): void {
+  if (isStaticPanel(id))
+    return;
+  const { [id]: _, ...rest } = panels.value;
+  panels.value = rest;
+}
+
+/** Remove all non-static (ephemeral) panels. */
+export function closeAllDynamic(): void {
+  const kept: Record<string, PanelState> = {};
+  for (const [id, state] of Object.entries(panels.value)) {
+    if (isStaticPanel(id))
+      kept[id] = state;
+  }
+  panels.value = kept;
 }
 
 /** Reposition all panels so their title bars remain within the viewport. */

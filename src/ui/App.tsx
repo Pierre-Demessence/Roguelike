@@ -17,7 +17,7 @@ import { MainMenu } from './screens/MainMenu';
 import { PauseMenu } from './screens/PauseMenu';
 import { SaveScreen } from './screens/SaveScreen';
 import { Settings } from './screens/Settings';
-import { gameState, topScreen } from './store';
+import { gameState, inspectedEntities, topScreen } from './store';
 import { UIContext } from './UIContext';
 
 interface AppProps {
@@ -32,7 +32,8 @@ export function App({ actions }: AppProps) {
   return (
     <UIContext.Provider value={actions}>
       {showPanels && <CharacterPanel />}
-      {showPanels && <InspectPanel />}
+      {showPanels && Array.from(inspectedEntities.value.keys(), eid =>
+        <InspectPanel key={eid} entityId={eid} />)}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
       {showPanels && <MinimapPanel />}
