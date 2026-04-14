@@ -322,12 +322,6 @@ export class Game {
         updatePanel('inspect', { open: true });
         bringToFront('inspect');
       }
-
-      const { agi, con, dex, int, str, wil } = fighter.attributes;
-      this.log.add(
-        `${r.name} — Lvl ${fighter.level} | HP ${fighter.hp}/${fighter.maxHp} | STR ${str} DEX ${dex} INT ${int} CON ${con} AGI ${agi} WIL ${wil}`,
-        { category: 'system', color: '#4a9' },
-      );
     }
     else {
       const parts: string[] = [r.name];
