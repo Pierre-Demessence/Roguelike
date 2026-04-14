@@ -792,8 +792,6 @@ export class Game {
 
     const usedNames = new Set(saveIndex.value.filter(s => s.metadata).map(s => s.metadata!.characterName));
     const characterName = opts.name.trim() || generateName(usedNames);
-    // Character is not persisted until the first auto-save fires (~1 sec).
-    // The load screen won't list this character until then.
     const character = createCharacter(characterName, opts.mode);
 
     popAllScreens();
@@ -820,6 +818,7 @@ export class Game {
     this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  F6=save  ESC=pause', { category: 'system', color: '#0ff' });
     this.enterPlayingState();
     this.runSystems();
+    void this.tryAutoSave();
   }
 
   private startTestRoom(): void {
