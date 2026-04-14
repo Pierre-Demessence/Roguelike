@@ -601,6 +601,9 @@ export class Game {
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
+    inspectedEntity.value = null;
+    inspectedEntityId.value = null;
+    updatePanel('inspect', { open: false });
 
     this.attachWorldListeners();
     popAllScreens();
@@ -989,6 +992,9 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
+    inspectedEntity.value = null;
+    inspectedEntityId.value = null;
+    updatePanel('inspect', { open: false });
     saveMode.value = character.mode;
     this.characterOptions = { ...opts, name: characterName };
     this.world = new World();
