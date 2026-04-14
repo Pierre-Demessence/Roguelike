@@ -32,23 +32,17 @@ export function buildContextMenuEntries(
     const isEnemy = hasLevel && !entity.itemCategory;
 
     if (isEnemy) {
+      entries.push({
+        label: `🔍 Examine ${entity.name}`,
+        action: () => callbacks.submitAction({ entityId: entity.entityId, type: 'examine' }),
+      });
+
       if (adjacent) {
         entries.push({
           label: `⚔️ Attack ${entity.name}`,
           action: () => callbacks.submitAction({ dx, dy, type: 'move' }),
         });
       }
-      entries.push({
-        label: `🔍 Examine ${entity.name}`,
-        action: () => callbacks.submitAction({ entityId: entity.entityId, type: 'examine' }),
-      });
-    }
-
-    if (entity.itemCategory && sameTile) {
-      entries.push({
-        label: `📦 Pick up ${entity.name}`,
-        action: () => callbacks.submitAction({ type: 'pickup' }),
-      });
     }
 
     if (entity.itemCategory) {
@@ -56,6 +50,13 @@ export function buildContextMenuEntries(
         label: `🔍 Examine ${entity.name}`,
         action: () => callbacks.submitAction({ entityId: entity.entityId, type: 'examine' }),
       });
+
+      if (sameTile) {
+        entries.push({
+          label: `📦 Pick up ${entity.name}`,
+          action: () => callbacks.submitAction({ type: 'pickup' }),
+        });
+      }
     }
   }
 
