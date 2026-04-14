@@ -15,6 +15,7 @@ import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
+import { formatDice } from '@/mechanics/dice';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
@@ -32,7 +33,7 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -228,7 +229,7 @@ export class Game {
       const eq = this.world.equippables.get(entityId);
       if (eq?.weaponStats) {
         const w = eq.weaponStats;
-        parts.push(`${w.damageDice}d${w.damageSides}+${w.damageBonus} dmg`);
+        parts.push(`${formatDice(w.damageDice, w.damageSides, w.damageBonus, diceDisplayMode.value)} dmg`);
         if (w.twoHanded)
           parts.push('two-handed');
       }
@@ -1039,9 +1040,6 @@ export class Game {
     const weapon = stats.weapon;
     const strMod = stats.strMod;
     const totalDmgBonus = strMod + weapon.damageBonus;
-    const damageExpr = totalDmgBonus === 0
-      ? `${weapon.damageDice}d${weapon.damageSides}`
-      : `${weapon.damageDice}d${weapon.damageSides}${totalDmgBonus > 0 ? '+' : ''}${totalDmgBonus}`;
 
     const raceName = getRace(fighter.raceId).name;
     const className = fighter.classId ? getGameClass(fighter.classId).name : '';
@@ -1059,7 +1057,9 @@ export class Game {
       con: fighter.attributes.con,
       critChance: stats.critChance,
       critMultiplier: weapon.critMultiplier,
-      damageExpr,
+      damageBonus: totalDmgBonus,
+      damageDice: weapon.damageDice,
+      damageSides: weapon.damageSides,
       defense: stats.defense,
       dex: fighter.attributes.dex,
       dungeonLevel: this.dungeonLevel,

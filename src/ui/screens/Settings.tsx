@@ -1,17 +1,44 @@
+import { savePreferences } from '@/persistence/settings';
+
 import { resetLayout } from '../panel-manager';
-import { gameState, popScreen, rendererType } from '../store';
+import { diceDisplayMode, gameState, popScreen, rendererType } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './Settings.module.css';
 
 export function Settings() {
   const { onSetRenderer } = useEngine();
   const current = rendererType.value;
+  const diceMode = diceDisplayMode.value;
   const inGame = gameState.value === 'playing' || gameState.value === 'paused';
+
+  function setDiceDisplay(mode: 'dice' | 'range') {
+    diceDisplayMode.value = mode;
+    savePreferences({ diceDisplay: mode });
+  }
 
   return (
     <div class="overlay overlay--translucent">
       <div class="overlay__content">
         <h2 class="overlay__heading">Settings</h2>
+
+        <div class={styles.row}>
+          <span class={styles.label}>Dice Display</span>
+          <div class={styles.toggle}>
+            <button
+              class={`${styles.toggleBtn} ${diceMode === 'dice' ? styles.toggleBtnActive : ''}`}
+              onClick={() => setDiceDisplay('dice')}
+            >
+              Dice Notation
+            </button>
+            <button
+              class={`${styles.toggleBtn} ${diceMode === 'range' ? styles.toggleBtnActive : ''}`}
+              onClick={() => setDiceDisplay('range')}
+            >
+              Range
+            </button>
+          </div>
+        </div>
+
         {inGame && (
           <>
             <div class={styles.row}>
@@ -35,11 +62,6 @@ export function Settings() {
               Reset UI Layout
             </button>
           </>
-        )}
-        {!inGame && (
-          <p class={styles.label} style="opacity: 0.5; text-align: center;">
-            No global settings available yet.
-          </p>
         )}
         <button class="menu-btn menu-btn--dim" onClick={() => popScreen()}>
           Back

@@ -1,8 +1,9 @@
+import type { DiceDisplayMode } from '@/mechanics/dice';
 import type { LogCategory } from '@/ui/message-log';
 import type { PanelId, PanelState } from '@/ui/panel-manager';
 
 import { clampPanelsToViewport, panels } from '@/ui/panel-manager';
-import { logFilters, logViewMode, rendererType } from '@/ui/store';
+import { diceDisplayMode, logFilters, logViewMode, rendererType } from '@/ui/store';
 
 /** Per-save-file settings that travel with the save blob (renderer choice, log filters, panel layout). */
 export interface SessionSettings {
@@ -13,7 +14,7 @@ export interface SessionSettings {
 }
 
 export interface GlobalPreferences {
-  // Reserved for future global settings (volume, font size, keybindings, etc.)
+  diceDisplay?: DiceDisplayMode;
 }
 
 const PREFERENCES_KEY = 'roguelike-preferences';
@@ -43,13 +44,17 @@ export function loadPreferences(): GlobalPreferences {
     const raw = localStorage.getItem(PREFERENCES_KEY);
     if (!raw)
       return {};
-    return JSON.parse(raw) as GlobalPreferences;
+    const prefs = JSON.parse(raw) as GlobalPreferences;
+    if (prefs.diceDisplay === 'dice' || prefs.diceDisplay === 'range')
+      diceDisplayMode.value = prefs.diceDisplay;
+    return prefs;
   }
   catch {
     return {};
   }
 }
 
-export function savePreferences(prefs: GlobalPreferences): void {
-  localStorage.setItem(PREFERENCES_KEY, JSON.stringify(prefs));
+export function savePreferences(update: Partial<GlobalPreferences>): void {
+  const existing = loadPreferences();
+  localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ ...existing, ...update }));
 }

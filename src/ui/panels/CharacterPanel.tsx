@@ -1,7 +1,7 @@
-import { attributeModifier } from '@/mechanics/dice';
+import { attributeModifier, formatDice } from '@/mechanics/dice';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { playerStatus } from '@/ui/store';
+import { diceDisplayMode, playerStatus } from '@/ui/store';
 
 import styles from './CharacterPanel.module.css';
 
@@ -109,7 +109,7 @@ export function CharacterPanel() {
               <div class={styles.heading}>Offense</div>
               <div class={styles.twoCol}>
                 <StatRow name="Acc" value={status.accuracy >= 0 ? `+${status.accuracy}` : String(status.accuracy)} />
-                <StatRow name="Dmg" value={status.damageExpr} />
+                <StatRow name="Dmg" value={formatDice(status.damageDice, status.damageSides, status.damageBonus, diceDisplayMode.value)} />
               </div>
               <div class={styles.twoCol}>
                 <StatRow name="Crit" value={`${status.critChance.toFixed(1)}%`} />

@@ -1,5 +1,6 @@
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item';
+import type { DiceDisplayMode } from '@/mechanics/dice';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
@@ -63,7 +64,9 @@ export interface PlayerStatus {
   con: number;
   critChance: number;
   critMultiplier: number;
-  damageExpr: string;
+  damageBonus: number;
+  damageDice: number;
+  damageSides: number;
   defense: number;
   dex: number;
   dungeonLevel: number;
@@ -109,6 +112,7 @@ export interface LogEntry {
 export const screenStack = signal<ScreenId[]>(['main-menu']);
 export const gameState = signal<GameState>('menu');
 export const rendererType = signal<'ascii' | 'tiles'>('tiles');
+export const diceDisplayMode = signal<DiceDisplayMode>('dice');
 export const deathData = signal<DeathData | null>(null);
 export const playerStatus = signal<PlayerStatus | null>(null);
 export const logMessages = signal<LogEntry[]>([]);

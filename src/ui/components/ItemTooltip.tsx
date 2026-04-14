@@ -3,8 +3,9 @@ import type { ItemEffect } from '@/components/item';
 
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
+import { formatDice } from '@/mechanics/dice';
 import { computeTooltipPosition } from '@/ui/components/tooltip-position';
-import { hoveredItemTooltip, mouseClientPos } from '@/ui/store';
+import { diceDisplayMode, hoveredItemTooltip, mouseClientPos } from '@/ui/store';
 
 import tt from './tooltip.module.css';
 
@@ -68,7 +69,7 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
 }
 
 function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
-  const diceLabel = `${stats.damageDice}d${stats.damageSides}${stats.damageBonus ? ` + ${stats.damageBonus}` : ''}`;
+  const diceLabel = formatDice(stats.damageDice, stats.damageSides, stats.damageBonus, diceDisplayMode.value);
 
   return (
     <div class={tt.stats}>

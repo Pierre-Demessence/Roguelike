@@ -1,6 +1,7 @@
 import { render } from 'preact';
 
 import { Game } from '@/game/game';
+import { loadPreferences } from '@/persistence/settings';
 import { App } from '@/ui/App';
 import { buildContextMenuEntries } from '@/ui/context-menu-entries';
 import { initPanelKeys } from '@/ui/panel-keys';
@@ -15,6 +16,7 @@ const actions = engine.getActions();
 
 initPanelKeys();
 initPanelManager();
+loadPreferences();
 
 document.addEventListener('mousemove', (e) => {
   mouseClientPos.value = { x: e.clientX, y: e.clientY };
