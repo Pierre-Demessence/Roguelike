@@ -2,9 +2,10 @@ import { render } from 'preact';
 
 import { Game } from '@/game/game';
 import { App } from '@/ui/App';
+import { buildContextMenuEntries } from '@/ui/context-menu-entries';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
-import { gameState, hoveredTile, mouseClientPos } from '@/ui/store';
+import { contextMenu, gameState, hoveredTile, mouseClientPos } from '@/ui/store';
 
 import './style.css';
 
@@ -73,6 +74,10 @@ canvas.addEventListener('click', (e) => {
     justDropped = false;
     return;
   }
+
+  if (contextMenu.peek())
+    contextMenu.value = null;
+
   if (gameState.peek() !== 'playing')
     return;
 
@@ -108,6 +113,40 @@ function tileToAction(tx: number, ty: number): import('@/types/actions').ActionT
   const dy = Math.sign(ty - playerY);
   return { dx, dy, type: 'move' };
 }
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (gameState.peek() !== 'playing')
+    return;
+
+  const tile = pixelToTile(e.offsetX, e.offsetY);
+  const data = actions.getTileTooltipData(tile.x, tile.y);
+  if (!data || !data.explored || !data.visible)
+    return;
+
+  const tileType = actions.getTileType(tile.x, tile.y);
+  if (tileType == null)
+    return;
+
+  const cam = actions.getCamera();
+  const playerX = cam.camX + Math.floor(cam.vpW / 2);
+  const playerY = cam.camY + Math.floor(cam.vpH / 2);
+
+  const entries = buildContextMenuEntries(
+    tile.x,
+    tile.y,
+    playerX,
+    playerY,
+    data,
+    tileType,
+    { requestAutoPath: (x, y) => actions.requestAutoPath(x, y), submitAction: a => actions.submitAction(a) },
+  );
+
+  if (entries.length === 0)
+    return;
+
+  contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
+});
 
 const uiRoot = document.getElementById('ui-root')!;
 render(<App actions={actions} />, uiRoot);

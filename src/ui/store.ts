@@ -122,6 +122,19 @@ export interface HoveredItemData {
 }
 export const hoveredItemTooltip = signal<HoveredItemData | null>(null);
 
+export interface ContextMenuEntry {
+  label: string;
+  action: () => void;
+}
+
+export interface ContextMenuState {
+  clientX: number;
+  clientY: number;
+  entries: ContextMenuEntry[];
+}
+
+export const contextMenu = signal<ContextMenuState | null>(null);
+
 export const logFilters = signal<Set<LogCategory>>(new Set());
 export const logSearchQuery = signal('');
 export const logViewMode = signal<'compact' | 'detailed'>('detailed');

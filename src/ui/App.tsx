@@ -1,5 +1,6 @@
 import type { EngineActions } from './UIContext';
 
+import { ContextMenu } from './components/ContextMenu';
 import { HudStrip } from './components/HudStrip';
 import { ItemTooltipOverlay } from './components/ItemTooltip';
 import { MapTooltip } from './components/MapTooltip';
@@ -36,6 +37,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <PanelLauncher />}
       {showPanels && <HudStrip />}
       {showPanels && <MapTooltip />}
+      {showPanels && <ContextMenu />}
       {showPanels && <ItemTooltipOverlay />}
       {screen === 'main-menu' && <MainMenu />}
       {screen === 'character-creation' && <CharacterCreation />}

@@ -32,7 +32,7 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { autoPathOverlay, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -205,6 +205,27 @@ export class Game {
     this.lastTickTime = Date.now();
   }
 
+  private examineEntity(entityId: number): void {
+    const r = this.world.renderables.get(entityId);
+    if (!r)
+      return;
+
+    const fighter = this.world.fighters.get(entityId);
+    if (fighter) {
+      const { agi, con, dex, int, str, wil } = fighter.attributes;
+      this.log.add(
+        `${r.name} — Lvl ${fighter.level} | HP ${fighter.hp}/${fighter.maxHp} | STR ${str} DEX ${dex} INT ${int} CON ${con} AGI ${agi} WIL ${wil}`,
+        { category: 'system', color: '#4a9' },
+      );
+    }
+    else {
+      this.log.add(`${r.name}`, { category: 'system', color: '#4a9' });
+    }
+
+    this.syncLogMessages();
+    this.requestRender();
+  }
+
   private generateLevel(): void {
     this.map = generateDungeon(MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX);
 
@@ -248,6 +269,7 @@ export class Game {
       getMostRecentSave: () => saveIndex.value[0] ?? null,
       getSaveSlots: () => this.currentCharacterId ? buildSlotView(this.currentCharacterId, saveIndex.value) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
+      getTileType: (x, y) => this.map?.isInBounds(x, y) ? this.map.tiles[y][x].type : null,
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteCharacter: id => this.deleteCharacter(id),
       onLoadSave: (characterId, index) => { void this.loadFromSlot(characterId, index); },
@@ -354,9 +376,15 @@ export class Game {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
       return;
 
+    const hadContextMenu = contextMenu.peek() !== null;
+    if (hadContextMenu)
+      contextMenu.value = null;
+
     this.cancelAutoPath();
 
     if (event.key === 'Escape') {
+      if (hadContextMenu)
+        return;
       event.preventDefault();
       this.handleEscape();
       return;
@@ -904,6 +932,12 @@ export class Game {
   private submitAction(action: ActionType): void {
     if (this.state !== 'playing')
       return;
+
+    if (action.type === 'examine') {
+      this.examineEntity(action.entityId);
+      return;
+    }
+
     this.pendingAction = action;
     this.runSystems();
     this.maybeAutoSave();

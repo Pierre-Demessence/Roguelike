@@ -2,6 +2,7 @@ import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, CharacterCreationOptions } from '@/types';
+import type { TileType } from '@/types/tile';
 
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
@@ -34,6 +35,7 @@ export interface EngineActions {
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
   getTileTooltipData: (x: number, y: number) => TileTooltipData | null;
+  getTileType: (x: number, y: number) => TileType | null;
   loadSpritePack: (config: SpritePackConfig) => Promise<void>;
   onDeleteCharacter: (characterId: string) => void;
   onDeleteSave: (characterId: string, index: number) => void;

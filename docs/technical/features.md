@@ -43,3 +43,4 @@
 | Test room / sandbox | ✅ | Main menu "Test Room" mode: single open room, all items in a grid, passive + hostile target dummies for combat testing |
 | Tooltips | ✅ | Map tile hover tooltips (entity names, levels, item categories; hidden for plain Floor/Wall); inventory/equipment tooltips (full item stats, requirements, effects); empty slot name tooltips; viewport-aware positioning (top-right of cursor with flip) |
 | Character creation screen | ✅ | Name input (blank default + randomize), race/class selection with stat deltas from configurable baseline, sprite preview, save mode toggle; greyed-out incompatible classes; 3-column layout |
+| Right-click context menu | ✅ | Context-sensitive actions on canvas tiles: Attack (adjacent enemies), Examine (free action — logs enemy stats), Pick up (items on player tile), Descend (stairs), Move to/Move here; dismissed on Escape, outside click, or keyboard input |

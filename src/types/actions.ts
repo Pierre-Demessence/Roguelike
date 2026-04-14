@@ -10,4 +10,5 @@ export type ActionType
     | { type: 'equipToSlot'; itemIndex: number; slot: EquipmentSlot }
     | { type: 'unequip'; slot: EquipmentSlot }
     | { type: 'reorderInventory'; fromIndex: number; toIndex: number }
-    | { type: 'dropItem'; itemIndex: number };
+    | { type: 'dropItem'; itemIndex: number }
+    | { type: 'examine'; entityId: number };
