@@ -199,6 +199,8 @@ describe('resolveAttack', () => {
     const result = resolveAttack(makeStats(), makeStats({ evasion: 20 }), 0);
     expect(result.hit).toBe(false);
     expect(result.damage).toBe(0);
+    expect(result.negatedBy).toBeNull();
+    expect(result.blockBypassed).toBe(false);
     vi.restoreAllMocks();
   });
 
@@ -212,6 +214,7 @@ describe('resolveAttack', () => {
     );
     expect(result.hit).toBe(true);
     expect(result.damage).toBe(0);
+    expect(result.negatedBy).toBe('armor');
     vi.restoreAllMocks();
   });
 
@@ -270,6 +273,7 @@ describe('resolveAttack', () => {
     expect(result.blocked).toBe(true);
     // blockValue(100) absorbs all raw damage → fully blocked to 0
     expect(result.damage).toBe(0);
+    expect(result.negatedBy).toBe('block');
     vi.restoreAllMocks();
   });
 
@@ -319,6 +323,7 @@ describe('resolveAttack', () => {
     );
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(false);
+    expect(result.blockBypassed).toBe(true);
     vi.restoreAllMocks();
   });
 

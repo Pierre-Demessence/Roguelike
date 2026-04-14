@@ -14,14 +14,21 @@ export interface DamageTakenEvent {
   amount: number;
   attackerId: EntityId;
   attackerName: string;
+  blockBypassed: boolean;
   blocked: boolean;
   blockReduction: number;
+  critMultiplier: number;
   defenderName: string;
+  effectiveArmor: number;
   entityId: EntityId;
   hitChance: number;
   isCrit: boolean;
   isPlayerAttacker: boolean;
+  negatedBy: 'armor' | 'block' | 'resist' | null;
   newHp: number;
+  preCritDamage: number;
+  rawDamage: number;
+  totalArmor: number;
   type: 'DamageTaken';
   weaponName: string;
 }

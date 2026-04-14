@@ -162,14 +162,19 @@ export function computeHitChance(accuracy: number, evasion: number): number {
 }
 
 export interface AttackResult {
+  blockBypassed: boolean;
   blocked: boolean;
   blockReduction: number;
   critMultiplier: number;
   damage: number;
+  effectiveArmor: number;
   hit: boolean;
   hitChance: number;
   isCrit: boolean;
+  negatedBy: 'armor' | 'block' | 'resist' | null;
+  preCritDamage: number;
   rawDamage: number;
+  totalArmor: number;
 }
 
 export function resolveAttack(
@@ -181,34 +186,38 @@ export function resolveAttack(
   const hitRoll = Math.random() * 100;
   const hit = hitRoll < hitChance;
 
-  if (!hit) {
-    return { blocked: false, blockReduction: 0, critMultiplier: 1, damage: 0, hit: false, hitChance, isCrit: false, rawDamage: 0 };
-  }
+  const miss: AttackResult = { blockBypassed: false, blocked: false, blockReduction: 0, critMultiplier: 1, damage: 0, effectiveArmor: 0, hit: false, hitChance, isCrit: false, negatedBy: null, preCritDamage: 0, rawDamage: 0, totalArmor: 0 };
+  if (!hit)
+    return miss;
 
   const weapon = attackerStats.weapon;
-  let rawDamage = rollDice(weapon.damageDice, weapon.damageSides) + attackerStats.strMod + weapon.damageBonus;
+  const preCritDamage = rollDice(weapon.damageDice, weapon.damageSides) + attackerStats.strMod + weapon.damageBonus;
 
   // Crit: before armor
   const critRoll = Math.random() * 100;
   const isCrit = critRoll < attackerStats.critChance;
   const critMult = isCrit ? weapon.critMultiplier : 1;
-  rawDamage = Math.floor(rawDamage * critMult);
+  const rawDamage = Math.floor(preCritDamage * critMult);
 
   let damage = rawDamage;
   let blocked = false;
+  let blockBypassed = false;
   let blockReduction = 0;
 
   // Block check
   if (defenderStats.shield && defenderBlocksRemaining > 0) {
     const bypassed = weapon.blockBypass > 0 && Math.random() * 100 < weapon.blockBypass;
-    if (!bypassed) {
+    if (bypassed) {
+      blockBypassed = true;
+    }
+    else {
       const blockRoll = Math.random() * 100;
       if (blockRoll < defenderStats.shield.blockChance) {
         blocked = true;
         blockReduction = defenderStats.shield.blockValue;
         damage = Math.max(0, damage - blockReduction);
         if (damage <= 0) {
-          return { blocked, blockReduction, critMultiplier: critMult, damage: 0, hit: true, hitChance, isCrit, rawDamage };
+          return { blockBypassed, blocked, blockReduction, critMultiplier: critMult, damage: 0, effectiveArmor: 0, hit: true, hitChance, isCrit, negatedBy: 'block', preCritDamage, rawDamage, totalArmor: defenderStats.totalArmor };
         }
       }
     }
@@ -217,8 +226,9 @@ export function resolveAttack(
   // Armor: percent pen first, then flat pen
   const effectiveArmor = Math.max(0, defenderStats.totalArmor * (1 - weapon.armorPenPercent) - weapon.armorPenFlat);
   damage = Math.max(0, damage - effectiveArmor);
+  const negatedBy = damage <= 0 ? 'armor' as const : null;
 
-  return { blocked, blockReduction, critMultiplier: critMult, damage, hit: true, hitChance, isCrit, rawDamage };
+  return { blockBypassed, blocked, blockReduction, critMultiplier: critMult, damage, effectiveArmor, hit: true, hitChance, isCrit, negatedBy, preCritDamage, rawDamage, totalArmor: defenderStats.totalArmor };
 }
 
 export function meleeAttack(
@@ -290,14 +300,21 @@ function performSingleAttack(
     amount: result.damage,
     attackerId,
     attackerName: atkName,
+    blockBypassed: result.blockBypassed,
     blocked: result.blocked,
     blockReduction: result.blockReduction,
+    critMultiplier: result.critMultiplier,
     defenderName: defName,
+    effectiveArmor: result.effectiveArmor,
     entityId: defenderId,
     hitChance: result.hitChance,
     isCrit: result.isCrit,
     isPlayerAttacker: isPlayer,
+    negatedBy: result.negatedBy,
     newHp: defFighter.hp,
+    preCritDamage: result.preCritDamage,
+    rawDamage: result.rawDamage,
+    totalArmor: result.totalArmor,
     type: 'DamageTaken',
     weaponName,
   });

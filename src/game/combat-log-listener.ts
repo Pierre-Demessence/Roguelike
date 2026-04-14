@@ -2,6 +2,88 @@ import type { EventBus } from '@/ecs/event-bus';
 import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 
+type StepKind = 'crit' | 'reduction' | 'start';
+interface PipelineStep { kind: StepKind; note?: string; value: number }
+
+export function buildDamageDetail(
+  hitChance: number,
+  preCritDamage: number,
+  rawDamage: number,
+  finalDamage: number,
+  isCrit: boolean,
+  critMultiplier: number,
+  blocked: boolean,
+  blockReduction: number,
+  blockBypassed: boolean,
+  effectiveArmor: number,
+  totalArmor: number,
+): string {
+  const pct = `${Math.round(hitChance)}% hit`;
+  const steps: PipelineStep[] = [];
+  let cursor = preCritDamage;
+
+  steps.push({ kind: 'start', value: cursor });
+
+  if (isCrit) {
+    cursor = rawDamage;
+    steps.push({ kind: 'crit', note: `crit ×${critMultiplier}`, value: cursor });
+  }
+
+  if (blocked) {
+    cursor = Math.max(0, cursor - blockReduction);
+    steps.push({ kind: 'reduction', note: `${blockReduction} block`, value: cursor });
+  }
+
+  const hasArmor = effectiveArmor > 0;
+  const penTriggered = totalArmor > effectiveArmor;
+  let armorNote: string;
+  if (penTriggered) {
+    armorNote = blockBypassed
+      ? `${totalArmor} → ${effectiveArmor} armor, pen, block bypassed`
+      : `${totalArmor} → ${effectiveArmor} armor, pen`;
+  }
+  else {
+    armorNote = blockBypassed
+      ? `${effectiveArmor} armor, block bypassed`
+      : `${effectiveArmor} armor`;
+  }
+
+  if (hasArmor && (cursor > 0 || !blocked)) {
+    steps.push({ kind: 'reduction', note: armorNote, value: finalDamage });
+  }
+
+  // "block bypassed" with no armor: note doesn't change the value, so attach to existing trace
+  const bypassOnly = blockBypassed && !hasArmor;
+
+  if (steps.length === 1 && !bypassOnly)
+    return `${pct} — ${finalDamage} dmg`;
+  if (steps.length === 1 && bypassOnly)
+    return `${pct} — ${finalDamage} dmg (block bypassed)`;
+
+  const showDmg = finalDamage > 0;
+  const parts: string[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i]!;
+    const isLast = i === steps.length - 1;
+
+    if (!isLast || !showDmg) {
+      parts.push(step.note ? `${step.value} (${step.note})` : `${step.value}`);
+    }
+    else if (step.kind === 'crit') {
+      parts.push(`${step.value} (${step.note}) dmg`);
+    }
+    else if (step.note) {
+      parts.push(`${step.value} dmg (${step.note})`);
+    }
+    else {
+      parts.push(`${step.value} dmg`);
+    }
+  }
+
+  const trace = `${pct} — ${parts.join(' → ')}`;
+  return bypassOnly ? `${trace} (block bypassed)` : trace;
+}
+
 /** Wire up EventBus → MessageLog listeners for all combat/loot/level events. */
 export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): void {
   bus.on('AttackMissed', (event) => {
@@ -18,22 +100,55 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
   });
 
   bus.on('DamageTaken', (event) => {
-    const { amount, attackerName, blocked, blockReduction, defenderName, isCrit, isPlayerAttacker } = event;
+    const {
+      amount,
+      attackerName,
+      blockBypassed,
+      blocked,
+      blockReduction,
+      critMultiplier,
+      defenderName,
+      effectiveArmor,
+      hitChance,
+      isCrit,
+      isPlayerAttacker,
+      negatedBy,
+      preCritDamage,
+      rawDamage,
+      totalArmor,
+    } = event;
+
     const importance = amount >= 10 ? 'important' as const : 'normal' as const;
-    let detail = `${amount} dmg`;
-    if (isCrit)
-      detail = `CRIT! ${detail}`;
-    if (blocked)
-      detail += ` (blocked ${blockReduction})`;
-    log.add(
-      `${attackerName} hits ${defenderName} for ${amount} damage.`,
-      {
-        category: 'combat',
-        color: isPlayerAttacker ? '#fff' : '#faa',
-        detail,
-        importance,
-      },
+    const verb = isCrit ? 'critically hits' : 'hits';
+    const negationSuffix: Record<string, string> = {
+      armor: ' but the attack was shrugged off.',
+      block: ' but the attack was blocked.',
+      resist: ' but the attack was resisted.',
+    };
+    const mainText = negatedBy
+      ? `${attackerName} ${verb} ${defenderName}${negationSuffix[negatedBy]}`
+      : `${attackerName} ${verb} ${defenderName} for ${amount} damage.`;
+
+    const detail = buildDamageDetail(
+      hitChance,
+      preCritDamage,
+      rawDamage,
+      amount,
+      isCrit,
+      critMultiplier,
+      blocked,
+      blockReduction,
+      blockBypassed,
+      effectiveArmor,
+      totalArmor,
     );
+
+    log.add(mainText, {
+      category: 'combat',
+      color: isPlayerAttacker ? '#fff' : '#faa',
+      detail,
+      importance,
+    });
   });
 
   bus.on('EntityDied', (event) => {
