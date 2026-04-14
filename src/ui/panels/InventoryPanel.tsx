@@ -4,7 +4,8 @@ import { useCallback, useState } from 'preact/hooks';
 
 import { activeDragSlot, decodeDrag, encodeDrag, ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { hoveredItemTooltip, playerStatus } from '@/ui/store';
+import { buildInventoryMenuEntries } from '@/ui/inventory-menu-entries';
+import { contextMenu, hoveredItemTooltip, playerStatus } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
@@ -68,10 +69,18 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
     activeDragSlot.value = null;
   }, []);
 
+  const onContextMenu = useCallback((e: MouseEvent) => {
+    e.preventDefault();
+    const entries = buildInventoryMenuEntries(index, item, submitAction);
+    if (entries.length > 0)
+      contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
+  }, [index, item, submitAction]);
+
   return (
     <div
       class={`item-slot ${dragOver ? 'drag-over' : ''}`}
       draggable
+      onContextMenu={onContextMenu}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnter={onDragEnter}

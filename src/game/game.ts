@@ -219,7 +219,25 @@ export class Game {
       );
     }
     else {
-      this.log.add(`${r.name}`, { category: 'system', color: '#4a9' });
+      const parts: string[] = [r.name];
+
+      const item = this.world.items.get(entityId);
+      if (item)
+        parts.push(`Heals ${item.effect.amount} HP`);
+
+      const eq = this.world.equippables.get(entityId);
+      if (eq?.weaponStats) {
+        const w = eq.weaponStats;
+        parts.push(`${w.damageDice}d${w.damageSides}+${w.damageBonus} dmg`);
+        if (w.twoHanded)
+          parts.push('two-handed');
+      }
+      if (eq?.armorStats)
+        parts.push(`AC +${eq.armorStats.acBonus} EV +${eq.armorStats.evBonus}`);
+      if (eq?.shieldStats)
+        parts.push(`Block ${eq.shieldStats.blockChance}% (${eq.shieldStats.blockValue})`);
+
+      this.log.add(parts.join(' — '), { category: 'system', color: '#4a9' });
     }
 
     this.syncLogMessages();

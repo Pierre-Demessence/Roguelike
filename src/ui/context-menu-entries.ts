@@ -50,6 +50,13 @@ export function buildContextMenuEntries(
         action: () => callbacks.submitAction({ type: 'pickup' }),
       });
     }
+
+    if (entity.itemCategory) {
+      entries.push({
+        label: `🔍 Examine ${entity.name}`,
+        action: () => callbacks.submitAction({ entityId: entity.entityId, type: 'examine' }),
+      });
+    }
   }
 
   if (tileType === TT.StairsDown && sameTile) {

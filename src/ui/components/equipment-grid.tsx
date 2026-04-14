@@ -6,7 +6,8 @@ import { useCallback, useState } from 'preact/hooks';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
-import { hoveredItemTooltip, playerStatus, rendererType } from '@/ui/store';
+import { buildEquipmentMenuEntries } from '@/ui/inventory-menu-entries';
+import { contextMenu, hoveredItemTooltip, playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
 export const activeDragSlot = signal<EquipmentSlot | null>(null);
@@ -123,6 +124,13 @@ function EquipCell({
     submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
   }, [slot, submitAction]);
 
+  const onContextMenu = useCallback((e: MouseEvent) => {
+    e.preventDefault();
+    const entries = buildEquipmentMenuEntries(slot, info, submitAction);
+    if (entries.length > 0)
+      contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
+  }, [slot, info, submitAction]);
+
   const cls = [
     'item-slot item-slot--equip',
     occupied ? '' : 'item-slot--empty',
@@ -135,6 +143,7 @@ function EquipCell({
       class={cls}
       style={{ gridArea }}
       draggable={occupied}
+      onContextMenu={onContextMenu}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnter={onDragEnter}

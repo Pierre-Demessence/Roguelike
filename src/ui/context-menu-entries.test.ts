@@ -85,6 +85,7 @@ describe('buildContextMenuEntries', () => {
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
     const labels = entries.map(e => e.label);
     expect(labels).toContain('📦 Pick up Iron Sword');
+    expect(labels).toContain('🔍 Examine Iron Sword');
     expect(labels).toContain('⏳ Wait');
     entries.find(e => e.label.includes('Pick up'))!.action();
     expect(cb.submitAction).toHaveBeenCalledWith({ type: 'pickup' });
@@ -101,7 +102,8 @@ describe('buildContextMenuEntries', () => {
     const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
     const labels = entries.map(e => e.label);
     expect(labels).not.toContain(expect.stringContaining('Pick up'));
-    expect(labels).toContain('🚶 Move here');
+    expect(labels.some(l => l.includes('Examine Iron Sword'))).toBe(true);
+    expect(labels.some(l => l.includes('Move here'))).toBe(true);
   });
 
   it('stairs on player tile → Descend + Wait', () => {
