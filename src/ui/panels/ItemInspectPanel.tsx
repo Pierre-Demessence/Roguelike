@@ -1,5 +1,6 @@
 import { useCallback } from 'preact/hooks';
 
+import { ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { ArmorStatsBlock, EffectBlock, RequirementsBlock, ShieldStatsBlock, slotDisplayName, WeaponStatsBlock } from '@/ui/components/ItemTooltip';
 import { closeDynamicPanel, itemPanelId } from '@/ui/panel-manager';
@@ -41,6 +42,11 @@ export function ItemInspectPanel({ entityId }: ItemInspectPanelProps) {
     <FloatingPanel id={itemPanelId(entityId)} title={title} minW={260} minH={80} onClose={onClose}>
       <div class={styles.root}>
         <div class={styles.header}>
+          {status.glyph && (
+            <div class={styles.icon}>
+              <ItemIcon glyph={status.glyph} fgColor={status.fgColor} spriteKey={status.spriteKey} materialId={status.materialId} />
+            </div>
+          )}
           <div class={styles.name} style={{ color: status.fgColor }}>{status.name}</div>
           <div class={styles.category}>
             {categoryLabel}

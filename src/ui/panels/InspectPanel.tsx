@@ -1,7 +1,7 @@
 import { useCallback } from 'preact/hooks';
 
 import { EntityStatBlock } from '@/ui/components/entity-stats';
-import { EquipmentGrid } from '@/ui/components/equipment-grid';
+import { EquipmentGrid, ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { closeDynamicPanel, inspectPanelId } from '@/ui/panel-manager';
 import { inspectedEntities } from '@/ui/store';
@@ -37,6 +37,11 @@ export function InspectPanel({ entityId }: InspectPanelProps) {
     <FloatingPanel id={inspectPanelId(entityId)} title={title} minW={320} minH={100} onClose={onClose}>
       <div class={styles.root}>
         <div class={styles.header}>
+          {status.glyph && (
+            <div class={styles.icon}>
+              <ItemIcon glyph={status.glyph} fgColor={status.fgColor ?? '#fff'} spriteKey={status.spriteKey} materialId={status.materialId} />
+            </div>
+          )}
           {subtitle && <div class={styles.subtitle}>{subtitle}</div>}
         </div>
 
