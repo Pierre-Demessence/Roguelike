@@ -37,8 +37,9 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 |---|--------|------|----------|---------|
 | 1 | PlayerAction | `src/systems/player-action.ts` | — | Dispatches pending action (move/attack/pickup/use/descend) |
 | 2 | AI | `src/systems/ai.ts` | PlayerAction | Iterates `world.ais`, calls `processAI` per enemy |
-| 3 | FOV | `src/systems/fov.ts` | AI | Recursive shadowcast from player position |
-| 4 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
+| 3 | Regen | `src/systems/regen.ts` | AI | Passive HP/MP regeneration via fractional accumulation |
+| 4 | FOV | `src/systems/fov.ts` | Regen | Recursive shadowcast from player position |
+| 5 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
 
 ## Event Bus
 

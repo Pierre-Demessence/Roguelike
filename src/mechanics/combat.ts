@@ -12,12 +12,27 @@ import {
   DUAL_WIELD_MAIN_PENALTY,
   DUAL_WIELD_OFF_PENALTY,
   HIT_CHANCE_PER_POINT,
+  HP_REGEN_PER_CON,
   MAX_HIT_CHANCE,
   MIN_HIT_CHANCE,
+  MP_REGEN_PER_INT,
 } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
+import { getRace } from '@/content/registry';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
+
+export function computeRegenRates(
+  raceId: string,
+  conMod: number,
+  intMod: number,
+): { hpRegen: number; mpRegen: number } {
+  const race = getRace(raceId);
+  return {
+    hpRegen: Math.max(0, race.baseHpRegen + conMod * HP_REGEN_PER_CON),
+    mpRegen: Math.max(0, race.baseMpRegen + intMod * MP_REGEN_PER_INT),
+  };
+}
 
 const UNARMED_WEAPON: WeaponStats = {
   accuracyBonus: 0,
@@ -41,12 +56,14 @@ export interface CombatStats {
   dualWieldReduction: number;
   evasion: number;
   fovRadius: number;
+  hpRegen: number;
   intMod: number;
   isDualWielding: boolean;
 
   lckMod: number;
   maxHp: number;
   maxMp: number;
+  mpRegen: number;
   offHandWeapon: WeaponStats | null;
   perMod: number;
   shield: ShieldStats | null;
@@ -112,6 +129,7 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const maxHp = deriveMaxHp(fighter.raceId, attrs, level);
   const maxMp = deriveMaxMp(fighter.raceId, attrs, level);
   const fovRadius = BASE_FOV_RADIUS + perMod;
+  const { hpRegen, mpRegen } = computeRegenRates(fighter.raceId, conMod, intMod);
 
   return {
     accuracy,
@@ -122,11 +140,13 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
     dualWieldReduction,
     evasion,
     fovRadius,
+    hpRegen,
     intMod,
     isDualWielding,
     lckMod,
     maxHp,
     maxMp,
+    mpRegen,
     offHandWeapon,
     perMod,
     shield,

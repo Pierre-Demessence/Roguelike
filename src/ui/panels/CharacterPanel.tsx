@@ -83,6 +83,10 @@ export function CharacterPanel() {
                 <StatRow name="HP" value={`${status.hp}/${status.maxHp}`} />
                 <StatRow name="MP" value={`${status.mp}/${status.maxMp}`} />
               </div>
+              <div class={styles.twoCol}>
+                <StatRow name="HP Regen" value={`${status.hpRegen.toFixed(2)}/t`} />
+                <StatRow name="MP Regen" value={`${status.mpRegen.toFixed(2)}/t`} />
+              </div>
             </div>
 
             <div class={styles.section}>

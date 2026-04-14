@@ -28,7 +28,7 @@ import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { MinimapRenderer } from '@/rendering/minimap-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
-import { aiSystem, fovSystem, playerActionSystem, renderSystem } from '@/systems';
+import { aiSystem, fovSystem, playerActionSystem, regenSystem, renderSystem } from '@/systems';
 import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
@@ -92,6 +92,7 @@ export class Game {
 
     this.addSystem(playerActionSystem);
     this.addSystem(aiSystem);
+    this.addSystem(regenSystem);
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
 
@@ -1064,6 +1065,7 @@ export class Game {
       dungeonLevel: this.dungeonLevel,
       evasion: stats.evasion,
       hp: fighter.hp,
+      hpRegen: stats.hpRegen,
       int: fighter.attributes.int,
       inventoryItems,
       lck: fighter.attributes.lck,
@@ -1072,6 +1074,7 @@ export class Game {
       maxHp: fighter.maxHp,
       maxMp: fighter.maxMp,
       mp: fighter.mp,
+      mpRegen: stats.mpRegen,
       per: fighter.attributes.per,
       raceName,
       str: fighter.attributes.str,

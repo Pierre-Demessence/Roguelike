@@ -44,3 +44,4 @@
 | Tooltips | ✅ | Map tile hover tooltips (entity names, levels, item categories; hidden for plain Floor/Wall); inventory/equipment tooltips (full item stats, requirements, effects); empty slot name tooltips; viewport-aware positioning (top-right of cursor with flip) |
 | Character creation screen | ✅ | Name input (blank default + randomize), race/class selection with stat deltas from configurable baseline, sprite preview, save mode toggle; greyed-out incompatible classes; 3-column layout |
 | Right-click context menu | ✅ | Context-sensitive actions on canvas tiles (Attack, Examine, Pick up, Descend, Move to/Move here, Wait) and inventory/equipment items (Use, Equip, Unequip, Drop); dismissed on Escape, outside click, or keyboard input |
+| HP / MP regeneration | ✅ | Passive per-turn regen for all entities; CON drives HP regen, INT drives MP regen; per-race base regen rates (Troll: fast, Construct: none); fractional accumulation; shown on character panel |

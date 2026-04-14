@@ -33,14 +33,14 @@ race×class combinations and picks randomly from the pool.
 
 ## Current Content
 
-| Race | Notes |
-|------|-------|
-| Human | Balanced, all classes allowed |
-| Dwarf | High CON, restricted classes |
-| Elf | High DEX/INT, restricted classes |
-| Orc | High STR, restricted classes |
-| Troll | Classless (no class allowed) |
-| Construct | Test entity (test dummies) |
+| Race | HP Regen | MP Regen | Notes |
+|------|----------|----------|-------|
+| Human | 0.50 | 0.30 | Balanced, all classes allowed |
+| Dwarf | 0.60 | 0.15 | High CON, restricted classes |
+| Elf | 0.30 | 0.50 | High DEX/INT, restricted classes |
+| Orc | 0.55 | 0.10 | High STR, restricted classes |
+| Troll | 0.80 | 0.05 | Classless (no class allowed), fast HP regen |
+| Construct | 100.00 | 0.00 | Test entity, extreme HP regen (training dummies) |
 
 | Class | Notes |
 |-------|-------|

@@ -94,6 +94,8 @@ describe('computeCombatStats', () => {
     expect(stats.weapon.damageDice).toBe(1); // unarmed
     expect(stats.weapon.damageSides).toBe(4);
     expect(stats.shield).toBeNull();
+    expect(stats.hpRegen).toBeCloseTo(0.5);
+    expect(stats.mpRegen).toBeCloseTo(0.3);
   });
 
   it('uses attribute modifiers correctly', () => {
@@ -126,6 +128,10 @@ describe('computeCombatStats', () => {
     // maxMp: max(1, 10 + 1*(2 + max(0, -2))) = 12  (intMod floored at 0)
     expect(stats.maxMp).toBe(12);
     expect(stats.fovRadius).toBe(12); // 10 + 2
+    // hpRegen: 0.50 + 6*0.15 = 1.40
+    expect(stats.hpRegen).toBeCloseTo(1.4);
+    // mpRegen: max(0, 0.30 + (-2)*0.15) = 0
+    expect(stats.mpRegen).toBe(0);
   });
 
   it('negative CON does not reduce HP growth below base', () => {
@@ -159,11 +165,13 @@ describe('resolveAttack', () => {
       dualWieldReduction: 0,
       evasion: 0,
       fovRadius: 10,
+      hpRegen: 0,
       intMod: 0,
       isDualWielding: false,
       lckMod: 0,
       maxHp: 20,
       maxMp: 10,
+      mpRegen: 0,
       offHandWeapon: null,
       perMod: 0,
       shield: null,

@@ -58,7 +58,29 @@ BASE_FOV_RADIUS      = 10    // tiles
 FOV_PER_PER          = 1     // +1 FOV radius per PER modifier point
 HIT_CHANCE_PER_POINT = 2.5   // +2.5% hit chance per accuracy-evasion delta
 MIN_HIT_CHANCE       = 5     // % minimum hit chance
+HP_REGEN_PER_CON     = 0.15  // +0.15 HP regen/turn per CON modifier point
+MP_REGEN_PER_INT     = 0.15  // +0.15 MP regen/turn per INT modifier point
 ```
+
+---
+
+## Regeneration
+
+Passive HP and MP recovery each turn, computed from race base rates
+and attribute modifiers.
+
+```
+hpRegenPerTurn = max(0, race.baseHpRegen + CON_mod × HP_REGEN_PER_CON)
+mpRegenPerTurn = max(0, race.baseMpRegen + INT_mod × MP_REGEN_PER_INT)
+```
+
+- Each entity accumulates fractional regen per turn (`hpRegenAccum`,
+  `mpRegenAccum`). When the accumulator reaches ≥ 1, one point is
+  healed and the accumulator decrements by 1.
+- HP and MP are capped at their respective maximums.
+- Dead entities (hp ≤ 0) do not regenerate.
+- Race base rates vary significantly — Trolls regenerate fast,
+  Constructs have extreme HP regen (training dummies). See [Race & Class](../race-class.md).
 
 ---
 

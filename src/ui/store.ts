@@ -71,6 +71,7 @@ export interface PlayerStatus {
   dungeonLevel: number;
   evasion: number;
   hp: number;
+  hpRegen: number;
   int: number;
   inventoryItems: InventoryItemInfo[];
   lck: number;
@@ -79,6 +80,7 @@ export interface PlayerStatus {
   maxHp: number;
   maxMp: number;
   mp: number;
+  mpRegen: number;
   per: number;
   raceName: string;
   str: number;

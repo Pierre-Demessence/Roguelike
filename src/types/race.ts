@@ -9,7 +9,9 @@ export interface Race {
   id: string;
   name: string;
   baseHp: number;
+  baseHpRegen: number;
   baseMp: number;
+  baseMpRegen: number;
   baseStats: Attributes;
   classRestriction: ClassRestriction;
   fgColor: string;

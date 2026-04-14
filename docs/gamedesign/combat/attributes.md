@@ -7,7 +7,7 @@ eight. Modifier formula applies identically to all.
 |------|----------|-------------|------------|
 | **STR** | Offensive | Raw physical force | Melee damage bonus, carry weight, heavy weapon/armor requirements |
 | **DEX** | Offensive | Precision, hand-eye coordination | Accuracy (to-hit), ranged damage bonus, crit chance, parry |
-| **INT** | Offensive | Magical knowledge | Spell power, max MP, item identification (future) |
+| **INT** | Offensive | Magical knowledge | Spell power, max MP, MP regen rate, item identification (future) |
 | **CON** | Defensive | Physical toughness | Max HP, poison/disease resist, HP regen rate |
 | **AGI** | Defensive | Bodily quickness | Evasion, AP pool (speed system, future), movement speed |
 | **WIL** | Defensive | Mental fortitude | Magic resist, mental status resist (confusion, charm, fear) |

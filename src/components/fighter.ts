@@ -18,10 +18,12 @@ export interface Fighter {
   blocksRemaining: number;
   classId?: string;
   hp: number;
+  hpRegenAccum: number;
   level: number;
   maxHp: number;
   maxMp: number;
   mp: number;
+  mpRegenAccum: number;
   raceId: string;
 }
 
@@ -47,10 +49,12 @@ export const FighterDef: ComponentDef<Fighter> = {
       blocksRemaining: p.blocksRemaining == null ? 0 : asNumber(p.blocksRemaining, `${label}.blocksRemaining`),
       classId: p.classId == null ? undefined : asString(p.classId, `${label}.classId`),
       hp: asNumber(p.hp, `${label}.hp`),
+      hpRegenAccum: p.hpRegenAccum == null ? 0 : asNumber(p.hpRegenAccum, `${label}.hpRegenAccum`),
       level: p.level == null ? 1 : asNumber(p.level, `${label}.level`),
       maxHp: asNumber(p.maxHp, `${label}.maxHp`),
       maxMp: asNumber(p.maxMp, `${label}.maxMp`),
       mp: asNumber(p.mp, `${label}.mp`),
+      mpRegenAccum: p.mpRegenAccum == null ? 0 : asNumber(p.mpRegenAccum, `${label}.mpRegenAccum`),
       raceId: asString(p.raceId, `${label}.raceId`),
     };
   },
