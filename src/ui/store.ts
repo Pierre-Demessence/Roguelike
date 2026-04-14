@@ -161,6 +161,22 @@ export interface EntityStatus {
 }
 
 export const inspectedEntities = signal<Map<number, EntityStatus>>(new Map());
+
+export interface ItemStatus {
+  name: string;
+  armorStats?: ArmorStats;
+  fgColor: string;
+  glyph?: string;
+  itemEffect?: ItemEffect;
+  materialId?: string;
+  requirements?: EquipRequirements;
+  shieldStats?: ShieldStats;
+  slot?: EquipmentSlot;
+  spriteKey?: string;
+  weaponStats?: WeaponStats;
+}
+
+export const inspectedItems = signal<Map<number, ItemStatus>>(new Map());
 export const logMessages = signal<LogEntry[]>([]);
 export const hoveredTile = signal<{ x: number; y: number } | null>(null);
 export const mouseClientPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });

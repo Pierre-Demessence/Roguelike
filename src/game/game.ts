@@ -4,7 +4,7 @@ import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
-import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
+import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo, ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
@@ -16,7 +16,6 @@ import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { computeCombatStats } from '@/mechanics/combat';
-import { formatDice } from '@/mechanics/dice';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
@@ -34,8 +33,8 @@ import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
-import { closeAllDynamic, closeDynamicPanel, inspectPanelId, openDynamicPanel } from '@/ui/panel-manager';
-import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as gameStateSignal, inspectedEntities, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
+import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
@@ -168,8 +167,14 @@ export class Game {
         closeDynamicPanel(inspectPanelId(event.entityId));
       }
     });
-    this.world.events.on('ItemPickedUp', () => {
+    this.world.events.on('ItemPickedUp', (event) => {
       this.tryAutoSave();
+      if (inspectedItems.value.has(event.itemId)) {
+        const map = new Map(inspectedItems.value);
+        map.delete(event.itemId);
+        inspectedItems.value = map;
+        closeDynamicPanel(itemPanelId(event.itemId));
+      }
     });
   }
 
@@ -333,25 +338,37 @@ export class Game {
       }
     }
     else {
-      const parts: string[] = [r.name];
-
       const item = this.world.items.get(entityId);
-      if (item)
-        parts.push(`Heals ${item.effect.amount} HP`);
-
       const eq = this.world.equippables.get(entityId);
-      if (eq?.weaponStats) {
-        const w = eq.weaponStats;
-        parts.push(`${formatDice(w.damageDice, w.damageSides, w.damageBonus, diceDisplayMode.value)} dmg`);
-        if (w.twoHanded)
-          parts.push('two-handed');
-      }
-      if (eq?.armorStats)
-        parts.push(`AC +${eq.armorStats.acBonus} EV +${eq.armorStats.evBonus}`);
-      if (eq?.shieldStats)
-        parts.push(`Block ${eq.shieldStats.blockChance}% (${eq.shieldStats.blockValue})`);
 
-      this.log.add(parts.join(' — '), { category: 'system', color: '#4a9' });
+      const status: ItemStatus = {
+        name: r.name,
+        armorStats: eq?.armorStats,
+        fgColor: r.fgColor,
+        glyph: r.glyph,
+        itemEffect: item?.effect,
+        materialId: r.materialId,
+        requirements: eq?.requirements,
+        shieldStats: eq?.shieldStats,
+        slot: eq?.slot,
+        spriteKey: r.spriteKey,
+        weaponStats: eq?.weaponStats,
+      };
+
+      const map = new Map(inspectedItems.value);
+      map.set(entityId, status);
+      inspectedItems.value = map;
+      contextMenu.value = null;
+
+      const panelId = itemPanelId(entityId);
+      const count = inspectedItems.value.size;
+      const stagger = ((count - 1) % 5) * 30;
+      openDynamicPanel(panelId, {
+        h: 200,
+        w: 280,
+        x: Math.floor((window.innerWidth - 280) / 2) + stagger,
+        y: Math.floor((window.innerHeight - 200) / 2) + stagger,
+      });
     }
 
     this.syncLogMessages();
@@ -605,6 +622,7 @@ export class Game {
     deathData.value = null;
     playerStatus.value = null;
     inspectedEntities.value = new Map();
+    inspectedItems.value = new Map();
     closeAllDynamic();
 
     this.attachWorldListeners();
@@ -711,6 +729,7 @@ export class Game {
     popAllScreens();
     playerStatus.value = null;
     inspectedEntities.value = new Map();
+    inspectedItems.value = new Map();
     closeAllDynamic();
     this.pendingAction = null;
     this.lastTickTime = null;
@@ -997,6 +1016,7 @@ export class Game {
     deathData.value = null;
     playerStatus.value = null;
     inspectedEntities.value = new Map();
+    inspectedItems.value = new Map();
     closeAllDynamic();
     saveMode.value = character.mode;
     this.characterOptions = { ...opts, name: characterName };
@@ -1027,6 +1047,9 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
+    inspectedEntities.value = new Map();
+    inspectedItems.value = new Map();
+    closeAllDynamic();
     this.world = new World();
     this.playerId = -1;
     this.currentCharacterId = null;

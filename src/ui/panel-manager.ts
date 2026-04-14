@@ -33,6 +33,17 @@ export function parseInspectId(id: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+export function itemPanelId(entityId: number): string {
+  return `item:${entityId}`;
+}
+
+export function parseItemId(id: string): number | null {
+  if (!id.startsWith('item:'))
+    return null;
+  const n = Number(id.slice(5));
+  return Number.isFinite(n) ? n : null;
+}
+
 const OFFSET = 0;
 
 const DEFAULT_PANELS: Record<StaticPanelId, PanelState> = {

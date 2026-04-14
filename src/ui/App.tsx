@@ -7,6 +7,7 @@ import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
 import { InspectPanel } from './panels/InspectPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
+import { ItemInspectPanel } from './panels/ItemInspectPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { MinimapPanel } from './panels/MinimapPanel';
 import { PanelLauncher } from './panels/PanelLauncher';
@@ -17,7 +18,7 @@ import { MainMenu } from './screens/MainMenu';
 import { PauseMenu } from './screens/PauseMenu';
 import { SaveScreen } from './screens/SaveScreen';
 import { Settings } from './screens/Settings';
-import { gameState, inspectedEntities, topScreen } from './store';
+import { gameState, inspectedEntities, inspectedItems, topScreen } from './store';
 import { UIContext } from './UIContext';
 
 interface AppProps {
@@ -34,6 +35,8 @@ export function App({ actions }: AppProps) {
       {showPanels && <CharacterPanel />}
       {showPanels && Array.from(inspectedEntities.value.keys(), eid =>
         <InspectPanel key={eid} entityId={eid} />)}
+      {showPanels && Array.from(inspectedItems.value.keys(), eid =>
+        <ItemInspectPanel key={eid} entityId={eid} />)}
       {showPanels && <InventoryPanel />}
       {showPanels && <MessageLogPanel />}
       {showPanels && <MinimapPanel />}

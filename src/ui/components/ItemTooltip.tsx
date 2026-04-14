@@ -68,7 +68,7 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
   );
 }
 
-function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
+export function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
   const diceLabel = formatDice(stats.damageDice, stats.damageSides, stats.damageBonus, diceDisplayMode.value);
 
   return (
@@ -86,7 +86,7 @@ function WeaponStatsBlock({ stats }: { stats: WeaponStats }) {
   );
 }
 
-function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
+export function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
   return (
     <div class={tt.stats}>
       {stats.acBonus !== 0 && <StatRow label="AC" value={signed(stats.acBonus)} />}
@@ -95,7 +95,7 @@ function ArmorStatsBlock({ stats }: { stats: ArmorStats }) {
   );
 }
 
-function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
+export function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
   return (
     <div class={tt.stats}>
       <StatRow label="Block" value={`${stats.blockChance}%`} />
@@ -105,7 +105,7 @@ function ShieldStatsBlock({ stats }: { stats: ShieldStats }) {
   );
 }
 
-function EffectBlock({ effect }: { effect: ItemEffect }) {
+export function EffectBlock({ effect }: { effect: ItemEffect }) {
   if (effect.type === 'heal') {
     return (
       <div class={tt.stats}>
@@ -116,7 +116,7 @@ function EffectBlock({ effect }: { effect: ItemEffect }) {
   return null;
 }
 
-function RequirementsBlock({ requirements }: { requirements: EquipRequirements }) {
+export function RequirementsBlock({ requirements }: { requirements: EquipRequirements }) {
   const parts: string[] = [];
   if (requirements.str)
     parts.push(`STR ${requirements.str}`);
