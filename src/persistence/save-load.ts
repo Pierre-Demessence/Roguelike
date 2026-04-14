@@ -56,6 +56,7 @@ export interface SavedLogData {
 export interface SavedEngineData {
   dungeonLevel: number;
   elapsedTime: number;
+  gameSeconds: number;
   killCount: number;
   playerId: EntityId;
   state: Extract<GameState, 'playing'>;

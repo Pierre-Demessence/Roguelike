@@ -9,6 +9,7 @@ import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
+import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass, getRace } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
@@ -37,6 +38,7 @@ import { autoPathOverlay, contextMenu, deathData, diceDisplayMode, gameState as 
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, spawnEnemy, spawnItem } from './entity';
+import { formatGameTime } from './game-time';
 import { buildTileTooltipData } from './tile-tooltip';
 import { World } from './world';
 
@@ -58,6 +60,7 @@ export class Game {
   private currentCharacterId: string | null = null;
   private dungeonLevel = 1;
   private elapsedTime = 0;
+  private gameSeconds = 0;
   private handleBeforeUnload = () => {
     if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
@@ -330,6 +333,7 @@ export class Game {
       engine: {
         dungeonLevel: this.dungeonLevel,
         elapsedTime: this.elapsedTime,
+        gameSeconds: this.gameSeconds,
         killCount: this.killCount,
         playerId: this.playerId,
         state: 'playing',
@@ -484,6 +488,7 @@ export class Game {
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
+    this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
     this.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
     this.pendingAction = null;
     this.logEntryId = 0;
@@ -747,6 +752,7 @@ export class Game {
   private runSystems(): void {
     this.syncElapsedTime();
     this.turnNumber++;
+    this.gameSeconds += DEFAULT_TIME_CONFIG.secondsPerTurn;
     this.log.turn = this.turnNumber;
 
     let ctx = this.buildContext();
@@ -886,6 +892,7 @@ export class Game {
     this.killCount = 0;
     this.turnNumber = 0;
     this.elapsedTime = 0;
+    this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
     this.logEntryId = 0;
     this.log = new MessageLog();
@@ -912,6 +919,7 @@ export class Game {
     this.killCount = 0;
     this.turnNumber = 0;
     this.elapsedTime = 0;
+    this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
     this.logEntryId = 0;
     this.log = new MessageLog();
@@ -1064,6 +1072,7 @@ export class Game {
       dex: fighter.attributes.dex,
       dungeonLevel: this.dungeonLevel,
       evasion: stats.evasion,
+      gameTime: formatGameTime(this.gameSeconds, DEFAULT_TIME_CONFIG),
       hp: fighter.hp,
       hpRegen: stats.hpRegen,
       int: fighter.attributes.int,
