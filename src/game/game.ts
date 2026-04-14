@@ -1011,6 +1011,9 @@ export class Game {
     if (!this.currentCharacterId)
       return;
 
+    if (this.state !== 'playing' && this.state !== 'paused')
+      return;
+
     try {
       await saveGameToSlot(this.currentCharacterId, 0, this);
       this.lastAutoSaveElapsed = this.elapsedTime;
