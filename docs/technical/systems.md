@@ -83,6 +83,26 @@ keydown → mapKeyToAction → pendingAction set → runSystems()
 → death check → state update
 ```
 
+### Why All Systems Are Player-Input-Gated
+
+`runSystems()` is only invoked when the player provides an action (setting
+`pendingAction` then calling `runSystems()`). No system ever ticks without
+player input — the player is the clock.
+
+This is intentional and correct for a turn-based roguelike:
+
+- **Time is measured in turns, not seconds.** Environmental effects (poison,
+  fire, traps), status ticking, monster spawns — all advance per turn.
+- **Animations and visual effects are a rendering concern**, not ECS systems.
+  They belong in the canvas/UI layer, not in the system scheduler.
+- **There is no real-time component.** Unlike hybrid roguelikes (Caves of Qud
+  real-time mode, Cogmind optional real-time), this game is purely turn-based.
+
+If the game ever adopts a real-time or hybrid model, a separate continuous
+scheduler (e.g. `requestAnimationFrame` loop) would be needed alongside the
+turn-based one. Until then, the current design is the standard approach used
+by traditional roguelikes (NetHack, DCSS, Brogue).
+
 ## Level Transition (Descend)
 
 When the player descends stairs, `PlayerActionSystem` calls

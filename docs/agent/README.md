@@ -58,7 +58,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Path alias: `@/` → `src/` (tsconfig.json + vite.config.ts)
 - Barrel re-exports in `components/`, `types/`, `systems/`
 - Formal system loop: `System` interface with `run(ctx: TurnContext)`
-- Turn order: PlayerAction → AI → FOV → Render
+- Turn order: PlayerAction → AI → Regen → FOV → Render (all player-input-gated — no system ticks without a player action; see `docs/technical/systems.md`)
 - Engine is a thin scheduler — game logic lives in system files
 - ECS: `World` owns `Map<EntityId, Component>` stores + `Set<EntityId>` tags
 - Game constants in `config/constants.ts`
