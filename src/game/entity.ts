@@ -3,7 +3,8 @@ import type { EntityId, Position } from '@/components';
 import type { EntityTemplate } from '@/ecs/template';
 
 import { RenderOrder } from '@/components';
-import { player } from '@/content/builders';
+import { materialItem, player } from '@/content/builders';
+import { getGameClass } from '@/content/registry';
 
 export function spawnItem(world: World, template: EntityTemplate, position: Position): EntityId {
   return world.spawn(template, { positions: { ...position } });
@@ -38,4 +39,16 @@ export function spawnGoldDrop(world: World, amount: number, x: number, y: number
   });
   world.goldDrops.set(id, { amount });
   return id;
+}
+
+export function equipStartingItems(world: World, playerId: EntityId, classId: string, pos: Position): void {
+  const gameClass = getGameClass(classId);
+  const equip = world.equipments.get(playerId)!;
+  for (const entry of gameClass.startingEquipment) {
+    const template = materialItem(entry.baseTypeId, entry.materialId);
+    const itemId = spawnItem(world, template, pos);
+    world.positions.delete(itemId);
+    const slot = world.equippables.get(itemId)!.slot;
+    equip.slots[slot] = itemId;
+  }
 }

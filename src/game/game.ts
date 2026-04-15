@@ -37,7 +37,7 @@ import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDy
 import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
 
 import { registerCombatLogListeners } from './combat-log-listener';
-import { createPlayer, spawnEnemy, spawnItem } from './entity';
+import { createPlayer, equipStartingItems, spawnEnemy, spawnItem } from './entity';
 import { formatGameTime } from './game-time';
 import { buildTileTooltipData } from './tile-tooltip';
 import { World } from './world';
@@ -398,12 +398,7 @@ export class Game {
         classId: this.characterOptions!.classId,
         raceId: this.characterOptions!.raceId,
       });
-      const dagger = materialItem('dagger', 'iron');
-      const daggerId = spawnItem(this.world, dagger, spawnPos);
-      // Auto-equip starting dagger
-      this.world.positions.delete(daggerId);
-      const equip = this.world.equipments.get(this.playerId)!;
-      equip.slots[EquipmentSlot.MainHand] = daggerId;
+      equipStartingItems(this.world, this.playerId, this.characterOptions!.classId!, spawnPos);
     }
 
     for (let i = 1; i < this.map.rooms.length; i++) {
@@ -1083,11 +1078,7 @@ export class Game {
     const fighter = this.world.fighters.get(this.playerId)!;
     fighter.attributes.per = Math.max(TEST_ROOM_W, TEST_ROOM_H);
 
-    const dagger = materialItem('dagger', 'iron');
-    const daggerId = spawnItem(this.world, dagger, { x: centerX, y: centerY });
-    this.world.positions.delete(daggerId);
-    const equip = this.world.equipments.get(this.playerId)!;
-    equip.slots[EquipmentSlot.MainHand] = daggerId;
+    equipStartingItems(this.world, this.playerId, 'warrior', { x: centerX, y: centerY });
 
     this.spawnTestRoomItems(centerX, centerY);
     this.spawnTestRoomDummies(centerX, centerY);
