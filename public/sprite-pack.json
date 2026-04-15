@@ -57,6 +57,9 @@
     "kiteShield": { "type": "atlas", "atlas": "items", "index": 153 },
     "buckler": { "type": "atlas", "atlas": "items", "index": 151 },
 
+    "healPotion": { "type": "atlas", "atlas": "items", "index": 279 },
+    "oldBone": { "type": "atlas", "atlas": "items", "index": 208 },
+
     "orc": { "type": "atlas", "atlas": "monsters", "index": 288 },
     "orc-mage": { "type": "atlas", "atlas": "monsters", "index": 294 },
     "troll": { "type": "atlas", "atlas": "monsters", "index": 106 },
