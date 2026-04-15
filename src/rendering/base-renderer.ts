@@ -94,6 +94,7 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
+    this.renderStackBadges(world, map, camX, camY);
     this.renderPathOverlay(map, camX, camY);
     this.renderHoverHighlight(map, camX, camY);
   }
@@ -142,6 +143,50 @@ export abstract class BaseRenderer {
       this.ctx.fillStyle = 'rgba(80, 160, 255, 0.2)';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
+  }
+
+  protected renderStackBadges(world: World, map: GameMap, camX: number, camY: number): void {
+    const fontSize = Math.floor(this.cellW * 0.38);
+    const pillH = fontSize + 4;
+
+    this.ctx.save();
+    this.ctx.font = `bold ${fontSize}px monospace`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+
+    for (let vy = 0; vy < this.vpH; vy++) {
+      for (let vx = 0; vx < this.vpW; vx++) {
+        const wx = vx + camX;
+        const wy = vy + camY;
+        if (!map.isInBounds(wx, wy))
+          continue;
+
+        const tile = map.tiles[wy][wx];
+        if (!tile.visible)
+          continue;
+
+        const entities = world.spatial.getAt(wx, wy);
+        if (!entities || entities.size <= 1)
+          continue;
+
+        const hiddenCount = entities.size - 1;
+        const label = `+${hiddenCount}`;
+
+        const pillW = this.ctx.measureText(label).width + 6;
+        const px = vx * this.cellW + this.cellW - pillW - 1;
+        const py = vy * this.cellH + this.cellH - pillH - 1;
+
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        this.ctx.beginPath();
+        this.ctx.roundRect(px, py, pillW, pillH, 3);
+        this.ctx.fill();
+
+        this.ctx.fillStyle = '#fff';
+        this.ctx.fillText(label, px + pillW / 2, py + pillH / 2);
+      }
+    }
+
+    this.ctx.restore();
   }
 
   protected sizeCanvas(): void {
