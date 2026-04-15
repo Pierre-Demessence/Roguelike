@@ -282,6 +282,7 @@ export class Game {
       int: fighter.attributes.int,
       lck: fighter.attributes.lck,
       level: fighter.level,
+      materialId: r.materialId,
       maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
       maxHp: fighter.maxHp,
       maxMp: fighter.maxMp,
