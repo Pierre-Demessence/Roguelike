@@ -3,29 +3,20 @@
 ## Summary
 
 Add the ability to throw inventory items at a target tile via the inventory
-context menu. Introduces a **generic targeting system** reusable for future
-ranged combat, spells, and abilities. Throwing accuracy depends on DEX
+context menu. Depends on the **generic targeting system** defined in
+[targeting-system.md](targeting-system.md). Throwing accuracy depends on DEX
 (scaled by distance), throw range depends on STR, and thrown items that hit
 enemies deal STR-based damage with standard dodge resolution.
 
+## Dependencies
+
+- **[targeting-system.md](targeting-system.md)** — provides `enterTargetingMode()`,
+  `TargetingConfig`, AoE shapes, Bresenham line utilities, renderer overlays,
+  and MapTooltip override. Must be implemented first (at least Phase 1–3).
+
 ## Requirements (EARS)
 
-### Targeting Mode (generic — reusable)
-
-| # | Requirement |
-|---|-------------|
-| T1 | WHEN the player activates a targeted ability, THE SYSTEM SHALL enter a targeting mode that highlights valid target tiles and shows a trajectory overlay. |
-| T2 | WHILE in targeting mode, THE SYSTEM SHALL render a range overlay around the player showing all tiles within maximum range. |
-| T3 | WHILE in targeting mode and the player hovers a tile, THE SYSTEM SHALL render a trajectory line from the player to the hovered tile using Bresenham line-of-sight. |
-| T4 | WHILE in targeting mode and the hovered tile is visible to the player, THE SYSTEM SHALL highlight the trajectory in a "valid" color (e.g. light blue). |
-| T5 | WHILE in targeting mode and the hovered tile is NOT visible to the player, THE SYSTEM SHALL highlight the trajectory in a "blocked/invalid" color (e.g. red). |
-| T6 | WHILE in targeting mode, THE SYSTEM SHALL replace the MapTooltip content with targeting-specific information (e.g. "Throw here", accuracy %, estimated damage) instead of standard tile info. |
-| T7 | WHEN the player right-clicks or presses Escape while in targeting mode, THE SYSTEM SHALL cancel targeting and return to normal play. |
-| T8 | WHEN the player left-clicks a valid target tile while in targeting mode, THE SYSTEM SHALL execute the targeted action and consume a turn. |
-| T9 | WHEN the player left-clicks an invalid target tile (out of range, no LOS), THE SYSTEM SHALL do nothing and remain in targeting mode. |
-| T10 | WHILE in targeting mode, THE SYSTEM SHALL block normal movement and action input. |
-
-### Throw Action (specific)
+### Throw Action
 
 | # | Requirement |
 |---|-------------|
@@ -57,90 +48,49 @@ enemies deal STR-based damage with standard dodge resolution.
 | C5 | THE SYSTEM SHALL emit appropriate events (`ItemThrown`, `ThrowHit`, `ThrowMiss`) and log messages for all throw outcomes. |
 | C6 | WHEN a thrown item hits an entity (even accidentally due to inaccuracy), THE SYSTEM SHALL still deal damage and apply effects. |
 
-### Trajectory & Line of Sight
-
-| # | Requirement |
-|---|-------------|
-| L1 | THE SYSTEM SHALL use Bresenham's line algorithm to compute the trajectory from thrower to target tile. |
-| L2 | THE SYSTEM SHALL check that every tile along the trajectory is within the player's current FOV (visible). |
-| L3 | IF any tile along the trajectory blocks sight, THE SYSTEM SHALL treat the target as invalid (no LOS). |
-
 ## Current Architecture (what changes)
 
 ```
 Today:
   Inventory context menu → Use / Equip / Examine / Drop
-  No targeting mode exists
-  No ranged mechanics exist
-  No Bresenham/raycast utility exists
+  No throw mechanics exist
 
-After:
+After (assuming targeting-system.md is implemented):
   Inventory context menu → Use / Equip / Examine / Throw / Drop
-  Generic targeting system (signal-driven mode in store)
-  Targeting overlay in renderer
   Throw action handler in action-executor
-  Bresenham line utility in src/mechanics/
   Throw mechanics (range, accuracy, damage) in src/mechanics/
+  Throw-specific TargetingConfig wired via enterTargetingMode()
 ```
 
 ## Design
 
-### Generic Targeting System (`src/ui/targeting.ts`)
+### Targeting Integration
 
-A signal-driven targeting mode that can be parameterized for any future
-targeted ability (throw, spell, ranged attack).
+Throw uses the generic targeting system from
+[targeting-system.md](targeting-system.md). The "Throw" context menu entry
+calls `enterTargetingMode()` with a throw-specific `TargetingConfig`:
 
+```ts
+enterTargetingMode({
+  mode: 'throw',
+  label: `Throw ${itemName}`,
+  origin: playerPos,
+  maxRange: computeThrowRange(strMod),
+  minRange: 1,
+  requiresLOS: true,
+  aoeShape: { type: 'single' },
+  showTrajectory: true,
+  showRangeOverlay: true,
+  tooltipInfo: (x, y, dist) => [
+    `Accuracy: ${computeThrowAccuracy(dexMod, dist!)}%`,
+    `Damage: ${damageDiceLabel}`,
+  ],
+  onConfirm: (target) => submitAction({
+    type: 'throwItem', itemIndex, targetX: target.x, targetY: target.y,
+  }),
+  onCancel: () => {},
+});
 ```
-TargetingConfig = {
-  mode: 'throw' | 'spell' | 'ranged'    // extensible discriminant
-  label: string                          // tooltip label, e.g. "Throw Dagger"
-  maxRange: number                       // max tiles from origin
-  requiresLOS: boolean                   // must have line-of-sight?
-  originX: number                        // typically player position
-  originY: number
-  validate?: (x, y) => TargetValidity   // custom per-mode validation
-  onConfirm: (x, y) => void             // callback when target confirmed
-  onCancel: () => void                   // callback when cancelled
-  tooltipInfo?: (x, y, dist) => string[]  // extra tooltip lines
-}
-
-TargetValidity = {
-  valid: boolean
-  reason?: string      // e.g. "Too far", "No line of sight"
-}
-```
-
-**Signals** (added to `src/ui/store.ts`):
-
-- `targetingState: Signal<TargetingConfig | null>` — non-null while targeting.
-- `targetingTrajectory: Signal<{ x: number; y: number }[]>` — current
-  Bresenham line from origin to hovered tile.
-
-**Input integration** (`src/ui/input.ts` / engine):
-
-- When `targetingState` is non-null, intercept all input:
-  - Mouse hover → update trajectory + tooltip
-  - Left-click → validate + confirm or reject
-  - Right-click / Escape → cancel
-  - Arrow keys / WASD → blocked (no movement)
-
-### Bresenham Line Utility (`src/mechanics/line.ts`)
-
-```
-bresenhamLine(x0, y0, x1, y1): { x: number; y: number }[]
-```
-
-Returns all tiles along the line from `(x0, y0)` to `(x1, y1)`, inclusive of
-both endpoints. Standard integer Bresenham suitable for grid-based LOS and
-trajectory rendering.
-
-```
-hasLineOfSight(map: GameMap, x0, y0, x1, y1): boolean
-```
-
-Walks the Bresenham line; returns `false` if any intermediate tile
-`blocksSight`. Excludes the origin and destination tiles from the check
-(you can see into a wall tile, but not through it).
 
 ### Throw Mechanics (`src/mechanics/throw.ts`)
 
@@ -208,31 +158,6 @@ New `throwItem()` handler:
 10. If potion + entity hit → apply potion effect, remove item entity.
 11. Emit events, log messages.
 
-### Renderer Changes (`src/rendering/base-renderer.ts`)
-
-Add two new overlay methods called from `render()` when targeting:
-
-**`renderTargetingRange(map, camX, camY)`**
-
-- Read `targetingState` signal.
-- Draw semi-transparent circle overlay for all tiles within `maxRange`
-  that are visible and in-bounds.
-- Suggested color: `rgba(255, 200, 50, 0.12)` (amber tint).
-
-**`renderTargetingTrajectory(map, camX, camY)`**
-
-- Read `targetingTrajectory` signal.
-- Draw each tile in the trajectory with color based on validity:
-  - Valid: `rgba(80, 200, 120, 0.3)` (green)
-  - Invalid (no LOS / out of range): `rgba(220, 60, 60, 0.3)` (red)
-
-### MapTooltip Changes (`src/ui/components/MapTooltip.tsx`)
-
-- When `targetingState` is non-null, render targeting tooltip instead of
-  standard tile info.
-- Show: targeting label ("Throw Dagger"), accuracy %, estimated damage range,
-  "Too far" / "No line of sight" warnings.
-
 ### Inventory Menu Changes (`src/ui/inventory-menu-entries.ts`)
 
 Add between "Examine" and "Drop":
@@ -256,37 +181,30 @@ ThrowMiss       { throwerId, itemId, targetX, targetY }
 
 ## Implementation Plan (checklist)
 
-### Phase 1: Foundation — Generic Targeting System
+> **Prerequisite**: The generic targeting system from
+> [targeting-system.md](targeting-system.md) must be implemented first.
 
-- [ ] **1.1** Create `src/mechanics/line.ts` — `bresenhamLine()` and `hasLineOfSight()` with unit tests.
-- [ ] **1.2** Create targeting types — `TargetingConfig`, `TargetValidity` in `src/types/targeting.ts`.
-- [ ] **1.3** Add targeting signals to `src/ui/store.ts` — `targetingState`, `targetingTrajectory`.
-- [ ] **1.4** Create `src/ui/targeting.ts` — `enterTargetingMode()`, `cancelTargeting()`, `confirmTarget()` functions that manage the signals.
-- [ ] **1.5** Integrate targeting into input handling — intercept mouse/keyboard when targeting is active. Right-click and Escape cancel. Left-click validates and confirms. Block movement keys.
-- [ ] **1.6** Update `MapTooltip.tsx` — when targeting, show targeting-specific tooltip content instead of standard tile info.
-- [ ] **1.7** Add renderer overlays — `renderTargetingRange()` and `renderTargetingTrajectory()` in `base-renderer.ts`, called from `render()` when `targetingState` is non-null.
+### Phase 1: Throw Mechanics
 
-### Phase 2: Throw Mechanics
+- [ ] **1.1** Create `src/mechanics/throw.ts` — `computeThrowRange()`, `computeThrowAccuracy()`, `resolveThrowLanding()` with unit tests.
+- [ ] **1.2** Add throw constants to `src/config/constants.ts`.
+- [ ] **1.3** Add `throwItem` to `WorldAction` union in `src/types/actions.ts`.
+- [ ] **1.4** Add throw events to `src/types/events.ts`.
 
-- [ ] **2.1** Create `src/mechanics/throw.ts` — `computeThrowRange()`, `computeThrowAccuracy()`, `resolveThrowLanding()` with unit tests.
-- [ ] **2.2** Add throw constants to `src/config/constants.ts`.
-- [ ] **2.3** Add `throwItem` to `WorldAction` union in `src/types/actions.ts`.
-- [ ] **2.4** Add throw events to `src/types/events.ts`.
+### Phase 2: Throw Execution
 
-### Phase 3: Throw Execution
+- [ ] **2.1** Implement `throwItem()` handler in `src/systems/action-executor.ts` — item removal, landing resolution, position placement, damage on impact, potion effect application.
+- [ ] **2.2** Add "🎯 Throw" entry to `src/ui/inventory-menu-entries.ts` — wires into `enterTargetingMode()` with throw-specific config.
+- [ ] **2.3** Wire throw confirmation callback to `submitAction({ type: 'throwItem', ... })`.
+- [ ] **2.4** Add throw event handlers to combat log listener for proper message logging.
 
-- [ ] **3.1** Implement `throwItem()` handler in `src/systems/action-executor.ts` — item removal, landing resolution, position placement, damage on impact, potion effect application.
-- [ ] **3.2** Add "🎯 Throw" entry to `src/ui/inventory-menu-entries.ts` — wires into `enterTargetingMode()` with throw-specific config.
-- [ ] **3.3** Wire throw confirmation callback to `submitAction({ type: 'throwItem', ... })`.
-- [ ] **3.4** Add throw event handlers to combat log listener for proper message logging.
+### Phase 3: Polish & Testing
 
-### Phase 4: Polish & Testing
-
-- [ ] **4.1** Integration testing — full throw flow (enter targeting → select tile → item moves → damage applied).
-- [ ] **4.2** Edge cases — throwing at self tile, throwing at walls, throwing last item, throwing equipped items (should require unequip first?), throwing when inventory is open.
-- [ ] **4.3** Tooltip polish — accuracy %, damage estimate, "Too far", "No line of sight" messages display correctly.
-- [ ] **4.4** Serialization — ensure targeting state is not persisted (transient UI mode). Verify thrown-item positions serialize correctly.
-- [ ] **4.5** Update docs — features.md, codebase.md with new mechanics/targeting system.
+- [ ] **3.1** Integration testing — full throw flow (enter targeting → select tile → item moves → damage applied).
+- [ ] **3.2** Edge cases — throwing at self tile, throwing at walls, throwing last item, throwing equipped items (should require unequip first?), throwing when inventory is open.
+- [ ] **3.3** Tooltip polish — accuracy %, damage estimate, "Too far", "No line of sight" messages display correctly.
+- [ ] **3.4** Serialization — ensure targeting state is not persisted (transient UI mode). Verify thrown-item positions serialize correctly.
+- [ ] **3.5** Update docs — features.md, codebase.md with new throw mechanics.
 
 ## Throw Accuracy Formula Deep Dive
 
@@ -354,10 +272,6 @@ should not prevent them:
 - **Dedicated throwing weapons**: Items with a `throwable` tag and custom
   throw dice, e.g. javelins, throwing knives. Would check for a
   `ThrowableStats` component before falling back to `weaponStats`.
-- **Ranged combat**: Bows/crossbows would reuse the targeting system with
-  different config (ammo consumption, weapon-specific range/accuracy).
-- **Spell targeting**: Fireball, lightning bolt, etc. — same targeting
-  system with `mode: 'spell'`, area-of-effect overlay, different validation.
 - **Curved miss trajectory**: Instead of random adjacent tile, the miss
   could deflect proportionally to distance, simulating a realistic curve.
 - **Throwing equipped items**: Might allow throwing directly from equipment
