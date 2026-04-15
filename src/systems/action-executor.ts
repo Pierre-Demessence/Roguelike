@@ -69,6 +69,24 @@ function pickup(ctx: ActionContext): ActionResult {
   if (!pos)
     return 'missing-component';
 
+  const goldId = ctx.world.getGoldAt(pos.x, pos.y);
+  if (goldId !== undefined) {
+    const fighter = ctx.world.fighters.get(ctx.entityId);
+    if (!fighter)
+      return 'missing-component';
+    const drop = ctx.world.goldDrops.get(goldId)!;
+    fighter.gold += drop.amount;
+    ctx.world.destroyEntity(goldId);
+    ctx.world.events.emit({
+      amount: drop.amount,
+      entityId: ctx.entityId,
+      goldId,
+      totalGold: fighter.gold,
+      type: 'GoldPickedUp',
+    });
+    return 'ok';
+  }
+
   const inv = ctx.world.inventories.get(ctx.entityId);
   if (!inv)
     return 'missing-component';

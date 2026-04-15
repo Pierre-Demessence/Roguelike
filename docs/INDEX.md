@@ -32,6 +32,7 @@
 ### Research
 
 - [Combat System Comparison](design/research/combat-system-comparison.md) — 6-game reference study
+- [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
 
 ## Roadmap
 
@@ -48,6 +49,7 @@ Active feature plans (completed plans move to `plans/done/`):
 
 - [Cheat Console](plans/cheat-console.md)
 - [ECS Purity Audit](plans/ecs-purity-audit.md)
+- [Gold System](plans/done/gold-system.md) — ✅ complete
 - [External Sprites](plans/external-sprites.md)
 - [Keybinding System](plans/keybinding-system.md)
 - [Permadeath & Save Modes](plans/permadeath-save-modes.md)

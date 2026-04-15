@@ -1,6 +1,7 @@
 export type { AI } from './ai';
 export type { ArmorStats, Equippable, EquipRequirements, ShieldStats, WeaponStats } from './equipment';
 export type { Attributes, Fighter } from './fighter';
+export type { GoldDrop } from './gold-drop';
 export type { Equipment, Inventory } from './inventory';
 export type { ItemComponent, ItemEffect } from './item';
 export type { EntityId, Position } from './position';
@@ -10,6 +11,7 @@ export { AIDef } from './ai';
 export { EquipmentSlot } from './equipment';
 export { EquippableDef } from './equipment';
 export { FighterDef } from './fighter';
+export { GoldDropDef } from './gold-drop';
 export { EquipmentDef, InventoryDef } from './inventory';
 export { ItemDef } from './item';
 export { PositionDef } from './position';

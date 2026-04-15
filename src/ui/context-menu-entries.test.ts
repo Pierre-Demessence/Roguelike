@@ -267,4 +267,40 @@ describe('buildContextMenuEntries', () => {
       expect(cb.submitAction).toHaveBeenCalledWith({ entityId: 10, type: 'examine' });
     });
   });
+
+  describe('gold drop context menu', () => {
+    it('same tile with gold → Pick up action', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          PLAYER,
+          { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const goldGroup = entries.find(e => e.label === '10 Gold');
+      expect(goldGroup).toBeDefined();
+      const pickUp = goldGroup!.children!.find(c => c.label.includes('Pick up'));
+      expect(pickUp).toBeDefined();
+      pickUp!.action();
+      expect(cb.submitAction).toHaveBeenCalledWith({ type: 'pickup' });
+    });
+
+    it('not on same tile with gold → no Pick up action', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
+        ],
+      };
+      const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+      expect(entries.every(e => !e.label.includes('Pick up'))).toBe(true);
+    });
+  });
 });

@@ -17,6 +17,7 @@ export interface Fighter {
   attributes: Attributes;
   blocksRemaining: number;
   classId?: string;
+  gold: number;
   hp: number;
   hpRegenAccum: number;
   level: number;
@@ -48,6 +49,7 @@ export const FighterDef: ComponentDef<Fighter> = {
       attributes: parseAttributes(p.attributes, `${label}.attributes`),
       blocksRemaining: p.blocksRemaining == null ? 0 : asNumber(p.blocksRemaining, `${label}.blocksRemaining`),
       classId: p.classId == null ? undefined : asString(p.classId, `${label}.classId`),
+      gold: p.gold == null ? 0 : asNumber(p.gold, `${label}.gold`),
       hp: asNumber(p.hp, `${label}.hp`),
       hpRegenAccum: p.hpRegenAccum == null ? 0 : asNumber(p.hpRegenAccum, `${label}.hpRegenAccum`),
       level: p.level == null ? 1 : asNumber(p.level, `${label}.level`),

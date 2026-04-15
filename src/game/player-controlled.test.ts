@@ -171,6 +171,19 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
       expect(restored.cameraTarget.has(hero)).toBe(true);
       expect(restored.cameraTarget.has(summon)).toBe(false);
     });
+    it('preserves gold drops through toJSON/fromJSON', () => {
+      const world = new World();
+      const drop = world.createEntity();
+      world.positions.set(drop, { x: 3, y: 4 });
+      world.renderables.set(drop, { name: '25 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(drop, { amount: 25 });
+
+      const restored = World.fromJSON(world.toJSON());
+
+      const g = restored.goldDrops.get(drop);
+      expect(g).toEqual({ amount: 25 });
+      expect(restored.positions.get(drop)).toEqual({ x: 3, y: 4 });
+    });
   });
 
   describe('tag lifecycle', () => {

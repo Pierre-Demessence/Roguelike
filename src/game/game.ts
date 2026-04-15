@@ -703,6 +703,7 @@ export class Game {
         name: combo.name,
         aiType: 'basic',
         classId: combo.classId,
+        gold: 10,
         raceId: combo.raceId,
       });
       spawnEnemy(this.world, template, pos);
@@ -1178,6 +1179,7 @@ export class Game {
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
       gameTime: formatGameTime(this.gameSeconds, DEFAULT_TIME_CONFIG),
+      gold: this.world.fighters.get(this.playerId)?.gold ?? 0,
       inventoryItems,
       equipment: base.equipment ?? {
         amulet: { name: null, entityId: null, fgColor: null, glyph: null },

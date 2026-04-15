@@ -33,6 +33,7 @@ interface CreatureInput {
   classId?: string;
   fgColor?: string;
   glyph?: string;
+  gold?: number;
   hasEquipment?: boolean;
   hasInventory?: boolean;
   level?: number;
@@ -58,6 +59,7 @@ export function creature(input: CreatureInput): EntityTemplate {
       attributes,
       blocksRemaining: 0,
       classId: input.classId,
+      gold: input.gold ?? 0,
       hp: maxHp,
       hpRegenAccum: 0,
       level,
@@ -157,6 +159,7 @@ export function player(input: PlayerInput): EntityTemplate {
         attributes,
         blocksRemaining: 0,
         classId: input.classId,
+        gold: 0,
         hp: maxHp,
         hpRegenAccum: 0,
         level,

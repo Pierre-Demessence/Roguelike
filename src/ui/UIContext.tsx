@@ -13,6 +13,7 @@ export interface TileTooltipEntity {
   entityId: number;
   fgColor: string;
   glyph: string;
+  goldAmount?: number;
   isPlayer?: boolean;
   itemCategory?: string;
   level?: number;

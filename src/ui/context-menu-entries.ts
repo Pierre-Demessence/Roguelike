@@ -57,6 +57,13 @@ function collectEntityActions(
     }
   }
 
+  if (entity.goldAmount != null && sameTile) {
+    actions.push({
+      label: `💰 Pick up${suffix}`,
+      action: () => callbacks.submitAction({ type: 'pickup' }),
+    });
+  }
+
   return actions;
 }
 

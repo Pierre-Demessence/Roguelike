@@ -65,6 +65,10 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
         entry.itemCategory = 'consumable';
       }
 
+      const gold = world.goldDrops.get(id);
+      if (gold)
+        entry.goldAmount = gold.amount;
+
       entities.push(entry);
     }
   }

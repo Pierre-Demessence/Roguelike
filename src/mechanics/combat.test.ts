@@ -464,4 +464,61 @@ describe('meleeAttack', () => {
     expect(world.dead.has(defender)).toBe(true);
     vi.restoreAllMocks();
   });
+
+  it('drops gold on death if enemy has gold', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 50, wil: 10 }, hp: 999, maxHp: 999 })
+      .tagged('blocker')
+      .build();
+
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Goblin' })
+      .fighter({ gold: 25, hp: 1, maxHp: 1 })
+      .tagged('blocker')
+      .build();
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, attacker, defender, atkStats, defStats);
+
+    expect(world.dead.has(defender)).toBe(true);
+
+    const goldId = world.getGoldAt(1, 0);
+    expect(goldId).toBeDefined();
+    expect(world.goldDrops.get(goldId!)!.amount).toBe(25);
+    vi.restoreAllMocks();
+  });
+
+  it('does not drop gold on death if enemy has 0 gold', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 50, wil: 10 }, hp: 999, maxHp: 999 })
+      .tagged('blocker')
+      .build();
+
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Goblin' })
+      .fighter({ gold: 0, hp: 1, maxHp: 1 })
+      .tagged('blocker')
+      .build();
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, attacker, defender, atkStats, defStats);
+
+    expect(world.dead.has(defender)).toBe(true);
+    expect(world.getGoldAt(1, 0)).toBeUndefined();
+    vi.restoreAllMocks();
+  });
 });

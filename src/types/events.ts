@@ -72,11 +72,20 @@ export interface LevelChangedEvent {
   type: 'LevelChanged';
 }
 
+export interface GoldPickedUpEvent {
+  amount: number;
+  entityId: EntityId;
+  goldId: EntityId;
+  totalGold: number;
+  type: 'GoldPickedUp';
+}
+
 export type GameEvent
   = | EntityMovedEvent
     | DamageTakenEvent
     | AttackMissedEvent
     | EntityDiedEvent
+    | GoldPickedUpEvent
     | ItemPickedUpEvent
     | ItemUsedEvent
     | LevelChangedEvent;

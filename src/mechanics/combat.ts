@@ -19,6 +19,7 @@ import {
 } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getRace } from '@/content/registry';
+import { spawnGoldDrop } from '@/game/entity';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
 
@@ -348,6 +349,14 @@ function kill(world: World, entityId: EntityId, killerId: EntityId): void {
   world.dead.add(entityId);
   world.blockers.delete(entityId);
   world.ais.delete(entityId);
+
+  const fighter = world.fighters.get(entityId);
+  if (fighter && fighter.gold > 0) {
+    const pos = world.positions.get(entityId);
+    if (pos) {
+      spawnGoldDrop(world, fighter.gold, pos.x, pos.y);
+    }
+  }
 
   world.events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
 }

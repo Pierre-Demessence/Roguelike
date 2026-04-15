@@ -45,3 +45,4 @@
 | Character creation screen | ✅ | Name input (blank default + randomize), race/class selection with stat deltas from configurable baseline, sprite preview, save mode toggle; greyed-out incompatible classes; 3-column layout |
 | Right-click context menu | ✅ | Context-sensitive actions on canvas tiles (Attack, Examine, Pick up, Descend, Move to/Move here, Wait) and inventory/equipment items (Use, Equip, Unequip, Drop); dismissed on Escape, outside click, or keyboard input |
 | HP / MP regeneration | ✅ | Passive per-turn regen for all entities; CON drives HP regen, INT drives MP regen; per-race base regen rates (Troll: fast, Construct: none); fractional accumulation; shown on character panel |
+| Gold currency | ✅ | Scalar gold on Fighter component; floor gold entities (GoldDrop) with '$' glyph; enemies drop gold on death; auto-pickup on walk-over; GoldPickedUp events; HUD display; save/load support with backward-compatible deserialization |

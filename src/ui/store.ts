@@ -71,6 +71,7 @@ export interface PlayerStatus {
   dungeonLevel: number;
   evasion: number;
   gameTime: string;
+  gold: number;
   hp: number;
   hpRegen: number;
   int: number;

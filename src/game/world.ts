@@ -1,6 +1,7 @@
 import type { AI } from '@/components/ai';
 import type { Equippable } from '@/components/equipment';
 import type { Fighter } from '@/components/fighter';
+import type { GoldDrop } from '@/components/gold-drop';
 import type { Equipment, Inventory } from '@/components/inventory';
 import type { ItemComponent } from '@/components/item';
 import type { EntityId, Position } from '@/components/position';
@@ -13,6 +14,7 @@ import type { GameEvent } from '@/types/events';
 import { AIDef } from '@/components/ai';
 import { EquippableDef } from '@/components/equipment';
 import { FighterDef } from '@/components/fighter';
+import { GoldDropDef } from '@/components/gold-drop';
 import { EquipmentDef, InventoryDef } from '@/components/inventory';
 import { ItemDef } from '@/components/item';
 import { PositionDef } from '@/components/position';
@@ -35,6 +37,7 @@ export class World {
   private _equipments: ComponentStore<Equipment>;
   private _equippables: ComponentStore<Equippable>;
   private _fighters: ComponentStore<Fighter>;
+  private _goldDrops: ComponentStore<GoldDrop>;
   private _inventories: ComponentStore<Inventory>;
 
   private _items: ComponentStore<ItemComponent>;
@@ -56,6 +59,7 @@ export class World {
     this._positions = this.registerComponent(PositionDef);
     this._renderables = this.registerComponent(RenderableDef);
     this._fighters = this.registerComponent(FighterDef);
+    this._goldDrops = this.registerComponent(GoldDropDef);
     this._ais = this.registerComponent(AIDef);
     this._items = this.registerComponent(ItemDef);
     this._equippables = this.registerComponent(EquippableDef);
@@ -109,14 +113,20 @@ export class World {
     world.nextId = asNumber(source.nextId, 'World.nextId');
 
     for (const { def, store } of world.componentRegistry) {
-      const loaded = ComponentStore.fromSerialized(source[def.name], `World.${def.name}`, def as ComponentDef<unknown>);
+      const raw = source[def.name];
+      if (raw == null)
+        continue;
+      const loaded = ComponentStore.fromSerialized(raw, `World.${def.name}`, def as ComponentDef<unknown>);
       store.clear();
       for (const [id, value] of loaded) {
         store.set(id, value);
       }
     }
     for (const { def, store } of world.tagRegistry) {
-      const loaded = TagStore.fromSerialized(source[def.name], `World.${def.name}`);
+      const raw = source[def.name];
+      if (raw == null)
+        continue;
+      const loaded = TagStore.fromSerialized(raw, `World.${def.name}`);
       store.clear();
       for (const id of loaded) {
         store.add(id);
@@ -138,6 +148,17 @@ export class World {
     return undefined;
   }
 
+  getGoldAt(x: number, y: number): EntityId | undefined {
+    const cell = this._spatial.getAt(x, y);
+    if (!cell)
+      return undefined;
+    for (const id of cell) {
+      if (this._goldDrops.has(id))
+        return id;
+    }
+    return undefined;
+  }
+
   getItemsAt(x: number, y: number): EntityId[] {
     const cell = this._spatial.getAt(x, y);
     if (!cell)
@@ -150,6 +171,8 @@ export class World {
     }
     return result;
   }
+
+  get goldDrops() { return this._goldDrops; }
 
   get inventories() { return this._inventories; }
 

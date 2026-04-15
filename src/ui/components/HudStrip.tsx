@@ -42,6 +42,10 @@ export function HudStrip() {
         D:
         {status.dungeonLevel}
       </span>
+      <span class={styles.gold}>
+        $
+        {status.gold}
+      </span>
       <span class={styles.time}>{status.gameTime}</span>
     </div>
   );

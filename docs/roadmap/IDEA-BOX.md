@@ -50,7 +50,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | **Equipment identification** | **Enchanted items start unidentified. INT-gated: high INT identifies on pickup (inspect); low INT requires equipping to learn effects — or never learns if INT too low. Cursed items have negative enchantments that can't be unequipped. You know it's cursed (stuck), but without enough INT you don't know what the curse does. Design still open — capture the space.** | **Mid** || Artifact armor sets | 3–5 piece sets that grant synergy bonus when all equipped | Mid |
 | Amulets & rings | New equipment slots with passive bonuses | Short |
 | Loot tables by enemy | Harder enemies drop better gear; rarity tiers (common → unique) | Mid |
-| Money & shops | Gold currency; NPC merchant every N floors | Mid |
+| Money & shops | Gold currency ✅; NPC merchant every N floors | Mid |
 | Treasure chests | Locked containers with randomized loot | Short |
 | Mana potions | MP restoration consumables dropped by mage enemies | Short |
 | Satchel of holding | Temporary inventory expansion item | Short |

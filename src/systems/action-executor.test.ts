@@ -387,4 +387,101 @@ describe('executeWorldAction', () => {
       expect(result).toBe('missing-component');
     });
   });
+
+  describe('gold pickup', () => {
+    it('picks up gold from floor and adds to fighter', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter({ gold: 0 }).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const gold = world.createEntity();
+      world.positions.set(gold, { x: 5, y: 5 });
+      world.renderables.set(gold, { name: '25 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(gold, { amount: 25 });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { type: 'pickup' });
+
+      expect(result).toBe('ok');
+      expect(world.fighters.get(actor)!.gold).toBe(25);
+      expect(world.goldDrops.has(gold)).toBe(false);
+      expect(world.positions.has(gold)).toBe(false);
+    });
+
+    it('accumulates gold across multiple pickups', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter({ gold: 100 }).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const gold = world.createEntity();
+      world.positions.set(gold, { x: 5, y: 5 });
+      world.renderables.set(gold, { name: '50 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(gold, { amount: 50 });
+
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, { type: 'pickup' });
+
+      expect(world.fighters.get(actor)!.gold).toBe(150);
+    });
+
+    it('emits GoldPickedUp event', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter({ gold: 10 }).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const gold = world.createEntity();
+      world.positions.set(gold, { x: 5, y: 5 });
+      world.renderables.set(gold, { name: '30 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(gold, { amount: 30 });
+
+      const events: unknown[] = [];
+      world.events.on('GoldPickedUp', e => events.push(e));
+
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, { type: 'pickup' });
+      world.events.flush();
+
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ amount: 30, totalGold: 40, type: 'GoldPickedUp' });
+    });
+
+    it('prioritizes gold over items on same tile', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter({ gold: 0 }).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const gold = world.createEntity();
+      world.positions.set(gold, { x: 5, y: 5 });
+      world.renderables.set(gold, { name: '10 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(gold, { amount: 10 });
+
+      const item = world.createEntity();
+      world.positions.set(item, { x: 5, y: 5 });
+      world.renderables.set(item, { name: 'Potion', fgColor: '#f0f', glyph: '!', renderOrder: 1 });
+      world.items.set(item, { effect: { amount: 5, type: 'heal' } });
+
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, { type: 'pickup' });
+
+      expect(world.fighters.get(actor)!.gold).toBe(10);
+      expect(world.inventories.get(actor)!.items).toHaveLength(0);
+      expect(world.items.has(item)).toBe(true);
+    });
+
+    it('returns missing-component without Fighter', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const gold = world.createEntity();
+      world.positions.set(gold, { x: 5, y: 5 });
+      world.renderables.set(gold, { name: '10 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
+      world.goldDrops.set(gold, { amount: 10 });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { type: 'pickup' });
+
+      expect(result).toBe('missing-component');
+    });
+  });
 });

@@ -164,6 +164,10 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
     log.add(`Picked up ${event.itemName}.`, { category: 'loot', color: '#fd0' });
   });
 
+  bus.on('GoldPickedUp', (event) => {
+    log.add(`Picked up ${event.amount} gold. (Total: ${event.totalGold})`, { category: 'loot', color: '#fd0' });
+  });
+
   bus.on('ItemUsed', (event) => {
     log.add(`Used ${event.effectType}.`, { category: 'loot', color: '#fd0' });
   });
