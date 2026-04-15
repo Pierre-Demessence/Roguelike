@@ -13,7 +13,8 @@ internally but exposes typed getters for backward compatibility.
 | `renderables` | `ComponentStore<Renderable>` | Display info (glyph, color, name) |
 | `fighters` | `ComponentStore<Fighter>` | HP, MP, attributes, damage |
 | `ais` | `ComponentStore<AI>` | Monster behavior type |
-| `items` | `ComponentStore<ItemComponent>` | Consumable effects |
+| `itemInfos` | `ComponentStore<ItemInfo>` | Universal item marker (category, description) |
+| `itemEffects` | `ComponentStore<UsableItem>` | Consumable use-effects |
 | `equippables` | `ComponentStore<Equippable>` | Weapon/armor stats and slot |
 | `inventories` | `ComponentStore<Inventory>` | Carried item list |
 | `equipments` | `ComponentStore<Equipment>` | Equipped slot map |

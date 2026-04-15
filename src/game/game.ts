@@ -255,8 +255,8 @@ export class Game {
         });
       }
     }
-    else {
-      const item = this.world.items.get(entityId);
+    else if (this.world.itemInfos.has(entityId)) {
+      const item = this.world.itemEffects.get(entityId);
       const eq = this.world.equippables.get(entityId);
 
       const status: ItemStatus = {

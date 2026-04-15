@@ -35,7 +35,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
         return { name: null, entityId: null, fgColor: null, glyph: null };
       const ir = world.renderables.get(itemId);
       const eqp = world.equippables.get(itemId);
-      const item = world.items.get(itemId);
+      const item = world.itemEffects.get(itemId);
       return {
         name: ir?.name ?? null,
         armorStats: eqp?.armorStats,
@@ -122,7 +122,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
   const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
     const r = world.renderables.get(itemId);
     const eq = world.equippables.get(itemId);
-    const item = world.items.get(itemId);
+    const item = world.itemEffects.get(itemId);
     return {
       name: r?.name ?? '?',
       armorStats: eq?.armorStats,

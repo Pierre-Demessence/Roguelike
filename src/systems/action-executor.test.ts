@@ -88,7 +88,8 @@ describe('executeWorldAction', () => {
       const item = world.createEntity();
       world.positions.set(item, { x: 5, y: 5 });
       world.renderables.set(item, { name: 'Sword', fgColor: '#fff', glyph: '/', renderOrder: 1 });
-      world.items.set(item, { effect: { amount: 0, type: 'heal' } });
+      world.itemInfos.set(item, { category: 'consumable' });
+      world.itemEffects.set(item, { effect: { amount: 0, type: 'heal' } });
 
       const ctx = makeCtx(world, actor);
       const result = executeWorldAction(ctx, { type: 'pickup' });
@@ -266,7 +267,8 @@ describe('executeWorldAction', () => {
       const actor = entity(world).at(5, 5).fighter({ hp: 5, maxHp: 10 }).renderable().build();
       const potion = world.createEntity();
       world.renderables.set(potion, { name: 'Health Potion', fgColor: '#f00', glyph: '!', renderOrder: 2 });
-      world.items.set(potion, { effect: { amount: 3, type: 'heal' } });
+      world.itemInfos.set(potion, { category: 'consumable' });
+      world.itemEffects.set(potion, { effect: { amount: 3, type: 'heal' } });
       world.inventories.set(actor, { items: [potion] });
 
       const ctx = makeCtx(world, actor);
@@ -319,7 +321,8 @@ describe('executeWorldAction', () => {
       const item = world.createEntity();
       world.positions.set(item, { x: 5, y: 5 });
       world.renderables.set(item, { name: 'Gold Coin', fgColor: '#ff0', glyph: '$', renderOrder: 2 });
-      world.items.set(item, { effect: { amount: 0, type: 'heal' } });
+      world.itemInfos.set(item, { category: 'consumable' });
+      world.itemEffects.set(item, { effect: { amount: 0, type: 'heal' } });
 
       const ctx = makeCtx(world, enemy);
       const result = executeWorldAction(ctx, { type: 'pickup' });
@@ -379,7 +382,8 @@ describe('executeWorldAction', () => {
 
       const item = world.createEntity();
       world.positions.set(item, { x: 5, y: 5 });
-      world.items.set(item, { effect: { amount: 0, type: 'heal' } });
+      world.itemInfos.set(item, { category: 'consumable' });
+      world.itemEffects.set(item, { effect: { amount: 0, type: 'heal' } });
 
       const ctx = makeCtx(world, enemy);
       const result = executeWorldAction(ctx, { type: 'pickup' });
@@ -458,14 +462,15 @@ describe('executeWorldAction', () => {
       const item = world.createEntity();
       world.positions.set(item, { x: 5, y: 5 });
       world.renderables.set(item, { name: 'Potion', fgColor: '#f0f', glyph: '!', renderOrder: 1 });
-      world.items.set(item, { effect: { amount: 5, type: 'heal' } });
+      world.itemInfos.set(item, { category: 'consumable' });
+      world.itemEffects.set(item, { effect: { amount: 5, type: 'heal' } });
 
       const ctx = makeCtx(world, actor);
       executeWorldAction(ctx, { type: 'pickup' });
 
       expect(world.fighters.get(actor)!.gold).toBe(10);
       expect(world.inventories.get(actor)!.items).toHaveLength(0);
-      expect(world.items.has(item)).toBe(true);
+      expect(world.itemEffects.has(item)).toBe(true);
     });
 
     it('returns missing-component without Fighter', () => {

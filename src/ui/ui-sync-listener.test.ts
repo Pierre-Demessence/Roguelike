@@ -99,7 +99,7 @@ describe('buildPlayerStatus', () => {
       glyph: '!',
       renderOrder: 0,
     });
-    world.items.set(itemId, { effect: { amount: 10, type: 'heal' } });
+    world.itemEffects.set(itemId, { effect: { amount: 10, type: 'heal' } });
     world.inventories.set(playerId, { items: [itemId] });
 
     const status = buildPlayerStatus(world, playerId, {

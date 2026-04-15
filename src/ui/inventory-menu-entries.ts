@@ -24,7 +24,7 @@ export function buildInventoryMenuEntries(
   }
 
   entries.push({
-    label: `� Examine ${item.name}`,
+    label: `❓ Examine ${item.name}`,
     action: () => submitAction({ entityId: item.entityId, type: 'examine' }),
   });
 

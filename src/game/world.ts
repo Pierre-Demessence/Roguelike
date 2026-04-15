@@ -3,7 +3,8 @@ import type { Equippable } from '@/components/equipment';
 import type { Fighter } from '@/components/fighter';
 import type { GoldDrop } from '@/components/gold-drop';
 import type { Equipment, Inventory } from '@/components/inventory';
-import type { ItemComponent } from '@/components/item';
+import type { UsableItem } from '@/components/item-effect';
+import type { ItemInfo } from '@/components/item-info';
 import type { EntityId, Position } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
 import type { ComponentDef, TagDef } from '@/ecs/component-store';
@@ -16,7 +17,8 @@ import { EquippableDef } from '@/components/equipment';
 import { FighterDef } from '@/components/fighter';
 import { GoldDropDef } from '@/components/gold-drop';
 import { EquipmentDef, InventoryDef } from '@/components/inventory';
-import { ItemDef } from '@/components/item';
+import { UsableItemDef } from '@/components/item-effect';
+import { ItemInfoDef } from '@/components/item-info';
 import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
 import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
@@ -40,7 +42,8 @@ export class World {
   private _goldDrops: ComponentStore<GoldDrop>;
   private _inventories: ComponentStore<Inventory>;
 
-  private _items: ComponentStore<ItemComponent>;
+  private _itemEffects: ComponentStore<UsableItem>;
+  private _itemInfos: ComponentStore<ItemInfo>;
   private _playerControlled: TagStore;
   private _players: TagStore;
   private _positions: ComponentStore<Position>;
@@ -61,7 +64,8 @@ export class World {
     this._fighters = this.registerComponent(FighterDef);
     this._goldDrops = this.registerComponent(GoldDropDef);
     this._ais = this.registerComponent(AIDef);
-    this._items = this.registerComponent(ItemDef);
+    this._itemInfos = this.registerComponent(ItemInfoDef);
+    this._itemEffects = this.registerComponent(UsableItemDef);
     this._equippables = this.registerComponent(EquippableDef);
     this._inventories = this.registerComponent(InventoryDef);
     this._equipments = this.registerComponent(EquipmentDef);
@@ -165,7 +169,7 @@ export class World {
       return [];
     const result: EntityId[] = [];
     for (const id of cell) {
-      if ((this.items.has(id) || this.equippables.has(id)) && !this.dead.has(id)) {
+      if (this.itemInfos.has(id) && !this.dead.has(id)) {
         result.push(id);
       }
     }
@@ -187,7 +191,9 @@ export class World {
     return false;
   }
 
-  get items() { return this._items; }
+  get itemEffects() { return this._itemEffects; }
+
+  get itemInfos() { return this._itemInfos; }
 
   /** Move an entity — updates SpatialIndex; never mutate positions directly. */
   move(id: EntityId, x: number, y: number): void {
@@ -315,9 +321,12 @@ export class World {
     const rend = from.renderables.get(itemId);
     if (rend)
       this.renderables.set(itemId, rend);
-    const item = from.items.get(itemId);
+    const info = from.itemInfos.get(itemId);
+    if (info)
+      this.itemInfos.set(itemId, info);
+    const item = from.itemEffects.get(itemId);
     if (item)
-      this.items.set(itemId, item);
+      this.itemEffects.set(itemId, item);
     const eq = from.equippables.get(itemId);
     if (eq)
       this.equippables.set(itemId, eq);

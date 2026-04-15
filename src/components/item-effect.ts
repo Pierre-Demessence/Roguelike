@@ -4,12 +4,12 @@ import { asNumber, asObject } from '@/ecs/validation';
 
 export interface ItemEffect { amount: number; type: 'heal' }
 
-export interface ItemComponent {
+export interface UsableItem {
   effect: ItemEffect;
 }
 
-export const ItemDef: ComponentDef<ItemComponent> = {
-  name: 'items',
+export const UsableItemDef: ComponentDef<UsableItem> = {
+  name: 'itemEffects',
   serialize: v => structuredClone(v),
   deserialize(raw, label) {
     const p = asObject(raw, label);

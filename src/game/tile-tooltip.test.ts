@@ -143,6 +143,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Iron Sword', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item })
       .build();
 
+    world.itemInfos.set(id, { category: 'equipment' });
     world.equippables.set(id, {
       slot: EquipmentSlot.MainHand,
       weaponStats: {
@@ -160,7 +161,7 @@ describe('buildTileTooltipData', () => {
     });
 
     const data = buildTileTooltipData(world, map, 1, 1);
-    expect(data!.entities[0].itemCategory).toBe('weapon');
+    expect(data!.entities[0].itemCategory).toBe('equipment');
   });
 
   it('categorizes armor equippables', () => {
@@ -172,13 +173,14 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Chainmail', fgColor: '#888', glyph: '[', renderOrder: RenderOrder.Item })
       .build();
 
+    world.itemInfos.set(id, { category: 'equipment' });
     world.equippables.set(id, {
       armorStats: { acBonus: 4, evBonus: -1 },
       slot: EquipmentSlot.Body,
     });
 
     const data = buildTileTooltipData(world, map, 1, 1);
-    expect(data!.entities[0].itemCategory).toBe('armor');
+    expect(data!.entities[0].itemCategory).toBe('equipment');
   });
 
   it('categorizes shield equippables', () => {
@@ -190,13 +192,14 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Buckler', fgColor: '#aa8', glyph: ')', renderOrder: RenderOrder.Item })
       .build();
 
+    world.itemInfos.set(id, { category: 'equipment' });
     world.equippables.set(id, {
       shieldStats: { blockChance: 25, blockValue: 3, maxBlocksPerTurn: 1 },
       slot: EquipmentSlot.OffHand,
     });
 
     const data = buildTileTooltipData(world, map, 1, 1);
-    expect(data!.entities[0].itemCategory).toBe('shield');
+    expect(data!.entities[0].itemCategory).toBe('equipment');
   });
 
   it('categorizes accessory equippables (no weapon/armor/shield stats)', () => {
@@ -208,10 +211,11 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Ring', fgColor: '#ff0', glyph: '=', renderOrder: RenderOrder.Item })
       .build();
 
+    world.itemInfos.set(id, { category: 'equipment' });
     world.equippables.set(id, { slot: EquipmentSlot.Ring1 });
 
     const data = buildTileTooltipData(world, map, 1, 1);
-    expect(data!.entities[0].itemCategory).toBe('accessory');
+    expect(data!.entities[0].itemCategory).toBe('equipment');
   });
 
   it('categorizes consumable items', () => {
@@ -223,10 +227,26 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Health Potion', fgColor: '#f00', glyph: '!', renderOrder: RenderOrder.Item })
       .build();
 
-    world.items.set(id, { effect: { amount: 8, type: 'heal' } });
+    world.itemInfos.set(id, { category: 'consumable' });
+    world.itemEffects.set(id, { effect: { amount: 8, type: 'heal' } });
 
     const data = buildTileTooltipData(world, map, 1, 1);
     expect(data!.entities[0].itemCategory).toBe('consumable');
+  });
+
+  it('categorizes junk items', () => {
+    const map = makeVisibleMap();
+    const world = new World();
+
+    const id = entity(world)
+      .at(1, 1)
+      .renderable({ name: 'Old Bone', fgColor: '#b89', glyph: '%', renderOrder: RenderOrder.Item })
+      .build();
+
+    world.itemInfos.set(id, { category: 'junk' });
+
+    const data = buildTileTooltipData(world, map, 1, 1);
+    expect(data!.entities[0].itemCategory).toBe('junk');
   });
 
   it('lists multiple entities on the same tile', () => {

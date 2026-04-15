@@ -212,9 +212,12 @@ function activateItem(ctx: ActionContext, index: number): ActionResult {
     return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex: index, slot: equippable.slot });
   }
 
-  const item = ctx.world.items.get(itemId);
-  if (!item)
+  const item = ctx.world.itemEffects.get(itemId);
+  if (!item) {
+    const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+    ctx.log.add(`${actorName(ctx)} can't use the ${itemName}.`, { category: 'loot', color: '#888' });
     return 'invalid';
+  }
 
   const effect = item.effect;
   switch (effect.type) {

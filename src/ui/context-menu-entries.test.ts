@@ -90,7 +90,7 @@ describe('buildContextMenuEntries', () => {
       visible: true,
       entities: [
         PLAYER,
-        { name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+        { name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
       ],
     };
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
@@ -108,7 +108,7 @@ describe('buildContextMenuEntries', () => {
   it('items on different tile → no Pick up, just Move', () => {
     const cb = makeCallbacks();
     const data: TileTooltipData = {
-      entities: [{ name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' }],
+      entities: [{ name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' }],
       explored: true,
       tileLabel: 'Floor',
       visible: true,
@@ -160,8 +160,8 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon', spriteKey: 'bone_club' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment', spriteKey: 'bone_club' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
@@ -181,8 +181,8 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
@@ -201,8 +201,8 @@ describe('buildContextMenuEntries', () => {
         visible: true,
         entities: [
           PLAYER,
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
@@ -221,8 +221,8 @@ describe('buildContextMenuEntries', () => {
         visible: true,
         entities: [
           { name: 'Hero', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true },
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
@@ -241,7 +241,7 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
@@ -256,8 +256,8 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);

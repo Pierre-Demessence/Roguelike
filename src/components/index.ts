@@ -3,7 +3,8 @@ export type { ArmorStats, Equippable, EquipRequirements, ShieldStats, WeaponStat
 export type { Attributes, Fighter } from './fighter';
 export type { GoldDrop } from './gold-drop';
 export type { Equipment, Inventory } from './inventory';
-export type { ItemComponent, ItemEffect } from './item';
+export type { ItemEffect, UsableItem } from './item-effect';
+export type { ItemCategory, ItemInfo } from './item-info';
 export type { EntityId, Position } from './position';
 export type { Renderable } from './renderable';
 
@@ -13,7 +14,8 @@ export { EquippableDef } from './equipment';
 export { FighterDef } from './fighter';
 export { GoldDropDef } from './gold-drop';
 export { EquipmentDef, InventoryDef } from './inventory';
-export { ItemDef } from './item';
+export { UsableItemDef } from './item-effect';
+export { ItemInfoDef } from './item-info';
 export { PositionDef } from './position';
 export { RenderOrder } from './renderable';
 export { RenderableDef } from './renderable';

@@ -50,19 +50,9 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
       if (fighter)
         entry.level = fighter.level;
 
-      const eq = world.equippables.get(id);
-      if (eq) {
-        if (eq.weaponStats)
-          entry.itemCategory = 'weapon';
-        else if (eq.shieldStats)
-          entry.itemCategory = 'shield';
-        else if (eq.armorStats)
-          entry.itemCategory = 'armor';
-        else
-          entry.itemCategory = 'accessory';
-      }
-      else if (world.items.has(id)) {
-        entry.itemCategory = 'consumable';
+      const info = world.itemInfos.get(id);
+      if (info) {
+        entry.itemCategory = info.category;
       }
 
       const gold = world.goldDrops.get(id);

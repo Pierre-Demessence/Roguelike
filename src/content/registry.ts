@@ -17,6 +17,7 @@ let materialMap = new Map<string, Material>();
 let materialList: Material[] = [];
 
 export const content = {
+  get consumables() { return itemTemplates.filter(t => t.components?.itemEffects); },
   get enemies() { return enemyTemplates; },
   get equipment() { return itemTemplates.filter(t => t.components?.equippables); },
   get items() { return itemTemplates; },

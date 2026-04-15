@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { content } from '@/content/registry';
 
 const fakeEnemy: EntityTemplate = { name: 'test-enemy', components: { fighters: {} }, tags: ['blockers'] };
-const fakeItem: EntityTemplate = { name: 'test-item', components: { items: {} } };
-const fakeEquip: EntityTemplate = { name: 'test-equip', components: { equippables: { slot: 'main' } } };
+const fakeItem: EntityTemplate = { name: 'test-item', components: { itemEffects: { effect: { amount: 5, type: 'heal' } }, itemInfos: { category: 'consumable' } } };
+const fakeEquip: EntityTemplate = { name: 'test-equip', components: { equippables: { slot: 'main' }, itemInfos: { category: 'equipment' } } };
 const fakePlayer: EntityTemplate = { name: 'player', components: { fighters: {} }, tags: ['players'] };
 
 describe('content registry', () => {
@@ -23,6 +23,11 @@ describe('content registry', () => {
   it('derives equipment from item templates', () => {
     content.registerItems([fakeItem, fakeEquip]);
     expect(content.equipment).toEqual([fakeEquip]);
+  });
+
+  it('derives consumables from item templates', () => {
+    content.registerItems([fakeItem, fakeEquip]);
+    expect(content.consumables).toEqual([fakeItem]);
   });
 
   it('re-registration replaces previous templates', () => {

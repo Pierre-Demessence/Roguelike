@@ -25,7 +25,8 @@ src/
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable + EquippableDef
 │   ├── fighter.ts           — Attributes (STR/DEX/INT/CON/AGI/WIL/PER/LCK), Fighter component + FighterDef
 │   ├── inventory.ts         — Inventory (items list) + InventoryDef, Equipment (slot map) + EquipmentDef
-│   ├── item.ts              — ItemComponent, ItemEffect + ItemDef
+│   ├── item-info.ts         — ItemInfo (category, description) + ItemInfoDef — universal item marker
+│   ├── item-effect.ts       — UsableItem, ItemEffect + UsableItemDef — consumable use-effects
 │   ├── position.ts          — EntityId, Position + PositionDef
 │   ├── renderable.ts        — Renderable, RenderOrder + RenderableDef
 │   ├── tags.ts              — Tag definitions (PlayerTag, BlockerTag, DeadTag)

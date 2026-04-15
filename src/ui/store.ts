@@ -1,5 +1,5 @@
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
-import type { ItemEffect } from '@/components/item';
+import type { ItemEffect } from '@/components/item-effect';
 import type { DiceDisplayMode } from '@/mechanics/dice';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';

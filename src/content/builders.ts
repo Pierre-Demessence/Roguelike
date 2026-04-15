@@ -1,6 +1,6 @@
 import type { EquipRequirements } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
-import type { ItemEffect } from '@/components/item';
+import type { ItemEffect } from '@/components/item-effect';
 import type { EntityTemplate } from '@/ecs/template';
 import type { BaseType, Material } from '@/types/material';
 
@@ -193,7 +193,26 @@ export function consumable(input: ConsumableInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      items: { effect: input.effect },
+      itemEffects: { effect: input.effect },
+      itemInfos: { category: 'consumable' },
+      renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
+    },
+  };
+}
+
+interface JunkInput {
+  id: string;
+  name: string;
+  description?: string;
+  fgColor: string;
+  glyph: string;
+}
+
+export function junkItem(input: JunkInput): EntityTemplate {
+  return {
+    name: input.id,
+    components: {
+      itemInfos: { category: 'junk' as const, description: input.description },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
@@ -222,6 +241,7 @@ export function weapon(input: WeaponInput): EntityTemplate {
   return {
     name: input.id,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         requirements: input.requirements,
@@ -259,6 +279,7 @@ export function armor(input: ArmorInput): EntityTemplate {
     name: input.id,
     components: {
       equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, requirements: input.requirements, slot: input.slot },
+      itemInfos: { category: 'equipment' },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
@@ -278,6 +299,7 @@ export function shield(input: ShieldInput): EntityTemplate {
   return {
     name: input.id,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         slot: EquipmentSlot.OffHand,
@@ -295,6 +317,7 @@ function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): 
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -319,6 +342,7 @@ function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): 
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -336,6 +360,7 @@ function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): E
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -352,6 +377,7 @@ function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
+      itemInfos: { category: 'equipment' },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,

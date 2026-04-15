@@ -1,4 +1,4 @@
-import type { AI, EntityId, Equipment, Equippable, Fighter, GoldDrop, Inventory, ItemComponent, Position, Renderable } from '@/components';
+import type { AI, EntityId, Equipment, Equippable, Fighter, GoldDrop, Inventory, ItemInfo, Position, Renderable, UsableItem } from '@/components';
 import type { SaveMode } from '@/persistence/save-mode';
 import type { SessionSettings } from '@/persistence/settings';
 import type { GameState, TileType } from '@/types';
@@ -21,7 +21,8 @@ export interface SavedWorldData {
   fighters: Array<[EntityId, Fighter]>;
   goldDrops: Array<[EntityId, GoldDrop]>;
   inventories: Array<[EntityId, Inventory]>;
-  items: Array<[EntityId, ItemComponent]>;
+  itemEffects: Array<[EntityId, UsableItem]>;
+  itemInfos: Array<[EntityId, ItemInfo]>;
   nextId: number;
   playerControlled: EntityId[];
   players: EntityId[];

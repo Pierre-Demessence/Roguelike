@@ -70,7 +70,7 @@ export class MinimapRenderer {
       else if (world.ais.has(id)) {
         color = ENTITY_COLORS.enemy;
       }
-      else if (world.items.has(id)) {
+      else if (world.itemInfos.has(id)) {
         color = ENTITY_COLORS.item;
       }
       else {
