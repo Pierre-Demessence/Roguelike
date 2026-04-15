@@ -94,6 +94,7 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
+    this.renderPlayerIndicator(cameraPos.x, cameraPos.y, camX, camY);
     this.renderStackBadges(world, map, camX, camY);
     this.renderPathOverlay(map, camX, camY);
     this.renderHoverHighlight(map, camX, camY);
@@ -143,6 +144,47 @@ export abstract class BaseRenderer {
       this.ctx.fillStyle = 'rgba(80, 160, 255, 0.2)';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
+  }
+
+  protected renderPlayerIndicator(px: number, py: number, camX: number, camY: number): void {
+    const vx = px - camX;
+    const vy = py - camY;
+    if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+      return;
+
+    const x = vx * this.cellW;
+    const y = vy * this.cellH;
+    const w = this.cellW;
+    const h = this.cellH;
+    const arm = Math.floor(w * 0.25);
+
+    this.ctx.save();
+    this.ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+
+    // Top-left bracket
+    this.ctx.moveTo(x, y + arm);
+    this.ctx.lineTo(x, y);
+    this.ctx.lineTo(x + arm, y);
+
+    // Top-right bracket
+    this.ctx.moveTo(x + w - arm, y);
+    this.ctx.lineTo(x + w, y);
+    this.ctx.lineTo(x + w, y + arm);
+
+    // Bottom-left bracket
+    this.ctx.moveTo(x, y + h - arm);
+    this.ctx.lineTo(x, y + h);
+    this.ctx.lineTo(x + arm, y + h);
+
+    // Bottom-right bracket
+    this.ctx.moveTo(x + w - arm, y + h);
+    this.ctx.lineTo(x + w, y + h);
+    this.ctx.lineTo(x + w, y + h - arm);
+
+    this.ctx.stroke();
+    this.ctx.restore();
   }
 
   protected renderStackBadges(world: World, map: GameMap, camX: number, camY: number): void {
