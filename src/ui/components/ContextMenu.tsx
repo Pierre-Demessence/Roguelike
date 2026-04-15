@@ -46,6 +46,7 @@ function SubmenuPanel({ children, onMouseEnter, onMouseLeave, parentRef, rowTop 
     <ul
       ref={ref}
       class={css.submenu}
+      data-context-menu
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
@@ -136,6 +137,7 @@ export function ContextMenu() {
     <ul
       ref={ref}
       class={css.contextMenu}
+      data-context-menu
       style={{ left: '0px', top: '0px', visibility: 'hidden' }}
     >
       {state.entries.map((entry, i) => {

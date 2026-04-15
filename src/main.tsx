@@ -28,6 +28,17 @@ canvas.addEventListener('dragover', (e) => {
 });
 
 let justDropped = false;
+let justDismissedMenu = false;
+
+// Fires before the ContextMenu component's document-capture mousedown handler
+window.addEventListener('mousedown', (e) => {
+  if (!contextMenu.peek())
+    return;
+  const menu = document.querySelector('[data-context-menu]');
+  if (menu?.contains(e.target as Node))
+    return;
+  justDismissedMenu = true;
+}, true);
 
 canvas.addEventListener('drop', (e) => {
   e.preventDefault();
@@ -77,8 +88,10 @@ canvas.addEventListener('click', (e) => {
     return;
   }
 
-  if (contextMenu.peek())
-    contextMenu.value = null;
+  if (justDismissedMenu) {
+    justDismissedMenu = false;
+    return;
+  }
 
   if (gameState.peek() !== 'playing')
     return;
