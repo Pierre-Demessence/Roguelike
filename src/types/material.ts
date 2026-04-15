@@ -1,6 +1,6 @@
 import type { EquipmentSlot } from '@/components/equipment';
 
-export type ItemCategory = 'weapon' | 'armor' | 'shield' | 'accessory';
+export type BaseTypeCategory = 'weapon' | 'armor' | 'shield' | 'accessory';
 
 export interface BaseType {
   id: string;
@@ -14,7 +14,7 @@ export interface BaseType {
   // Shield stats
   blockChance?: number;
   blockValue?: number;
-  category: ItemCategory;
+  category: BaseTypeCategory;
   critMultiplier?: number;
   // Weapon stats
   damageDice?: number;
@@ -32,7 +32,7 @@ export interface Material {
   name: string;
   acMod?: number;
   blockValueMod?: number;
-  categories: ItemCategory[];
+  categories: BaseTypeCategory[];
   damageMod?: number;
   evMod?: number;
   fgColor: string;

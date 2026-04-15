@@ -1,3 +1,4 @@
+import type { ItemCategory } from '@/components/item-info';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
@@ -15,7 +16,7 @@ export interface TileTooltipEntity {
   glyph: string;
   goldAmount?: number;
   isPlayer?: boolean;
-  itemCategory?: string;
+  itemCategory?: ItemCategory;
   level?: number;
   materialId?: string;
   spriteKey?: string;
