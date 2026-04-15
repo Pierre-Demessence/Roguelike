@@ -249,6 +249,37 @@
   color: #ccc;
 }
 
+/* ── Equipment preview in preview column ── */
+
+.equipSection {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #333;
+}
+
+.equipHeading {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.sectionHeading {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  width: 100%;
+  max-width: 16rem;
+  text-align: center;
+}
+
 /* ── Mode toggle ── */
 
 .modeRow {

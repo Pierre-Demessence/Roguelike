@@ -1,16 +1,21 @@
+import type { EquipmentSlot, Equippable } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
+import type { Renderable } from '@/components/renderable';
 import type { SaveMode } from '@/persistence/save-mode';
 import type { GameClass } from '@/types/class';
 import type { Race } from '@/types/race';
+import type { EquipmentSlotInfo, PlayerStatus } from '@/ui/store';
 
 import { useMemo, useState } from 'preact/hooks';
 
 import { BASELINE_RACE_ID, DEFAULT_CLASS_ID, DEFAULT_RACE_ID } from '@/config/character-creation';
-import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
-import { getAllClasses, getAllClassIds, getAllRaces, getRace } from '@/content/registry';
+import { deriveMaxHp, deriveMaxMp, materialItem } from '@/content/builders';
+import { getAllClasses, getAllClassIds, getAllRaces, getGameClass, getRace } from '@/content/registry';
 import { generateName } from '@/persistence/name-generator';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
+import { EquipmentGrid } from '@/ui/components/equipment-grid';
+import { ItemTooltipOverlay } from '@/ui/components/ItemTooltip';
 
 import { popScreen, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
@@ -48,6 +53,49 @@ function formatDelta(value: number, baseline: number): string {
   if (diff < 0)
     return `${diff}`;
   return '';
+}
+
+const EMPTY_SLOT: EquipmentSlotInfo = { name: null, entityId: null, fgColor: null, glyph: null };
+
+function emptyEquipment(): PlayerStatus['equipment'] {
+  return {
+    amulet: EMPTY_SLOT,
+    body: EMPTY_SLOT,
+    cloak: EMPTY_SLOT,
+    feet: EMPTY_SLOT,
+    hands: EMPTY_SLOT,
+    head: EMPTY_SLOT,
+    mainHand: EMPTY_SLOT,
+    offHand: EMPTY_SLOT,
+    ring1: EMPTY_SLOT,
+    ring2: EMPTY_SLOT,
+  };
+}
+
+function buildEquipmentPreview(classId: string | undefined): PlayerStatus['equipment'] {
+  const eq = emptyEquipment();
+  if (!classId)
+    return eq;
+
+  for (const entry of getGameClass(classId).startingEquipment) {
+    const template = materialItem(entry.baseTypeId, entry.materialId);
+    const r = template.components!.renderables as Renderable;
+    const e = template.components!.equippables as Equippable;
+    const slot = e.slot as EquipmentSlot & keyof PlayerStatus['equipment'];
+    eq[slot] = {
+      name: r.name,
+      armorStats: e.armorStats,
+      entityId: -1,
+      fgColor: r.fgColor,
+      glyph: r.glyph,
+      materialId: r.materialId,
+      requirements: e.requirements,
+      shieldStats: e.shieldStats,
+      spriteKey: r.spriteKey,
+      weaponStats: e.weaponStats,
+    };
+  }
+  return eq;
 }
 
 function RaceSprite({ race }: { race: Race }) {
@@ -104,6 +152,8 @@ export function CharacterCreation() {
     () => resolveSpriteUrl(selectedRace.glyph, raceId, effectiveClassId),
     [selectedRace, raceId, effectiveClassId],
   );
+
+  const equipmentPreview = useMemo(() => buildEquipmentPreview(effectiveClassId), [effectiveClassId]);
 
   const canStart = !requiresClass(selectedRace) || !!effectiveClassId;
 
@@ -244,6 +294,7 @@ export function CharacterCreation() {
               {selectedRace.name}
               {effectiveClassId ? ` ${allClasses.find(c => c.id === effectiveClassId)?.name ?? ''}` : ''}
             </div>
+            <div class={styles.sectionHeading}>Base Stats</div>
             <div class={styles.previewStats}>
               {STAT_ORDER.map(key => (
                 <div key={key} class={styles.previewStatRow}>
@@ -272,6 +323,12 @@ export function CharacterCreation() {
                 <span class={`${styles.previewDerivedValue} ${statDeltaClass(maxMp, baselineMp)}`}>{maxMp}</span>
               </span>
             </div>
+            {effectiveClassId && (
+              <div class={styles.equipSection}>
+                <div class={styles.equipHeading}>Starting Equipment</div>
+                <EquipmentGrid equipment={equipmentPreview} readOnly />
+              </div>
+            )}
           </div>
         </div>
 
@@ -310,6 +367,7 @@ export function CharacterCreation() {
           </button>
         </div>
       </div>
+      <ItemTooltipOverlay />
     </div>
   );
 }
