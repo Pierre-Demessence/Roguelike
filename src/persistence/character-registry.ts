@@ -8,7 +8,7 @@ export interface CharacterRecord {
   mode: SaveMode;
 }
 
-export const MAX_CHARACTERS = 10;
+export const MAX_CHARACTERS = 0; // 0 for unlimited
 export const SLOTS_PER_CHARACTER = 2;
 export const AUTO_SAVE_SLOT = 0;
 export const MANUAL_SAVE_SLOT = 1;

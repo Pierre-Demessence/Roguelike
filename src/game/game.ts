@@ -924,7 +924,7 @@ export class Game {
 
   private startNewGame(opts: CharacterCreationOptions): void {
     const uniqueCharIds = new Set(saveIndex.value.map(s => s.characterId));
-    if (uniqueCharIds.size >= MAX_CHARACTERS) {
+    if (MAX_CHARACTERS > 0 && uniqueCharIds.size >= MAX_CHARACTERS) {
       return;
     }
 
