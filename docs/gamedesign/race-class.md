@@ -9,6 +9,39 @@ Two separate, composable axes for all entities (players AND enemies).
   controlling which classes are allowed.
 - **Class** (optional): identity-only for now (no stat bonuses or abilities).
 
+## Design Philosophy
+
+### Race = Permanent Identity
+
+Races define **inherent, hard-to-replicate uniqueness**:
+
+- Starting attribute spread (STR/DEX/CON/INT/WIS/CHA base values)
+- Passive abilities (e.g. Troll regeneration, Elf darkvision)
+- Non-standard equipment slots (e.g. horns replacing a head slot, extra pair
+  of feet, tail slot) — creating genuinely distinct gear interactions
+- Unique racial abilities
+
+Some racial traits may be temporarily approximated through gameplay (a potion
+of regeneration mimics Troll regen, mutations could grant new body parts), but
+it should be very difficult to impossible to fully replicate race B while
+playing race A. Race is a long-term commitment.
+
+### Class = Starting Point
+
+Classes define **a head start that is mostly replicable through play**:
+
+- Starting equipment loadout (Warrior starts with a sword, Mage with a staff)
+- Skill and proficiency bonuses (Warrior has higher melee proficiency, Mage
+  has higher arcane proficiency) — other classes can reach the same levels,
+  but the starting class learns its specialty faster
+- Possibly 1–2 special starting items not found in dungeons, as a small
+  lasting perk for the choice
+
+Nothing a class provides is *entirely* exclusive — a Rogue could eventually
+learn heavy armor proficiency, a Warrior could study magic — but the class
+determines where you start on those curves and how efficiently you progress
+along them.
+
 ## Data Files
 
 - Races: `src/content/races.ts`
