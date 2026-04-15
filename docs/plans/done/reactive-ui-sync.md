@@ -1,7 +1,7 @@
 ---
 title: "Reactive UI Sync — Replace Manual Signal Copying with Event-Driven Updates"
 created: 2025-04-15
-status: backlog
+status: done
 priority: medium
 tags: [ecs, ui, signals, events, architecture, technical-debt]
 depends-on: docs/plans/ecs-purity-audit.md (Category C)
@@ -126,16 +126,16 @@ No callback injection required — the listener reads the flag directly.
 
 #### Changes
 
-- [ ] Add `dirty` flag to `MessageLog` — set `true` in `add()`, reset
+- [x] Add `dirty` flag to `MessageLog` — set `true` in `add()`, reset
       after signal sync
-- [ ] Create `src/ui/ui-sync-listener.ts` with a `registerUiSyncListeners()`
+- [x] Create `src/ui/ui-sync-listener.ts` with a `registerUiSyncListeners()`
       function
-- [ ] In `ui-sync-listener.ts`, after each flush cycle, check `log.dirty`
+- [x] In `ui-sync-listener.ts`, after each flush cycle, check `log.dirty`
       — if true, copy `log.getRecent(50)` into `logMessages.value` and
       reset `log.dirty = false`
-- [ ] Wire up `registerUiSyncListeners()` in `Game` constructor (alongside
+- [x] Wire up `registerUiSyncListeners()` in `Game` constructor (alongside
       `registerCombatLogListeners`)
-- [ ] Remove all manual `syncLogMessages()` calls from `Game`
+- [x] Remove all manual `syncLogMessages()` calls from `Game`
 - [ ] Verify: auto-save success/failure messages still appear in log panel
 - [ ] Verify: "No path found" message from auto-path still appears
 
@@ -183,15 +183,15 @@ existing sync cadence exactly.
 
 #### Changes
 
-- [ ] Add `TurnCompletedEvent` to `GameEvent` union
-- [ ] Emit `TurnCompleted` at end of `runSystems()` (where `syncPlayerStatus`
+- [x] Add `TurnCompletedEvent` to `GameEvent` union
+- [x] Emit `TurnCompleted` at end of `runSystems()` (where `syncPlayerStatus`
       currently lives)
-- [ ] In `ui-sync-listener.ts`, subscribe to `TurnCompleted` — call the
+- [x] In `ui-sync-listener.ts`, subscribe to `TurnCompleted` — call the
       player-status-building logic and assign to `playerStatus.value`
-- [ ] Extract the status-building logic from `Game.syncPlayerStatus()` into
+- [x] Extract the status-building logic from `Game.syncPlayerStatus()` into
       a pure function: `buildPlayerStatus(world, playerId, opts) → PlayerStatus`
       in `src/ui/ui-sync-listener.ts` (or a shared util)
-- [ ] Remove all manual `syncPlayerStatus()` calls from `Game`
+- [x] Remove all manual `syncPlayerStatus()` calls from `Game`
 - [ ] Verify: HUD updates after movement, combat, item pickup, level change
 - [ ] Verify: Character panel shows correct stats after equip/unequip
 - [ ] Verify: Inventory panel updates after item pickup and drop
@@ -242,20 +242,20 @@ on the next flush.
 
 ### Phase 3 — Audit & Cleanup
 
-- [ ] Remove `syncPlayerStatus()` and `syncLogMessages()` methods from `Game`
-- [ ] Remove unused imports
-- [ ] Add a brief JSDoc to `registerUiSyncListeners()` explaining the pattern
-- [ ] Update `docs/plans/ecs-purity-audit.md` Category C checkboxes
-- [ ] Add tests (see Testing Strategy below)
+- [x] Remove `syncPlayerStatus()` and `syncLogMessages()` methods from `Game`
+- [x] Remove unused imports
+- [x] Add a brief JSDoc to `registerUiSyncListeners()` explaining the pattern
+- [x] Update `docs/plans/ecs-purity-audit.md` Category C checkboxes
+- [x] Add tests (see Testing Strategy below)
 
 ### Phase 4 (optional) — `gameState` Signal Guard
 
 Not converting `gameState` to event-driven (see Non-Goals), but add a
 lightweight safety net:
 
-- [ ] Add an assertion/dev-mode check that `gameState.value` is consistent
+- [x] Add an assertion/dev-mode check that `gameState.value` is consistent
       with `Game.state` after each `runSystems()` call
-- [ ] Log a warning if they diverge (catches future bugs where a new state
+- [x] Log a warning if they diverge (catches future bugs where a new state
       transition forgets to set the signal)
 
 ## File Impact

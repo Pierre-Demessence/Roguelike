@@ -80,6 +80,11 @@ export interface GoldPickedUpEvent {
   type: 'GoldPickedUp';
 }
 
+export interface TurnCompletedEvent {
+  turnNumber: number;
+  type: 'TurnCompleted';
+}
+
 export type GameEvent
   = | EntityMovedEvent
     | DamageTakenEvent
@@ -88,6 +93,7 @@ export type GameEvent
     | GoldPickedUpEvent
     | ItemPickedUpEvent
     | ItemUsedEvent
-    | LevelChangedEvent;
+    | LevelChangedEvent
+    | TurnCompletedEvent;
 
 export type GameEventType = GameEvent['type'];

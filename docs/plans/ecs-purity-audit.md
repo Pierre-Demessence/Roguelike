@@ -72,11 +72,14 @@ the UI becomes stale.
 | `logMessages` | `game.syncLogMessages()` | Missing combat messages |
 | `gameStateSignal` | Manual assignment in multiple spots | UI stuck in wrong state |
 
-### Resolution (when needed)
+### Resolution
 
-- [ ] Subscribe to `EventBus` events from the UI layer instead of manual sync
-- [ ] Or add `onSet` callbacks to relevant component stores that push to signals
-- [ ] Add a guard/assertion that sync is called after every system run
+Resolved in `docs/plans/reactive-ui-sync.md`:
+
+- [x] Subscribe to `EventBus` events from the UI layer instead of manual sync
+  - `TurnCompleted` event + `registerUiSyncListeners()` in `src/ui/ui-sync-listener.ts`
+- [x] `playerStatus` and `logMessages` signals now updated via event-driven bridge
+- [x] `gameState` signal kept as manual assignment (few, well-defined points — not worth event-driving)
 
 ---
 
@@ -104,4 +107,4 @@ None of these require immediate action. They should be revisited when:
 - [x] Catalogue UI signal sync points
 - [x] Document pure-ECS alternatives for each
 - [x] Implement Category A (gameplay demands it — summons support)
-- [ ] Implement Category C (when sync bugs appear)
+- [x] Implement Category C (reactive-ui-sync)

@@ -38,7 +38,7 @@ auto-path, save/load flow) has zero automated coverage.
 - **Level transitions**: `handleDescend()` player transfer, dungeon gen
 - **State machine**: menu → playing → dead → menu transitions
 - **Turn loop**: pendingAction → systems → events → dirty clear → death check
-- **UI sync**: `syncPlayerStatus()` pushes correct HP/stats/equipment
+- **UI sync**: `buildPlayerStatus()` / `flushLogSignal()` push correct HP/stats/equipment
 - **Input handling**: key mapping → action dispatch per game state
 
 ## Design Options

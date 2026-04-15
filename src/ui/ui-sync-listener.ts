@@ -1,0 +1,209 @@
+import type { EntityId } from '@/components';
+import type { EventBus } from '@/ecs/event-bus';
+import type { World } from '@/game/world';
+import type { GameEvent } from '@/types/events';
+import type { MessageLog } from '@/ui/message-log';
+import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo, PlayerStatus } from '@/ui/store';
+
+import { EquipmentSlot } from '@/components';
+import { DEFAULT_TIME_CONFIG } from '@/config/time';
+import { getGameClass, getRace } from '@/content/registry';
+import { formatGameTime } from '@/game/game-time';
+import { computeCombatStats } from '@/mechanics/combat';
+import { logMessages, playerStatus } from '@/ui/store';
+
+let logEntryId = 0;
+
+export function resetLogEntryId(): void {
+  logEntryId = 0;
+}
+
+export function computeEntityStatus(world: World, entityId: EntityId): EntityStatus | null {
+  const r = world.renderables.get(entityId);
+  const fighter = world.fighters.get(entityId);
+  if (!r || !fighter)
+    return null;
+
+  const stats = computeCombatStats(world, entityId);
+  const weapon = stats.weapon;
+  const strMod = stats.strMod;
+  const totalDmgBonus = strMod + weapon.damageBonus;
+
+  const raceName = getRace(fighter.raceId).name;
+  const className = fighter.classId ? getGameClass(fighter.classId).name : '';
+
+  const equip = world.equipments.get(entityId);
+  let equipment: PlayerStatus['equipment'] | undefined;
+  if (equip) {
+    const slotInfo = (slot: string): EquipmentSlotInfo => {
+      const itemId = equip.slots[slot as keyof typeof equip.slots] ?? null;
+      if (itemId === null)
+        return { name: null, entityId: null, fgColor: null, glyph: null };
+      const ir = world.renderables.get(itemId);
+      const eqp = world.equippables.get(itemId);
+      const item = world.items.get(itemId);
+      return {
+        name: ir?.name ?? null,
+        armorStats: eqp?.armorStats,
+        entityId: itemId,
+        fgColor: ir?.fgColor ?? null,
+        glyph: ir?.glyph ?? null,
+        itemEffect: item?.effect,
+        materialId: ir?.materialId,
+        requirements: eqp?.requirements,
+        shieldStats: eqp?.shieldStats,
+        spriteKey: ir?.spriteKey,
+        weaponStats: eqp?.weaponStats,
+      };
+    };
+    equipment = {
+      amulet: slotInfo(EquipmentSlot.Amulet),
+      body: slotInfo(EquipmentSlot.Body),
+      cloak: slotInfo(EquipmentSlot.Cloak),
+      feet: slotInfo(EquipmentSlot.Feet),
+      hands: slotInfo(EquipmentSlot.Hands),
+      head: slotInfo(EquipmentSlot.Head),
+      mainHand: slotInfo(EquipmentSlot.MainHand),
+      offHand: slotInfo(EquipmentSlot.OffHand),
+      ring1: slotInfo(EquipmentSlot.Ring1),
+      ring2: slotInfo(EquipmentSlot.Ring2),
+    };
+  }
+
+  return {
+    name: r.name,
+    accuracy: stats.accuracy,
+    agi: fighter.attributes.agi,
+    armorPenFlat: weapon.armorPenFlat,
+    armorPenPercent: weapon.armorPenPercent,
+    blockBypass: weapon.blockBypass,
+    blockChance: stats.shield?.blockChance ?? 0,
+    blockValue: stats.shield?.blockValue ?? 0,
+    className,
+    con: fighter.attributes.con,
+    critChance: stats.critChance,
+    critMultiplier: weapon.critMultiplier,
+    damageBonus: totalDmgBonus,
+    damageDice: weapon.damageDice,
+    damageSides: weapon.damageSides,
+    dex: fighter.attributes.dex,
+    equipment,
+    evasion: stats.evasion,
+    fgColor: r.fgColor,
+    glyph: r.glyph,
+    hp: fighter.hp,
+    hpRegen: stats.hpRegen,
+    int: fighter.attributes.int,
+    lck: fighter.attributes.lck,
+    level: fighter.level,
+    materialId: r.materialId,
+    maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
+    maxHp: fighter.maxHp,
+    maxMp: fighter.maxMp,
+    mp: fighter.mp,
+    mpRegen: stats.mpRegen,
+    per: fighter.attributes.per,
+    raceName,
+    spriteKey: r.spriteKey,
+    str: fighter.attributes.str,
+    totalArmor: stats.totalArmor,
+    wil: fighter.attributes.wil,
+  };
+}
+
+const EMPTY_SLOT: EquipmentSlotInfo = { name: null, entityId: null, fgColor: null, glyph: null };
+
+export interface BuildPlayerStatusOpts {
+  characterName: string;
+  dungeonLevel: number;
+  gameSeconds: number;
+}
+
+export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildPlayerStatusOpts): PlayerStatus | null {
+  const base = computeEntityStatus(world, playerId);
+  if (!base)
+    return null;
+
+  const inv = world.inventories.get(playerId);
+  const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
+    const r = world.renderables.get(itemId);
+    const eq = world.equippables.get(itemId);
+    const item = world.items.get(itemId);
+    return {
+      name: r?.name ?? '?',
+      armorStats: eq?.armorStats,
+      entityId: itemId,
+      equippableSlot: eq?.slot ?? null,
+      fgColor: r?.fgColor ?? '#fff',
+      glyph: r?.glyph ?? '?',
+      itemEffect: item?.effect,
+      materialId: r?.materialId,
+      requirements: eq?.requirements,
+      shieldStats: eq?.shieldStats,
+      spriteKey: r?.spriteKey,
+      weaponStats: eq?.weaponStats,
+    };
+  });
+
+  return {
+    ...base,
+    characterName: opts.characterName,
+    dungeonLevel: opts.dungeonLevel,
+    gameTime: formatGameTime(opts.gameSeconds, DEFAULT_TIME_CONFIG),
+    gold: world.fighters.get(playerId)?.gold ?? 0,
+    inventoryItems,
+    equipment: base.equipment ?? {
+      amulet: EMPTY_SLOT,
+      body: EMPTY_SLOT,
+      cloak: EMPTY_SLOT,
+      feet: EMPTY_SLOT,
+      hands: EMPTY_SLOT,
+      head: EMPTY_SLOT,
+      mainHand: EMPTY_SLOT,
+      offHand: EMPTY_SLOT,
+      ring1: EMPTY_SLOT,
+      ring2: EMPTY_SLOT,
+    },
+  };
+}
+
+export function flushLogSignal(log: MessageLog): void {
+  if (!log.dirty)
+    return;
+  const recent = log.getRecent(50);
+  logMessages.value = recent.map(m => ({
+    id: logEntryId++,
+    category: m.category,
+    color: m.color,
+    count: m.count,
+    detail: m.detail,
+    importance: m.importance,
+    text: m.text,
+    turn: m.turn,
+  }));
+  log.dirty = false;
+}
+
+export interface UiSyncContext {
+  characterName: string;
+  dungeonLevel: number;
+  gameSeconds: number;
+  log: MessageLog;
+  playerId: EntityId;
+  world: World;
+}
+
+/**
+ * Wire up EventBus → Preact signal bridge.
+ * Subscribes to TurnCompleted to reactively update playerStatus and logMessages signals.
+ * Must be called after world/log are initialized (e.g., in attachWorldListeners).
+ */
+export function registerUiSyncListeners(events: EventBus<GameEvent>, getContext: () => UiSyncContext): void {
+  events.on('TurnCompleted', () => {
+    const ctx = getContext();
+    const status = buildPlayerStatus(ctx.world, ctx.playerId, ctx);
+    if (status)
+      playerStatus.value = status;
+    flushLogSignal(ctx.log);
+  });
+}

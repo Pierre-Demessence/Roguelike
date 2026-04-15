@@ -37,6 +37,7 @@ export interface AddMessageOptions {
 }
 
 export class MessageLog {
+  dirty = false;
   private maxMessages: number;
   messages: Message[] = [];
   turn = 0;
@@ -57,6 +58,7 @@ export class MessageLog {
     const last = this.messages.at(-1);
     if (last && last.text === text && last.category === category && last.turn === this.turn) {
       last.count++;
+      this.dirty = true;
       return;
     }
 
@@ -64,6 +66,7 @@ export class MessageLog {
     if (this.messages.length > this.maxMessages) {
       this.messages.shift();
     }
+    this.dirty = true;
   }
 
   static fromJSON(data: SavedLogData): MessageLog {
@@ -71,6 +74,7 @@ export class MessageLog {
     const log = new MessageLog(asNumber(source.maxMessages, 'Log.maxMessages'));
     log.turn = asNumber(source.turn, 'Log.turn');
     log.messages = asArray(source.messages, 'Log.messages').map((message, index) => parseMessage(message, `Log.messages[${index}]`));
+    log.dirty = true;
     return log;
   }
 

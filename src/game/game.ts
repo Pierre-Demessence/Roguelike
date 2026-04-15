@@ -4,18 +4,16 @@ import type { SaveBlob } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
-import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo, ItemStatus } from '@/ui/store';
+import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
-import { EquipmentSlot } from '@/components';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
-import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass, getRace } from '@/content/registry';
+import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
-import { computeCombatStats } from '@/mechanics/combat';
 import { findPath } from '@/mechanics/pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
@@ -34,11 +32,11 @@ import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
 import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
-import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, logMessages, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners, resetLogEntryId } from '@/ui/ui-sync-listener';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, equipStartingItems, spawnEnemy, spawnItem } from './entity';
-import { formatGameTime } from './game-time';
 import { buildTileTooltipData } from './tile-tooltip';
 import { World } from './world';
 
@@ -73,7 +71,7 @@ export class Game {
   private lastAutoSaveElapsed = 0;
   private lastTickTime: number | null = null;
   private log: MessageLog;
-  private logEntryId = 0;
+
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
@@ -151,6 +149,14 @@ export class Game {
 
   private attachWorldListeners(): void {
     registerCombatLogListeners(this.world.events, this.log);
+    registerUiSyncListeners(this.world.events, () => ({
+      characterName: this.characterOptions?.name ?? '',
+      dungeonLevel: this.dungeonLevel,
+      gameSeconds: this.gameSeconds,
+      log: this.log,
+      playerId: this.playerId,
+      world: this.world,
+    }));
     this.world.events.on('DamageTaken', (event) => {
       if (event.entityId === this.playerId && this.autoPath.length > 0)
         this.cancelAutoPath();
@@ -204,97 +210,8 @@ export class Game {
     }
   }
 
-  private computeEntityStatus(entityId: number): EntityStatus | null {
-    const r = this.world.renderables.get(entityId);
-    const fighter = this.world.fighters.get(entityId);
-    if (!r || !fighter)
-      return null;
-
-    const stats = computeCombatStats(this.world, entityId);
-    const weapon = stats.weapon;
-    const strMod = stats.strMod;
-    const totalDmgBonus = strMod + weapon.damageBonus;
-
-    const raceName = getRace(fighter.raceId).name;
-    const className = fighter.classId ? getGameClass(fighter.classId).name : '';
-
-    const equip = this.world.equipments.get(entityId);
-    let equipment: import('@/ui/store').PlayerStatus['equipment'] | undefined;
-    if (equip) {
-      const slotInfo = (slot: string): EquipmentSlotInfo => {
-        const itemId = equip.slots[slot as keyof typeof equip.slots] ?? null;
-        if (itemId === null)
-          return { name: null, entityId: null, fgColor: null, glyph: null };
-        const ir = this.world.renderables.get(itemId);
-        const eqp = this.world.equippables.get(itemId);
-        const item = this.world.items.get(itemId);
-        return {
-          name: ir?.name ?? null,
-          armorStats: eqp?.armorStats,
-          entityId: itemId,
-          fgColor: ir?.fgColor ?? null,
-          glyph: ir?.glyph ?? null,
-          itemEffect: item?.effect,
-          materialId: ir?.materialId,
-          requirements: eqp?.requirements,
-          shieldStats: eqp?.shieldStats,
-          spriteKey: ir?.spriteKey,
-          weaponStats: eqp?.weaponStats,
-        };
-      };
-      equipment = {
-        amulet: slotInfo(EquipmentSlot.Amulet),
-        body: slotInfo(EquipmentSlot.Body),
-        cloak: slotInfo(EquipmentSlot.Cloak),
-        feet: slotInfo(EquipmentSlot.Feet),
-        hands: slotInfo(EquipmentSlot.Hands),
-        head: slotInfo(EquipmentSlot.Head),
-        mainHand: slotInfo(EquipmentSlot.MainHand),
-        offHand: slotInfo(EquipmentSlot.OffHand),
-        ring1: slotInfo(EquipmentSlot.Ring1),
-        ring2: slotInfo(EquipmentSlot.Ring2),
-      };
-    }
-
-    return {
-      name: r.name,
-      accuracy: stats.accuracy,
-      agi: fighter.attributes.agi,
-      armorPenFlat: weapon.armorPenFlat,
-      armorPenPercent: weapon.armorPenPercent,
-      blockBypass: weapon.blockBypass,
-      blockChance: stats.shield?.blockChance ?? 0,
-      blockValue: stats.shield?.blockValue ?? 0,
-      className,
-      con: fighter.attributes.con,
-      critChance: stats.critChance,
-      critMultiplier: weapon.critMultiplier,
-      damageBonus: totalDmgBonus,
-      damageDice: weapon.damageDice,
-      damageSides: weapon.damageSides,
-      dex: fighter.attributes.dex,
-      equipment,
-      evasion: stats.evasion,
-      fgColor: r.fgColor,
-      glyph: r.glyph,
-      hp: fighter.hp,
-      hpRegen: stats.hpRegen,
-      int: fighter.attributes.int,
-      lck: fighter.attributes.lck,
-      level: fighter.level,
-      materialId: r.materialId,
-      maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
-      maxHp: fighter.maxHp,
-      maxMp: fighter.maxMp,
-      mp: fighter.mp,
-      mpRegen: stats.mpRegen,
-      per: fighter.attributes.per,
-      raceName,
-      spriteKey: r.spriteKey,
-      str: fighter.attributes.str,
-      totalArmor: stats.totalArmor,
-      wil: fighter.attributes.wil,
-    };
+  private computeEntityStatus(entityId: number) {
+    return computeEntityStatus(this.world, entityId);
   }
 
   private async deleteCharacter(id: string): Promise<void> {
@@ -372,7 +289,7 @@ export class Game {
       });
     }
 
-    this.syncLogMessages();
+    flushLogSignal(this.log);
     this.requestRender();
   }
 
@@ -613,7 +530,7 @@ export class Game {
     this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
     this.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
     this.pendingAction = null;
-    this.logEntryId = 0;
+    resetLogEntryId();
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
@@ -621,17 +538,21 @@ export class Game {
     inspectedItems.value = new Map();
     closeAllDynamic();
 
-    this.attachWorldListeners();
-    popAllScreens();
-    this.enterPlayingState();
-    this.syncPlayerStatus();
-    this.syncLogMessages();
-
     const fighter = this.world.fighters.get(this.playerId);
     const renderable = this.world.renderables.get(this.playerId);
     this.characterOptions = fighter
       ? { name: renderable?.name ?? '', classId: fighter.classId, mode: saveMode.value, raceId: fighter.raceId }
       : null;
+
+    this.attachWorldListeners();
+    popAllScreens();
+    this.enterPlayingState();
+    playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
+      characterName: this.characterOptions?.name ?? '',
+      dungeonLevel: this.dungeonLevel,
+      gameSeconds: this.gameSeconds,
+    });
+    flushLogSignal(this.log);
 
     if (blob.session) {
       applySessionSettings(blob.session);
@@ -791,7 +712,7 @@ export class Game {
     const path = findPath(this.map, pos.x, pos.y, tx, ty);
     if (!path || path.length === 0) {
       this.log.add('No path to that tile.', { category: 'system', color: '#aaa', importance: 'minor' });
-      this.syncLogMessages();
+      flushLogSignal(this.log);
       return false;
     }
 
@@ -894,10 +815,9 @@ export class Game {
     }
     this.pendingAction = ctx.pendingAction;
 
+    this.world.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
     this.world.events.flush();
     this.world.clearAllDirty();
-    this.syncPlayerStatus();
-    this.syncLogMessages();
     this.renderMinimap();
 
     if (this.world.dead.has(this.playerId)) {
@@ -914,6 +834,10 @@ export class Game {
             console.error('[permadeath] Failed to delete character saves:', err);
           });
       }
+    }
+
+    if (import.meta.env.DEV && gameStateSignal.value !== this.state) {
+      console.warn(`[gameState guard] Signal "${gameStateSignal.value}" diverged from Game.state "${this.state}" after turn ${this.turnNumber}`);
     }
   }
 
@@ -1026,7 +950,7 @@ export class Game {
     this.elapsedTime = 0;
     this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
-    this.logEntryId = 0;
+    resetLogEntryId();
     this.log = new MessageLog();
     this.pendingAction = null;
 
@@ -1056,7 +980,7 @@ export class Game {
     this.elapsedTime = 0;
     this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
-    this.logEntryId = 0;
+    resetLogEntryId();
     this.log = new MessageLog();
     this.pendingAction = null;
 
@@ -1106,7 +1030,11 @@ export class Game {
           inv.items.splice(toIndex, 0, item);
         }
       }
-      this.syncPlayerStatus();
+      playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
+        characterName: this.characterOptions?.name ?? '',
+        dungeonLevel: this.dungeonLevel,
+        gameSeconds: this.gameSeconds,
+      });
       return;
     }
 
@@ -1123,68 +1051,6 @@ export class Game {
     const delta = Math.max(0, now - this.lastTickTime);
     this.elapsedTime += delta;
     this.lastTickTime = now;
-  }
-
-  private syncLogMessages(): void {
-    const recent = this.log.getRecent(50);
-    logMessages.value = recent.map(m => ({
-      id: this.logEntryId++,
-      category: m.category,
-      color: m.color,
-      count: m.count,
-      detail: m.detail,
-      importance: m.importance,
-      text: m.text,
-      turn: m.turn,
-    }));
-  }
-
-  private syncPlayerStatus(): void {
-    const base = this.computeEntityStatus(this.playerId);
-    if (!base)
-      return;
-
-    const inv = this.world.inventories.get(this.playerId);
-    const inventoryItems: InventoryItemInfo[] = (inv?.items ?? []).map((itemId) => {
-      const r = this.world.renderables.get(itemId);
-      const eq = this.world.equippables.get(itemId);
-      const item = this.world.items.get(itemId);
-      return {
-        name: r?.name ?? '?',
-        armorStats: eq?.armorStats,
-        entityId: itemId,
-        equippableSlot: eq?.slot ?? null,
-        fgColor: r?.fgColor ?? '#fff',
-        glyph: r?.glyph ?? '?',
-        itemEffect: item?.effect,
-        materialId: r?.materialId,
-        requirements: eq?.requirements,
-        shieldStats: eq?.shieldStats,
-        spriteKey: r?.spriteKey,
-        weaponStats: eq?.weaponStats,
-      };
-    });
-
-    playerStatus.value = {
-      ...base,
-      characterName: this.characterOptions?.name ?? '',
-      dungeonLevel: this.dungeonLevel,
-      gameTime: formatGameTime(this.gameSeconds, DEFAULT_TIME_CONFIG),
-      gold: this.world.fighters.get(this.playerId)?.gold ?? 0,
-      inventoryItems,
-      equipment: base.equipment ?? {
-        amulet: { name: null, entityId: null, fgColor: null, glyph: null },
-        body: { name: null, entityId: null, fgColor: null, glyph: null },
-        cloak: { name: null, entityId: null, fgColor: null, glyph: null },
-        feet: { name: null, entityId: null, fgColor: null, glyph: null },
-        hands: { name: null, entityId: null, fgColor: null, glyph: null },
-        head: { name: null, entityId: null, fgColor: null, glyph: null },
-        mainHand: { name: null, entityId: null, fgColor: null, glyph: null },
-        offHand: { name: null, entityId: null, fgColor: null, glyph: null },
-        ring1: { name: null, entityId: null, fgColor: null, glyph: null },
-        ring2: { name: null, entityId: null, fgColor: null, glyph: null },
-      },
-    };
   }
 
   private tryAutoLoadSpritePack(): void {
@@ -1221,7 +1087,7 @@ export class Game {
         color: '#4a9',
         importance: 'minor',
       });
-      this.syncLogMessages();
+      flushLogSignal(this.log);
     }
     catch (error) {
       if (this.state === 'playing') {
@@ -1230,7 +1096,7 @@ export class Game {
           color: '#f88',
           importance: 'important',
         });
-        this.syncLogMessages();
+        flushLogSignal(this.log);
       }
     }
   }
