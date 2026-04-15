@@ -19,6 +19,8 @@ function makeCallbacks(): ContextMenuCallbacks & { calls: unknown[][] } {
   };
 }
 
+const PLAYER = { name: 'Hero', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true } as const;
+
 function emptyData(label = 'Floor'): TileTooltipData {
   return { entities: [], explored: true, tileLabel: label, visible: true };
 }
@@ -33,9 +35,15 @@ describe('buildContextMenuEntries', () => {
     expect(cb.submitAction).toHaveBeenCalledWith({ dx: 1, dy: 0, type: 'move' });
   });
 
-  it('same tile with no entities → Wait', () => {
+  it('same tile with only player → Wait', () => {
     const cb = makeCallbacks();
-    const entries = buildContextMenuEntries(5, 5, 5, 5, emptyData(), TileType.Floor, cb);
+    const data: TileTooltipData = {
+      entities: [PLAYER],
+      explored: true,
+      tileLabel: 'Floor',
+      visible: true,
+    };
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toContain('Wait');
     entries[0].action();
@@ -74,20 +82,26 @@ describe('buildContextMenuEntries', () => {
     expect(cb.requestAutoPath).toHaveBeenCalledWith(10, 10);
   });
 
-  it('items on player tile → Pick up + Wait', () => {
+  it('items on player tile (player + 1 item) → grouped with submenus', () => {
     const cb = makeCallbacks();
     const data: TileTooltipData = {
-      entities: [{ name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' }],
       explored: true,
       tileLabel: 'Floor',
       visible: true,
+      entities: [
+        PLAYER,
+        { name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+      ],
     };
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
-    const labels = entries.map(e => e.label);
-    expect(labels).toContain('📦 Pick up Iron Sword');
-    expect(labels).toContain('🔍 Examine Iron Sword');
-    expect(labels).toContain('⏳ Wait');
-    entries.find(e => e.label.includes('Pick up'))!.action();
+    const grouped = entries.filter(e => e.children);
+    expect(grouped).toHaveLength(2);
+    const playerGroup = grouped.find(e => e.label.includes('(You)'))!;
+    expect(playerGroup.children!.some(c => c.label.includes('Wait'))).toBe(true);
+    const swordGroup = grouped.find(e => e.label === 'Iron Sword')!;
+    expect(swordGroup.children!.some(c => c.label.includes('Pick up'))).toBe(true);
+    expect(swordGroup.children!.some(c => c.label.includes('Examine'))).toBe(true);
+    swordGroup.children!.find(c => c.label.includes('Pick up'))!.action();
     expect(cb.submitAction).toHaveBeenCalledWith({ type: 'pickup' });
   });
 
@@ -108,7 +122,13 @@ describe('buildContextMenuEntries', () => {
 
   it('stairs on player tile → Descend + Wait', () => {
     const cb = makeCallbacks();
-    const entries = buildContextMenuEntries(5, 5, 5, 5, emptyData('Stairs Down'), TileType.StairsDown, cb);
+    const data: TileTooltipData = {
+      entities: [PLAYER],
+      explored: true,
+      tileLabel: 'Stairs Down',
+      visible: true,
+    };
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.StairsDown, cb);
     const labels = entries.map(e => e.label);
     expect(labels).toContain('🪜 Descend stairs');
     expect(labels).toContain('⏳ Wait');
@@ -130,5 +150,121 @@ describe('buildContextMenuEntries', () => {
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toContain('Wait');
+  });
+
+  describe('grouping (multiple action-bearing entities)', () => {
+    it('groups entries per entity when 2+ entities have actions', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon', spriteKey: 'bone_club' },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+
+      const grouped = entries.filter(e => e.children);
+      expect(grouped).toHaveLength(2);
+      expect(grouped[0].label).toBe('Iron Sword');
+      expect(grouped[0].icon?.glyph).toBe('/');
+      expect(grouped[1].label).toBe('Bone Club');
+      expect(grouped[1].icon?.spriteKey).toBe('bone_club');
+    });
+
+    it('submenu actions omit entity name', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const firstGroup = entries.find(e => e.children)!;
+      const childLabels = firstGroup.children!.map(c => c.label);
+      expect(childLabels).toContain('🔍 Examine');
+      expect(childLabels).toContain('📦 Pick up');
+      expect(childLabels.some(l => l.includes('Iron Sword'))).toBe(false);
+    });
+
+    it('groups include player submenu with Wait', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          PLAYER,
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const playerGroup = entries.find(e => e.label.includes('(You)'))!;
+      expect(playerGroup).toBeDefined();
+      expect(playerGroup.children!.some(c => c.label.includes('Wait'))).toBe(true);
+      const flat = entries.filter(e => !e.children);
+      expect(flat.some(e => e.label.includes('Wait'))).toBe(false);
+    });
+
+    it('wraps Wait under player submenu when player entity is present', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: 'Hero', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true },
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const playerGroup = entries.find(e => e.label.includes('(You)'));
+      expect(playerGroup).toBeDefined();
+      expect(playerGroup!.label).toBe('Hero (You)');
+      expect(playerGroup!.icon?.glyph).toBe('@');
+      expect(playerGroup!.children!.some(c => c.label.includes('Wait'))).toBe(true);
+      expect(entries.filter(e => !e.children).some(e => e.label.includes('Wait'))).toBe(false);
+    });
+
+    it('stays flat when there is a non-same-tile entity (no player actions)', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+        ],
+      };
+      const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+      expect(entries.every(e => !e.children)).toBe(true);
+      expect(entries.some(e => e.label.includes('Iron Sword'))).toBe(true);
+    });
+
+    it('group children fire correct actions', () => {
+      const cb = makeCallbacks();
+      const data: TileTooltipData = {
+        explored: true,
+        tileLabel: 'Floor',
+        visible: true,
+        entities: [
+          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'weapon' },
+          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'weapon' },
+        ],
+      };
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const swordGroup = entries.find(e => e.label === 'Iron Sword')!;
+      const examineAction = swordGroup.children!.find(c => c.label.includes('Examine'))!;
+      examineAction.action();
+      expect(cb.submitAction).toHaveBeenCalledWith({ entityId: 10, type: 'examine' });
+    });
   });
 });

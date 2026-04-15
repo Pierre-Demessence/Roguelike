@@ -198,7 +198,16 @@ export interface HoveredItemData {
 }
 export const hoveredItemTooltip = signal<HoveredItemData | null>(null);
 
+export interface ContextMenuIcon {
+  fgColor: string;
+  glyph: string;
+  materialId?: string;
+  spriteKey?: string;
+}
+
 export interface ContextMenuEntry {
+  children?: ContextMenuEntry[];
+  icon?: ContextMenuIcon;
   label: string;
   action: () => void;
 }
