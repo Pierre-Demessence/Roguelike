@@ -3,6 +3,7 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
 import { TILE_SIZE } from '@/config/constants';
+import { TileType } from '@/types';
 import { autoPathOverlay, hoveredTile } from '@/ui/store';
 
 /** Camera viewport state in map-cell coordinates — camX/camY is the top-left map cell visible on screen. */
@@ -24,6 +25,12 @@ export const COLORS = {
   stairsFgDark: '#665500',
   wallFg: '#826E32',
   wallFgDark: '#30281A',
+};
+
+export const TILE_GLYPHS: Record<TileType, string> = {
+  [TileType.Floor]: '.',
+  [TileType.StairsDown]: '>',
+  [TileType.Wall]: '#',
 };
 
 /** Abstract rendering contract — subclasses implement clear/renderMap/renderEntities for a specific visual style. */

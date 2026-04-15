@@ -1,5 +1,4 @@
-import type { AtlasConfig, SpriteEntry, SpritePackConfig } from './sprite-config';
-import type { SpriteMap } from './tiles';
+import type { AtlasConfig, SpriteEntry, SpriteMap, SpritePackConfig } from './sprite-config';
 
 import { TILE_SIZE } from '@/config/constants';
 

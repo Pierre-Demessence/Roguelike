@@ -24,7 +24,7 @@
   "sprites": {
     "wall": { "type": "atlas", "atlas": "dungeon", "index": 2 },
     "floor": { "type": "atlas", "atlas": "dungeon", "index": 30 },
-    "stairs": { "type": "atlas", "atlas": "dungeon", "index": 39 },
+    "stairsDown": { "type": "atlas", "atlas": "dungeon", "index": 39 },
 
     "dagger": { "type": "image", "url": "/sprites/plain-dagger.png", "materialChromakey": true },
     "longSword": { "type": "image", "url": "/sprites/stiletto.png", "materialChromakey": true },

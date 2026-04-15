@@ -1,5 +1,4 @@
-import type { SpritePackConfig } from './sprite-config';
-import type { SpriteMap } from './tiles';
+import type { SpriteMap, SpritePackConfig } from './sprite-config';
 import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
@@ -8,9 +7,8 @@ import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
 import { TileType } from '@/types';
 
-import { BaseRenderer, COLORS } from './base-renderer';
+import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 import { loadSpritePack } from './sprite-loader';
-import { generateSprites } from './tiles';
 
 const TILE_SPRITE_KEYS: Record<TileType, string> = {
   [TileType.Floor]: 'floor',
@@ -18,12 +16,18 @@ const TILE_SPRITE_KEYS: Record<TileType, string> = {
   [TileType.Wall]: 'wall',
 };
 
+const TILE_COLORS: Record<TileType, string> = {
+  [TileType.Floor]: COLORS.floorFg,
+  [TileType.StairsDown]: COLORS.stairsFg,
+  [TileType.Wall]: COLORS.wallFg,
+};
+
 export class TileRenderer extends BaseRenderer {
   private sprites: SpriteMap;
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.sprites = generateSprites();
+    this.sprites = {};
   }
 
   async applySpritePack(
@@ -42,14 +46,28 @@ export class TileRenderer extends BaseRenderer {
   private drawEntityFallback(col: number, row: number, r: Renderable): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
+    const cx = x + this.cellW / 2;
+    const cy = y + this.cellH / 2;
+    const glyph = r.glyph;
     this.ctx.save();
-    this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-    this.ctx.fillStyle = r.fgColor;
-    this.ctx.fillText(r.glyph, x + 2, y + 2);
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    if (glyph) {
+      this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+      this.ctx.fillStyle = r.fgColor;
+      this.ctx.fillText(glyph, cx, cy);
+    }
+    else {
+      this.ctx.fillStyle = '#c00';
+      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+      this.ctx.font = `bold ${Math.floor(this.cellW * 0.7)}px monospace`;
+      this.ctx.fillStyle = '#fff';
+      this.ctx.fillText('?', cx, cy);
+    }
     this.ctx.restore();
   }
 
-  private drawTileSprite(col: number, row: number, key: string, visible: boolean): void {
+  private drawTileSprite(col: number, row: number, key: string, tileType: TileType, visible: boolean): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
     const sprite = this.sprites[key];
@@ -58,8 +76,22 @@ export class TileRenderer extends BaseRenderer {
       this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
     }
     else {
-      this.ctx.fillStyle = '#f0f';
-      this.ctx.fillRect(x, y, this.cellW, this.cellH);
+      const glyph = TILE_GLYPHS[tileType];
+      if (glyph) {
+        this.ctx.fillStyle = COLORS.background;
+        this.ctx.fillRect(x, y, this.cellW, this.cellH);
+        this.ctx.save();
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+        this.ctx.fillStyle = TILE_COLORS[tileType];
+        this.ctx.fillText(glyph, x + this.cellW / 2, y + this.cellH / 2);
+        this.ctx.restore();
+      }
+      else {
+        this.ctx.fillStyle = '#f0f';
+        this.ctx.fillRect(x, y, this.cellW, this.cellH);
+      }
     }
 
     if (!visible) {
@@ -90,7 +122,7 @@ export class TileRenderer extends BaseRenderer {
 
     for (const { r, vx, vy } of visible) {
       const key = this.resolveSpriteKey(r);
-      this.drawTileSprite(vx, vy, 'floor', true);
+      this.drawTileSprite(vx, vy, 'floor', TileType.Floor, true);
       if (key) {
         const x = vx * this.cellW;
         const y = vy * this.cellH;
@@ -114,7 +146,7 @@ export class TileRenderer extends BaseRenderer {
         if (!tile.explored)
           continue;
 
-        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.visible);
+        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.type, tile.visible);
       }
     }
   }

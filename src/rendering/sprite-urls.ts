@@ -1,12 +1,10 @@
-import type { SpriteMap } from './tiles';
-
-import { generateSprites } from './tiles';
+import type { SpriteMap } from './sprite-config';
 
 let urlCache: Record<string, string> | null = null;
 let customSprites: SpriteMap | null = null;
 
 function buildCache(): Record<string, string> {
-  const sprites = customSprites ?? generateSprites();
+  const sprites = customSprites ?? {};
   const urls: Record<string, string> = {};
   for (const [key, canvas] of Object.entries(sprites)) {
     urls[key] = canvas.toDataURL('image/png');

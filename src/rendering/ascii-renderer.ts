@@ -7,13 +7,7 @@ import { RenderableDef } from '@/components/renderable';
 import { TILE_SIZE } from '@/config/constants';
 import { TileType } from '@/types';
 
-import { BaseRenderer, COLORS } from './base-renderer';
-
-const TILE_GLYPHS = {
-  [TileType.Floor]: '.',
-  [TileType.StairsDown]: '>',
-  [TileType.Wall]: '#',
-} as const;
+import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 
 function tileColor(type: TileType, visible: boolean): string {
   if (visible) {

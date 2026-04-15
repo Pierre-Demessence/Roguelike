@@ -49,3 +49,5 @@ export interface SpritePackConfig {
    */
   sprites: Record<string, SpriteEntry | string>;
 }
+
+export type SpriteMap = Record<string, HTMLCanvasElement>;
