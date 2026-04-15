@@ -13,13 +13,11 @@ import {
   computeEntityStatus,
   flushLogSignal,
   registerUiSyncListeners,
-  resetLogEntryId,
 } from './ui-sync-listener';
 
 beforeEach(() => {
   playerStatus.value = null;
   logMessages.value = [];
-  resetLogEntryId();
 });
 
 describe('computeEntityStatus', () => {
@@ -138,7 +136,7 @@ describe('flushLogSignal', () => {
     expect(log.dirty).toBe(false);
   });
 
-  it('assigns incrementing ids to entries', () => {
+  it('propagates stable ids from Message to LogEntry', () => {
     const log = new MessageLog();
     log.add('First');
     log.add('Second');
@@ -177,18 +175,18 @@ describe('flushLogSignal', () => {
   });
 });
 
-describe('resetLogEntryId', () => {
-  it('resets the counter so next flush starts from 0', () => {
+describe('stable message IDs across flushes', () => {
+  it('preserves IDs for existing messages on subsequent flushes', () => {
     const log = new MessageLog();
-    log.add('First batch');
+    log.add('First');
     flushLogSignal(log);
-    expect(logMessages.value[0].id).toBe(0);
+    const firstId = logMessages.value[0].id;
 
-    resetLogEntryId();
-
-    log.add('Second batch');
+    log.add('Second');
     flushLogSignal(log);
-    expect(logMessages.value[0].id).toBe(0);
+
+    expect(logMessages.value[0].id).toBe(firstId);
+    expect(logMessages.value[1].id).toBe(firstId + 1);
   });
 });
 

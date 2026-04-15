@@ -20,6 +20,7 @@ export type LogCategory
 export type LogImportance = 'minor' | 'normal' | 'important' | 'critical';
 
 export interface Message {
+  id: number;
   category: LogCategory;
   color: string;
   count: number;
@@ -40,6 +41,7 @@ export class MessageLog {
   dirty = false;
   private maxMessages: number;
   messages: Message[] = [];
+  private nextId = 0;
   turn = 0;
 
   constructor(maxMessages = 200) {
@@ -62,7 +64,7 @@ export class MessageLog {
       return;
     }
 
-    this.messages.push({ category, color, count: 1, detail, importance, text, turn: this.turn });
+    this.messages.push({ id: this.nextId++, category, color, count: 1, detail, importance, text, turn: this.turn });
     if (this.messages.length > this.maxMessages) {
       this.messages.shift();
     }
@@ -73,7 +75,7 @@ export class MessageLog {
     const source = asObject(data, 'Log save payload');
     const log = new MessageLog(asNumber(source.maxMessages, 'Log.maxMessages'));
     log.turn = asNumber(source.turn, 'Log.turn');
-    log.messages = asArray(source.messages, 'Log.messages').map((message, index) => parseMessage(message, `Log.messages[${index}]`));
+    log.messages = asArray(source.messages, 'Log.messages').map((message, index) => parseMessage(message, `Log.messages[${index}]`, log.nextId++));
     log.dirty = true;
     return log;
   }
@@ -91,11 +93,12 @@ export class MessageLog {
   }
 }
 
-function parseMessage(value: unknown, label: string): Message {
+function parseMessage(value: unknown, label: string, id: number): Message {
   const parsed = asObject(value, label);
   const category = asString(parsed.category, `${label}.category`);
   const importance = asString(parsed.importance, `${label}.importance`);
   return {
+    id,
     category: parseLogCategory(category, `${label}.category`),
     color: asString(parsed.color, `${label}.color`),
     count: asNumber(parsed.count, `${label}.count`),

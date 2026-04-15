@@ -2,7 +2,7 @@ import type { LogCategory } from '@/ui/message-log';
 import type { LogEntry } from '@/ui/store';
 
 import { useSignal } from '@preact/signals';
-import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import {
@@ -89,7 +89,13 @@ export function MessageLogPanel() {
   const wasAtBottomRef = useRef(true);
   const showNewBtn = useSignal(false);
 
-  useEffect(() => {
+  // Capture scroll state BEFORE DOM commit — old content is still present
+  const el = scrollRef.current;
+  if (el) {
+    wasAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+  }
+
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el)
       return;

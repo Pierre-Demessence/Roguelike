@@ -12,12 +12,6 @@ import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
 import { logMessages, playerStatus } from '@/ui/store';
 
-let logEntryId = 0;
-
-export function resetLogEntryId(): void {
-  logEntryId = 0;
-}
-
 export function computeEntityStatus(world: World, entityId: EntityId): EntityStatus | null {
   const r = world.renderables.get(entityId);
   const fighter = world.fighters.get(entityId);
@@ -172,7 +166,7 @@ export function flushLogSignal(log: MessageLog): void {
     return;
   const recent = log.getRecent(50);
   logMessages.value = recent.map(m => ({
-    id: logEntryId++,
+    id: m.id,
     category: m.category,
     color: m.color,
     count: m.count,

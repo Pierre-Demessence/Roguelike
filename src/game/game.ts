@@ -33,7 +33,7 @@ import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
 import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
 import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
-import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners, resetLogEntryId } from '@/ui/ui-sync-listener';
+import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners } from '@/ui/ui-sync-listener';
 
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createPlayer, equipStartingItems, spawnEnemy, spawnItem } from './entity';
@@ -530,7 +530,6 @@ export class Game {
     this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
     this.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
     this.pendingAction = null;
-    resetLogEntryId();
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
@@ -950,7 +949,6 @@ export class Game {
     this.elapsedTime = 0;
     this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
-    resetLogEntryId();
     this.log = new MessageLog();
     this.pendingAction = null;
 
@@ -980,7 +978,6 @@ export class Game {
     this.elapsedTime = 0;
     this.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
-    resetLogEntryId();
     this.log = new MessageLog();
     this.pendingAction = null;
 
