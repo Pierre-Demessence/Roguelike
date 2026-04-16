@@ -5,6 +5,7 @@ import { gameState, topScreen } from '@/ui/store';
 
 const PANEL_KEYS: Record<string, StaticPanelId> = {
   c: 'character',
+  e: 'encyclopedia',
   i: 'inventory',
   l: 'message-log',
   m: 'minimap',

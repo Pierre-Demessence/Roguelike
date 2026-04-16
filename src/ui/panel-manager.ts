@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 import { HUD_STRIP_HEIGHT } from '@/ui/snap';
 
-export type StaticPanelId = 'character' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
+export type StaticPanelId = 'character' | 'encyclopedia' | 'inventory' | 'message-log' | 'minimap' | 'launcher';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
@@ -16,7 +16,7 @@ export interface PanelState {
   zIndex: number;
 }
 
-const STATIC_IDS = new Set<string>(['character', 'inventory', 'message-log', 'minimap', 'launcher']);
+const STATIC_IDS = new Set<string>(['character', 'encyclopedia', 'inventory', 'message-log', 'minimap', 'launcher']);
 
 export function isStaticPanel(id: string): id is StaticPanelId {
   return STATIC_IDS.has(id);
@@ -56,6 +56,16 @@ const DEFAULT_PANELS: Record<StaticPanelId, PanelState> = {
     x: window.innerWidth - 400 - OFFSET,
     y: window.innerHeight - 360 - 200 - HUD_STRIP_HEIGHT - OFFSET,
     zIndex: 1,
+  },
+  'encyclopedia': {
+    bgOpacity: 0.95,
+    collapsed: false,
+    h: 500,
+    open: false,
+    w: 550,
+    x: Math.floor((window.innerWidth - 550) / 2),
+    y: Math.floor((window.innerHeight - 500) / 2),
+    zIndex: 5,
   },
   'inventory': {
     bgOpacity: 0.95,

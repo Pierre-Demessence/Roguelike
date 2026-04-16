@@ -5,6 +5,7 @@ import { HudStrip } from './components/HudStrip';
 import { ItemTooltipOverlay } from './components/ItemTooltip';
 import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
+import { EncyclopediaPanel } from './panels/encyclopedia/EncyclopediaPanel';
 import { InspectPanel } from './panels/InspectPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
 import { ItemInspectPanel } from './panels/ItemInspectPanel';
@@ -33,6 +34,7 @@ export function App({ actions }: AppProps) {
   return (
     <UIContext.Provider value={actions}>
       {showPanels && <CharacterPanel />}
+      {showPanels && <EncyclopediaPanel />}
       {showPanels && Array.from(inspectedEntities.value.keys(), eid =>
         <InspectPanel key={eid} entityId={eid} />)}
       {showPanels && Array.from(inspectedItems.value.keys(), eid =>

@@ -72,7 +72,7 @@ src/
 │   ├── App.tsx              — Root Preact component (screen routing + floating panels + HUD)
 │   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
 │   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, viewport clamping
-│   ├── panel-keys.ts        — Keyboard shortcuts for panel toggles (i/c/l), separate from game input
+│   ├── panel-keys.ts        — Keyboard shortcuts for panel toggles (c/e/i/l/m), separate from game input
 │   ├── snap.ts              — Edge-snapping utility: computeSnap() checks viewport + other panel edges with hysteresis
 │   ├── components/          — Reusable UI components
 │   │   ├── FloatingPanel.tsx — Generic drag/resize/collapse/close wrapper with opacity, edge snap
@@ -80,6 +80,15 @@ src/
 │   │   └── equipment-grid.tsx — Shared EquipmentGrid, EquipCell, ItemIcon, DnD helpers (used by CharacterPanel + InventoryPanel)
 │   ├── panels/              — Floating panel content components
 │   │   ├── CharacterPanel.tsx — Equipment grid + stats (HP/MP text, attributes, AC/EV, depth)
+│   │   ├── encyclopedia/     — Read-only knowledge browser (Encyclopedia panel)
+│   │   │   ├── EncyclopediaPanel.tsx — Main panel orchestrator: tab bar + routing
+│   │   │   ├── shared.tsx    — Shared components (EntitySprite, StatRow, Swatch, EquipmentEntry, CombinedItemStats, stat blocks), nav signal, constants
+│   │   │   ├── RacesTab.tsx  — Races list + detail (vitals, attributes, class combos)
+│   │   │   ├── ClassesTab.tsx — Classes list + detail (starting equipment, race compat)
+│   │   │   ├── ItemsTab.tsx  — Items list + detail (base stats, material combos)
+│   │   │   ├── MaterialsTab.tsx — Materials list + detail (modifiers, item combos)
+│   │   │   ├── ConsumablesTab.tsx — Consumables flat list
+│   │   │   └── EncyclopediaPanel.module.css — Scoped styles
 │   │   ├── InventoryPanel.tsx — Flex-wrap backpack items, HTML5 DnD, cross-panel drag to CharacterPanel
 │   │   └── MessageLogPanel.tsx — Enhanced log: category filters, search, compact/detailed modes, turn separators, expandable detail, importance styling, clipboard export
 │   ├── screens/             — Preact screen components (modal overlays via screen stack, z-index 10+)

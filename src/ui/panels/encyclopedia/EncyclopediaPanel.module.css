@@ -1,0 +1,311 @@
+.root {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Tab sidebar ── */
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #222;
+  min-width: 110px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.tab {
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-family: monospace;
+  color: #777;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #1a1a1a;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+
+.tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #bbb;
+}
+
+.tabActive {
+  color: #e0c080;
+  background: rgba(224, 192, 128, 0.08);
+  border-left: 2px solid #e0c080;
+}
+
+/* ── Content area (master-detail) ── */
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ── List view ── */
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  color: #aaa;
+  cursor: pointer;
+  border-bottom: 1px solid #111;
+  transition: background 0.1s;
+}
+
+.listRow:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.listRowSelected {
+  background: rgba(224, 192, 128, 0.1);
+  color: #e0c080;
+}
+
+.glyph {
+  font-size: 1rem;
+  width: 1.4em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.spriteIcon {
+  width: 1.4em;
+  height: 1.4em;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.detailSpriteIcon {
+  width: 1.6em;
+  height: 1.6em;
+  image-rendering: pixelated;
+}
+
+.listName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listTag {
+  font-size: 0.75rem;
+  color: #555;
+  flex-shrink: 0;
+}
+
+/* ── Detail card ── */
+
+.detail {
+  border-top: 1px solid #222;
+  padding: 8px 10px;
+  overflow-y: auto;
+  max-height: 55%;
+  flex-shrink: 0;
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.detailGlyph {
+  font-size: 1.4rem;
+  width: 1.6em;
+  text-align: center;
+}
+
+.detailName {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e0c080;
+}
+
+.detailSubtitle {
+  font-size: 0.8rem;
+  color: #666;
+  margin-left: 6px;
+}
+
+/* ── Stat sections ── */
+
+.section {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #1a1a1a;
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.heading {
+  font-size: 0.8rem;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 3px;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+
+.statRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  padding: 1px 0;
+}
+
+.statLabel {
+  color: #666;
+}
+
+.statValue {
+  color: #bbb;
+}
+
+.statClickable {
+  cursor: pointer;
+  transition: color 0.1s;
+}
+
+.statClickable:hover {
+  color: #e0c080;
+  text-decoration: underline;
+}
+
+.statPositive {
+  color: #6c6;
+}
+
+.statNegative {
+  color: #c66;
+}
+
+/* ── Combination picker ── */
+
+.comboPicker {
+  margin-top: 6px;
+  padding: 6px 0;
+  border-top: 1px solid #222;
+}
+
+.comboLabel {
+  font-size: 0.8rem;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.comboSelect {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 0.82rem;
+  font-family: monospace;
+  background: #1a1a1a;
+  color: #ccc;
+  border: 1px solid #333;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.comboSelect:hover {
+  border-color: #555;
+}
+
+.comboResult {
+  margin-top: 6px;
+}
+
+/* ── Color swatch ── */
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid #333;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+/* ── Tag badges ── */
+
+.badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #777;
+  margin-right: 3px;
+}
+
+.badgePlayable {
+  color: #6c6;
+  background: rgba(102, 204, 102, 0.1);
+}
+
+.badgeEnemy {
+  color: #c66;
+  background: rgba(204, 102, 102, 0.1);
+}
+
+/* ── Compatibility list ── */
+
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.chip {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.75rem;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #888;
+}
+
+.chipValid {
+  color: #6c6;
+  background: rgba(102, 204, 102, 0.08);
+}
+
+.chipClickable {
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+}
+
+.chipClickable:hover {
+  color: #e0c080;
+  background: rgba(224, 192, 128, 0.15);
+  text-decoration: underline;
+}

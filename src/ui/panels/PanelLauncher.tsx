@@ -16,6 +16,7 @@ interface LauncherButton {
 const BUTTONS: LauncherButton[] = [
   { icon: '👤', label: 'Character', panelId: 'character' },
   { icon: '🎒', label: 'Inventory', panelId: 'inventory' },
+  { icon: '📖', label: 'Encyclopedia', panelId: 'encyclopedia' },
   { icon: '📜', label: 'Log', panelId: 'message-log' },
   { icon: '🗺️', label: 'Map', panelId: 'minimap' },
   { icon: '☰', label: 'Menu', action: () => pushScreen('pause-menu') },
