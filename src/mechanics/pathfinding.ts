@@ -16,8 +16,16 @@ const DIRS: readonly [number, number][] = [
   [1, 1],
 ];
 
-function chebyshev(ax: number, ay: number, bx: number, by: number): number {
-  return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+// Diagonal costs more than cardinal so straight corridors stay straight
+const CARDINAL_COST = 2;
+const DIAGONAL_COST = 3;
+
+function heuristic(ax: number, ay: number, bx: number, by: number): number {
+  const dx = Math.abs(ax - bx);
+  const dy = Math.abs(ay - by);
+  const diag = Math.min(dx, dy);
+  const straight = Math.max(dx, dy) - diag;
+  return diag * DIAGONAL_COST + straight * CARDINAL_COST;
 }
 
 function key(x: number, y: number): number {
@@ -39,7 +47,7 @@ export function findPath(
   fromY: number,
   toX: number,
   toY: number,
-  maxCost = map.width * map.height,
+  maxCost = map.width * map.height * DIAGONAL_COST,
 ): PathNode[] | null {
   if (!map.isInBounds(toX, toY) || map.isBlocked(toX, toY))
     return null;
@@ -54,7 +62,7 @@ export function findPath(
 
   const startKey = key(fromX, fromY);
   gScore.set(startKey, 0);
-  open.push({ f: chebyshev(fromX, fromY, toX, toY), g: 0, x: fromX, y: fromY });
+  open.push({ f: heuristic(fromX, fromY, toX, toY), g: 0, x: fromX, y: fromY });
 
   while (open.length > 0) {
     let bestIdx = 0;
@@ -90,7 +98,7 @@ export function findPath(
       if (!map.tiles[ny][nx].explored)
         continue;
 
-      const ng = current.g + 1;
+      const ng = current.g + (dx !== 0 && dy !== 0 ? DIAGONAL_COST : CARDINAL_COST);
       if (ng > maxCost)
         continue;
 
@@ -101,7 +109,7 @@ export function findPath(
 
       gScore.set(nk, ng);
       cameFrom.set(nk, currentKey);
-      open.push({ f: ng + chebyshev(nx, ny, toX, toY), g: ng, x: nx, y: ny });
+      open.push({ f: ng + heuristic(nx, ny, toX, toY), g: ng, x: nx, y: ny });
     }
   }
 

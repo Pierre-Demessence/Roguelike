@@ -3,7 +3,8 @@
 ## A\* Pathfinding (`src/mechanics/pathfinding.ts`)
 
 Grid-based A\* operating on the tile map with 8-directional movement
-(cardinal + diagonal). Uniform edge cost — all moves cost 1.
+(cardinal + diagonal). Internal pathfinding cost is weighted to avoid
+zigzagging on straight corridors: cardinal moves cost 2, diagonal moves cost 3.
 
 ### API
 
@@ -21,11 +22,15 @@ function findPath(
 Returns an ordered array of waypoints **excluding** the start tile and
 **including** the target, or `null` if unreachable.
 
+The default `maxCost` is intentionally permissive: `map.width * map.height * 3`.
+That is high enough to avoid clipping valid routes on normal maps while still
+providing a hard upper bound for degenerate searches.
+
 ### Key Decisions
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Heuristic | Chebyshev distance | Admissible for 8-dir uniform-cost grids |
+| Heuristic | Weighted diagonal distance | Admissible for 8-dir weighted-cost grids |
 | Walkability | Explored, non-blocked tiles only | Prevents planning through fog of war |
 | Entity collisions | Ignored at plan time | Path re-validates per step at runtime |
 | Open list | Unsorted array, linear scan | Sufficient for 80×60 maps; avoids a binary-heap dependency |
@@ -38,6 +43,8 @@ Returns an ordered array of waypoints **excluding** the start tile and
 - Walls and out-of-bounds tiles are rejected; blocked tiles (`map.isBlocked`)
   are skipped.
 - The target tile itself must be in-bounds, non-blocked, and explored.
+- Weighted costs are only used to choose a better route shape. Each executed
+  step still consumes exactly one game turn.
 
 ### Reuse for Enemy AI
 

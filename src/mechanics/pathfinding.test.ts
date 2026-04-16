@@ -18,7 +18,26 @@ describe('findPath', () => {
     const path = findPath(map, 0, 0, 3, 0);
     expect(path).not.toBeNull();
     expect(path!.length).toBe(3);
-    expect(path!.at(-1)).toEqual({ x: 3, y: 0 });
+    expect(path).toEqual([{ x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }]);
+  });
+
+  it('prefers straight cardinal paths over diagonal zigzags', () => {
+    const map = createTestMap(10, 10);
+    markAllExplored(map);
+    const path = findPath(map, 2, 5, 7, 5);
+    expect(path).not.toBeNull();
+    // Every step should stay on y=5
+    for (const node of path!)
+      expect(node.y).toBe(5);
+  });
+
+  it('prefers straight vertical paths over diagonal zigzags', () => {
+    const map = createTestMap(10, 10);
+    markAllExplored(map);
+    const path = findPath(map, 5, 2, 5, 7);
+    expect(path).not.toBeNull();
+    for (const node of path!)
+      expect(node.x).toBe(5);
   });
 
   it('finds a diagonal path in open space', () => {
@@ -29,6 +48,15 @@ describe('findPath', () => {
     // Chebyshev: 3 steps diagonally
     expect(path!.length).toBe(3);
     expect(path!.at(-1)).toEqual({ x: 3, y: 3 });
+  });
+
+  it('uses a mix of diagonal and cardinal steps when optimal', () => {
+    const map = createTestMap(10, 10);
+    markAllExplored(map);
+    const path = findPath(map, 0, 0, 3, 4);
+    expect(path).not.toBeNull();
+    expect(path!.length).toBe(4);
+    expect(path!.at(-1)).toEqual({ x: 3, y: 4 });
   });
 
   it('navigates around a wall', () => {
@@ -91,8 +119,8 @@ describe('findPath', () => {
   it('respects maxCost limit', () => {
     const map = createTestMap(20, 20);
     markAllExplored(map);
-    // Very short maxCost — target is too far
-    expect(findPath(map, 0, 0, 15, 15, 5)).toBeNull();
+    // With cardinal cost 2, a 15-step path costs ~30; maxCost of 10 blocks it
+    expect(findPath(map, 0, 0, 15, 15, 10)).toBeNull();
   });
 
   it('finds path through L-shaped corridor', () => {
