@@ -1,93 +1,295 @@
-# Plan: Cheat Console (DevTools)
+# Plan: DevTools Panel
 
 ## Summary
 
-Expose a `window.cheat` namespace with developer/debug commands that can be
-called directly from the browser DevTools console. This avoids building yet
-another in-game panel — the Chrome console is already a perfect command
-interpreter with autocomplete, history, and JS evaluation.
+An interactive floating panel with buttons for developer/debug commands.
+Actions are organized by category (Player, World, Spawn, Debug) and use the
+existing UI primitives: `FloatingPanel` for the panel shell, `ContextMenu`
+with submenus for hierarchical pickers (e.g., spawn item → base type →
+material), and the targeting system for spatial actions (spawn at tile,
+teleport, kill specific entity).
 
-Since this is a single-player game, there is no reason to restrict cheats
-behind a build flag. They are always available via the console.
+Accessible via a button in the `PanelLauncher`. Since this is a single-player
+game, there is no reason to restrict cheats behind a build flag. The panel is
+always available.
+
+**Dependency:** The targeting system (see `docs/plans/targeting-system.md`)
+must be implemented first. Spatial actions (`spawn`, `tp`, `kill single`)
+rely on `enterTargetingMode()`.
 
 ## Requirements (EARS)
 
-- THE SYSTEM SHALL expose a global `window.cheat` object with helper methods
-  for common debug/test operations.
-- WHEN a cheat method mutates game state, THE SYSTEM SHALL re-run systems so
-  the change is immediately visible on screen.
-- WHEN a cheat method is called outside of an active game (`state !== 'playing'`),
-  THE SYSTEM SHALL log a warning and return without acting.
-- THE SYSTEM SHALL log a brief confirmation message to the browser console
-  after each successful cheat action.
-- WHEN `window.cheat.help()` is called, THE SYSTEM SHALL print a formatted
-  list of all available commands and their signatures.
+### Panel Lifecycle
 
-## Cheat Commands (v1)
+| # | Requirement |
+|---|-------------|
+| L1 | THE SYSTEM SHALL register a `'devtools'` static panel in the panel manager with a default position and a closed initial state. |
+| L2 | THE SYSTEM SHALL add a DevTools button to the `PanelLauncher` grid that toggles the devtools panel. |
+| L3 | WHILE the game state is not `'playing'`, THE SYSTEM SHALL disable all devtools buttons (greyed out, no-op on click). |
+| L4 | THE SYSTEM SHALL NOT persist the devtools panel state in save files (transient panel). |
 
-| Command | Signature | Description |
-|---------|-----------|-------------|
-| `help` | `help()` | Print all available commands |
-| `heal` | `heal(amount?: number)` | Heal player (default: full heal) |
-| `hurt` | `hurt(amount: number)` | Deal damage to player |
-| `kill` | `kill()` | Kill all visible enemies |
-| `god` | `god(on?: boolean)` | Toggle god mode (invulnerable) |
-| `spawn` | `spawn(templateId: string, dx?: number, dy?: number)` | Spawn enemy/item near player |
-| `give` | `give(itemId: string)` | Add item directly to inventory |
-| `tp` | `tp(x: number, y: number)` | Teleport player to coordinates |
-| `descend` | `descend()` | Go to next dungeon level |
-| `reveal` | `reveal()` | Reveal entire map (remove fog) |
-| `stats` | `stats(attr: string, value: number)` | Set a player attribute |
-| `entities` | `entities()` | List all living entities with positions |
-| `inspect` | `inspect(entityId: number)` | Print all components for an entity |
+### Instant Actions
+
+| # | Requirement |
+|---|-------------|
+| I1 | WHEN the player clicks **Heal**, THE SYSTEM SHALL fully heal the player and re-run systems. |
+| I2 | WHEN the player clicks **God Mode**, THE SYSTEM SHALL toggle invulnerability on the player and visually indicate the active state (toggle button). |
+| I3 | WHEN the player clicks **Reveal Map**, THE SYSTEM SHALL reveal all tiles (remove fog of war) and re-run systems. |
+| I4 | WHEN the player clicks **Descend**, THE SYSTEM SHALL move the player to the next dungeon level. |
+| I5 | WHEN the player clicks **Kill All Visible**, THE SYSTEM SHALL kill all enemies currently visible to the player and re-run systems. |
+
+### Spatial Actions (via Targeting System)
+
+| # | Requirement |
+|---|-------------|
+| S1 | WHEN the player clicks **Spawn Enemy**, THE SYSTEM SHALL open a context menu listing all registered enemy templates. WHEN the player selects a template, THE SYSTEM SHALL enter targeting mode (`mode: 'dev-spawn'`, no range/LOS constraints). WHEN the player confirms a tile, THE SYSTEM SHALL spawn the selected enemy at that tile and re-run systems. |
+| S2 | WHEN the player clicks **Spawn Item**, THE SYSTEM SHALL open a context menu listing all base types, grouped by category (weapon, armor, shield, accessory). WHEN the player selects a base type, a submenu SHALL appear listing compatible materials. WHEN the player selects a material, THE SYSTEM SHALL enter targeting mode. WHEN the player confirms a tile, THE SYSTEM SHALL spawn the item at that tile and re-run systems. |
+| S3 | WHEN the player clicks **Spawn Consumable**, THE SYSTEM SHALL open a context menu listing all registered consumable templates. WHEN the player selects a template, THE SYSTEM SHALL enter targeting mode. WHEN the player confirms a tile, THE SYSTEM SHALL spawn the item at that tile and re-run systems. |
+| S4 | WHEN the player clicks **Teleport**, THE SYSTEM SHALL enter targeting mode (`mode: 'dev-tp'`, label "Teleport", no constraints). WHEN the player confirms a tile, THE SYSTEM SHALL move the player to that tile and re-run systems. |
+| S5 | WHEN the player clicks **Kill**, THE SYSTEM SHALL enter targeting mode (`mode: 'dev-kill'`, label "Kill Target", validate: tile must contain a non-player entity with Fighter). WHEN the player confirms a tile, THE SYSTEM SHALL kill the entity on that tile and re-run systems. |
+| S6 | WHEN the player clicks **Inspect**, THE SYSTEM SHALL enter targeting mode (`mode: 'dev-inspect'`, label "Inspect Entity", validate: tile must contain an entity). WHEN the player confirms a tile, THE SYSTEM SHALL open an inspect panel for the entity on that tile. |
+
+### Input Actions
+
+| # | Requirement |
+|---|-------------|
+| N1 | WHEN the player clicks **Set Stat**, THE SYSTEM SHALL display inline dropdowns/inputs within the panel to select an attribute and enter a numeric value. WHEN confirmed, THE SYSTEM SHALL set the player's attribute and re-run systems. |
+| N2 | WHEN the player clicks **Hurt**, THE SYSTEM SHALL display an inline numeric input for damage amount. WHEN confirmed, THE SYSTEM SHALL deal that damage to the player and re-run systems. |
+| N3 | WHEN the player clicks **Give Item**, THE SYSTEM SHALL open a context menu with the same base type → material hierarchy as Spawn Item. WHEN the player selects a material, THE SYSTEM SHALL add the item directly to the player's inventory and re-run systems (no targeting needed). |
+
+### Feedback
+
+| # | Requirement |
+|---|-------------|
+| F1 | WHEN any devtool action completes successfully, THE SYSTEM SHALL flash a brief confirmation message in the message log (e.g., "🛠️ Spawned Iron Dagger at (12, 8)"). |
+| F2 | WHEN any devtool action mutates game state, THE SYSTEM SHALL re-run systems so the change is immediately visible. |
 
 ## Decisions
 
 | Decision | Rationale |
-|---------|-----------|
-| Use browser DevTools console, not in-game panel | Zero UI complexity; console already has autocomplete, history, JS eval, object inspection. No panel to style, drag, or maintain. |
+|----------|-----------|
+| Interactive panel instead of `window.cheat` console | Buttons with submenus and targeting are more discoverable and intuitive than memorizing command signatures. No typing, no typos. |
+| Reuse `ContextMenu` for hierarchical pickers | Already supports submenus with icons (base type → material). Zero new menu UI needed. |
+| Reuse targeting system for spatial actions | Already handles input interception, overlays, and validation. The targeting plan already includes a "Dev Spawn" use case. |
+| Add to `PanelLauncher` (no hotkey) | Consistent with how all panels are accessed. Can add a hotkey later. |
 | Always available (no dev-mode gate) | Single-player game — no competitive integrity concern. Gating adds complexity for no benefit. |
-| `window.cheat` namespace | Clean, discoverable, avoids polluting global scope. Typing `cheat.` in console triggers autocomplete. |
 | Re-run systems after mutation | Ensures renderer picks up changes immediately without waiting for next player action. |
-| Thin facade over engine internals | Cheat API calls engine/world methods — no duplication of game logic. |
-| Guard on game state | Prevents confusing errors when calling cheats from menu/death screen. |
+| Thin facade over engine internals | DevTools actions call engine/world methods — no duplication of game logic. |
+| Guard on game state | Prevents confusing errors when clicking buttons from menu/death screen. |
+| Panel state not saved | Dev tools are transient — no reason to persist open/closed state or position across saves. |
 
 ## Design
 
 ### Architecture
 
 ```
-Game
-  └── exposes selected internals to CheatConsole
-        └── CheatConsole (class in src/game/cheat-console.ts)
-              └── mounted on window.cheat in engine constructor
+PanelLauncher
+  └── 🛠️ DevTools button → toggles devtools panel
+
+DevToolsPanel (FloatingPanel, id='devtools')
+  ├── Player section:  Heal | God | Hurt | Set Stat
+  ├── World section:   Reveal | Descend | Kill All
+  ├── Spawn section:   Enemy | Item | Consumable | Give Item
+  └── Debug section:   Teleport | Kill | Inspect
+
+ContextMenu (existing)
+  └── used by Spawn/Give for base-type → material pickers
+
+Targeting System (existing, from targeting-system.md)
+  └── used by Spawn, Teleport, Kill, Inspect for tile selection
 ```
 
-### Implementation
+### Button Interaction Flows
 
-- **New file: `src/game/cheat-console.ts`**
-  - Class `CheatConsole` that receives a reference to `Game` internals
-    (world, map, playerId, log, and a `refresh` callback to re-run systems).
-  - Each method validates state, performs the mutation, logs to `console.log`,
-    and calls `refresh()`.
+**Instant (one click):**
 
-- **Modified file: `src/game/game.ts`**
-  - In constructor (or `startNewGame`), instantiate `CheatConsole` and assign
-    it to `(window as any).cheat`.
-  - Expose a minimal internal accessor (e.g., a getter object) so
-    `CheatConsole` can read `world`, `map`, `playerId`, `state`, etc.
-    without making all fields public.
+```
+[Heal] → click → full heal → refresh → log "🛠️ Healed to full"
+[God]  → click → toggle flag → refresh → button shows active state
+```
 
-### Type safety
+**Context menu → Targeting (two-step):**
 
-- Declare `window.cheat` in a `src/types/global.d.ts` augmentation so
-  TypeScript doesn't complain about the global assignment.
+```
+[Spawn Item] → click → contextMenu opens:
+  ├── Weapons ▶  → Dagger, Long Sword, War Axe, ...
+  │                  └── click "Dagger" → submenu: Iron, Steel, Bone
+  │                       └── click "Iron" → enterTargetingMode(config)
+  │                            └── click tile → spawn Iron Dagger at tile → refresh
+  ├── Armor ▶    → Robe, Armor, Helmet, ...
+  ├── Shields ▶  → Buckler, Kite Shield, ...
+  └── Accessories ▶ → Ring, Amulet
+```
+
+**Targeting only (button → click tile):**
+
+```
+[Teleport] → click → enterTargetingMode({ mode: 'dev-tp', label: 'Teleport' })
+             → click tile → move player → refresh → log "🛠️ Teleported to (x, y)"
+```
+
+**Inline input:**
+
+```
+[Set Stat] → click → shows dropdown (str/agi/con/...) + number input in panel
+           → fill in → click Apply → set attribute → refresh
+```
+
+### Panel Layout
+
+The panel uses a compact button grid (similar to `PanelLauncher`), organized
+into labeled sections. Each section has a small header and a row of icon
+buttons.
+
+```
+┌─ DevTools ──────────────────────────┐
+│ Player                              │
+│  [❤️ Heal] [🛡️ God] [💔 Hurt] [📊 Stat] │
+│ World                               │
+│  [👁️ Reveal] [🪜 Descend] [💀 Kill All] │
+│ Spawn                               │
+│  [👾 Enemy] [⚔️ Item] [🧪 Potion]  │
+│  [📦 Give]                          │
+│ Debug                               │
+│  [🔀 TP] [🎯 Kill] [🔍 Inspect]    │
+└─────────────────────────────────────┘
+```
+
+### New Files
+
+- **`src/ui/panels/DevToolsPanel.tsx`** — The panel component. Renders
+  button grid, handles click → context menu / targeting / inline input
+  flows. Receives engine actions via `UIContext`.
+
+- **`src/ui/panels/DevToolsPanel.module.css`** — Styles for the button grid,
+  section headers, toggle states, inline inputs.
+
+- **`src/game/devtools.ts`** — Pure logic layer. Functions that perform each
+  cheat action (heal, god, spawn, tp, etc.). Receives `Game` internals
+  (world, map, playerId) and a `refresh` callback. No UI code — the panel
+  component calls these functions. Builds `TargetingConfig` objects and
+  `ContextMenuEntry[]` arrays.
+
+### Modified Files
+
+- **`src/ui/panel-manager.ts`** — Add `'devtools'` to `StaticPanelId` union
+  and `DEFAULT_PANELS`. Set `open: false` by default.
+
+- **`src/ui/panels/PanelLauncher.tsx`** — Add a `🛠️ DevTools` button to the
+  `BUTTONS` array with `panelId: 'devtools'`.
+
+- **`src/ui/App.tsx`** — Render `<DevToolsPanel />` when `showPanels` is
+  true.
+
+- **`src/game/game.ts`** — Expose a minimal accessor object so `devtools.ts`
+  can access `world`, `map`, `playerId`, and a `refresh()` method to re-run
+  systems after mutations.
+
+### Context Menu Integration
+
+Spawn/Give buttons build `ContextMenuEntry[]` arrays dynamically from the
+content registry at click time:
+
+```ts
+// Pseudocode for "Spawn Item" click handler
+const entries = buildSpawnItemMenuEntries(
+  getAllBaseTypes(),
+  getAllMaterials(),
+  (baseTypeId, materialId) => {
+    enterTargetingMode({
+      mode: 'dev-spawn',
+      label: `Spawn ${computeDisplayName(getBaseType(baseTypeId), getMaterial(materialId))}`,
+      onConfirm: (target) => { spawnItem(baseTypeId, materialId, target); refresh(); },
+      onCancel: () => {},
+    });
+  },
+);
+contextMenu.value = { clientX, clientY, entries };
+```
+
+Base types are grouped by category (weapon → submenu of types → submenu of
+compatible materials). Uses the existing `ContextMenuEntry.children` nesting.
+`isMaterialCompatible()` from `src/types/material.ts` filters the material
+list per base type.
+
+### Targeting Configs
+
+Each spatial action builds a minimal `TargetingConfig`:
+
+| Action | mode | label | Constraints | onConfirm |
+|--------|------|-------|-------------|-----------|
+| Spawn Enemy/Item | `'dev-spawn'` | "Spawn {name}" | none | Instantiate template at tile |
+| Teleport | `'dev-tp'` | "Teleport" | none | `world.move(playerId, x, y)` |
+| Kill | `'dev-kill'` | "Kill Target" | validate: tile has non-player Fighter | Kill entity at tile |
+| Inspect | `'dev-inspect'` | "Inspect Entity" | validate: tile has any entity | Open inspect panel |
+
+All configs use no range, no LOS, no AoE (single tile only).
 
 ## Tasks
 
-- [ ] Create `src/game/cheat-console.ts` with the `CheatConsole` class
-- [ ] Add `window.cheat` type declaration in `src/types/global.d.ts`
-- [ ] Wire up `CheatConsole` in `Game` (expose internals + mount on window)
-- [ ] Implement all v1 cheat commands
-- [ ] Test cheats manually via DevTools console
-- [ ] Update `docs/technical/features.md` with cheat console entry
+### Phase 1: Panel Shell & Instant Actions
+
+- [ ] **1.1** Add `'devtools'` to `StaticPanelId` and `DEFAULT_PANELS` in `panel-manager.ts`.
+- [ ] **1.2** Add `🛠️ DevTools` button to `PanelLauncher.tsx`.
+- [ ] **1.3** Create `DevToolsPanel.tsx` with section layout and button grid (buttons are no-ops initially).
+- [ ] **1.4** Create `DevToolsPanel.module.css` with grid styles, section headers, toggle button states.
+- [ ] **1.5** Register `<DevToolsPanel />` in `App.tsx`.
+- [ ] **1.6** Create `src/game/devtools.ts` with `DevToolsActions` interface and logic functions.
+- [ ] **1.7** Expose minimal Game internals accessor and wire `devtools.ts` into `Game`.
+- [ ] **1.8** Implement instant actions: Heal, God Mode (toggle), Reveal Map, Descend, Kill All Visible.
+
+### Phase 2: Context Menu Pickers
+
+- [ ] **2.1** In `devtools.ts`, add `buildSpawnEnemyMenuEntries()` — flat list of enemy templates from registry.
+- [ ] **2.2** In `devtools.ts`, add `buildSpawnItemMenuEntries()` — grouped by category → base type → compatible materials.
+- [ ] **2.3** In `devtools.ts`, add `buildSpawnConsumableMenuEntries()` — flat list of consumable templates.
+- [ ] **2.4** In `devtools.ts`, add `buildGiveItemMenuEntries()` — same hierarchy as spawn item, but onConfirm adds to inventory instead of entering targeting.
+- [ ] **2.5** Wire Spawn Enemy / Spawn Item / Spawn Consumable / Give Item buttons to open context menus.
+
+### Phase 3: Targeting Integration
+
+- [ ] **3.1** Wire Spawn Enemy/Item/Consumable context menu selections to `enterTargetingMode()` with `'dev-spawn'` config.
+- [ ] **3.2** Wire Teleport button to `enterTargetingMode()` with `'dev-tp'` config.
+- [ ] **3.3** Wire Kill button to `enterTargetingMode()` with `'dev-kill'` config (validate: non-player Fighter on tile).
+- [ ] **3.4** Wire Inspect button to `enterTargetingMode()` with `'dev-inspect'` config (validate: any entity on tile).
+
+### Phase 4: Input Actions & Polish
+
+- [ ] **4.1** Add inline stat editor UI (attribute dropdown + number input + Apply button) for Set Stat.
+- [ ] **4.2** Add inline number input for Hurt.
+- [ ] **4.3** Add message log feedback for all actions (e.g., "🛠️ Spawned Iron Dagger at (12, 8)").
+- [ ] **4.4** Disable all buttons when game state is not `'playing'`.
+- [ ] **4.5** Update `docs/technical/features.md` with DevTools panel entry.
+
+## Edge Cases
+
+- **Panel open during non-playing state**: All buttons disabled/greyed out.
+  The panel can remain open (e.g., during pause menu) but nothing fires.
+- **Targeting cancelled**: If the player presses Escape during a spawn
+  targeting flow, `onCancel` is a no-op — nothing spawns, no state changes.
+- **Context menu dismissed**: If the player clicks away from the spawn
+  context menu without selecting, nothing happens (existing ContextMenu
+  behavior).
+- **Spawn on occupied tile**: The spawn logic places the entity on the
+  tile regardless. Game logic (movement, collision) handles the rest. This
+  is a dev tool — no need to validate occupancy.
+- **Give item when inventory full**: Log a warning, don't add the item.
+  The message log shows "🛠️ Inventory full, cannot give item."
+- **God mode persistence**: God mode is a transient flag — not serialized.
+  If the player saves and reloads, god mode is off. This is intentional.
+- **Kill on tile with multiple entities**: Kill the first non-player
+  Fighter found. If multiple enemies share a tile, the player can click
+  again for the next one.
+- **Panel position not saved**: Since the panel state is transient, it
+  resets to default position on page reload. Acceptable for a dev tool.
+
+## Future Extensions (out of scope)
+
+- **Hotkey toggle**: Bind a key (e.g., `` ` `` or `F12`) to toggle the panel.
+- **Search/filter**: A text input at the top of the panel to filter buttons
+  or spawnable entities by name.
+- **Spawn with modifiers**: Inputs for level, enchantments, or stat
+  overrides when spawning entities.
+- **Batch spawn**: Spawn N enemies/items at once across an area.
+- **Console fallback**: Optionally re-expose `window.cheat` for scripting
+  use cases that buttons can't cover.
