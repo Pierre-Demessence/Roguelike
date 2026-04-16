@@ -73,13 +73,13 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
   return 'ok';
 }
 
-function pickup(ctx: ActionContext): ActionResult {
+function pickup(ctx: ActionContext, targetId?: number): ActionResult {
   const pos = ctx.world.positions.get(ctx.entityId);
   if (!pos)
     return 'missing-component';
 
   const goldId = ctx.world.getGoldAt(pos.x, pos.y);
-  if (goldId !== undefined) {
+  if (goldId !== undefined && (targetId == null || targetId === goldId)) {
     const fighter = ctx.world.fighters.get(ctx.entityId);
     if (!fighter)
       return 'missing-component';
@@ -106,7 +106,7 @@ function pickup(ctx: ActionContext): ActionResult {
     return 'invalid';
   }
 
-  const itemId = itemIds[0];
+  const itemId = targetId != null ? (itemIds.includes(targetId as EntityId) ? targetId as EntityId : itemIds[0]) : itemIds[0];
   const carried = getTotalWeight(ctx.world, ctx.entityId);
   const capacity = getCarryCapacity(ctx.world, ctx.entityId);
   const itemWeight = getItemWeight(ctx.world, itemId);
@@ -346,7 +346,7 @@ export function executeWorldAction(ctx: ActionContext, action: WorldAction): Act
     case 'wait':
       return 'ok';
     case 'pickup':
-      return pickup(ctx);
+      return pickup(ctx, action.targetId);
     case 'useItem':
       return activateItem(ctx, action.itemIndex);
     case 'descend':

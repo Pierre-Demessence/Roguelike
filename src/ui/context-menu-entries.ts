@@ -52,7 +52,7 @@ function collectEntityActions(
     if (sameTile) {
       actions.push({
         label: `📦 Pick up${suffix}`,
-        action: () => callbacks.submitAction({ type: 'pickup' }),
+        action: () => callbacks.submitAction({ targetId: entity.entityId, type: 'pickup' }),
       });
     }
   }
@@ -60,7 +60,7 @@ function collectEntityActions(
   if (entity.goldAmount != null && sameTile) {
     actions.push({
       label: `💰 Pick up${suffix}`,
-      action: () => callbacks.submitAction({ type: 'pickup' }),
+      action: () => callbacks.submitAction({ targetId: entity.entityId, type: 'pickup' }),
     });
   }
 

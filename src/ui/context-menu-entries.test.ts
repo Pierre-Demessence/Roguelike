@@ -102,7 +102,7 @@ describe('buildContextMenuEntries', () => {
     expect(swordGroup.children!.some(c => c.label.includes('Pick up'))).toBe(true);
     expect(swordGroup.children!.some(c => c.label.includes('Examine'))).toBe(true);
     swordGroup.children!.find(c => c.label.includes('Pick up'))!.action();
-    expect(cb.submitAction).toHaveBeenCalledWith({ type: 'pickup' });
+    expect(cb.submitAction).toHaveBeenCalledWith({ targetId: 99, type: 'pickup' });
   });
 
   it('items on different tile → no Pick up, just Move', () => {
@@ -286,7 +286,7 @@ describe('buildContextMenuEntries', () => {
       const pickUp = goldGroup!.children!.find(c => c.label.includes('Pick up'));
       expect(pickUp).toBeDefined();
       pickUp!.action();
-      expect(cb.submitAction).toHaveBeenCalledWith({ type: 'pickup' });
+      expect(cb.submitAction).toHaveBeenCalledWith({ targetId: 20, type: 'pickup' });
     });
 
     it('not on same tile with gold → no Pick up action', () => {

@@ -119,6 +119,31 @@ describe('executeWorldAction', () => {
 
       expect(result).toBe('invalid');
     });
+
+    it('picks up targeted item when multiple on floor', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).renderable().build();
+      world.inventories.set(actor, { items: [] });
+
+      const club = world.createEntity();
+      world.positions.set(club, { x: 5, y: 5 });
+      world.renderables.set(club, { name: 'Club', fgColor: '#fff', glyph: '/', renderOrder: 1 });
+      world.itemInfos.set(club, { category: 'equipment', weight: 0 });
+
+      const sword = world.createEntity();
+      world.positions.set(sword, { x: 5, y: 5 });
+      world.renderables.set(sword, { name: 'Sword', fgColor: '#fff', glyph: '/', renderOrder: 1 });
+      world.itemInfos.set(sword, { category: 'equipment', weight: 0 });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { targetId: sword, type: 'pickup' });
+
+      expect(result).toBe('ok');
+      expect(world.inventories.get(actor)!.items).toContain(sword);
+      expect(world.inventories.get(actor)!.items).not.toContain(club);
+      expect(world.positions.has(club)).toBe(true);
+      expect(world.positions.has(sword)).toBe(false);
+    });
   });
 
   describe('dropItem', () => {
