@@ -6,7 +6,8 @@ import { App } from '@/ui/App';
 import { buildContextMenuEntries } from '@/ui/context-menu-entries';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
-import { contextMenu, gameState, hoveredTile, mouseClientPos } from '@/ui/store';
+import { contextMenu, gameState, hoveredTile, mouseClientPos, targetingState } from '@/ui/store';
+import { cancelTargeting, confirmTarget, updateTargetingHover } from '@/ui/targeting';
 
 import './style.css';
 
@@ -72,6 +73,13 @@ canvas.addEventListener('mousemove', (e) => {
   if (prev && prev.x === tile.x && prev.y === tile.y)
     return;
   hoveredTile.value = tile;
+
+  if (targetingState.peek()) {
+    const map = actions.getMap();
+    if (map)
+      updateTargetingHover(tile.x, tile.y, map);
+  }
+
   actions.requestRender();
 });
 
@@ -97,6 +105,14 @@ canvas.addEventListener('click', (e) => {
     return;
 
   const tile = pixelToTile(e.offsetX, e.offsetY);
+
+  if (targetingState.peek()) {
+    const map = actions.getMap();
+    if (map)
+      confirmTarget(tile.x, tile.y, map);
+    return;
+  }
+
   const cam = actions.getCamera();
   const playerX = cam.camX + Math.floor(cam.vpW / 2);
   const playerY = cam.camY + Math.floor(cam.vpH / 2);
@@ -131,6 +147,12 @@ function tileToAction(tx: number, ty: number): import('@/types/actions').ActionT
 
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
+
+  if (targetingState.peek()) {
+    cancelTargeting();
+    return;
+  }
+
   if (gameState.peek() !== 'playing')
     return;
 

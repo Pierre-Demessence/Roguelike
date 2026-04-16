@@ -1,4 +1,5 @@
 import type { ItemCategory } from '@/components/item-info';
+import type { GameMap } from '@/map/game-map';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
@@ -34,6 +35,7 @@ export interface EngineActions {
   cancelAutoPath: () => void;
   getAllSaves: () => SaveSlotSummary[];
   getCamera: () => CameraInfo;
+  getMap: () => GameMap | null;
   getMostRecentSave: () => SaveSlotSummary | null;
   getSaveSlots: () => SaveSlotSummary[];
   getTileTooltipData: (x: number, y: number) => TileTooltipData | null;

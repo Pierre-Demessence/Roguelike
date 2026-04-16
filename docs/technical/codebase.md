@@ -38,6 +38,7 @@ src/
 │   ├── material.ts          — BaseType, Material, ItemCategory interfaces; isMaterialCompatible, computeDisplayName
 │   ├── race.ts              — Race, ClassRestriction interfaces; isClassAllowed, requiresClass, getValidClassIds
 │   ├── system.ts            — System interface, TurnContext, GameState type
+│   ├── targeting.ts         — TargetingConfig, TargetValidity, AoE shape re-exports
 │   ├── tile.ts              — Tile, TileType
 │   └── index.ts             — Barrel re-export for all shared types
 ├── config/                  # Game constants and tuning parameters
@@ -54,9 +55,13 @@ src/
 │   ├── settings.ts          — Consolidated settings: SessionSettings/GlobalPreferences types, collect/apply session, migration, global prefs load/save
 │   └── index.ts             — Barrel re-export
 ├── mechanics/               # Non-system game mechanics (shared helpers)
+│   ├── aoe.ts               — AoE shape computation: single, radius, cone, line, cross, square + computeAffectedTiles dispatcher
+│   ├── aoe.test.ts          — AoE shape tests (all shapes, bounds clamping, edge cases)
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
 │   ├── combat.test.ts       — Combat math tests (attributeModifier, computeCombatStats, meleeAttack)
-│   └── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
+│   ├── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
+│   ├── line.ts              — Bresenham line + hasLineOfSight (wall-aware LOS)
+│   └── line.test.ts         — Line/LOS tests (directions, symmetry, wall blocking)
 ├── map/                     # Map layer
 │   ├── game-map.ts          — GameMap class, dungeon generation
 │   └── test-room.ts         — generateTestRoom(): single open room for sandbox mode
@@ -68,9 +73,11 @@ src/
 │   ├── sprite-urls.ts       — Lazy-init sprite data URL cache (toDataURL) for Preact <img> icons
 │   └── index.ts             — Barrel re-export
 ├── ui/                      # User interface (Preact + @preact/signals)
-│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, logFilters, logSearchQuery, logViewMode, filteredLogMessages, navigation helpers
+│   ├── store.ts             — Signal store: screenStack, gameState, rendererType, deathData, playerStatus, logMessages, logFilters, logSearchQuery, logViewMode, filteredLogMessages, targetingState, targetingTrajectory, targetingAoETiles, navigation helpers
 │   ├── App.tsx              — Root Preact component (screen routing + floating panels + HUD)
-│   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer)
+│   ├── UIContext.tsx         — EngineActions interface + Preact context (onNewGame, onResume, onQuit, onSetRenderer, getMap)
+│   ├── targeting.ts         — Targeting controller: enterTargetingMode, cancelTargeting, confirmTarget, updateTargetingHover, validateTarget
+│   ├── targeting.test.ts    — Targeting controller tests (validation chain, confirm/cancel, hover updates)
 │   ├── panel-manager.ts     — Floating panel state management: PanelId, PanelState, signals, CRUD, viewport clamping
 │   ├── panel-keys.ts        — Keyboard shortcuts for panel toggles (c/e/i/l/m), separate from game input
 │   ├── snap.ts              — Edge-snapping utility: computeSnap() checks viewport + other panel edges with hysteresis

@@ -32,7 +32,8 @@ import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
 import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
-import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, topScreen } from '@/ui/store';
+import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, targetingState, topScreen } from '@/ui/store';
+import { cancelTargeting } from '@/ui/targeting';
 import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners } from '@/ui/ui-sync-listener';
 
 import { registerCombatLogListeners } from './combat-log-listener';
@@ -329,6 +330,7 @@ export class Game {
       cancelAutoPath: () => this.cancelAutoPath(),
       getAllSaves: () => saveIndex.value,
       getCamera: () => this.renderer.getCamera(),
+      getMap: () => this.map ?? null,
       getMostRecentSave: () => saveIndex.value[0] ?? null,
       getSaveSlots: () => this.currentCharacterId ? buildSlotView(this.currentCharacterId, saveIndex.value) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
@@ -432,6 +434,8 @@ export class Game {
     if (this.state === 'playing' && !top) {
       this.state = 'paused';
       gameStateSignal.value = 'paused';
+      if (targetingState.peek())
+        cancelTargeting();
       pushScreen('pause-menu');
     }
   }
@@ -439,6 +443,15 @@ export class Game {
   private handleInput(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
       return;
+
+    // Targeting mode intercepts all input
+    if (targetingState.peek()) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancelTargeting();
+      }
+      return;
+    }
 
     const hadContextMenu = contextMenu.peek() !== null;
     if (hadContextMenu)
@@ -654,6 +667,8 @@ export class Game {
     this.currentCharacterId = null;
     this.state = 'menu';
     gameStateSignal.value = 'menu';
+    if (targetingState.peek())
+      cancelTargeting();
     pushScreen('main-menu');
   }
 
@@ -824,6 +839,8 @@ export class Game {
       this.lastTickTime = null;
       this.state = 'dead';
       gameStateSignal.value = 'dead';
+      if (targetingState.peek())
+        cancelTargeting();
       pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
 
       if (saveMode.value === 'permadeath' && this.currentCharacterId) {

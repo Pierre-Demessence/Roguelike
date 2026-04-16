@@ -14,6 +14,7 @@ export type {
 export type { BaseType, BaseTypeCategory as ItemCategory, Material } from './material';
 export type { ClassRestriction, Race } from './race';
 export type { CharacterCreationOptions, GameState, System, TurnContext } from './system';
+export type { TargetingConfig, TargetValidity } from './targeting';
 export type { Tile } from './tile';
 
 export { computeDisplayName, isMaterialCompatible } from './material';

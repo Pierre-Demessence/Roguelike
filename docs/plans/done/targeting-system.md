@@ -483,35 +483,35 @@ Colors are intentionally distinct from the existing auto-path overlay
 
 ### Phase 1: Core Utilities
 
-- [ ] **1.1** Create `src/mechanics/line.ts` — `bresenhamLine()` and `hasLineOfSight()`.
-- [ ] **1.2** Write unit tests for `bresenhamLine()` — horizontal, vertical, diagonal, steep, and symmetry.
-- [ ] **1.3** Write unit tests for `hasLineOfSight()` — open line, wall in middle, wall at endpoints.
-- [ ] **1.4** Create `src/mechanics/aoe.ts` — `computeAffectedTiles()` dispatcher + all shape functions (`singleTile`, `radiusTiles`, `coneTiles`, `lineTiles`, `crossTiles`, `squareTiles`, custom).
-- [ ] **1.5** Write unit tests for each AoE shape function.
+- [x] **1.1** Create `src/mechanics/line.ts` — `bresenhamLine()` and `hasLineOfSight()`.
+- [x] **1.2** Write unit tests for `bresenhamLine()` — horizontal, vertical, diagonal, steep, and symmetry.
+- [x] **1.3** Write unit tests for `hasLineOfSight()` — open line, wall in middle, wall at endpoints.
+- [x] **1.4** Create `src/mechanics/aoe.ts` — `computeAffectedTiles()` dispatcher + all shape functions (`singleTile`, `radiusTiles`, `coneTiles`, `lineTiles`, `crossTiles`, `squareTiles`, custom).
+- [x] **1.5** Write unit tests for each AoE shape function.
 
 ### Phase 2: Targeting Infrastructure
 
-- [ ] **2.1** Create `src/types/targeting.ts` — `TargetingConfig`, `AoEShape`, `TargetValidity`, `Point` types.
-- [ ] **2.2** Add targeting signals to `src/ui/store.ts` — `targetingState`, `targetingTrajectory`, `targetingAoETiles`.
-- [ ] **2.3** Create `src/ui/targeting.ts` — `enterTargetingMode()`, `cancelTargeting()`, `confirmTarget()`, `updateTargetingHover()`.
-- [ ] **2.4** Write unit tests for targeting validation chain — range, LOS, custom validate, combined.
+- [x] **2.1** Create `src/types/targeting.ts` — `TargetingConfig`, `AoEShape`, `TargetValidity`, `Point` types.
+- [x] **2.2** Add targeting signals to `src/ui/store.ts` — `targetingState`, `targetingTrajectory`, `targetingAoETiles`.
+- [x] **2.3** Create `src/ui/targeting.ts` — `enterTargetingMode()`, `cancelTargeting()`, `confirmTarget()`, `updateTargetingHover()`.
+- [x] **2.4** Write unit tests for targeting validation chain — range, LOS, custom validate, combined.
 
 ### Phase 3: Input & Rendering Integration
 
-- [ ] **3.1** Integrate targeting gate into input handler — early return when targeting active, dispatch mouse/keyboard to targeting functions.
-- [ ] **3.2** Add `renderTargetingRange()` to `BaseRenderer`.
-- [ ] **3.3** Add `renderTargetingTrajectory()` to `BaseRenderer`.
-- [ ] **3.4** Add `renderTargetingAoE()` to `BaseRenderer`.
-- [ ] **3.5** Call new render methods from `render()` pipeline.
-- [ ] **3.6** Update `MapTooltip.tsx` — targeting mode tooltip override.
+- [x] **3.1** Integrate targeting gate into input handler — early return when targeting active, dispatch mouse/keyboard to targeting functions.
+- [x] **3.2** Add `renderTargetingRange()` to `BaseRenderer`.
+- [x] **3.3** Add `renderTargetingTrajectory()` to `BaseRenderer`.
+- [x] **3.4** Add `renderTargetingAoE()` to `BaseRenderer`.
+- [x] **3.5** Call new render methods from `render()` pipeline.
+- [x] **3.6** Update `MapTooltip.tsx` — targeting mode tooltip override.
 
 ### Phase 4: Validation & Polish
 
-- [ ] **4.1** Integration test: enter targeting mode → hover tiles → verify overlays update → confirm → verify callback fires.
-- [ ] **4.2** Integration test: cancel via Escape and right-click.
-- [ ] **4.3** Verify targeting state is transient (not serialized in saves).
-- [ ] **4.4** Verify no input leaks through while targeting (movement, panel toggles, context menus all blocked).
-- [ ] **4.5** Update `docs/technical/features.md` and `docs/technical/codebase.md`.
+- [x] **4.1** Integration test: enter targeting mode → hover tiles → verify overlays update → confirm → verify callback fires.
+- [x] **4.2** Integration test: cancel via Escape and right-click.
+- [x] **4.3** Verify targeting state is transient (not serialized in saves).
+- [x] **4.4** Verify no input leaks through while targeting (movement, panel toggles, context menus all blocked).
+- [x] **4.5** Update `docs/technical/features.md` and `docs/technical/codebase.md`.
 
 ## Edge Cases
 

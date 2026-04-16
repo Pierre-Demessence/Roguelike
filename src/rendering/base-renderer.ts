@@ -4,7 +4,8 @@ import type { GameMap } from '@/map/game-map';
 
 import { TILE_SIZE } from '@/config/constants';
 import { TileType } from '@/types';
-import { autoPathOverlay, hoveredTile } from '@/ui/store';
+import { autoPathOverlay, hoveredTile, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
+import { validateTarget } from '@/ui/targeting';
 
 /** Camera viewport state in map-cell coordinates — camX/camY is the top-left map cell visible on screen. */
 export interface CameraInfo {
@@ -97,6 +98,9 @@ export abstract class BaseRenderer {
     this.renderPlayerIndicator(cameraPos.x, cameraPos.y, camX, camY);
     this.renderStackBadges(world, map, camX, camY);
     this.renderPathOverlay(map, camX, camY);
+    this.renderTargetingRange(map, camX, camY);
+    this.renderTargetingTrajectory(map, camX, camY);
+    this.renderTargetingAoE(map, camX, camY);
     this.renderHoverHighlight(map, camX, camY);
   }
 
@@ -229,6 +233,96 @@ export abstract class BaseRenderer {
     }
 
     this.ctx.restore();
+  }
+
+  protected renderTargetingAoE(_map: GameMap, camX: number, camY: number): void {
+    const aoeTiles = targetingAoETiles.peek();
+    if (aoeTiles.length === 0)
+      return;
+
+    const config = targetingState.peek();
+    if (!config)
+      return;
+
+    const hovered = hoveredTile.peek();
+    const isValid = hovered
+      ? validateTarget(hovered.x, hovered.y, _map).valid
+      : false;
+
+    const color = isValid
+      ? 'rgba(80, 160, 255, 0.25)'
+      : 'rgba(220, 60, 60, 0.20)';
+
+    for (const p of aoeTiles) {
+      const vx = p.x - camX;
+      const vy = p.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+        continue;
+
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(vx * this.cellW, vy * this.cellH, this.cellW, this.cellH);
+    }
+  }
+
+  protected renderTargetingRange(map: GameMap, camX: number, camY: number): void {
+    const config = targetingState.peek();
+    if (!config?.origin)
+      return;
+    if (!(config.showRangeOverlay ?? config.maxRange !== undefined))
+      return;
+
+    const maxRange = config.maxRange ?? 0;
+    const ox = config.origin.x;
+    const oy = config.origin.y;
+
+    for (let vy = 0; vy < this.vpH; vy++) {
+      for (let vx = 0; vx < this.vpW; vx++) {
+        const wx = vx + camX;
+        const wy = vy + camY;
+        if (!map.isInBounds(wx, wy))
+          continue;
+        if (!map.tiles[wy][wx].visible)
+          continue;
+
+        const dist = Math.max(Math.abs(wx - ox), Math.abs(wy - oy));
+        if (dist > maxRange)
+          continue;
+        if (config.minRange !== undefined && dist < config.minRange)
+          continue;
+
+        this.ctx.fillStyle = 'rgba(255, 200, 50, 0.10)';
+        this.ctx.fillRect(vx * this.cellW, vy * this.cellH, this.cellW, this.cellH);
+      }
+    }
+  }
+
+  protected renderTargetingTrajectory(_map: GameMap, camX: number, camY: number): void {
+    const trajectory = targetingTrajectory.peek();
+    if (trajectory.length === 0)
+      return;
+
+    const config = targetingState.peek();
+    if (!config)
+      return;
+
+    const hovered = hoveredTile.peek();
+    const isValid = hovered
+      ? validateTarget(hovered.x, hovered.y, _map).valid
+      : false;
+
+    const color = isValid
+      ? 'rgba(80, 200, 120, 0.25)'
+      : 'rgba(220, 60, 60, 0.25)';
+
+    for (const p of trajectory) {
+      const vx = p.x - camX;
+      const vy = p.y - camY;
+      if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
+        continue;
+
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(vx * this.cellW, vy * this.cellH, this.cellW, this.cellH);
+    }
   }
 
   protected sizeCanvas(): void {

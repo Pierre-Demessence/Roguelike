@@ -1,8 +1,10 @@
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item-effect';
 import type { DiceDisplayMode } from '@/mechanics/dice';
+import type { Point } from '@/mechanics/line';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';
+import type { TargetingConfig } from '@/types/targeting';
 import type { LogCategory, LogImportance } from '@/ui/message-log';
 
 import { computed, signal } from '@preact/signals';
@@ -227,6 +229,10 @@ export interface ContextMenuState {
 }
 
 export const contextMenu = signal<ContextMenuState | null>(null);
+
+export const targetingState = signal<TargetingConfig | null>(null);
+export const targetingTrajectory = signal<Point[]>([]);
+export const targetingAoETiles = signal<Point[]>([]);
 
 export const logFilters = signal<Set<LogCategory>>(new Set());
 export const logSearchQuery = signal('');
