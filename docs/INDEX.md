@@ -33,6 +33,7 @@
 
 - [Combat System Comparison](design/research/combat-system-comparison.md) — 6-game reference study
 - [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
+- [Map Generation](gamedesign/research/map-generation.md) — algorithms (BSP, CA, WFC, graph grammars), game design principles, reference games (Brogue, DCSS, Cogmind, Dead Cells)
 
 ## Roadmap
 
