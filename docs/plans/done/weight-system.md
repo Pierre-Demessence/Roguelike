@@ -49,8 +49,14 @@ the inventory panel.
 - **Inventory** — simple `EntityId[]` array, no capacity tracking
 - **Equipment** — `Record<EquipmentSlot, EntityId | null>`, no weight
   awareness
-- **ItemComponent** — only models consumable effects, no physical
-  properties
+- **ItemInfo** (`src/components/item-info.ts`) — universal item
+  marker present on ALL items (equipment, consumables, junk,
+  currency). Fields: `category: ItemCategory`, `description?`.
+  Registered as `world.itemInfos`. No weight field yet.
+- **ItemEffect** (`itemEffects` store) — consumable effects (heal,
+  etc.), separate from ItemInfo. Only on usable items.
+- **Equippable** — slot + weapon/armor/shield stats + requirements.
+  No weight field.
 - **STR attribute** — exists on all entities, modifier formula is
   `stat - 10`; documented to feed carry weight but nothing
   implements it yet
@@ -120,14 +126,11 @@ Silver → 1.0, Gold → 1.5 (decorative, heavy).
 
 #### Consumable / standalone items
 
-A new `weight` field on the item component or template:
+All items already have an `ItemInfo` component. Weight is added
+directly to that interface (see "Where Weight Lives" below).
 
-```ts
-// In ItemComponent or a new PhysicalComponent
-weight: number;  // flat weight, not material-derived
-```
-
-Health Potion → weight 1. Future items assigned individually.
+Health Potion → weight 1. Junk items → weight 1. Future items
+assigned individually via the builder.
 
 ### Weight Computation
 
@@ -169,22 +172,22 @@ Race modifiers (future): certain races could add a flat carry bonus.
 
 ### Where Weight Lives
 
-Option A: **Extend ItemComponent** with a `weight` field.
-Option B: **New `Physical` component** with `weight` (and future
-`durability`, `size`).
+**`ItemInfo`** is present on every item entity (equipment,
+consumables, junk, currency). Add `weight: number` directly to
+the `ItemInfo` interface:
 
-**Recommendation: Option A** — add `weight: number` to
-`ItemComponent` and `Equippable`. Avoids a new component for a
-single field. Revisit if durability/size are added later.
+```ts
+export interface ItemInfo {
+  category: ItemCategory;
+  description?: string;
+  weight: number;  // in abstract weight units
+}
+```
 
-Actually, `Equippable` items don't have `ItemComponent` (that's for
-consumables). Better approach:
-
-**Option C: Store `weight` on both `ItemComponent` and `Equippable`.**
-Both interfaces get a `weight: number` field. The builder sets it
-at construction time. Total carried weight = sum of all
-inventory/equipped entity weights (read from whichever component
-the entity has).
+This avoids splitting weight across multiple components. Every
+builder already sets `itemInfos`, so adding `weight` there is a
+single touch point per builder. `getTotalWeight()` queries
+`world.itemInfos` for all inventory + equipped entity IDs.
 
 ### UI Changes
 
@@ -213,55 +216,57 @@ default weights. Strategy:
 
 ## Tasks
 
-- [ ] **T1: Add `weight` to BaseType interface and assign values to all 22 base types**
+- [x] **T1: Add `weight` to BaseType interface and assign values to all 22 base types**
   - File: `src/types/material.ts`, `src/content/base-types.ts`
   - Outcome: Every base type has a numeric weight
 
-- [ ] **T2: Add `weightMod` to Material interface and assign values to all 6 materials**
+- [x] **T2: Add `weightMod` to Material interface and assign values to all 6 materials**
   - File: `src/types/material.ts`, `src/content/materials.ts`
   - Outcome: Every material has a weight multiplier
 
-- [ ] **T3: Add `weight` field to `Equippable` and `ItemComponent` interfaces**
-  - File: `src/components/equipment.ts`, `src/components/item.ts`
-  - Outcome: Both component types can store item weight
+- [x] **T3: Add `weight` field to `ItemInfo` interface**
+  - File: `src/components/item-info.ts`
+  - Outcome: All item entities carry a weight value via ItemInfo;
+    update serialization/deserialization to handle `weight`
 
-- [ ] **T4: Compute and set weight in material item builders**
+- [x] **T4: Compute and set weight in material item builders**
   - File: `src/content/builders.ts`
-  - Outcome: `materialItem()` sets `weight` on the equippable using
+  - Outcome: `materialItem()` sets `weight` on `itemInfos` using
     `baseType.weight × material.weightMod`
 
-- [ ] **T5: Set weight on consumable builder**
+- [x] **T5: Set weight on consumable builder**
   - File: `src/content/builders.ts`, `src/content/items.ts`
   - Outcome: Consumables have a flat weight value
 
-- [ ] **T6: Implement carry capacity calculation**
+- [x] **T6: Implement carry capacity calculation**
   - File: new utility or `src/mechanics/weight.ts`
   - Outcome: `getCarryCapacity(entity)` returns capacity from STR;
     `getTotalWeight(entity)` sums inventory + equipment weights;
     `getEncumbranceTier(entity)` returns current tier
 
-- [ ] **T7: Enforce weight limits on item pickup**
+- [x] **T7: Enforce weight limits on item pickup**
   - File: `src/systems/player-action.ts` (pickup action handler)
   - Outcome: Pickup blocked at hard ceiling; burdened message shown
     when crossing tier thresholds
 
-- [ ] **T8: Apply encumbrance penalties**
+- [x] **T8: Apply encumbrance penalties**
   - File: combat/evasion calculation, accuracy calculation
   - Outcome: EV and accuracy reduced per encumbrance tier
 
-- [ ] **T9: Display weight in inventory panel**
+- [x] **T9: Display weight in inventory panel**
   - File: inventory panel UI component
   - Outcome: `Weight: X / Y` with color by tier
 
-- [ ] **T10: Display weight in item tooltips**
+- [x] **T10: Display weight in item tooltips**
   - File: tooltip rendering code
   - Outcome: Item weight shown in tooltip stat block
 
-- [ ] **T11: Save migration for pre-weight items**
+- [x] **T11: Save migration for pre-weight items**
   - File: `src/persistence/migrations.ts`
-  - Outcome: Old saves get default weights assigned on load
+  - Outcome: Not needed — `ItemInfo.deserialize` defaults weight to 0
+    for old saves; SAVE_VERSION remains 0 (PRE-V1)
 
-- [ ] **T12: Unit tests**
+- [x] **T12: Unit tests**
   - Files: new test files
   - Outcome: Tests for weight computation, carry capacity,
     encumbrance tier, pickup blocking, migration

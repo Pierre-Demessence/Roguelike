@@ -41,12 +41,14 @@ function BaseTypeDetail({ bt }: { bt: import('@/types/material').BaseType }) {
             {(bt.blockBypass ?? 0) > 0 && <StatRow label="Blk Bypass" value={`${bt.blockBypass}%`} />}
             {(bt.armorPenFlat ?? 0) > 0 && <StatRow label="Armor Pen" value={`${bt.armorPenFlat}`} />}
             {bt.twoHanded && <StatRow label="Hands" value="Two-handed" />}
+            <StatRow label="Weight" value={bt.weight} />
           </div>
         )}
         {(bt.category === 'armor' || bt.category === 'accessory') && (
           <div class={styles.statGrid}>
             <StatRow label="AC" value={bt.acBonus ?? 0} />
             <StatRow label="Evasion" value={bt.evBonus ?? 0} />
+            <StatRow label="Weight" value={bt.weight} />
           </div>
         )}
         {bt.category === 'shield' && (
@@ -54,6 +56,7 @@ function BaseTypeDetail({ bt }: { bt: import('@/types/material').BaseType }) {
             <StatRow label="Block %" value={`${bt.blockChance ?? 0}%`} />
             <StatRow label="Block Value" value={bt.blockValue ?? 0} />
             <StatRow label="Blocks/Turn" value={bt.maxBlocksPerTurn ?? 1} />
+            <StatRow label="Weight" value={bt.weight} />
           </div>
         )}
       </div>

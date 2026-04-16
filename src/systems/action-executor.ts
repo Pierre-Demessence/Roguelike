@@ -8,6 +8,7 @@ import type { MessageLog } from '@/ui/message-log';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 import { TileType } from '@/types';
 
 export type ActionResult
@@ -32,6 +33,14 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
   const pos = ctx.world.positions.get(ctx.entityId);
   if (!pos)
     return 'missing-component';
+
+  const carried = getTotalWeight(ctx.world, ctx.entityId);
+  const capacity = getCarryCapacity(ctx.world, ctx.entityId);
+  const tier = getEncumbranceTier(carried, capacity);
+  if (tier === 'overloaded') {
+    ctx.log.add('You are too overloaded to move!', { category: 'status', color: '#f44', importance: 'important' });
+    return 'invalid';
+  }
 
   const nx = pos.x + dx;
   const ny = pos.y + dy;
@@ -98,9 +107,32 @@ function pickup(ctx: ActionContext): ActionResult {
   }
 
   const itemId = itemIds[0];
+  const carried = getTotalWeight(ctx.world, ctx.entityId);
+  const capacity = getCarryCapacity(ctx.world, ctx.entityId);
+  const itemWeight = getItemWeight(ctx.world, itemId);
+
+  if (wouldExceedHardCeiling(carried, itemWeight, capacity)) {
+    const name = ctx.world.renderables.get(itemId)?.name ?? '?';
+    ctx.log.add(`You can't pick up the ${name}. Too heavy!`, { category: 'loot', color: '#f88', importance: 'normal' });
+    return 'invalid';
+  }
+
   inv.items.push(itemId);
   ctx.world.positions.delete(itemId);
   const name = ctx.world.renderables.get(itemId)?.name ?? '?';
+
+  const newCarried = carried + itemWeight;
+  const tier = getEncumbranceTier(newCarried, capacity);
+  if (tier === 'burdened') {
+    ctx.log.add('You are burdened.', { category: 'status', color: '#ff8', importance: 'normal' });
+  }
+  else if (tier === 'strained') {
+    ctx.log.add('You are strained by the weight!', { category: 'status', color: '#f84', importance: 'important' });
+  }
+  else if (tier === 'overloaded') {
+    ctx.log.add(`${actorName(ctx)} is overloaded and cannot move!`, { category: 'status', color: '#f44', importance: 'critical' });
+  }
+
   ctx.world.events.emit({
     entityId: ctx.entityId,
     itemId,

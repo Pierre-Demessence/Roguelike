@@ -20,6 +20,8 @@ export function ConsumablesTab() {
           const effect = eff?.effect as Record<string, unknown> | undefined;
           const effectType = typeof effect?.type === 'string' ? effect.type : '';
           const effectAmount = typeof effect?.amount === 'number' ? effect.amount : 0;
+          const info = comps.itemInfos as Record<string, unknown> | undefined;
+          const weight = typeof info?.weight === 'number' ? info.weight : 0;
           return (
             <div key={t.name} class={styles.listRow}>
               <EntitySprite glyph={glyph} fgColor={fgColor} spriteKey={spriteKey} />
@@ -29,6 +31,12 @@ export function ConsumablesTab() {
                   {effectType}
                   {' '}
                   {effectAmount}
+                </span>
+              )}
+              {weight > 0 && (
+                <span class={styles.listTag}>
+                  wt
+                  {weight}
                 </span>
               )}
             </div>

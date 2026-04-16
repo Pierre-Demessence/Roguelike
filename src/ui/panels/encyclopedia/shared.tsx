@@ -1,6 +1,7 @@
 import type { BaseType, Material } from '@/types/material';
 
 import { EquipmentSlot } from '@/components/equipment';
+import { materialItemWeight } from '@/content/builders';
 import { getBaseType, getMaterial } from '@/content/registry';
 import { formatDice } from '@/mechanics/dice';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
@@ -193,6 +194,7 @@ export function WeaponStatsBlock({ bt, mat }: { bt: BaseType; mat: Material }) {
         {s.blockBypass > 0 && <StatRow label="Blk Bypass" value={`${s.blockBypass}%`} />}
         {s.armorPenFlat > 0 && <StatRow label="Armor Pen" value={`${s.armorPenFlat}`} />}
         {s.twoHanded && <StatRow label="Hands" value="Two-handed" />}
+        <StatRow label="Weight" value={materialItemWeight(bt, mat)} />
       </div>
     </div>
   );
@@ -205,6 +207,7 @@ export function ArmorStatsBlock({ bt, mat }: { bt: BaseType; mat: Material }) {
       <div class={styles.statGrid}>
         <StatRow label="AC" value={s.acBonus >= 0 ? `+${s.acBonus}` : `${s.acBonus}`} modifier={s.acBonus} />
         <StatRow label="Evasion" value={s.evBonus >= 0 ? `+${s.evBonus}` : `${s.evBonus}`} modifier={s.evBonus} />
+        <StatRow label="Weight" value={materialItemWeight(bt, mat)} />
       </div>
     </div>
   );
@@ -218,6 +221,7 @@ export function ShieldStatsBlock({ bt, mat }: { bt: BaseType; mat: Material }) {
         <StatRow label="Block %" value={`${s.blockChance}%`} />
         <StatRow label="Block Value" value={s.blockValue} />
         <StatRow label="Blocks/Turn" value={s.maxBlocksPerTurn} />
+        <StatRow label="Weight" value={materialItemWeight(bt, mat)} />
       </div>
     </div>
   );

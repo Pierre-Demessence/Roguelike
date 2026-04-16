@@ -25,6 +25,7 @@ export interface BaseType {
   maxBlocksPerTurn?: number;
   slot: EquipmentSlot;
   twoHanded?: boolean;
+  weight: number;
 }
 
 export interface Material {
@@ -36,6 +37,7 @@ export interface Material {
   damageMod?: number;
   evMod?: number;
   fgColor: string;
+  weightMod: number;
 }
 
 export function isMaterialCompatible(baseType: BaseType, material: Material): boolean {

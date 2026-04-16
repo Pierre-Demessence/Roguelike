@@ -35,9 +35,10 @@ interface ItemTooltipProps {
   shieldStats?: ShieldStats;
   slot?: EquipmentSlot | null;
   weaponStats?: WeaponStats;
+  weight?: number;
 }
 
-export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirements, shieldStats, slot, weaponStats }: ItemTooltipProps) {
+export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirements, shieldStats, slot, weaponStats, weight }: ItemTooltipProps) {
   const categoryLabel = weaponStats
     ? 'Weapon'
     : shieldStats
@@ -63,6 +64,7 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
       {armorStats && <ArmorStatsBlock stats={armorStats} />}
       {shieldStats && <ShieldStatsBlock stats={shieldStats} />}
       {itemEffect && <EffectBlock effect={itemEffect} />}
+      {weight != null && weight > 0 && <WeightBlock weight={weight} />}
       {requirements && <RequirementsBlock requirements={requirements} />}
     </div>
   );
@@ -114,6 +116,14 @@ export function EffectBlock({ effect }: { effect: ItemEffect }) {
     );
   }
   return null;
+}
+
+export function WeightBlock({ weight }: { weight: number }) {
+  return (
+    <div class={tt.stats}>
+      <StatRow label="Weight" value={weight.toFixed(1)} />
+    </div>
+  );
 }
 
 export function RequirementsBlock({ requirements }: { requirements: EquipRequirements }) {
@@ -176,6 +186,7 @@ export function ItemTooltipOverlay() {
     data?.shieldStats,
     data?.itemEffect,
     data?.requirements,
+    data?.weight,
   ]);
 
   useLayoutEffect(() => {
@@ -217,6 +228,7 @@ export function ItemTooltipOverlay() {
         shieldStats={stableData.shieldStats}
         itemEffect={stableData.itemEffect}
         requirements={stableData.requirements}
+        weight={stableData.weight}
       />
     </div>
   );

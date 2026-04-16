@@ -136,11 +136,11 @@ describe('world', () => {
       const world = new World();
       const item1 = world.createEntity();
       world.positions.set(item1, { x: 5, y: 5 });
-      world.itemInfos.set(item1, { category: 'consumable' });
+      world.itemInfos.set(item1, { category: 'consumable', weight: 0 });
 
       const item2 = world.createEntity();
       world.positions.set(item2, { x: 5, y: 5 });
-      world.itemInfos.set(item2, { category: 'equipment' });
+      world.itemInfos.set(item2, { category: 'equipment', weight: 0 });
       world.equippables.set(item2, { slot: 'mainHand' as EquipmentSlot });
 
       const found = world.getItemsAt(5, 5);

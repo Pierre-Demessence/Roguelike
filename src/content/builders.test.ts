@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { creature, deriveMaxHp, deriveMaxMp, player } from '@/content/builders';
+import { creature, deriveMaxHp, deriveMaxMp, materialItemWeight, player } from '@/content/builders';
 import { getRace } from '@/content/registry';
 
 describe('creature builder', () => {
@@ -115,5 +115,31 @@ describe('deriveMaxHp / deriveMaxMp', () => {
       classId: 'warrior',
       raceId: 'troll',
     })).toThrow('Class \'warrior\' is not allowed for race \'troll\'');
+  });
+});
+
+describe('materialItemWeight', () => {
+  const makeBt = (weight: number) => ({ weight }) as Parameters<typeof materialItemWeight>[0];
+  const makeMat = (weightMod: number) => ({ weightMod }) as Parameters<typeof materialItemWeight>[1];
+
+  it('standard case: iron long sword = 4', () => {
+    expect(materialItemWeight(makeBt(4), makeMat(1.0))).toBe(4);
+  });
+
+  it('clamps low results to 1', () => {
+    // Cloth gloves: 1 × 0.4 = 0.4 → rounds to 0 → clamped to 1
+    expect(materialItemWeight(makeBt(1), makeMat(0.4))).toBe(1);
+  });
+
+  it('returns 0 for zero-base-weight accessories', () => {
+    expect(materialItemWeight(makeBt(0), makeMat(1.0))).toBe(0);
+    expect(materialItemWeight(makeBt(0), makeMat(1.5))).toBe(0);
+  });
+
+  it('rounds correctly', () => {
+    // Bone dagger: 2 × 0.7 = 1.4 → rounds to 1
+    expect(materialItemWeight(makeBt(2), makeMat(0.7))).toBe(1);
+    // Steel greatsword: 8 × 1.1 = 8.8 → rounds to 9
+    expect(materialItemWeight(makeBt(8), makeMat(1.1))).toBe(9);
   });
 });

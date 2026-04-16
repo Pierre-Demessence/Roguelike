@@ -69,6 +69,7 @@ function EquipCell({
         shieldStats: info.shieldStats,
         slot,
         weaponStats: info.weaponStats,
+        weight: info.weight,
       };
     }
     else {

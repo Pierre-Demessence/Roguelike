@@ -29,6 +29,11 @@ export function CharacterPanel() {
         <div class={styles.body}>
           <div class={styles.equipment}>
             <EquipmentGrid />
+            {status.encumbranceTier !== 'none' && (
+              <div class={`${styles.encumbrance} ${styles[`encumbrance--${status.encumbranceTier}`]}`}>
+                {status.encumbranceTier.charAt(0).toUpperCase() + status.encumbranceTier.slice(1)}
+              </div>
+            )}
           </div>
 
           <EntityStatBlock status={status} />

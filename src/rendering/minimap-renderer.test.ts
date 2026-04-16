@@ -173,7 +173,7 @@ describe('minimapRenderer', () => {
     const itemId = world.createEntity();
     world.positions.set(itemId, { x: 3, y: 3 });
     world.renderables.set(itemId, { name: 'Potion', fgColor: '#f0f', glyph: '!', renderOrder: 0 });
-    world.itemInfos.set(itemId, { category: 'consumable' });
+    world.itemInfos.set(itemId, { category: 'consumable', weight: 0 });
 
     ctx.fillRect.mockClear();
     renderer.render(map, world, playerId, defaultCamera());

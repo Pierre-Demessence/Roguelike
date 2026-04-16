@@ -187,6 +187,7 @@ interface ConsumableInput {
   effect: ItemEffect;
   fgColor: string;
   glyph: string;
+  weight?: number;
 }
 
 export function consumable(input: ConsumableInput): EntityTemplate {
@@ -194,7 +195,7 @@ export function consumable(input: ConsumableInput): EntityTemplate {
     name: input.id,
     components: {
       itemEffects: { effect: input.effect },
-      itemInfos: { category: 'consumable' },
+      itemInfos: { category: 'consumable', weight: input.weight ?? 1 },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
@@ -206,13 +207,14 @@ interface JunkInput {
   description?: string;
   fgColor: string;
   glyph: string;
+  weight?: number;
 }
 
 export function junkItem(input: JunkInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      itemInfos: { category: 'junk' as const, description: input.description },
+      itemInfos: { category: 'junk' as const, description: input.description, weight: input.weight ?? 1 },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
@@ -235,13 +237,14 @@ interface WeaponInput {
   requirements?: EquipRequirements;
   slot: EquipmentSlot;
   twoHanded?: boolean;
+  weight?: number;
 }
 
 export function weapon(input: WeaponInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: input.weight ?? 4 },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         requirements: input.requirements,
@@ -272,6 +275,7 @@ interface ArmorInput {
   glyph: string;
   requirements?: EquipRequirements;
   slot: EquipmentSlot;
+  weight?: number;
 }
 
 export function armor(input: ArmorInput): EntityTemplate {
@@ -279,7 +283,7 @@ export function armor(input: ArmorInput): EntityTemplate {
     name: input.id,
     components: {
       equippables: { armorStats: { acBonus: input.acBonus, evBonus: input.evBonus }, requirements: input.requirements, slot: input.slot },
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: input.weight ?? 4 },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
     },
   };
@@ -293,13 +297,14 @@ interface ShieldInput {
   fgColor: string;
   glyph: string;
   maxBlocksPerTurn: number;
+  weight?: number;
 }
 
 export function shield(input: ShieldInput): EntityTemplate {
   return {
     name: input.id,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: input.weight ?? 4 },
       renderables: { name: input.name, fgColor: input.fgColor, glyph: input.glyph, renderOrder: RenderOrder.Item, spriteKey: input.id },
       equippables: {
         slot: EquipmentSlot.OffHand,
@@ -313,11 +318,17 @@ export function shield(input: ShieldInput): EntityTemplate {
   };
 }
 
+export function materialItemWeight(bt: BaseType, mat: Material): number {
+  if (bt.weight === 0)
+    return 0;
+  return Math.max(1, Math.round(bt.weight * mat.weightMod));
+}
+
 function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -342,7 +353,7 @@ function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): 
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -360,7 +371,7 @@ function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): E
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,
@@ -377,7 +388,7 @@ function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
-      itemInfos: { category: 'equipment' },
+      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
       renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
       equippables: {
         slot: bt.slot,

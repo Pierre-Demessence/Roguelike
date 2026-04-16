@@ -30,3 +30,22 @@
   flex-shrink: 0;
   width: 130px;
 }
+
+.encumbrance {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.encumbrance--burdened {
+  color: #cc4;
+}
+
+.encumbrance--strained {
+  color: #e80;
+}
+
+.encumbrance--overloaded {
+  color: #e33;
+}

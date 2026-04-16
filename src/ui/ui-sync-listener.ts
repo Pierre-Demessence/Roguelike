@@ -10,6 +10,7 @@ import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
+import { getCarryCapacity, getEncumbranceTier, getTotalWeight } from '@/mechanics/weight';
 import { logMessages, playerStatus } from '@/ui/store';
 
 export function computeEntityStatus(world: World, entityId: EntityId): EntityStatus | null {
@@ -48,6 +49,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
         shieldStats: eqp?.shieldStats,
         spriteKey: ir?.spriteKey,
         weaponStats: eqp?.weaponStats,
+        weight: world.itemInfos.get(itemId)?.weight,
       };
     };
     equipment = {
@@ -123,6 +125,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
     const r = world.renderables.get(itemId);
     const eq = world.equippables.get(itemId);
     const item = world.itemEffects.get(itemId);
+    const info = world.itemInfos.get(itemId);
     return {
       name: r?.name ?? '?',
       armorStats: eq?.armorStats,
@@ -136,13 +139,21 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
       shieldStats: eq?.shieldStats,
       spriteKey: r?.spriteKey,
       weaponStats: eq?.weaponStats,
+      weight: info?.weight ?? 0,
     };
   });
 
+  const carriedWeight = getTotalWeight(world, playerId);
+  const carryCapacity = getCarryCapacity(world, playerId);
+  const encumbranceTier = getEncumbranceTier(carriedWeight, carryCapacity);
+
   return {
     ...base,
+    carriedWeight,
+    carryCapacity,
     characterName: opts.characterName,
     dungeonLevel: opts.dungeonLevel,
+    encumbranceTier,
     gameTime: formatGameTime(opts.gameSeconds, DEFAULT_TIME_CONFIG),
     gold: world.fighters.get(playerId)?.gold ?? 0,
     inventoryItems,

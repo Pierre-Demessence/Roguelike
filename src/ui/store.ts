@@ -33,6 +33,7 @@ export interface EquipmentSlotInfo {
   shieldStats?: ShieldStats;
   spriteKey?: string;
   weaponStats?: WeaponStats;
+  weight?: number;
 }
 
 export interface InventoryItemInfo {
@@ -48,6 +49,7 @@ export interface InventoryItemInfo {
   shieldStats?: ShieldStats;
   spriteKey?: string;
   weaponStats?: WeaponStats;
+  weight: number;
 }
 
 /** Reactive snapshot of the player's state for UI rendering — includes raw and computed stats. */
@@ -59,6 +61,8 @@ export interface PlayerStatus {
   blockBypass: number;
   blockChance: number;
   blockValue: number;
+  carriedWeight: number;
+  carryCapacity: number;
   characterName: string;
   className: string;
   con: number;
@@ -69,6 +73,7 @@ export interface PlayerStatus {
   damageSides: number;
   dex: number;
   dungeonLevel: number;
+  encumbranceTier: string;
   evasion: number;
   gameTime: string;
   gold: number;
@@ -175,6 +180,7 @@ export interface ItemStatus {
   slot?: EquipmentSlot;
   spriteKey?: string;
   weaponStats?: WeaponStats;
+  weight?: number;
 }
 
 export const inspectedItems = signal<Map<number, ItemStatus>>(new Map());
@@ -196,6 +202,7 @@ export interface HoveredItemData {
   slot?: EquipmentSlot;
   slotKey?: string;
   weaponStats?: WeaponStats;
+  weight?: number;
 }
 export const hoveredItemTooltip = signal<HoveredItemData | null>(null);
 

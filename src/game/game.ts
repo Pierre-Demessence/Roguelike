@@ -271,6 +271,7 @@ export class Game {
         slot: eq?.slot,
         spriteKey: r.spriteKey,
         weaponStats: eq?.weaponStats,
+        weight: this.world.itemInfos.get(entityId)?.weight,
       };
 
       const map = new Map(inspectedItems.value);

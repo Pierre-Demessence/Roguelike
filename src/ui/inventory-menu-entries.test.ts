@@ -13,6 +13,7 @@ function makeItem(overrides: Partial<InventoryItemInfo> = {}): InventoryItemInfo
     equippableSlot: null,
     fgColor: '#fff',
     glyph: '!',
+    weight: 0,
     ...overrides,
   };
 }

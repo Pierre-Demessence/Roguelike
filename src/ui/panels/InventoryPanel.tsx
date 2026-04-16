@@ -22,6 +22,7 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
       shieldStats: item.shieldStats,
       slot: item.equippableSlot ?? undefined,
       weaponStats: item.weaponStats,
+      weight: item.weight,
     };
   }, [item]);
 
@@ -150,6 +151,11 @@ export function InventoryPanel() {
           {status.inventoryItems.length === 0 && (
             <span class="inv-container__empty">Empty</span>
           )}
+        </div>
+        <div class="weight-bar">
+          <span class={`weight-bar__text ${status.encumbranceTier !== 'none' ? `weight-bar__text--${status.encumbranceTier}` : ''}`}>
+            {`Weight: ${status.carriedWeight.toFixed(1)} / ${status.carryCapacity.toFixed(0)}`}
+          </span>
         </div>
       </section>
     </FloatingPanel>

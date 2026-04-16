@@ -277,6 +277,27 @@ body {
   padding: 0.5rem;
 }
 
+/* Weight bar below inventory grid */
+.weight-bar {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #aaa;
+}
+
+.weight-bar__text--burdened {
+  color: #cc4;
+}
+
+.weight-bar__text--strained {
+  color: #e80;
+}
+
+.weight-bar__text--overloaded {
+  color: #e33;
+}
+
 /* Inv container minimum height so it's always a drop target */
 .inv-container {
   min-height: 44px;

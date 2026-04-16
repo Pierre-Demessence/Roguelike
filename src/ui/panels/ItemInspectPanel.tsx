@@ -2,7 +2,7 @@ import { useCallback } from 'preact/hooks';
 
 import { ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
-import { ArmorStatsBlock, EffectBlock, RequirementsBlock, ShieldStatsBlock, slotDisplayName, WeaponStatsBlock } from '@/ui/components/ItemTooltip';
+import { ArmorStatsBlock, EffectBlock, RequirementsBlock, ShieldStatsBlock, slotDisplayName, WeaponStatsBlock, WeightBlock } from '@/ui/components/ItemTooltip';
 import { closeDynamicPanel, itemPanelId } from '@/ui/panel-manager';
 import { inspectedItems } from '@/ui/store';
 
@@ -59,6 +59,7 @@ export function ItemInspectPanel({ entityId }: ItemInspectPanelProps) {
           {status.armorStats && <ArmorStatsBlock stats={status.armorStats} />}
           {status.shieldStats && <ShieldStatsBlock stats={status.shieldStats} />}
           {status.itemEffect && <EffectBlock effect={status.itemEffect} />}
+          {status.weight != null && status.weight > 0 && <WeightBlock weight={status.weight} />}
           {status.requirements && <RequirementsBlock requirements={status.requirements} />}
         </div>
       </div>

@@ -143,7 +143,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Iron Sword', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'equipment' });
+    world.itemInfos.set(id, { category: 'equipment', weight: 0 });
     world.equippables.set(id, {
       slot: EquipmentSlot.MainHand,
       weaponStats: {
@@ -173,7 +173,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Chainmail', fgColor: '#888', glyph: '[', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'equipment' });
+    world.itemInfos.set(id, { category: 'equipment', weight: 0 });
     world.equippables.set(id, {
       armorStats: { acBonus: 4, evBonus: -1 },
       slot: EquipmentSlot.Body,
@@ -192,7 +192,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Buckler', fgColor: '#aa8', glyph: ')', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'equipment' });
+    world.itemInfos.set(id, { category: 'equipment', weight: 0 });
     world.equippables.set(id, {
       shieldStats: { blockChance: 25, blockValue: 3, maxBlocksPerTurn: 1 },
       slot: EquipmentSlot.OffHand,
@@ -211,7 +211,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Ring', fgColor: '#ff0', glyph: '=', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'equipment' });
+    world.itemInfos.set(id, { category: 'equipment', weight: 0 });
     world.equippables.set(id, { slot: EquipmentSlot.Ring1 });
 
     const data = buildTileTooltipData(world, map, 1, 1);
@@ -227,7 +227,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Health Potion', fgColor: '#f00', glyph: '!', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'consumable' });
+    world.itemInfos.set(id, { category: 'consumable', weight: 0 });
     world.itemEffects.set(id, { effect: { amount: 8, type: 'heal' } });
 
     const data = buildTileTooltipData(world, map, 1, 1);
@@ -243,7 +243,7 @@ describe('buildTileTooltipData', () => {
       .renderable({ name: 'Old Bone', fgColor: '#b89', glyph: '%', renderOrder: RenderOrder.Item })
       .build();
 
-    world.itemInfos.set(id, { category: 'junk' });
+    world.itemInfos.set(id, { category: 'junk', weight: 0 });
 
     const data = buildTileTooltipData(world, map, 1, 1);
     expect(data!.entities[0].itemCategory).toBe('junk');

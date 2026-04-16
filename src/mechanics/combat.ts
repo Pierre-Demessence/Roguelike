@@ -20,6 +20,7 @@ import {
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getRace } from '@/content/registry';
 import { spawnGoldDrop } from '@/game/entity';
+import { getCarryCapacity, getEncumbranceInfo, getTotalWeight } from '@/mechanics/weight';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
 
@@ -122,8 +123,12 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const isDualWielding = offHandWeapon !== null;
   const dualWieldReduction = isDualWielding ? Math.floor(dexMod / 2) : 0;
 
-  const accuracy = dexMod + weapon.accuracyBonus;
-  const evasion = agiMod + totalEvBonus;
+  const carried = getTotalWeight(world, entityId);
+  const capacity = getCarryCapacity(world, entityId);
+  const encumbrance = getEncumbranceInfo(carried, capacity);
+
+  const accuracy = dexMod + weapon.accuracyBonus + encumbrance.accuracyPenalty;
+  const evasion = agiMod + totalEvBonus + encumbrance.evPenalty;
   const critChance = weapon.baseCritChance + dexMod * CRIT_PER_DEX + lckMod * CRIT_PER_LCK;
 
   const level = fighter.level;

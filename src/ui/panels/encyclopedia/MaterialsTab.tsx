@@ -29,8 +29,9 @@ function MaterialDetail({ mat }: { mat: import('@/types/material').Material }) {
           {mat.acMod !== undefined && <StatRow label="AC" value={mat.acMod >= 0 ? `+${mat.acMod}` : `${mat.acMod}`} modifier={mat.acMod} />}
           {mat.evMod !== undefined && <StatRow label="Evasion" value={mat.evMod >= 0 ? `+${mat.evMod}` : `${mat.evMod}`} modifier={mat.evMod} />}
           {mat.blockValueMod !== undefined && <StatRow label="Block Value" value={mat.blockValueMod >= 0 ? `+${mat.blockValueMod}` : `${mat.blockValueMod}`} modifier={mat.blockValueMod} />}
+          <StatRow label="Weight" value={`×${mat.weightMod}`} />
           {mat.damageMod === undefined && mat.acMod === undefined && mat.evMod === undefined && mat.blockValueMod === undefined && (
-            <StatRow label="—" value="No modifiers" />
+            <StatRow label="—" value="No stat modifiers" />
           )}
         </div>
       </div>
