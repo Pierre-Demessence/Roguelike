@@ -1,0 +1,295 @@
+---
+title: ECS Engine Audit — Improvements & Engine/Game Separation
+created: 2026-04-17
+status: backlog
+priority: medium
+tags: [ecs, architecture, audit, engine-purity, technical-debt]
+---
+
+# ECS Engine Audit
+
+A catalog of improvements identified while auditing [src/ecs/](../../src/ecs),
+[src/game/world.ts](../../src/game/world.ts), [src/game/game.ts](../../src/game/game.ts),
+the systems layer, and [docs/technical/ecs/](../technical/ecs).
+
+This complements:
+
+- [docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md) —
+  the original Tier 1-4 roadmap (most items complete).
+- [docs/plans/ecs-purity-audit.md](ecs-purity-audit.md) — earlier purity audit
+  focused on singleton `playerId` and UI sync (implemented).
+
+The items below are **additional** to both of those documents. None are bugs;
+all are leverage opportunities for future work.
+
+---
+
+## Section A — New Engine Improvements
+
+Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
+
+### A1. Multi-observer store hooks
+
+| | |
+|---|---|
+| **Problem** | `ComponentStore.onSet` / `onDelete` / `onValidate` are single-slot mutable fields. Only one observer can wire in (today: `SpatialIndex`). Adding dirty-listeners, a debug inspector, or plugins would clobber the existing hook. |
+| **Solution** | Convert each hook to a subscribe/unsubscribe list (like `EventBus`): `store.subscribe('set', fn)` returning an unsubscribe function. |
+| **Effort** | Short — ~40 lines in `ComponentStore`. |
+| **Unlocks** | A3 lifecycle events, plugin architecture (roadmap 4.4), dev inspector (roadmap 4.2). |
+| **Dependencies** | None. |
+
+### A2. Deferred destroy queue
+
+| | |
+|---|---|
+| **Problem** | `destroyEntity()` during iteration mutates the very store a system is iterating — unsafe. Systems currently work around this by collecting IDs then destroying after the loop. |
+| **Solution** | `world.queueDestroy(id)` enqueues; a `flushDestroys()` call (sibling to `events.flush()` + `clearAllDirty()`) drains the queue at end of tick. |
+| **Effort** | Short — ~30 lines. |
+| **Unlocks** | Safer system code; batch destruction events (A3). |
+| **Dependencies** | None, but pairs naturally with B4 (TickRunner). |
+
+### A3. Entity-lifecycle events
+
+| | |
+|---|---|
+| **Problem** | No first-class events for `EntityCreated`, `EntityDestroyed`, `ComponentAdded`, `ComponentRemoved`. Plugins, network sync, and the dev inspector need these. |
+| **Solution** | Emit lifecycle events on a dedicated internal bus (separate from the game's `GameEvent` bus to avoid polluting `GameEvent` union typing). Handlers register via `world.lifecycle.on(...)`. |
+| **Effort** | Mid — ~80 lines (after A1). |
+| **Unlocks** | Entity inspector (roadmap 4.2), plugin architecture (roadmap 4.4), future multiplayer sync. |
+| **Dependencies** | A1 (multi-observer hooks). |
+
+### A4. Scheduler phases
+
+| | |
+|---|---|
+| **Problem** | All system ordering is per-pair via `runAfter` / `runBefore`. With 10+ systems, phase groups (`input` → `logic` → `fov` → `render`) are clearer than dependency chains. |
+| **Solution** | Add optional `phase?: string` on `SchedulableSystem`; scheduler enforces phase order first, then DAG-sorts within each phase. Phase order itself is declared once when building the scheduler. |
+| **Effort** | Mid — ~100 lines in `Scheduler`. |
+| **Unlocks** | Simpler system declarations, easier mental model for contributors. |
+| **Dependencies** | None. |
+
+### A5. Declared component reads/writes
+
+| | |
+|---|---|
+| **Problem** | Systems can't declare data access. Blocks future parallel scheduling and makes it impossible to statically detect "system X forgot to declare dep on Y". |
+| **Solution** | Add optional `reads?: ComponentDef[]`, `writes?: ComponentDef[]` to `SchedulableSystem`. Dev-mode: warn if a system reads a component whose last writer isn't in its `runAfter` chain. |
+| **Effort** | Mid — ~120 lines. |
+| **Unlocks** | Foundation for parallel system execution (Web Workers), stricter dependency checking. |
+| **Dependencies** | Scheduler (done), archetype cache (roadmap 3.1) is synergistic. |
+
+### A6. System lifecycle hooks
+
+| | |
+|---|---|
+| **Problem** | Systems only have `run`. Systems needing setup (subscriptions, caches) do it lazily on first `run` or via module-level side effects. No symmetric teardown. |
+| **Solution** | Extend `SchedulableSystem` with optional `init?(ctx)` / `dispose?(ctx)`. Scheduler calls on `add` / `remove`. |
+| **Effort** | Short — ~30 lines. |
+| **Unlocks** | Hot-swappable systems, cleaner tests, plugin architecture (roadmap 4.4). |
+| **Dependencies** | None. |
+
+### A7. Generalized spatial wiring
+
+| | |
+|---|---|
+| **Problem** | `SpatialIndex` wiring is hardcoded in `World` constructor to the `positions` store. Other positional components (future: multi-tile entities, anchor points) can't reuse it. |
+| **Solution** | `world.enableSpatial(def)` for any `ComponentDef` whose value has `{x, y}` shape. Defer to B1 where this naturally lives on the engine `World`. |
+| **Effort** | Short — ~20 lines. |
+| **Unlocks** | Reusable for any positional component type. |
+| **Dependencies** | **B1** (generic World). |
+
+### A8. Composable templates
+
+| | |
+|---|---|
+| **Problem** | `EntityTemplate` is flat. [src/content/builders.ts](../../src/content/builders.ts) manually merges race + class + base stats into creature templates — no prefab inheritance or mixin in the engine. |
+| **Solution** | `composeTemplates(...templates): EntityTemplate` in `src/ecs/template.ts` — shallow-merge component data by name (later wins), union tags, take name from the last template. |
+| **Effort** | Short — ~40 lines + tests. |
+| **Unlocks** | Cleaner content builders, mod-friendly template overrides. |
+| **Dependencies** | None. |
+
+### A9. Batch spawn
+
+| | |
+|---|---|
+| **Problem** | Room population calls `world.spawn()` in a loop; each call re-enters the validation-suppression dance (`this.spawning = true` / `false` / re-validate). |
+| **Solution** | `world.spawnBatch(templates): EntityId[]` suppresses validation once for the whole batch, re-validates all at the end. |
+| **Effort** | Short — ~30 lines. |
+| **Unlocks** | Minor perf win for large spawns; cleaner call sites. |
+| **Dependencies** | **B1** (generic World is where this lands). |
+
+### A10. Per-component migrations
+
+| | |
+|---|---|
+| **Problem** | [src/persistence/migrations.ts](../../src/persistence/migrations.ts) registers world-wide migrations keyed by `SAVE_VERSION`. Renaming one field in `FighterDef` forces writing a full-world migration that touches the entire save blob. |
+| **Solution** | Let `ComponentDef<T>` declare its own `version: number` and `migrations: Record<fromVersion, (raw) => raw>`. `ComponentStore.fromSerialized` applies them transparently before `def.deserialize`. |
+| **Effort** | Mid — ~120 lines + `component-store.test.ts` migration coverage. |
+| **Unlocks** | Localized schema evolution; removes the "migrations are all-or-nothing" friction before real saves ship. |
+| **Dependencies** | Roadmap 2.3 (migration registry) — done. |
+
+### A11. Entity-ID remapping on import
+
+| | |
+|---|---|
+| **Problem** | Serialization writes `[id, value]` tuples per store. Loading a save into a different world or merging two saves (rare, but real for "templates as saves" workflows) needs ID remapping. |
+| **Solution** | Optional `loadJSON(data, { remap: Map<oldId, newId> })` path. |
+| **Effort** | Mid — ~100 lines. |
+| **Unlocks** | Mod import, save-slot merging, debug "clone entity from save" tooling. |
+| **Dependencies** | **B1** (generic World). Low priority until a concrete use case appears. |
+
+### A12. Already on the roadmap
+
+These are identified but unchecked in
+[docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md):
+
+- **3.1** Archetype cache
+- **3.2** Entity pooling + generation counter
+- **3.4** Render layers & culling
+- **4.2** Entity inspector (dev overlay)
+- **4.4** Plugin / hook architecture
+- **4.5** Centralized keybinding registry (plan exists: [docs/plans/keybinding-system.md](keybinding-system.md))
+
+No new plan needed — tracked elsewhere.
+
+---
+
+## Section B — Engine/Game Separation (ECS purity)
+
+[docs/technical/ecs/README.md](../technical/ecs/README.md) states
+`src/ecs/` primitives have **zero imports from game-specific code**, but the
+current `World` in `src/game/world.ts` imports every game component and tag.
+Most of what it does **is** project-agnostic and should live in `src/ecs/`.
+
+### B1. Extract generic `World` into `src/ecs/`
+
+| | |
+|---|---|
+| **Problem** | `src/game/world.ts` owns id allocation, component/tag registration, `spawn`, `query`, `destroyEntity`, serialization, dev-mode `requires` validation, and spatial wiring — all project-agnostic. No generic `World` exists in `src/ecs/`. |
+| **Solution** | Split into `src/ecs/world.ts` (generic, zero game imports) + thin subclass in `src/game/world.ts` (registers game components, keeps game-specific helpers). |
+| **Effort** | Mid — ~300 lines, mostly code motion. |
+| **Unlocks** | A7, A9, A11, B2, B3, B4, B6, B8. Foundational. |
+| **Dependencies** | None. |
+| **Plan** | [docs/plans/ecs-generic-world.md](ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
+
+### B2. Generic entity transfer
+
+| | |
+|---|---|
+| **Problem** | `World.transferPlayer` / `World.transferItem` hardcode every component to copy. Adding a new player-carried component (e.g. a `Buffs` component) requires editing `transferPlayer`. |
+| **Solution** | Generic `world.transferEntity(id, fromWorld, componentNames?)` that iterates the component registry. Component names default to "all registered". Game layer only needs to call it + manage tags. |
+| **Effort** | Short — ~40 lines. |
+| **Unlocks** | Friction-free addition of new components; testable level-transition logic. |
+| **Dependencies** | **B1**. |
+
+### B3. Move EventBus ownership out of World
+
+| | |
+|---|---|
+| **Problem** | `EventBus` lives on `World` but must survive world swaps during level transitions — [src/game/game.ts](../../src/game/game.ts) does `this.world.events = oldWorld.events;` (a leaky hack). |
+| **Solution** | Move the session-level `EventBus` up to `Game`; pass it via `TurnContext`. Each `World` may still have a short-lived lifecycle bus if A3 is adopted (for engine-internal events). |
+| **Effort** | Short — ~60 lines, mostly call-site changes. |
+| **Unlocks** | Clean world lifecycle, no leaky `events =` reassignment. |
+| **Dependencies** | **B1** (cleaner after the split). |
+
+### B4. Extract `TickRunner` from `Game.runSystems`
+
+| | |
+|---|---|
+| **Problem** | `Game.runSystems()` hand-orchestrates: `turnNumber++`, `events.flush()`, `clearAllDirty()`, context rebuild on world swap, `TurnCompleted` emission. This is engine-level bookkeeping, not game logic. |
+| **Solution** | `src/ecs/tick-runner.ts` — `TickRunner<TCtx>` owning: scheduler + per-tick bookkeeping (dirty flags, event flush, deferred destroys, tick counter). `Game` provides the context + reacts via callbacks. |
+| **Effort** | Mid — ~150 lines. |
+| **Unlocks** | Clean world-swap handling, testable tick loop, reusable in other projects. |
+| **Dependencies** | **B1**, benefits from A2 (deferred destroy) and B3 (event-bus ownership). |
+
+### B5. Turn-cycler utility
+
+| | |
+|---|---|
+| **Problem** | `Game.advanceTurn` / `allControlledEntitiesActed` / `getActiveEntityId` operate purely on tag stores (`ActiveTurnTag`, `PlayerControlledTag`, `CameraTargetTag`) — pure ECS logic, not game logic. |
+| **Solution** | Promote to `src/ecs/turn-cycler.ts`, parameterized by the three tag defs. Game just wires it up: `new TurnCycler(ActiveTurnTag, PlayerControlledTag, CameraTargetTag)`. |
+| **Effort** | Short — ~60 lines. |
+| **Unlocks** | Reusable turn-cycling for any tag-driven turn model; testable in isolation. |
+| **Dependencies** | **B1**. |
+
+### B6. Predicate-based spatial lookups
+
+| | |
+|---|---|
+| **Problem** | `World.getBlockingAt` / `getItemsAt` / `getGoldAt` / `isOccupied` embed game semantics (what tag = blocker, what component = item, what = gold) inside the engine-ish `World`. |
+| **Solution** | Generic `world.spatial.findAt(x, y, predicate: (id) => boolean): EntityId[]` in the engine. Game-specific wrappers (`getBlockingAt`, etc.) move to the game subclass (or to systems that need them). |
+| **Effort** | Short — ~40 lines. |
+| **Unlocks** | Reusable positional queries for any predicate; decouples engine from game tag semantics. |
+| **Dependencies** | **B1**. |
+
+### B7. Engine class agnostic of game tags
+
+| | |
+|---|---|
+| **Problem** | `World` constructor imports `PlayerTag`, `BlockerTag`, `DeadTag`, `PlayerControlledTag`, `ActiveTurnTag`, `CameraTargetTag` — all game-specific. |
+| **Solution** | After B1, all tag registration moves to the game subclass constructor. Engine `World` knows nothing about which tags exist. |
+| **Effort** | Zero additional — subsumed by **B1**. |
+| **Unlocks** | Engine reusable in any turn-based project. |
+| **Dependencies** | **B1** (included in its scope). |
+
+### B8. Generic ECS test helpers
+
+| | |
+|---|---|
+| **Problem** | [src/test/helpers.ts](../../src/test/helpers.ts) is game-specific (`EntityBuilder.fighter()`, `.renderable()`). Engine-level tests in `src/ecs/` can't reuse it without pulling in game components. |
+| **Solution** | Add a generic `createTestWorld<Defs>()` + generic `EntityBuilder<Defs>` in `src/ecs/test-utils.ts` (or `src/ecs/__tests__/`). The game helper in `src/test/` builds on top. |
+| **Effort** | Mid — ~120 lines. |
+| **Unlocks** | Engine-only unit tests that don't require game setup. |
+| **Dependencies** | **B1**. |
+
+### B9. Visibility as a component (design decision)
+
+| | |
+|---|---|
+| **Problem** | FOV system writes to `map.tiles[y][x].visible` — tightly couples FOV to the map structure. Visibility is effectively a per-entity property hiding inside the map. |
+| **Solution (proposed)** | Extract visibility into a `Vision` component on the perceiver (bitset of visible tiles). FOV becomes a real component-writing system; rendering reads the component. |
+| **Effort** | Long — ~300 lines + rendering changes; affects save format. |
+| **Unlocks** | Per-entity FOV (pets, allies, security cameras), saveable exploration state per character. |
+| **Dependencies** | None, but controversial — currently a design decision, not a clear win. Listed for completeness. |
+| **Status** | **Not scheduled** — revisit if multi-entity FOV is required. |
+
+### B10. Documentation alignment
+
+| | |
+|---|---|
+| **Problem** | [docs/technical/ecs/README.md](../technical/ecs/README.md) claims "zero imports from game-specific code", but `World` (the orchestrator) lives in `src/game/` and violates the spirit because no generic `World` exists in the engine. |
+| **Solution** | After B1 lands, add `docs/technical/ecs/world.md` documenting the generic `World` API. Update `docs/technical/world.md` to clarify it documents the game subclass. Update `docs/architecture.md` and `docs/agent/README.md` as needed. |
+| **Effort** | Short — included in B1 Phase 4. |
+| **Unlocks** | Docs match reality. |
+| **Dependencies** | **B1**. |
+
+---
+
+## Suggested Priority
+
+1. **B1** ([ecs-generic-world.md](ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion.
+2. **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
+3. **B4** (TickRunner) + **B3** (event-bus ownership) — cleans up the world-swap hack.
+4. **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
+5. **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
+6. Remaining roadmap Tier 3 / Tier 4 items (see A12).
+
+---
+
+## Items NOT Pursued (reasoning recorded)
+
+- **B9** (visibility as component) — design controversy, no current gameplay need.
+- **A11** (entity-ID remapping on import) — no concrete use case yet.
+- Moving `dungeonLevel` / `turnNumber` / `killCount` into ECS as resource
+  singletons — already assessed as "reasonable as-is" in
+  [ecs-purity-audit.md Category B](ecs-purity-audit.md).
+
+---
+
+## Related Documents
+
+- [docs/plans/ecs-generic-world.md](ecs-generic-world.md) — implementation plan for **B1**.
+- [docs/plans/ecs-purity-audit.md](ecs-purity-audit.md) — earlier audit (singleton `playerId`, UI sync) — implemented.
+- [docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md) — original Tier 1-4 roadmap.
+- [docs/technical/ecs/README.md](../technical/ecs/README.md) — engine primitives index.
+- [docs/technical/world.md](../technical/world.md) — current (pre-split) World doc.
