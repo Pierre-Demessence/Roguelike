@@ -139,7 +139,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - Throws on zero inputs; does not mutate inputs; omits empty `components`/`tags` from the result.
 - 7 new tests in `packages/ecs/src/template.test.ts`. Call-site refactor of `src/content/builders.ts` intentionally deferred — the engine primitive ships unblocked.
 
-### A9. Batch spawn
+### A9. Batch spawn ✅ DONE
 
 | | |
 |---|---|
@@ -148,6 +148,12 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Short — ~30 lines. |
 | **Unlocks** | Minor perf win for large spawns; cleaner call sites. |
 | **Dependencies** | **B1** (generic World is where this lands). |
+
+**Implementation notes (done):**
+- `EcsWorld.spawnBatch(entries)` where `entries: { template, overrides? }[]`.
+- Extracted internal `_spawnCore` (no validation) and `_validateEntity`; `spawn()` now composes them, preserving the one-entity path unchanged.
+- DEV `requires` validation is suppressed across the entire batch, then runs once per entity at the end.
+- 4 new tests in `packages/ecs/src/world.test.ts`. Call-site adoption (e.g. room population) intentionally deferred.
 
 ### A10. Per-component migrations
 
