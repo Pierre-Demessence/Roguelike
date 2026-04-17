@@ -76,11 +76,12 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 
 | | |
 |---|---|
-| **Problem** | All system ordering is per-pair via `runAfter` / `runBefore`. With 10+ systems, phase groups (`input` → `logic` → `fov` → `render`) are clearer than dependency chains. |
-| **Solution** | Add optional `phase?: string` on `SchedulableSystem`; scheduler enforces phase order first, then DAG-sorts within each phase. Phase order itself is declared once when building the scheduler. |
+| **Problem** | All system ordering is per-pair via `runAfter` / `runBefore`. With 10+ systems, phase groups are clearer than dependency chains. |
+| **Solution** | Add optional `phase?: string` on `SchedulableSystem`; scheduler enforces phase order first, then DAG-sorts within each phase. **Phase names are user-declared when the scheduler is constructed — the core ships no defaults.** Each game/app picks the phase vocabulary that suits it (a turn-based game might use `['input', 'logic', 'fov', 'render']`; a real-time platformer might use `['input', 'physics', 'post-physics', 'render']`; Snake just `['tick', 'render']`). |
 | **Effort** | Mid — ~100 lines in `Scheduler`. |
 | **Unlocks** | Simpler system declarations, easier mental model for contributors. |
 | **Dependencies** | None. |
+| **GP alignment** | Pattern-matches Bevy `Schedule`/`SystemSet`. Core stays domain-neutral because phase names are an app-layer concern. |
 
 ### A5. Declared component reads/writes
 
@@ -165,15 +166,15 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Localized schema evolution; removes the "migrations are all-or-nothing" friction before real saves ship. |
 | **Dependencies** | Roadmap 2.3 (migration registry) — done. |
 
-### A11. Entity-ID remapping on import
+### A11. Entity-ID remapping on import — **not pursued**
 
 | | |
 |---|---|
 | **Problem** | Serialization writes `[id, value]` tuples per store. Loading a save into a different world or merging two saves (rare, but real for "templates as saves" workflows) needs ID remapping. |
 | **Solution** | Optional `loadJSON(data, { remap: Map<oldId, newId> })` path. |
 | **Effort** | Mid — ~100 lines. |
-| **Unlocks** | Mod import, save-slot merging, debug "clone entity from save" tooling. |
-| **Dependencies** | **B1** (generic World). Low priority until a concrete use case appears. |
+| **Status** | **Skipped until a concrete driver appears.** Neither the current roguelike nor any prototype on the [prototype-games-roadmap ladder](../roadmap/prototype-games-roadmap.md) (Snake, Asteroids, platformer, 3D, networked pong) needs to merge or import entity graphs — each spawns its own fresh world. Revisit if mod-import, save-slot merging, or multiplayer world-join becomes a real feature. Also listed in the "Items NOT Pursued" section below. |
+| **Dependencies** | **B1** (generic World). |
 
 ### A12. Already on the roadmap
 
@@ -243,20 +244,24 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | | |
 |---|---|
 | **Problem** | `Game.runSystems()` hand-orchestrates: `turnNumber++`, `events.flush()`, `clearAllDirty()`, context rebuild on world swap, `TurnCompleted` emission. This is engine-level bookkeeping, not game logic. |
-| **Solution** | `src/ecs/tick-runner.ts` — `TickRunner<TCtx>` owning: scheduler + per-tick bookkeeping (dirty flags, event flush, deferred destroys, tick counter). `Game` provides the context + reacts via callbacks. |
-| **Effort** | Mid — ~150 lines. |
-| **Unlocks** | Clean world-swap handling, testable tick loop, reusable in other projects. |
-| **Dependencies** | **B1**, benefits from A2 (deferred destroy) and B3 (event-bus ownership). |
+| **Solution** | `packages/ecs/src/tick-runner.ts` — `TickRunner<TCtx>` owning per-tick bookkeeping (scheduler run, event flush, lifecycle flush, deferred destroys, dirty clear). **The tick counter itself does NOT live on the runner** — it lives on the injected `TickSource` (see M2 below), so switching between manual/fixed/variable ticks is just swapping the source. |
+| **Effort** | Mid — ~150 lines, **but do not land in isolation.** Pair with M2 `TickSource` design so the runner's shape is right on the first cut. |
+| **Unlocks** | Clean world-swap handling, testable tick loop, foundation for real-time prototypes. |
+| **Dependencies** | **B1**, benefits from A2 (deferred destroy) and B3 (event-bus ownership) — both done. |
+| **Plan** | See [docs/plans/tick-runner-and-source.md](tick-runner-and-source.md) (draft). |
+| **GP alignment** | Explicitly tracked as Step 4 of the general-purpose roadmap. The naive "TickRunner owns a `turnNumber` field" shape bakes turn-based into core — avoid. |
 
 ### B5. Turn-cycler utility
 
 | | |
 |---|---|
-| **Problem** | `Game.advanceTurn` / `allControlledEntitiesActed` / `getActiveEntityId` operate purely on tag stores (`ActiveTurnTag`, `PlayerControlledTag`, `CameraTargetTag`) — pure ECS logic, not game logic. |
-| **Solution** | Promote to `src/ecs/turn-cycler.ts`, parameterized by the three tag defs. Game just wires it up: `new TurnCycler(ActiveTurnTag, PlayerControlledTag, CameraTargetTag)`. |
+| **Problem** | `Game.advanceTurn` / `allControlledEntitiesActed` / `getActiveEntityId` operate purely on tag stores (`ActiveTurnTag`, `PlayerControlledTag`, `CameraTargetTag`) — reusable logic, but currently tangled into `Game`. |
+| **Solution** | Extract to a turn-cycling utility parameterized by the three tag defs. **Location is NOT `packages/ecs/src/`** — turn cycling is a turn-based-genre concern, not a core ECS primitive. Land it either in the game layer (`src/game/turn-cycler.ts`) or in a dedicated opt-in turn-based module (`packages/ecs/src/turn-based/` or a sibling `packages/ecs-turn-based` package). |
 | **Effort** | Short — ~60 lines. |
 | **Unlocks** | Reusable turn-cycling for any tag-driven turn model; testable in isolation. |
-| **Dependencies** | **B1**. |
+| **Dependencies** | **B1**. Independent of B4 / M2. |
+| **Plan** | See [docs/plans/turn-cycler.md](turn-cycler.md) (draft). |
+| **GP alignment** | A real-time prototype (Snake, Asteroids) uses none of this. Keeping it out of `packages/ecs/src/` root preserves the layer contract: core = domain-neutral, modules = opt-in. |
 
 ### B6. Predicate-based spatial lookups
 
@@ -317,7 +322,7 @@ Status mirrors the item sections above — ticked here for quick scan.
 
 1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
-3. - [ ] **B4** (TickRunner) + **B3** ✅ (event-bus ownership) — cleans up the world-swap hack.
+3. - [x] **B3** (event-bus ownership) — cleaned up the world-swap hack. **B4** (TickRunner) is now gated on an M2 `TickSource` design — see [tick-runner-and-source.md](tick-runner-and-source.md).
 4. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
 5. - [ ] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
 6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
@@ -331,7 +336,7 @@ Status mirrors the item sections above — ticked here for quick scan.
 ## Items NOT Pursued (reasoning recorded)
 
 - **B9** (visibility as component) — design controversy, no current gameplay need.
-- **A11** (entity-ID remapping on import) — no concrete use case yet.
+- **A11** (entity-ID remapping on import) — no concrete use case yet. Validated against the [prototype-games-roadmap ladder](../roadmap/prototype-games-roadmap.md): none of the planned prototypes (Snake, Asteroids, platformer, 3D, networked pong) need cross-world entity merging — each spawns its own fresh world. Revisit only when mod-import, save-slot merging, or multiplayer world-join becomes a concrete feature.
 - Moving `dungeonLevel` / `turnNumber` / `killCount` into ECS as resource
   singletons — already assessed as "reasonable as-is" in
   [ecs-purity-audit.md Category B](ecs-purity-audit.md).
