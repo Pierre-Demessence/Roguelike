@@ -26,7 +26,7 @@ interface System {
 
 ## System Scheduler
 
-See [ECS Scheduler](ecs/scheduler.md) for the engine primitive.
+See [ECS Scheduler](../../packages/ecs/docs/scheduler.md) for the engine primitive.
 
 The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 `runBefore` via the `System` interface (which extends `SchedulableSystem<TurnContext>`).
@@ -43,7 +43,7 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 
 ## Event Bus
 
-See [ECS Event Bus](ecs/event-bus.md) for the engine primitive.
+See [ECS Event Bus](../../packages/ecs/docs/event-bus.md) for the engine primitive.
 
 The game instantiates `EventBus<GameEvent>` on `World.events`.
 Systems emit events during their turn; the engine flushes after all systems run.
@@ -121,15 +121,15 @@ These are utility functions that systems call — not systems themselves:
 
 ## Spatial Index
 
-See [ECS Spatial Index](ecs/spatial-index.md) for the engine primitive.
+See [ECS Spatial Index](../../packages/ecs/docs/spatial-index.md) for the engine primitive.
 
-World integrates the spatial index via `ComponentStore.onSet`/`onDelete`
-callbacks on the position store. `world.move(id, x, y)` is the only way
-to move entities — direct position mutation bypasses the index.
+World integrates the spatial index by subscribing `set`/`delete` handlers on
+the position store (via `EcsWorld.enableSpatial`). `world.move(id, x, y)` is
+the only way to move entities — direct position mutation bypasses the index.
 
 ## Entity Query DSL
 
-See [ECS Query Builder](ecs/query.md) for the engine primitive.
+See [ECS Query Builder](../../packages/ecs/docs/query.md) for the engine primitive.
 
 `World.query()` provides typed overloads (1-4 component defs) that resolve
 defs to stores and return a `QueryBuilder`.

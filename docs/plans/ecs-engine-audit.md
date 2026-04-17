@@ -28,22 +28,26 @@ all are leverage opportunities for future work.
 
 Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 
-### A1. Multi-observer store hooks
+### A1. Multi-observer store hooks ✅ DONE
+
+*Implemented in commit following this section — see `ComponentStore.subscribe`.*
 
 | | |
 |---|---|
 | **Problem** | `ComponentStore.onSet` / `onDelete` / `onValidate` are single-slot mutable fields. Only one observer can wire in (today: `SpatialIndex`). Adding dirty-listeners, a debug inspector, or plugins would clobber the existing hook. |
-| **Solution** | Convert each hook to a subscribe/unsubscribe list (like `EventBus`): `store.subscribe('set', fn)` returning an unsubscribe function. |
+| **Solution** | Converted each hook to a subscribe/unsubscribe list (like `EventBus`): `store.subscribe(event, fn)` returns an unsubscribe function. Events: `'set'`, `'delete'`, `'validate'`. Emission order within `set()` unchanged: `validate` → `delete` (if replacing) → `set`. `store.validate(id)` triggers validate handlers explicitly (used by `EcsWorld.spawn`). |
 | **Effort** | Short — ~40 lines in `ComponentStore`. |
 | **Unlocks** | A3 lifecycle events, plugin architecture (roadmap 4.4), dev inspector (roadmap 4.2). |
 | **Dependencies** | None. |
 
-### A2. Deferred destroy queue
+### A2. Deferred destroy queue ✅ DONE
+
+*Implemented in commit following this section — see `EcsWorld.queueDestroy` / `flushDestroys`.*
 
 | | |
 |---|---|
 | **Problem** | `destroyEntity()` during iteration mutates the very store a system is iterating — unsafe. Systems currently work around this by collecting IDs then destroying after the loop. |
-| **Solution** | `world.queueDestroy(id)` enqueues; a `flushDestroys()` call (sibling to `events.flush()` + `clearAllDirty()`) drains the queue at end of tick. |
+| **Solution** | `world.queueDestroy(id)` enqueues (dedupes via `Set`); `world.flushDestroys()` drains the queue at end of tick (sibling to `events.flush()` + `clearAllDirty()`). Call sites opt in — existing `destroyEntity` still available for cases where immediate removal is required. |
 | **Effort** | Short — ~30 lines. |
 | **Unlocks** | Safer system code; batch destruction events (A3). |
 | **Dependencies** | None, but pairs naturally with B4 (TickRunner). |
@@ -267,12 +271,18 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
 ## Suggested Priority
 
-1. **B1** ([ecs-generic-world.md](ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion.
-2. **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
-3. **B4** (TickRunner) + **B3** (event-bus ownership) — cleans up the world-swap hack.
-4. **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
-5. **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
-6. Remaining roadmap Tier 3 / Tier 4 items (see A12).
+Status mirrors the item sections above — ticked here for quick scan.
+
+1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
+2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
+3. - [ ] **B4** (TickRunner) + **B3** (event-bus ownership) — cleans up the world-swap hack.
+4. - [ ] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
+5. - [ ] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
+6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
+
+> Convention: when an item lands, tick its box here AND mark the item section above
+> with a `✅ DONE` header note pointing at the commit. This is a deliberate two-source-of-truth
+> for ergonomics — priority list is for quick-scan, item sections hold the real detail.
 
 ---
 
