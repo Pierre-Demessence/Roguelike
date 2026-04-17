@@ -1,0 +1,356 @@
+---
+post_title: General-Purpose ECS Roadmap
+author1: pierre
+post_slug: general-purpose-ecs-roadmap
+microsoft_alias: n/a
+featured_image: n/a
+categories: []
+tags: [architecture, ecs, engine, roadmap, long-horizon]
+ai_note: AI-assisted
+summary: Long-horizon roadmap for evolving the current turn-based/grid-based ECS into a fully general-purpose, domain-agnostic engine that could power platformers, real-time games, or 3D games without rewriting the core.
+post_date: 2026-04-17
+---
+
+## General-Purpose ECS Roadmap
+
+A long-horizon companion to
+[architecture-roadmap.md](architecture-roadmap.md) and
+[../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md).
+
+### Status
+
+**Aspirational / backlog.** Nothing here is scheduled. The current codebase
+is a **turn-based, grid-based, single-player roguelike**, and every shortcut
+that makes those assumptions is perfectly defensible **for this game**.
+This document exists to answer "if we wanted to use this engine for a
+platformer / real-time / 3D / multiplayer game, what would need to change?"
+and to guide choices made today so we don't paint ourselves into a corner
+unnecessarily.
+
+### Why this document exists
+
+The user asked a fair question: several items in the ECS audit (turn cycler,
+integer-grid spatial index) quietly assume "turn-based + grid-based". Fine
+for this project, but bakes domain into the engine. Every mature general ECS
+(Bevy, flecs, EnTT, Unity DOTS) solves this via strict **layer separation**.
+This document captures the layering we'd want and what each layer would look
+like.
+
+---
+
+## Guiding Principles
+
+### P1. Three layers, strictly enforced
+
+| Layer | Contains | Knows about |
+|---|---|---|
+| **Core** | Entity IDs, component stores, tag stores, queries, scheduler, dirty tracking, deferred destroy, lifecycle events | Nothing else. No `{x, y}`. No `turnNumber`. No `ms`. |
+| **Modules** | Spatial, time, input, render, physics, AI, audio, save — each a separate package | The core; maybe other modules via well-defined interfaces. |
+| **App** | The game — composes modules, provides content, defines systems | Everything it wants. |
+
+### P2. Good defaults, never mandatory assumptions
+
+Every module exposes an **interface** and a **default implementation**. Users
+can swap the implementation without changing the core or other modules.
+`world.enableSpatial()` should accept any `SpatialStructure`, with
+`HashGrid2D` as the convenient default for simple 2D grid games.
+
+### P3. Pay for what you use
+
+A simple game that imports only the core pays zero runtime cost for unused
+modules. Tree-shakeable. No giant "ECS framework" object.
+
+### P4. Composition, not inheritance
+
+Modules don't `extends World` — they receive the world and wire themselves
+in via the core's extension points (store hooks, lifecycle events, scheduler
+registration). This is what makes them swappable.
+
+### P5. Preset bundles for common game types
+
+Ship opinionated factory functions:
+`createRoguelikeWorld()`, `createPlatformerWorld()`,
+`createRealtime3DWorld()`. Each wires the module combo common to that
+genre. Beginners get turnkey setup; power users compose their own.
+
+---
+
+## Target Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│ App Layer (game code)                                   │
+│   - content, builders, game-specific systems            │
+│   - game-specific tags/components                       │
+└───────────┬─────────────────────────────────────────────┘
+            │ imports & composes
+┌───────────▼─────────────────────────────────────────────┐
+│ Module Layer (each optional, each has default impl)     │
+│ ┌──────────┐ ┌──────┐ ┌──────┐ ┌────────┐ ┌──────────┐  │
+│ │ Spatial  │ │ Time │ │Input │ │ Render │ │  Save    │  │
+│ └──────────┘ └──────┘ └──────┘ └────────┘ └──────────┘  │
+│ ┌──────────┐ ┌───────┐ ┌──────┐ ┌────────┐              │
+│ │ Physics  │ │ Audio │ │ AI   │ │  FOV   │              │
+│ └──────────┘ └───────┘ └──────┘ └────────┘              │
+└───────────┬─────────────────────────────────────────────┘
+            │ uses
+┌───────────▼─────────────────────────────────────────────┐
+│ Core Layer — `src/ecs/`                                 │
+│   World (registry) • ComponentStore • TagStore          │
+│   QueryBuilder • Scheduler • EventBus • EntityTemplate  │
+│   lifecycle events • deferred destroy • dirty flags     │
+└─────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Module Catalog
+
+### M1. Spatial
+
+**Interface:**
+
+```ts
+interface SpatialStructure<TPos> {
+  add(id: EntityId, pos: TPos): void;
+  remove(id: EntityId, pos: TPos): void;
+  move(id: EntityId, from: TPos, to: TPos): void;
+  queryAt(pos: TPos): Iterable<EntityId>;
+  queryNear(pos: TPos, radius: number): Iterable<EntityId>;
+  queryRect(min: TPos, max: TPos): Iterable<EntityId>;
+}
+```
+
+**Implementations** to ship over time:
+
+| Impl | Best for | Status |
+|---|---|---|
+| `HashGrid2D<{x,y: int}>` | Grid roguelikes, chess, tile strategy | **Current** (hardcoded) |
+| `HashGrid2D<{x,y: number}>` with cell-size | Continuous 2D (platformers, top-down action) | — |
+| `QuadTree<{x,y: number}>` | Sparse 2D worlds | — |
+| `Octree<{x,y,z: number}>` | 3D games | — |
+| `BVH` / `SweepAndPrune` | Physics bodies (AABBs, not points) | — |
+
+**Migration from current state:** B1 (generic World) extracts `enableSpatial(def)`
+hardcoded to `HashGrid2D`. A later step generalizes to
+`enableSpatial(def, structure?)` with `HashGrid2D` as default.
+
+### M2. Time / Ticker
+
+**Interface:**
+
+```ts
+interface TickSource {
+  /** Invoked when something should trigger a tick. */
+  onTick(handler: (tickInfo: TickInfo) => void): () => void;
+  start(): void;
+  stop(): void;
+}
+
+interface TickInfo {
+  readonly kind: 'discrete' | 'fixed' | 'variable';
+  readonly tickNumber: number;
+  readonly deltaMs?: number;  // absent for discrete (turn) sources
+}
+```
+
+**Implementations:**
+
+| Impl | Best for |
+|---|---|
+| `ManualTickSource` | Turn-based — caller triggers `tick()` explicitly |
+| `FixedTickSource(hz)` | Physics, deterministic real-time — fixed 60Hz |
+| `VariableTickSource` | Rendering, animation — uses `requestAnimationFrame` |
+| `HybridTickSource(fixedHz)` | Most real-time games — fixed for logic, variable for render |
+
+The core `Scheduler` runs when the `TickSource` fires. `tickNumber` replaces
+the current hardcoded `turnNumber` in `Game`.
+
+### M3. Input
+
+**Interface:** abstract `InputAction` with providers (keyboard, gamepad, touch,
+network for replay/multiplayer). Current [src/ui/input.ts](../../src/ui/input.ts)
+becomes a keyboard adapter behind the interface.
+
+Roadmap 4.5 (keybinding registry,
+[../plans/keybinding-system.md](../plans/keybinding-system.md)) is the first
+concrete step.
+
+### M4. Render
+
+**Interface:** `Renderer` that subscribes to relevant component stores via
+lifecycle events + dirty tracking, writes to a target (canvas, WebGL, WebGPU,
+terminal, DOM).
+
+Current `BaseRenderer` / `AsciiRenderer` / `TileRenderer` are fine as-is;
+the generalization is swapping the draw surface.
+
+Roadmap 3.4 (render layers & culling) is a first step toward making the
+renderer framework-shaped instead of monolithic.
+
+### M5. Serialization / Save
+
+**Interface:** already exists in a primitive form. To generalize:
+
+- Per-component versioning (audit item A10).
+- Entity-ID remapping for import/merge (audit item A11).
+- Pluggable storage backends (`IndexedDB`, `localStorage`, `FileSystem API`,
+  cloud) — already partially abstracted in
+  [src/persistence/storage-provider.ts](../../src/persistence/storage-provider.ts).
+
+### M6. Lifecycle events
+
+`EntityCreated`, `EntityDestroyed`, `ComponentAdded`, `ComponentRemoved`.
+Audit item **A3**.
+
+Prerequisite for plugin architecture (roadmap 4.4), network sync, and the
+dev inspector (roadmap 4.2).
+
+### M7. Physics (speculative)
+
+Only needed if we ever do a platformer/real-time game.
+
+**Interface:** rigid body, collider, broadphase + narrowphase, constraints.
+Either roll our own (tiny, AABB-only) or adapt an existing lib (planck.js,
+rapier-js). Integrates with M1 Spatial via BVH.
+
+### M8. AI (speculative)
+
+Current `AI` component is a string + target ID. Generalized would be
+behavior trees / FSMs / GOAP as selectable components, each with its own tick
+system.
+
+### M9. Networking (speculative)
+
+Client-authority, server-authority, delta-compression — all layered on top
+of M6 lifecycle events + M5 serialization. Very long-horizon.
+
+---
+
+## Migration Path
+
+This roadmap is explicitly **incremental**. Each step is independently
+valuable and doesn't force subsequent ones.
+
+### Step 0 — Current state
+
+- Core is 80% clean (component store, query, scheduler, event bus are
+  domain-neutral).
+- `World` mixes core + game (audit item B1).
+- Spatial is grid-only, hardcoded (audit A7 + this doc's M1).
+- Time is implicit (`turnNumber` in `Game`, audit's "game state outside ECS").
+
+### Step 1 — Extract generic `World`
+
+Plan: [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) (**B1**).
+
+No generalization yet — just separates engine from game. After this, adding
+modules is cheap.
+
+### Step 2 — Engine polish (from audit Section A)
+
+A1 (multi-observer hooks), A2 (deferred destroy), A3 (lifecycle events),
+A6 (system init/dispose), A8 (composable templates). Each tiny; together
+they unlock everything else.
+
+### Step 3 — Abstract the spatial module (M1)
+
+Introduce `SpatialStructure` interface; current `HashGrid2D` becomes the
+default implementation. Zero behavior change for the roguelike.
+
+### Step 4 — Abstract the tick source (M2)
+
+Introduce `TickSource` interface; `turnNumber` moves out of `Game` into a
+`ManualTickSource`. The scheduler no longer cares about turns. Still zero
+behavior change for the roguelike.
+
+**After steps 1–4, the engine could theoretically power a platformer** by
+swapping `HashGrid2D` → `QuadTree` and `ManualTickSource` → `FixedTickSource`,
+keeping the same world / query / scheduler / event bus / template code.
+
+### Step 5 — Preset bundles (P5)
+
+Add `createRoguelikeWorld()` factory to formalize the current composition.
+First real proof that the layering works.
+
+### Step 6 — Proof-of-concept second game (optional)
+
+Fork the engine into a tiny second app (e.g. a 10-minute Snake clone with
+variable-tick rendering but discrete game ticks). If that works without
+touching `src/ecs/`, the layering is validated.
+
+### Step 7+ — Real-time modules
+
+M3–M9 as and when needed. None should be done speculatively.
+
+---
+
+## Tradeoffs & Costs
+
+### What it costs
+
+- **Extra indirection.** `world.spatial.queryAt(x, y)` becomes
+  `world.spatial.queryAt({x, y})` or similar — tiny but real. Interface
+  dispatch in a hot loop can sting; profile and inline if needed.
+- **More types.** Every module ships an interface + a default impl. Doubles
+  the surface area.
+- **Learning curve for contributors.** "Where does X go?" gets the answer
+  "is it domain-neutral? core. is it common but swappable? module. else? app."
+  Documented and enforced, this is fine.
+- **Temptation to over-engineer.** The YAGNI trap is real. Each
+  generalization must be justified by either (a) a concrete current need
+  or (b) a concrete cost in the current non-general shape.
+
+### What it saves
+
+- **Reusability.** The engine survives a genre pivot without a rewrite.
+- **Testability.** Mock implementations of any module let you test the
+  core + other modules in isolation.
+- **Modding.** Plugins (roadmap 4.4) fall out naturally once modules are
+  well-separated.
+- **Clearer mental model.** "Where does the turn counter live?" has a
+  single correct answer (`TickSource`), not two (`Game` vs `World`).
+
+---
+
+## Prior Art
+
+For anyone considering which layering to actually copy:
+
+- **[Bevy](https://bevyengine.org)** — Rust. `bevy_ecs` is the model of
+  layer separation. Worth reading the crate dependencies.
+- **[flecs](https://www.flecs.dev/flecs/)** — C/C++, very fast, archetype-based.
+  Has explicit "basic" and "addons" distributions.
+- **[EnTT](https://github.com/skypjack/entt)** — C++, header-only, widely used
+  in AAA (Minecraft: Bedrock). Strictly core-only; modules are community.
+- **[BitECS](https://github.com/NateTheGreatt/bitECS)** — JS/TS,
+  archetype-based, tiny. Example of a JS ECS that stays core-only.
+- **[Unity DOTS](https://unity.com/dots)** — A cautionary tale of tight
+  coupling to a single engine. Good for archetype algorithms;
+  **do not copy** the way it's wedded to Unity's component system.
+
+---
+
+## Relationship to other documents
+
+- [architecture-roadmap.md](architecture-roadmap.md) — **short-horizon**
+  improvements to the current engine, most already done. Tier 1-4 work
+  fits inside "Step 2" of this document.
+- [../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md) — catalog of
+  22 concrete items (A1-A12, B1-B10). This document is the
+  **longer-horizon framing**; the audit items are the **near-term steps**.
+- [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) — concrete
+  plan for B1, which is Step 1 of this document.
+
+---
+
+## Items explicitly NOT pursued until a concrete driver appears
+
+- M7 Physics, M8 AI framework, M9 Networking — no current gameplay
+  requirement.
+- Archetype storage (roadmap 3.1) — the current `Map<EntityId, T>` is fine
+  for our entity counts. Archetype storage is the right answer **only** if
+  we hit perf walls with large worlds.
+- WebGPU renderer — the canvas 2D + tile atlas renderer covers our needs.
+
+If any of these ever become a priority, they deserve their own plan file.
