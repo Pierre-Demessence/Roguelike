@@ -1,7 +1,7 @@
 import type { ActionContext } from '@/systems/action-executor';
 import type { GameEvent } from '@/types/events';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { World } from '@/game/world';
@@ -699,6 +699,7 @@ describe('executeWorldAction', () => {
     });
 
     it('potion effect applied when hitting enemy', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.players.add(actor);
@@ -719,14 +720,15 @@ describe('executeWorldAction', () => {
       executeWorldAction(ctx, throwAction(0, 6, 5));
 
       const healMsg = log.messages.find(m => m.text.includes('heals'));
-      if (healMsg) {
-        expect(healMsg.text).toContain('Healing Potion');
-        const orc = world.fighters.get(target)!;
-        expect(orc.hp).toBeGreaterThan(5);
-      }
+      expect(healMsg).toBeDefined();
+      expect(healMsg!.text).toContain('Healing Potion');
+      const orc = world.fighters.get(target)!;
+      expect(orc.hp).toBeGreaterThan(5);
+      vi.restoreAllMocks();
     });
 
     it('log ordering: Threw appears before combat and potion messages', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.players.add(actor);
@@ -750,9 +752,9 @@ describe('executeWorldAction', () => {
       const healIdx = log.messages.findIndex(m => m.text.includes('heals'));
 
       expect(threwIdx).toBeGreaterThanOrEqual(0);
-      if (healIdx >= 0) {
-        expect(threwIdx).toBeLessThan(healIdx);
-      }
+      expect(healIdx).toBeGreaterThanOrEqual(0);
+      expect(threwIdx).toBeLessThan(healIdx);
+      vi.restoreAllMocks();
     });
 
     it('throwing last item leaves inventory empty', () => {
@@ -785,6 +787,7 @@ describe('executeWorldAction', () => {
     });
 
     it('potion destroyed on hit — not placed on ground', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.players.add(actor);
@@ -804,9 +807,11 @@ describe('executeWorldAction', () => {
 
       // Potion should be destroyed, not placed on the ground
       expect(world.renderables.has(potion)).toBe(false);
+      vi.restoreAllMocks();
     });
 
     it('lethal throw damage kills target — potion does not revive', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
       const actor = entity(world).at(5, 5).fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 30, wil: 10 } }).renderable().build();
       world.players.add(actor);
@@ -827,10 +832,9 @@ describe('executeWorldAction', () => {
       world.events.flush();
 
       const damageEvt = events.find(e => e.type === 'DamageTaken');
-      if (damageEvt) {
-        // If the impact hit and dealt lethal damage, entity should be dead — not revived by potion
-        expect(world.dead.has(target)).toBe(true);
-      }
+      expect(damageEvt).toBeDefined();
+      expect(world.dead.has(target)).toBe(true);
+      vi.restoreAllMocks();
     });
   });
 });
