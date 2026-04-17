@@ -72,7 +72,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - Added 4 tests under `describe('lifecycle events', ...)` in `world.test.ts`.
 
 
-### A4. Scheduler phases
+### A4. Scheduler phases ✅ DONE
 
 | | |
 |---|---|
@@ -82,6 +82,14 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Simpler system declarations, easier mental model for contributors. |
 | **Dependencies** | None. |
 | **GP alignment** | Pattern-matches Bevy `Schedule`/`SystemSet`. Core stays domain-neutral because phase names are an app-layer concern. |
+
+**Implementation notes (done):**
+- `new Scheduler({ phases: [...] })` opts into phase mode; the no-args constructor preserves legacy DAG-only behaviour 1-for-1.
+- `add()` validates that every system's `phase` matches the declared list (or is absent in legacy mode); throws otherwise.
+- `build()` groups systems by phase, validates no cross-phase `runAfter`/`runBefore` edges, then DAG-sorts each phase independently — cross-phase ordering is expressed through the phase list only.
+- Duplicate phase names in the constructor throw immediately.
+- 10 new tests under `describe('phases', ...)` cover phase ordering, within-phase DAG, missing/extra/unknown phases, cross-phase edges (both directions), duplicate-phase-name, cycle detection within a phase, and the `order` property.
+- Roguelike callers unchanged — they still use the zero-args constructor. Phase adoption is opt-in.
 
 ### A5. Declared component reads/writes
 
