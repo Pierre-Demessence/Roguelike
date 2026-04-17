@@ -52,7 +52,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Safer system code; batch destruction events (A3). |
 | **Dependencies** | None, but pairs naturally with B4 (TickRunner). |
 
-### A3. Entity-lifecycle events
+### A3. Entity-lifecycle events ✅ DONE
 
 | | |
 |---|---|
@@ -61,6 +61,16 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Mid — ~80 lines (after A1). |
 | **Unlocks** | Entity inspector (roadmap 4.2), plugin architecture (roadmap 4.4), future multiplayer sync. |
 | **Dependencies** | A1 (multi-observer hooks). |
+
+**Implementation notes (done):**
+- Added `packages/ecs/src/lifecycle.ts` with `LifecycleEvent` type union.
+- `EcsWorld` gained `readonly lifecycle = new EventBus<LifecycleEvent>()`.
+- `createEntity()` / `destroyEntity(id)` emit `EntityCreated` / `EntityDestroyed`.
+- `registerComponent(def)` now subscribes `set` → `ComponentAdded`, `delete` → `ComponentRemoved`. A `set()` over an existing id naturally fires `ComponentRemoved` then `ComponentAdded` (since `ComponentStore.set` already invokes delete handlers when replacing), giving consumers free update semantics.
+- Queue-based: call `world.lifecycle.flush()` to dispatch. Subscribers are engine-internal and do **not** survive world swaps.
+- `package.json` exports `@pierre/ecs/lifecycle`; barrel re-exports `LifecycleEvent`.
+- Added 4 tests under `describe('lifecycle events', ...)` in `world.test.ts`.
+
 
 ### A4. Scheduler phases
 
@@ -285,7 +295,7 @@ Status mirrors the item sections above — ticked here for quick scan.
 1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
 3. - [ ] **B4** (TickRunner) + **B3** ✅ (event-bus ownership) — cleans up the world-swap hack.
-4. - [ ] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
+4. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
 5. - [ ] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
 6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
 
