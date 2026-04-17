@@ -5,6 +5,8 @@ import type { Attributes } from '@/components/fighter';
 import type { ItemEffect } from '@/components/item-effect';
 import type { BaseType, Material } from '@/types/material';
 
+import { composeTemplates } from '@pierre/ecs/template';
+
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
 import { getBaseType, getMaterial, getRace } from '@/content/registry';
@@ -126,60 +128,21 @@ interface PlayerInput {
 }
 
 export function player(input: PlayerInput): EntityTemplate {
-  const race = getRace(input.raceId);
-  if (!isClassAllowed(race, input.classId)) {
-    if (input.classId) {
-      throw new Error(`Class '${input.classId}' is not allowed for race '${input.raceId}'`);
-    }
-    throw new Error(`Race '${input.raceId}' requires a class`);
-  }
-  const level = 1;
-  const attributes = { ...race.baseStats };
-  const maxHp = deriveMaxHp(input.raceId, attributes, level);
-  const maxMp = deriveMaxMp(input.raceId, attributes, level);
-  return {
+  const base = creature({
+    id: 'player',
+    name: input.name,
+    classId: input.classId,
+    fgColor: input.fgColor,
+    glyph: input.glyph,
+    hasEquipment: true,
+    hasInventory: true,
+    raceId: input.raceId,
+    tags: [],
+  });
+  return composeTemplates(base, {
     name: 'player',
     tags: ['players', 'blockers', 'playerControlled', 'activeTurn', 'cameraTarget'],
-    components: {
-      inventories: { items: [] },
-      equipments: {
-        slots: {
-          [EquipmentSlot.Amulet]: null,
-          [EquipmentSlot.Body]: null,
-          [EquipmentSlot.Cloak]: null,
-          [EquipmentSlot.Feet]: null,
-          [EquipmentSlot.Hands]: null,
-          [EquipmentSlot.Head]: null,
-          [EquipmentSlot.MainHand]: null,
-          [EquipmentSlot.OffHand]: null,
-          [EquipmentSlot.Ring1]: null,
-          [EquipmentSlot.Ring2]: null,
-        },
-      },
-      fighters: {
-        attributes,
-        blocksRemaining: 0,
-        classId: input.classId,
-        gold: 0,
-        hp: maxHp,
-        hpRegenAccum: 0,
-        level,
-        maxHp,
-        maxMp,
-        mp: maxMp,
-        mpRegenAccum: 0,
-        raceId: input.raceId,
-      },
-      renderables: {
-        name: input.name,
-        fgColor: input.fgColor ?? race.fgColor,
-        glyph: input.glyph ?? race.glyph,
-        ...(input.classId && { materialId: input.classId }),
-        renderOrder: RenderOrder.Actor,
-        spriteKey: input.raceId,
-      },
-    },
-  };
+  });
 }
 
 interface ConsumableInput {
