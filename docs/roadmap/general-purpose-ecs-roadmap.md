@@ -279,6 +279,10 @@ Fork the engine into a tiny second app (e.g. a 10-minute Snake clone with
 variable-tick rendering but discrete game ticks). If that works without
 touching `src/ecs/`, the layering is validated.
 
+See [prototype-games-roadmap.md](prototype-games-roadmap.md) for the full
+ladder of prototypes (Snake → Asteroids → 3D platformer → …), the rules
+that keep them honest, and the coverage matrix against modules M1–M9.
+
 ### Step 7+ — Real-time modules
 
 M3–M9 as and when needed. None should be done speculatively.
