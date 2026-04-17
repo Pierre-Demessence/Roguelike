@@ -186,7 +186,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Unlocks** | Friction-free addition of new components; testable level-transition logic. |
 | **Dependencies** | **B1**. |
 
-### B3. Move EventBus ownership out of World
+### B3. Move EventBus ownership out of World ✅ DONE
 
 | | |
 |---|---|
@@ -195,6 +195,15 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Short — ~60 lines, mostly call-site changes. |
 | **Unlocks** | Clean world lifecycle, no leaky `events =` reassignment. |
 | **Dependencies** | **B1** (cleaner after the split). |
+
+**Implementation notes (done):**
+- `TurnContext` now carries `events: EventBus<GameEvent>`; `ActionContext` (used by `action-executor` + `ai`) grew the same field.
+- `Game` owns `private readonly events = new EventBus<GameEvent>()`; `World` no longer has an `events` field.
+- Removed the `this.world.events = oldWorld.events;` reassignment in `generateLevel()`.
+- `meleeAttack` / `performSingleAttack` / `kill` in `src/mechanics/combat.ts` take an `events` param (2nd position).
+- `processAI` gained an `events` param to thread through to `ActionContext`.
+- Test helper `createTestContext` defaults `events: new EventBus()`; test fixtures that inspected events switched from `world.events.on(...)` / `world.events.flush()` to `ctx.events.*`.
+
 
 ### B4. Extract `TickRunner` from `Game.runSystems`
 
@@ -275,7 +284,7 @@ Status mirrors the item sections above — ticked here for quick scan.
 
 1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
-3. - [ ] **B4** (TickRunner) + **B3** (event-bus ownership) — cleans up the world-swap hack.
+3. - [ ] **B4** (TickRunner) + **B3** ✅ (event-bus ownership) — cleans up the world-swap hack.
 4. - [ ] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
 5. - [ ] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
 6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).

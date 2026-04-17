@@ -1,9 +1,12 @@
+import type { EventBus } from '@pierre/ecs/event-bus';
+
 import type { EntityId } from '@/components';
 import type { EquipmentSlot, Equippable, EquipRequirements } from '@/components/equipment';
 import type { Equipment, Inventory } from '@/components/inventory';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { WorldAction } from '@/types/actions';
+import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
@@ -23,6 +26,7 @@ export type ActionResult
 
 export interface ActionContext {
   entityId: EntityId;
+  events: EventBus<GameEvent>;
   log: MessageLog;
   map: GameMap;
   world: World;
@@ -59,14 +63,14 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
       return 'missing-component';
     const atkStats = computeCombatStats(ctx.world, ctx.entityId);
     const defStats = computeCombatStats(ctx.world, blockerId);
-    meleeAttack(ctx.world, ctx.entityId, blockerId, atkStats, defStats);
+    meleeAttack(ctx.world, ctx.events, ctx.entityId, blockerId, atkStats, defStats);
     return 'ok';
   }
 
   const fromX = pos.x;
   const fromY = pos.y;
   ctx.world.move(ctx.entityId, nx, ny);
-  ctx.world.events.emit({
+  ctx.events.emit({
     entityId: ctx.entityId,
     fromX,
     fromY,
@@ -90,7 +94,7 @@ function pickup(ctx: ActionContext, targetId?: number): ActionResult {
     const drop = ctx.world.goldDrops.get(goldId)!;
     fighter.gold += drop.amount;
     ctx.world.destroyEntity(goldId);
-    ctx.world.events.emit({
+    ctx.events.emit({
       amount: drop.amount,
       entityId: ctx.entityId,
       goldId,
@@ -137,7 +141,7 @@ function pickup(ctx: ActionContext, targetId?: number): ActionResult {
     ctx.log.add(`${actorName(ctx)} is overloaded and cannot move!`, { category: 'status', color: '#f44', importance: 'critical' });
   }
 
-  ctx.world.events.emit({
+  ctx.events.emit({
     entityId: ctx.entityId,
     itemId,
     itemName: name,
@@ -270,7 +274,7 @@ function activateItem(ctx: ActionContext, index: number): ActionResult {
   }
 
   inv.items.splice(index, 1);
-  ctx.world.events.emit({
+  ctx.events.emit({
     effectType: effect.type,
     entityId: ctx.entityId,
     itemId,
@@ -394,7 +398,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
   inv.items.splice(itemIndex, 1);
 
   // Emit throw event before combat resolution so log order is: "Threw X" → "hits Y"
-  ctx.world.events.emit({
+  ctx.events.emit({
     accurate: landing.accurate,
     itemId,
     itemName,
@@ -448,7 +452,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
     const isPlayer = ctx.world.players.has(ctx.entityId);
 
     if (!result.hit) {
-      ctx.world.events.emit({
+      ctx.events.emit({
         attackerId: ctx.entityId,
         attackerName: actorName(ctx),
         defenderId: targetEntityId,
@@ -465,7 +469,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
         defFighter.blocksRemaining--;
       defFighter.hp -= result.damage;
 
-      ctx.world.events.emit({
+      ctx.events.emit({
         amount: result.damage,
         attackerId: ctx.entityId,
         attackerName: actorName(ctx),
@@ -491,7 +495,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
       // Check death BEFORE potion — impact damage can kill even if potion would heal
       if (defFighter.hp <= 0 && !ctx.world.dead.has(targetEntityId)) {
         ctx.world.dead.add(targetEntityId);
-        ctx.world.events.emit({
+        ctx.events.emit({
           name: defName,
           entityId: targetEntityId,
           isPlayer: ctx.world.players.has(targetEntityId),

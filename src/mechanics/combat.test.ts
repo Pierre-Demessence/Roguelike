@@ -1,5 +1,6 @@
 import type { CombatStats } from '@/mechanics/combat';
 
+import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
 
 import { World } from '@/game/world';
@@ -408,7 +409,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     expect(world.fighters.get(defender)!.hp).toBeLessThan(20);
     vi.restoreAllMocks();
@@ -430,7 +431,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     expect(world.fighters.get(defender)!.hp).toBe(5);
   });
@@ -457,7 +458,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     // strMod=20 + 1d4 unarmed → guaranteed kill on 1 HP
     expect(world.fighters.get(defender)!.hp).toBeLessThanOrEqual(0);
@@ -485,7 +486,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     expect(world.dead.has(defender)).toBe(true);
 
@@ -515,7 +516,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     expect(world.dead.has(defender)).toBe(true);
     expect(world.getGoldAt(1, 0)).toBeUndefined();

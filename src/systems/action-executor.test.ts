@@ -1,6 +1,7 @@
 import type { ActionContext } from '@/systems/action-executor';
 import type { GameEvent } from '@/types/events';
 
+import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
@@ -13,6 +14,7 @@ import { MessageLog } from '@/ui/message-log';
 function makeCtx(world: World, entityId: number, extras: Partial<ActionContext> = {}): ActionContext {
   return {
     entityId,
+    events: new EventBus<GameEvent>(),
     log: new MessageLog(),
     map: createTestMap(),
     world,
@@ -465,11 +467,11 @@ describe('executeWorldAction', () => {
       world.goldDrops.set(gold, { amount: 30 });
 
       const events: unknown[] = [];
-      world.events.on('GoldPickedUp', e => events.push(e));
-
       const ctx = makeCtx(world, actor);
+      ctx.events.on('GoldPickedUp', e => events.push(e));
+
       executeWorldAction(ctx, { type: 'pickup' });
-      world.events.flush();
+      ctx.events.flush();
 
       expect(events).toHaveLength(1);
       expect(events[0]).toMatchObject({ amount: 30, totalGold: 40, type: 'GoldPickedUp' });
@@ -526,13 +528,13 @@ describe('executeWorldAction', () => {
       return item;
     }
 
-    function collectEvents(world: World): GameEvent[] {
-      const events: GameEvent[] = [];
-      world.events.on('ItemThrown', e => events.push(e));
-      world.events.on('DamageTaken', e => events.push(e));
-      world.events.on('AttackMissed', e => events.push(e));
-      world.events.on('EntityDied', e => events.push(e));
-      return events;
+    function collectEvents(events: EventBus<GameEvent>): GameEvent[] {
+      const collected: GameEvent[] = [];
+      events.on('ItemThrown', e => collected.push(e));
+      events.on('DamageTaken', e => collected.push(e));
+      events.on('AttackMissed', e => collected.push(e));
+      events.on('EntityDied', e => collected.push(e));
+      return collected;
     }
 
     function throwAction(itemIndex: number, tx: number, ty: number) {
@@ -544,11 +546,11 @@ describe('executeWorldAction', () => {
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.inventories.set(actor, { items: [] });
       const item = addItem(world, actor);
-      const events = collectEvents(world);
       const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
 
       const result = executeWorldAction(ctx, throwAction(0, 8, 5));
-      world.events.flush();
+      ctx.events.flush();
 
       expect(result).toBe('ok');
       expect(world.inventories.get(actor)!.items).toHaveLength(0);
@@ -647,11 +649,11 @@ describe('executeWorldAction', () => {
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.inventories.set(actor, { items: [] });
       const item = addItem(world, actor, 'Pebble');
-      const events = collectEvents(world);
       const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
 
       executeWorldAction(ctx, throwAction(0, 7, 5));
-      world.events.flush();
+      ctx.events.flush();
 
       const thrown = events.find(e => e.type === 'ItemThrown');
       expect(thrown).toBeDefined();
@@ -689,11 +691,11 @@ describe('executeWorldAction', () => {
       const target = entity(world).at(7, 5).fighter().renderable({ name: 'Orc' }).build();
       world.blockers.add(target);
 
-      const events = collectEvents(world);
       const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
 
       executeWorldAction(ctx, throwAction(0, 7, 5));
-      world.events.flush();
+      ctx.events.flush();
 
       const combat = events.filter(e => e.type === 'DamageTaken' || e.type === 'AttackMissed');
       expect(combat.length).toBeGreaterThanOrEqual(1);
@@ -827,10 +829,10 @@ describe('executeWorldAction', () => {
       const target = entity(world).at(6, 5).fighter({ hp: 1, maxHp: 20 }).renderable({ name: 'Orc' }).build();
       world.blockers.add(target);
 
-      const events = collectEvents(world);
       const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
       executeWorldAction(ctx, throwAction(0, 6, 5));
-      world.events.flush();
+      ctx.events.flush();
 
       const damageEvt = events.find(e => e.type === 'DamageTaken');
       expect(damageEvt).toBeDefined();

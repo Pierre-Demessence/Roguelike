@@ -1,6 +1,9 @@
+import type { EventBus } from '@pierre/ecs/event-bus';
+
 import type { EntityId } from '@/components';
 import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { World } from '@/game/world';
+import type { GameEvent } from '@/types/events';
 
 import { RenderOrder } from '@/components';
 import {
@@ -239,6 +242,7 @@ export function resolveAttack(
 
 export function meleeAttack(
   world: World,
+  events: EventBus<GameEvent>,
   attackerId: EntityId,
   defenderId: EntityId,
   attackerStats: CombatStats,
@@ -249,15 +253,16 @@ export function meleeAttack(
   if (!atkFighter || !defFighter || world.dead.has(defenderId))
     return;
 
-  performSingleAttack(world, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, DUAL_WIELD_MAIN_PENALTY);
+  performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, DUAL_WIELD_MAIN_PENALTY);
 
   if (attackerStats.isDualWielding && attackerStats.offHandWeapon && !world.dead.has(defenderId)) {
-    performSingleAttack(world, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, DUAL_WIELD_OFF_PENALTY);
+    performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, DUAL_WIELD_OFF_PENALTY);
   }
 }
 
 function performSingleAttack(
   world: World,
+  events: EventBus<GameEvent>,
   attackerId: EntityId,
   defenderId: EntityId,
   attackerStats: CombatStats,
@@ -284,7 +289,7 @@ function performSingleAttack(
   const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining);
 
   if (!result.hit) {
-    world.events.emit({
+    events.emit({
       attackerId,
       attackerName: atkName,
       defenderId,
@@ -302,7 +307,7 @@ function performSingleAttack(
   }
 
   defFighter.hp -= result.damage;
-  world.events.emit({
+  events.emit({
     amount: result.damage,
     attackerId,
     attackerName: atkName,
@@ -326,7 +331,7 @@ function performSingleAttack(
   });
 
   if (defFighter.hp <= 0) {
-    kill(world, defenderId, attackerId);
+    kill(world, events, defenderId, attackerId);
   }
 }
 
@@ -342,7 +347,7 @@ function getWeaponName(world: World, entityId: EntityId): string | undefined {
   return undefined;
 }
 
-function kill(world: World, entityId: EntityId, killerId: EntityId): void {
+function kill(world: World, events: EventBus<GameEvent>, entityId: EntityId, killerId: EntityId): void {
   const isPlayer = world.players.has(entityId);
   const renderable = world.renderables.get(entityId)!;
   const name = renderable.name;
@@ -363,7 +368,7 @@ function kill(world: World, entityId: EntityId, killerId: EntityId): void {
     }
   }
 
-  world.events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
+  events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
 }
 
 export function resetBlocksForTurn(world: World, entityId: EntityId): void {

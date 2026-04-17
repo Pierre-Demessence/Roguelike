@@ -1,3 +1,4 @@
+import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
 
 import { World } from '@/game/world';
@@ -27,7 +28,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup();
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
 
     expect(spy).toHaveBeenCalledOnce();
     spy.mockRestore();
@@ -37,7 +38,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
 
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
@@ -58,7 +59,7 @@ describe('processAI behavior flags', () => {
     }
 
     const posBefore = { ...world.positions.get(enemy)! };
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
     const posAfter = world.positions.get(enemy)!;
 
     expect(posAfter.x).not.toBe(posBefore.x);
@@ -79,7 +80,7 @@ describe('processAI behavior flags', () => {
     }
 
     const posBefore = { ...world.positions.get(enemy)! };
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
     const posAfter = world.positions.get(enemy)!;
 
     expect(posAfter.x).toBe(posBefore.x);
@@ -90,7 +91,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: true, canMove: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
 
     expect(spy).toHaveBeenCalledOnce();
     expect(world.positions.get(enemy)).toEqual({ x: 6, y: 5 });
@@ -101,7 +102,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: false, canMove: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map);
 
     expect(spy).not.toHaveBeenCalled();
     expect(world.positions.get(enemy)).toEqual({ x: 6, y: 5 });

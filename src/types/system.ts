@@ -1,3 +1,4 @@
+import type { EventBus } from '@pierre/ecs/event-bus';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { ActionType } from './actions';
@@ -6,6 +7,7 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { SaveMode } from '@/persistence/save-mode';
 import type { BaseRenderer } from '@/rendering/base-renderer';
+import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'dead';
@@ -22,6 +24,8 @@ export interface TurnContext {
   /** Entity with ActiveTurnTag — receives player input this tick. */
   activeEntityId: EntityId;
   dungeonLevel: number;
+  /** Session-level event bus — owned by Game, survives world swaps. */
+  events: EventBus<GameEvent>;
   gameState: GameState;
   log: MessageLog;
   map: GameMap;

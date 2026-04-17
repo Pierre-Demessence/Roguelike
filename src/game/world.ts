@@ -10,9 +10,7 @@ import type { ItemInfo } from '@/components/item-info';
 import type { EntityId, Position } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
 import type { SavedWorldData } from '@/persistence/save-load';
-import type { GameEvent } from '@/types/events';
 
-import { EventBus } from '@pierre/ecs/event-bus';
 import { EcsWorld } from '@pierre/ecs/world';
 
 import { AIDef } from '@/components/ai';
@@ -30,6 +28,9 @@ import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTa
  * Game-specific ECS world. Registers every game component and tag on top of
  * the generic `EcsWorld` engine base, and adds semantic helpers
  * (blocker/item/gold lookups, cross-world player transfer).
+ *
+ * The session-level `EventBus` is owned by `Game`, not by `World`, so it
+ * survives world swaps during level transitions without hacks.
  */
 export class World extends EcsWorld {
   readonly activeTurn: TagStore;
@@ -39,7 +40,6 @@ export class World extends EcsWorld {
   readonly dead: TagStore;
   readonly equipments: ComponentStore<Equipment>;
   readonly equippables: ComponentStore<Equippable>;
-  events = new EventBus<GameEvent>();
   readonly fighters: ComponentStore<Fighter>;
   readonly goldDrops: ComponentStore<GoldDrop>;
   readonly inventories: ComponentStore<Inventory>;

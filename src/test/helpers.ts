@@ -5,6 +5,8 @@ import type { Renderable } from '@/components/renderable';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { TurnContext } from '@/types/system';
 
+import { EventBus } from '@pierre/ecs/event-bus';
+
 import { RenderOrder } from '@/components/renderable';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
@@ -31,6 +33,7 @@ export function createTestContext(overrides: Partial<TurnContext> = {}): TurnCon
   return {
     activeEntityId: overrides.activeEntityId ?? playerId,
     dungeonLevel: overrides.dungeonLevel ?? 1,
+    events: overrides.events ?? new EventBus(),
     gameState: overrides.gameState ?? 'playing',
     log: overrides.log ?? new MessageLog(),
     map: overrides.map ?? createTestMap(),

@@ -1,8 +1,11 @@
+import type { EventBus } from '@pierre/ecs/event-bus';
+
 import type { ActionContext } from './action-executor';
 import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
+import type { GameEvent } from '@/types/events';
 
 import { AIDef } from '@/components/ai';
 import { resetBlocksForTurn } from '@/mechanics/combat';
@@ -13,6 +16,7 @@ import { executeWorldAction } from './action-executor';
 /** Run one AI turn for an entity: track player via line-of-sight, chase last known position, or attack if adjacent. */
 export function processAI(
   world: World,
+  events: EventBus<GameEvent>,
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
@@ -24,7 +28,7 @@ export function processAI(
 
   resetBlocksForTurn(world, entityId);
 
-  const ctx: ActionContext = { entityId, log, map, world };
+  const ctx: ActionContext = { entityId, events, log, map, world };
 
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
@@ -145,7 +149,7 @@ export const aiSystem: System = {
       return;
 
     for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players)) {
-      processAI(ctx.world, id, ctx.playerId, ctx.map, ctx.log);
+      processAI(ctx.world, ctx.events, id, ctx.playerId, ctx.map, ctx.log);
     }
   },
 };

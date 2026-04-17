@@ -3,10 +3,11 @@ import type { PathNode } from '@/mechanics/pathfinding';
 import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
-import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
+import type { ActionType, CharacterCreationOptions, GameEvent, GameState, System, TurnContext } from '@/types';
 import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
+import { EventBus } from '@pierre/ecs/event-bus';
 import { Scheduler } from '@pierre/ecs/scheduler';
 
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
@@ -60,7 +61,10 @@ export class Game {
   private currentCharacterId: string | null = null;
   private dungeonLevel = 1;
   private elapsedTime = 0;
+  /** Session-level event bus. Owned by Game (not World) so it survives world swaps. */
+  private readonly events = new EventBus<GameEvent>();
   private gameSeconds = 0;
+
   private handleBeforeUnload = () => {
     if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
@@ -72,8 +76,8 @@ export class Game {
   private killCount = 0;
   private lastAutoSaveElapsed = 0;
   private lastTickTime: number | null = null;
-  private log: MessageLog;
 
+  private log: MessageLog;
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
@@ -82,6 +86,7 @@ export class Game {
   private state: GameState = 'menu';
   private systems = new Scheduler<TurnContext>();
   private tileRenderer: TileRenderer;
+
   private turnNumber = 0;
 
   private world = new World();
@@ -150,8 +155,8 @@ export class Game {
   }
 
   private attachWorldListeners(): void {
-    registerCombatLogListeners(this.world.events, this.log);
-    registerUiSyncListeners(this.world.events, () => ({
+    registerCombatLogListeners(this.events, this.log);
+    registerUiSyncListeners(this.events, () => ({
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
       gameSeconds: this.gameSeconds,
@@ -159,11 +164,11 @@ export class Game {
       playerId: this.playerId,
       world: this.world,
     }));
-    this.world.events.on('DamageTaken', (event) => {
+    this.events.on('DamageTaken', (event) => {
       if (event.entityId === this.playerId && this.autoPath.length > 0)
         this.cancelAutoPath();
     });
-    this.world.events.on('EntityDied', (event) => {
+    this.events.on('EntityDied', (event) => {
       if (!event.isPlayer) {
         this.killCount++;
         this.tryAutoSave();
@@ -175,7 +180,7 @@ export class Game {
         closeDynamicPanel(inspectPanelId(event.entityId));
       }
     });
-    this.world.events.on('ItemPickedUp', (event) => {
+    this.events.on('ItemPickedUp', (event) => {
       this.tryAutoSave();
       if (inspectedItems.value.has(event.itemId)) {
         const map = new Map(inspectedItems.value);
@@ -190,6 +195,7 @@ export class Game {
     return {
       activeEntityId: this.getActiveEntityId(),
       dungeonLevel: this.dungeonLevel,
+      events: this.events,
       gameState: this.state,
       log: this.log,
       map: this.map,
@@ -308,7 +314,6 @@ export class Game {
     if (this.playerId >= 0) {
       const oldWorld = this.world;
       this.world = new World();
-      this.world.events = oldWorld.events;
       this.world.transferPlayer(this.playerId, oldWorld);
       this.world.positions.set(this.playerId, spawnPos);
     }
@@ -416,7 +421,7 @@ export class Game {
       color: '#ff0',
       importance: 'important',
     });
-    this.world.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
+    this.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
     this.tryAutoSave();
   }
 
@@ -832,8 +837,8 @@ export class Game {
     }
     this.pendingAction = ctx.pendingAction;
 
-    this.world.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
-    this.world.events.flush();
+    this.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
+    this.events.flush();
     this.world.clearAllDirty();
     this.renderMinimap();
 

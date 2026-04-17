@@ -45,8 +45,9 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 
 See [ECS Event Bus](../../packages/ecs/docs/event-bus.md) for the engine primitive.
 
-The game instantiates `EventBus<GameEvent>` on `World.events`.
-Systems emit events during their turn; the engine flushes after all systems run.
+The game instantiates `EventBus<GameEvent>` on `Game` and passes it via
+`TurnContext.events` / `ActionContext.events`. Systems emit events during
+their turn; `Game.runSystems()` flushes after all systems run.
 
 ### Event Types (`src/types/events.ts`)
 
@@ -68,9 +69,8 @@ messages the old direct-call code produced.
 
 ### Lifecycle on Descend
 
-When the player descends, a new `World` is created. The engine preserves the
-EventBus by transferring the reference: `newWorld.events = oldWorld.events`.
-All listener registrations survive level transitions.
+When the player descends, a new `World` is created but `Game` keeps its own
+`EventBus` — all listener registrations survive level transitions automatically.
 
 ## Turn Flow
 

@@ -44,6 +44,7 @@ export const playerActionSystem: System = {
     if (WORLD_ACTION_TYPES.has(action.type)) {
       executeWorldAction({
         entityId: ctx.activeEntityId,
+        events: ctx.events,
         log: ctx.log,
         map: ctx.map,
         requestDescend: ctx.requestDescend,
