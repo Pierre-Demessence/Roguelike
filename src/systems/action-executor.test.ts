@@ -679,6 +679,7 @@ describe('executeWorldAction', () => {
     });
 
     it('hitting an enemy emits DamageTaken or AttackMissed', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.players.add(actor);
