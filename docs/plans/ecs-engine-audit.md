@@ -92,7 +92,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Foundation for parallel system execution (Web Workers), stricter dependency checking. |
 | **Dependencies** | Scheduler (done), archetype cache (roadmap 3.1) is synergistic. |
 
-### A6. System lifecycle hooks
+### A6. System lifecycle hooks ✅ DONE
 
 | | |
 |---|---|
@@ -101,6 +101,15 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Short — ~30 lines. |
 | **Unlocks** | Hot-swappable systems, cleaner tests, plugin architecture (roadmap 4.4). |
 | **Dependencies** | None. |
+
+**Implementation notes (done):**
+- Added optional `init?(ctx)` and `dispose?(ctx)` hooks to `SchedulableSystem<TCtx>`.
+- `Scheduler.run(ctx)` lazy-inits any uninitialized systems before their first run, and drains any deferred disposes first.
+- `Scheduler.remove(name)` defers `dispose(ctx)` until the next `run(ctx)` — that way dispose receives a live tick context instead of `undefined`.
+- Added `Scheduler.disposeAll(ctx)` for explicit shutdown.
+- 5 new tests cover lazy init, init-before-run ordering, deferred dispose with new-tick ctx, skipped dispose when removed before init, and `disposeAll` followed by fresh init.
+- No existing callers changed — hooks are purely additive.
+
 
 ### A7. Generalized spatial wiring ✅ DONE
 
