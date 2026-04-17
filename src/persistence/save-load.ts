@@ -4,7 +4,8 @@ import type { SessionSettings } from '@/persistence/settings';
 import type { GameState, TileType } from '@/types';
 import type { Message } from '@/ui/message-log';
 
-import { asNumber, asObject, asString } from '@/ecs/validation';
+import { asNumber, asObject, asString } from '@pierre/ecs/validation';
+
 import { migrations } from '@/persistence/migrations';
 
 /** Current save format version (integer). 0 = dev, bump to 1+ for production. */
@@ -76,7 +77,7 @@ export interface SaveBlob {
   version: number;
   world: SavedWorldData;
 }
-export { asArray, asBoolean, asNumber, asObject, asString } from '@/ecs/validation';
+export { asArray, asBoolean, asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 /** Parse and validate a JSON save string, upgrading older save versions to current. */
 export function parseSaveBlob(raw: string): SaveBlob {

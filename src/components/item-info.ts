@@ -1,6 +1,6 @@
-import type { ComponentDef } from '@/ecs/component-store';
+import type { ComponentDef } from '@pierre/ecs/component-store';
 
-import { asNumber, asObject, asString } from '@/ecs/validation';
+import { asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 const VALID_CATEGORIES = ['consumable', 'currency', 'equipment', 'junk'] as const;
 export type ItemCategory = (typeof VALID_CATEGORIES)[number];

@@ -1,6 +1,7 @@
+import type { EntityTemplate } from '@pierre/ecs/template';
+
 import type { World } from './world';
 import type { EntityId, Position } from '@/components';
-import type { EntityTemplate } from '@/ecs/template';
 
 import { RenderOrder } from '@/components';
 import { materialItem, player } from '@/content/builders';

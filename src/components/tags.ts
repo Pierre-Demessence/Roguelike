@@ -1,4 +1,4 @@
-import type { TagDef } from '@/ecs/component-store';
+import type { TagDef } from '@pierre/ecs/component-store';
 
 export const PlayerTag: TagDef = { name: 'players' };
 /** Entities with this tag block movement into their tile. */

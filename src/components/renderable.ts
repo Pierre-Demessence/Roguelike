@@ -1,6 +1,6 @@
-import type { ComponentDef } from '@/ecs/component-store';
+import type { ComponentDef } from '@pierre/ecs/component-store';
 
-import { asNumber, asObject } from '@/ecs/validation';
+import { asNumber, asObject } from '@pierre/ecs/validation';
 
 /** Z-order for rendering: lower values draw first (corpses under items under actors). */
 export const RenderOrder = {

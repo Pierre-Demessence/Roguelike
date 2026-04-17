@@ -3,20 +3,28 @@
 ## Structure
 
 ```
+packages/
+└── ecs/                     # @pierre/ecs — project-agnostic ECS primitives (no game imports; ESLint-enforced)
+    ├── package.json         — exports: barrel + per-primitive subpaths
+    ├── README.md            — public-facing engine overview
+    ├── LICENSE              — MIT
+    ├── docs/                — per-primitive deep-dive docs (moved from docs/technical/ecs/)
+    └── src/
+        ├── index.ts             — barrel re-exporting the public API
+        ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
+        ├── entity-id.ts         — EntityId type definition
+        ├── event-bus.ts         — Generic EventBus<TEvent> (priorities, stopPropagation, nested flush with depth limit)
+        ├── event-bus.test.ts    — EventBus tests (priorities, consumption, nested flush, edge cases)
+        ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
+        ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
+        ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
+        ├── template.ts          — EntityTemplate interface: declarative { name, components, tags }
+        ├── world.ts             — EcsWorld: generic entity/component/tag registry + query + spawn + serialize + opt-in spatial
+        ├── world.test.ts        — EcsWorld tests (registration, spawn, query, spatial hooks, round-trip)
+        └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
+
 src/
-├── ecs/                     # Project-agnostic ECS primitives (no game imports)
-│   ├── component-store.ts   — ComponentDef<T>, TagDef, ComponentStore<T>, TagStore abstractions
-│   ├── entity-id.ts         — EntityId type definition
-│   ├── event-bus.ts         — Generic EventBus<TEvent> (priorities, stopPropagation, nested flush with depth limit)
-│   ├── event-bus.test.ts    — EventBus tests (priorities, consumption, nested flush, edge cases)
-│   ├── spatial.ts           — SpatialIndex: hash grid for O(1) position lookups (getAt, getInRect)
-│   ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
-│   ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
-│   ├── template.ts          — EntityTemplate interface: declarative { name, components, tags }
-│   ├── world.ts             — EcsWorld: generic entity/component/tag registry + query + spawn + serialize + opt-in spatial
-│   ├── world.test.ts        — EcsWorld tests (registration, spawn, query, spatial hooks, round-trip)
-│   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
-├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
+├── game/                    # Game-specific orchestration (depends on @pierre/ecs + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
 │   ├── world.ts             — World class: game-specific subclass of EcsWorld (registers components/tags, blocker/item helpers, transferPlayer, GameEvent bus)
 │   ├── world.test.ts        — World class tests (spawn, query, spatial, dirty flags)

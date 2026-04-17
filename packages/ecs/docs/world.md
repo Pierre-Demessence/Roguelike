@@ -44,8 +44,8 @@ player transfer) lives in the `World` subclass in `src/game/world.ts`.
 ## Using the engine
 
 ```ts
-import { EcsWorld } from '@/ecs/world';
-import type { ComponentDef } from '@/ecs/component-store';
+import { EcsWorld } from '@pierre/ecs/world';
+import type { ComponentDef } from '@pierre/ecs/component-store';
 
 interface Pos { x: number; y: number }
 
@@ -76,7 +76,7 @@ The engine is designed to be subclassed. The game's `World` in
 4. `this.enableSpatial(PositionDef)` once.
 5. Adds game-specific helpers (`getBlockingAt`, `transferPlayer`, …).
 
-See [`docs/technical/world.md`](../world.md) for the game-specific subclass.
+See [`docs/technical/world.md`](../../../docs/technical/world.md) for the game-specific subclass.
 
 ## Invariants
 

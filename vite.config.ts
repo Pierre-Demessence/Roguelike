@@ -8,8 +8,11 @@ export default defineConfig({
   base: process.env.BASE_URL || '/',
   plugins: [preact()],
   resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-    },
+    alias: [
+      // More specific aliases first so `@` doesn't shadow `@pierre/ecs`.
+      { find: /^@pierre\/ecs$/, replacement: resolve(__dirname, 'packages/ecs/src/index.ts') },
+      { find: /^@pierre\/ecs\/(.*)$/, replacement: resolve(__dirname, 'packages/ecs/src/$1.ts') },
+      { find: /^@\/(.*)$/, replacement: resolve(__dirname, 'src/$1') },
+    ],
   },
 });

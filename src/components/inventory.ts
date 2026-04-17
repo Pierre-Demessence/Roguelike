@@ -1,8 +1,9 @@
+import type { ComponentDef } from '@pierre/ecs/component-store';
+
 import type { EquipmentSlot } from './equipment';
 import type { EntityId } from './position';
-import type { ComponentDef } from '@/ecs/component-store';
 
-import { asArray, asNumber, asObject } from '@/ecs/validation';
+import { asArray, asNumber, asObject } from '@pierre/ecs/validation';
 
 export interface Inventory {
   items: EntityId[];

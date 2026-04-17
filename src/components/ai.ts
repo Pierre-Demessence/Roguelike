@@ -1,8 +1,9 @@
+import type { ComponentDef } from '@pierre/ecs/component-store';
+
 import type { Position } from './position';
-import type { ComponentDef } from '@/ecs/component-store';
 import type { WorldAction } from '@/types/actions';
 
-import { asNumber, asObject } from '@/ecs/validation';
+import { asNumber, asObject } from '@pierre/ecs/validation';
 
 import { PositionDef } from './position';
 

@@ -1,4 +1,5 @@
-import type { EventBus } from '@/ecs/event-bus';
+import type { EventBus } from '@pierre/ecs/event-bus';
+
 import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 

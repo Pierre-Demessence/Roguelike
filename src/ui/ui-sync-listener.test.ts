@@ -1,8 +1,8 @@
 import type { GameEvent } from '@/types/events';
 
+import { EventBus } from '@pierre/ecs/event-bus';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { EventBus } from '@/ecs/event-bus';
 import { World } from '@/game/world';
 import { entity } from '@/test/helpers';
 import { MessageLog } from '@/ui/message-log';

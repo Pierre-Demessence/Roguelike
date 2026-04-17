@@ -1,4 +1,4 @@
-import type { EntityTemplate } from '@/ecs/template';
+import type { EntityTemplate } from '@pierre/ecs/template';
 
 import { player } from './builders';
 

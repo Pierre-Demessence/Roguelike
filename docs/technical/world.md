@@ -3,7 +3,7 @@
 ## World Class (`src/game/world.ts`)
 
 The single source of truth for all entity data. `World` is a thin game-specific
-subclass of the engine's [`EcsWorld`](ecs/world.md) — the engine owns entity
+subclass of the engine's [`EcsWorld`](../../packages/ecs/docs/world.md) — the engine owns entity
 id allocation, store registration, queries, templated spawn, serialization,
 and spatial indexing, while this subclass:
 

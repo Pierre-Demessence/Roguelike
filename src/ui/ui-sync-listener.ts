@@ -1,5 +1,6 @@
+import type { EventBus } from '@pierre/ecs/event-bus';
+
 import type { EntityId } from '@/components';
-import type { EventBus } from '@/ecs/event-bus';
 import type { World } from '@/game/world';
 import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';

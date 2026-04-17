@@ -10,7 +10,7 @@ tags: [ecs, architecture, audit, engine-purity, technical-debt]
 
 A catalog of improvements identified while auditing [src/ecs/](../../src/ecs),
 [src/game/world.ts](../../src/game/world.ts), [src/game/game.ts](../../src/game/game.ts),
-the systems layer, and [docs/technical/ecs/](../technical/ecs).
+the systems layer, and [packages/ecs/docs/](../../packages/ecs/docs).
 
 This complements:
 
@@ -156,7 +156,7 @@ No new plan needed — tracked elsewhere.
 
 ## Section B — Engine/Game Separation (ECS purity)
 
-[docs/technical/ecs/README.md](../technical/ecs/README.md) states
+[packages/ecs/docs/README.md](../../packages/ecs/docs/README.md) states
 `src/ecs/` primitives have **zero imports from game-specific code**, but the
 current `World` in `src/game/world.ts` imports every game component and tag.
 Most of what it does **is** project-agnostic and should live in `src/ecs/`.
@@ -291,5 +291,5 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - [docs/plans/ecs-generic-world.md](ecs-generic-world.md) — implementation plan for **B1**.
 - [docs/plans/ecs-purity-audit.md](ecs-purity-audit.md) — earlier audit (singleton `playerId`, UI sync) — implemented.
 - [docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md) — original Tier 1-4 roadmap.
-- [docs/technical/ecs/README.md](../technical/ecs/README.md) — engine primitives index.
+- [packages/ecs/docs/README.md](../../packages/ecs/docs/README.md) — engine primitives index.
 - [docs/technical/world.md](../technical/world.md) — current (pre-split) World doc.

@@ -1,3 +1,11 @@
+# ECS engine docs moved
+
+The ECS engine documentation now lives alongside the engine package at
+[`packages/ecs/docs/`](../../../packages/ecs/docs/).
+
+This redirect exists because older plans and commit messages reference
+`docs/technical/ecs/`. New content should go directly into
+`packages/ecs/docs/`.
 # ECS Engine Documentation
 
 Project-agnostic ECS primitives in `src/ecs/`. These modules have

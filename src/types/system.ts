@@ -1,6 +1,7 @@
+import type { SchedulableSystem } from '@pierre/ecs/scheduler';
+
 import type { ActionType } from './actions';
 import type { EntityId } from '@/components';
-import type { SchedulableSystem } from '@/ecs/scheduler';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { SaveMode } from '@/persistence/save-mode';

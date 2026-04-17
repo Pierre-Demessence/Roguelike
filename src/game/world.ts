@@ -1,3 +1,5 @@
+import type { ComponentStore, TagStore } from '@pierre/ecs/component-store';
+
 import type { AI } from '@/components/ai';
 import type { Equippable } from '@/components/equipment';
 import type { Fighter } from '@/components/fighter';
@@ -7,9 +9,11 @@ import type { UsableItem } from '@/components/item-effect';
 import type { ItemInfo } from '@/components/item-info';
 import type { EntityId, Position } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
-import type { ComponentStore, TagStore } from '@/ecs/component-store';
 import type { SavedWorldData } from '@/persistence/save-load';
 import type { GameEvent } from '@/types/events';
+
+import { EventBus } from '@pierre/ecs/event-bus';
+import { EcsWorld } from '@pierre/ecs/world';
 
 import { AIDef } from '@/components/ai';
 import { EquippableDef } from '@/components/equipment';
@@ -21,8 +25,6 @@ import { ItemInfoDef } from '@/components/item-info';
 import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
 import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
-import { EventBus } from '@/ecs/event-bus';
-import { EcsWorld } from '@/ecs/world';
 
 /**
  * Game-specific ECS world. Registers every game component and tag on top of

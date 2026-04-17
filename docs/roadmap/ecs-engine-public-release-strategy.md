@@ -136,29 +136,40 @@ inside the project. To split cleanly into any option, the engine folder must
 become a **real package** with its own `package.json`, entry points, and
 internal imports.
 
-- [ ] **Move `src/ecs/` to `packages/ecs/src/`** (or keep at `src/ecs/` but add
+### Phase 0 — Prerequisites (required regardless of chosen option) ✅ DONE
+
+Executed in [docs/plans/done/ecs-packaging-phase0.md](../plans/done/ecs-packaging-phase0.md).
+
+The current code uses `@/ecs` path aliases and the engine imports freely from
+inside the project. To split cleanly into any option, the engine folder must
+become a **real package** with its own `package.json`, entry points, and
+internal imports.
+
+- [x] **Move `src/ecs/` to `packages/ecs/src/`** (or keep at `src/ecs/` but add
   a `package.json` there — less disruptive for imports).
-- [ ] **Create `packages/ecs/package.json`** with:
+- [x] **Create `packages/ecs/package.json`** with:
   - `"name": "@pierre/ecs"` (pick a scope you own on npm or plan to).
   - `"version": "0.0.0"` (pre-public — no semver commitment yet).
   - `"type": "module"`, `"main"`, `"types"`, `"exports"` entries.
   - `"private": true` for now (blocks accidental publish).
-- [ ] **Rewrite imports**: inside `packages/ecs/`, all imports must be
+- [x] **Rewrite imports**: inside `packages/ecs/`, all imports must be
   relative (`./component-store.ts`) — no `@/`. The `@/` alias resolves to
-  the game's `src/`; the engine can't depend on it.
-- [ ] **Set up path alias** in the game's `tsconfig.json` and `vite.config.ts`:
+  the game's `src/`; the engine can't depend on it. An ESLint
+  `no-restricted-imports` rule now blocks future `@/` leaks as a build error.
+- [x] **Set up path alias** in the game's `tsconfig.json` and `vite.config.ts`:
   `"@pierre/ecs": ["./packages/ecs/src"]` (or wherever the engine lives).
   Game code imports `from '@pierre/ecs'` instead of `from '@/ecs/…'`.
-- [ ] **Move docs**: `docs/technical/ecs/` → `packages/ecs/docs/` (or keep
+- [x] **Move docs**: `docs/technical/ecs/` → `packages/ecs/docs/` (or keep
   a symlink / indirection). The engine repo should ship its own docs.
-- [ ] **Add a README, LICENSE, CHANGELOG** to `packages/ecs/`. Choose a
+- [x] **Add a README, LICENSE, CHANGELOG** to `packages/ecs/`. Choose a
   permissive license (MIT or Apache-2.0) if you intend others to use it.
-- [ ] **Verify build + tests still pass**: `npm run build`, `npm test`.
-- [ ] **Update [docs/agent/README.md](../agent/README.md)** — the engine path
+  *(MIT chosen; CHANGELOG deferred until first tagged release.)*
+- [x] **Verify build + tests still pass**: `npm run build`, `npm test`.
+- [x] **Update [docs/agent/README.md](../agent/README.md)** — the engine path
   has changed; agents need to know.
 
 **This refactor is the unavoidable cost of any split option.** Do it alongside
-**B1** ([`../plans/ecs-generic-world.md`](../plans/ecs-generic-world.md))
+**B1** ([`../plans/done/ecs-generic-world.md`](../plans/done/ecs-generic-world.md))
 since B1 already touches engine boundaries and introduces the last round of
 path/import churn. Combining them saves a second big refactor.
 

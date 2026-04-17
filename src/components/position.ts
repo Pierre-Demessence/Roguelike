@@ -1,8 +1,8 @@
-import type { ComponentDef } from '@/ecs/component-store';
+import type { ComponentDef } from '@pierre/ecs/component-store';
 
-import { asNumber, asObject } from '@/ecs/validation';
+import { asNumber, asObject } from '@pierre/ecs/validation';
 
-export type { EntityId } from '@/ecs/entity-id';
+export type { EntityId } from '@pierre/ecs/entity-id';
 
 export interface Position {
   x: number;

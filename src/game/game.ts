@@ -7,11 +7,12 @@ import type { ActionType, CharacterCreationOptions, GameState, System, TurnConte
 import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
+import { Scheduler } from '@pierre/ecs/scheduler';
+
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
-import { Scheduler } from '@/ecs/scheduler';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { findPath } from '@/mechanics/pathfinding';

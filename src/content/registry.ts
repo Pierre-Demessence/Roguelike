@@ -1,4 +1,5 @@
-import type { EntityTemplate } from '@/ecs/template';
+import type { EntityTemplate } from '@pierre/ecs/template';
+
 import type { GameClass } from '@/types/class';
 import type { BaseType, Material } from '@/types/material';
 import type { Race } from '@/types/race';

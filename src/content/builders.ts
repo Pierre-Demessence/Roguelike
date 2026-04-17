@@ -1,7 +1,8 @@
+import type { EntityTemplate } from '@pierre/ecs/template';
+
 import type { EquipRequirements } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
 import type { ItemEffect } from '@/components/item-effect';
-import type { EntityTemplate } from '@/ecs/template';
 import type { BaseType, Material } from '@/types/material';
 
 import { EquipmentSlot } from '@/components/equipment';
