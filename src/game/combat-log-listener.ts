@@ -116,18 +116,20 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
       preCritDamage,
       rawDamage,
       totalArmor,
+      weaponName,
     } = event;
 
     const importance = amount >= 10 ? 'important' as const : 'normal' as const;
     const verb = isCrit ? 'critically hits' : 'hits';
+    const withWeapon = weaponName ? ` with ${weaponName}` : '';
     const negationSuffix: Record<string, string> = {
       armor: ' but the attack was shrugged off.',
       block: ' but the attack was blocked.',
       resist: ' but the attack was resisted.',
     };
     const mainText = negatedBy
-      ? `${attackerName} ${verb} ${defenderName}${negationSuffix[negatedBy]}`
-      : `${attackerName} ${verb} ${defenderName} for ${amount} damage.`;
+      ? `${attackerName} ${verb} ${defenderName}${withWeapon}${negationSuffix[negatedBy]}`
+      : `${attackerName} ${verb} ${defenderName}${withWeapon} for ${amount} damage.`;
 
     const detail = buildDamageDetail(
       hitChance,

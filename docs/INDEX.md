@@ -56,3 +56,4 @@ Active feature plans (completed plans move to `plans/done/`):
 - [Permadeath & Save Modes](plans/permadeath-save-modes.md)
 - [Sturdy Saves](plans/sturdy-saves.md)
 - [Tile & Terrain Evolution](plans/tile-terrain-evolution.md)
+- [Throw Items](plans/done/throw-items.md) — ✅ complete

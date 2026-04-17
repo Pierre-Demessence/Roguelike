@@ -332,6 +332,7 @@ export class Game {
       getCamera: () => this.renderer.getCamera(),
       getMap: () => this.map ?? null,
       getMostRecentSave: () => saveIndex.value[0] ?? null,
+      getPlayerPosition: () => this.world?.positions.get(this.playerId) ?? null,
       getSaveSlots: () => this.currentCharacterId ? buildSlotView(this.currentCharacterId, saveIndex.value) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
       getTileType: (x, y) => this.map?.isInBounds(x, y) ? this.map.tiles[y][x].type : null,

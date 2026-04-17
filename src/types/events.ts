@@ -85,6 +85,18 @@ export interface TurnCompletedEvent {
   type: 'TurnCompleted';
 }
 
+export interface ItemThrownEvent {
+  accurate: boolean;
+  itemId: EntityId;
+  itemName: string;
+  landingX: number;
+  landingY: number;
+  targetX: number;
+  targetY: number;
+  throwerId: EntityId;
+  type: 'ItemThrown';
+}
+
 export type GameEvent
   = | EntityMovedEvent
     | DamageTakenEvent
@@ -92,6 +104,7 @@ export type GameEvent
     | EntityDiedEvent
     | GoldPickedUpEvent
     | ItemPickedUpEvent
+    | ItemThrownEvent
     | ItemUsedEvent
     | LevelChangedEvent
     | TurnCompletedEvent;

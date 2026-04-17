@@ -37,6 +37,7 @@ export interface EngineActions {
   getCamera: () => CameraInfo;
   getMap: () => GameMap | null;
   getMostRecentSave: () => SaveSlotSummary | null;
+  getPlayerPosition: () => { x: number; y: number } | null;
   getSaveSlots: () => SaveSlotSummary[];
   getTileTooltipData: (x: number, y: number) => TileTooltipData | null;
   getTileType: (x: number, y: number) => TileType | null;

@@ -7,7 +7,11 @@ import type { WorldAction } from '@/types/actions';
 import type { MessageLog } from '@/ui/message-log';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
-import { computeCombatStats, meleeAttack } from '@/mechanics/combat';
+import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
+import { computeCombatStats, meleeAttack, resolveAttack } from '@/mechanics/combat';
+import { attributeModifier, clampStat } from '@/mechanics/dice';
+import { bresenhamLine, hasLineOfSight } from '@/mechanics/line';
+import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 import { TileType } from '@/types';
 
@@ -339,6 +343,191 @@ function descend(ctx: ActionContext): ActionResult {
   return 'ok';
 }
 
+function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targetY: number): ActionResult {
+  const inv = ctx.world.inventories.get(ctx.entityId);
+  if (!inv)
+    return 'missing-component';
+  if (itemIndex < 0 || itemIndex >= inv.items.length)
+    return 'invalid';
+
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const fighter = ctx.world.fighters.get(ctx.entityId);
+  if (!fighter)
+    return 'missing-component';
+
+  const strMod = attributeModifier(clampStat(fighter.attributes.str));
+  const dexMod = attributeModifier(clampStat(fighter.attributes.dex));
+  const maxRange = computeThrowRange(strMod);
+  const distance = Math.max(Math.abs(targetX - pos.x), Math.abs(targetY - pos.y));
+
+  if (distance < 1) {
+    ctx.log.add('Use "Drop" to place items at your feet.', { category: 'system', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  if (distance > maxRange) {
+    ctx.log.add('Too far to throw.', { category: 'system', color: '#f88' });
+    return 'invalid';
+  }
+
+  if (!hasLineOfSight(ctx.map, pos.x, pos.y, targetX, targetY)) {
+    ctx.log.add('No line of sight.', { category: 'system', color: '#f88' });
+    return 'invalid';
+  }
+
+  const itemId = inv.items[itemIndex]!;
+  const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
+  const trajectory = bresenhamLine(pos.x, pos.y, targetX, targetY);
+
+  const landing = resolveThrowLanding(
+    trajectory,
+    distance,
+    maxRange,
+    dexMod,
+    (x, y) => ctx.map.isBlocked(x, y),
+  );
+
+  // Remove from inventory
+  inv.items.splice(itemIndex, 1);
+
+  // Emit throw event before combat resolution so log order is: "Threw X" → "hits Y"
+  ctx.world.events.emit({
+    accurate: landing.accurate,
+    itemId,
+    itemName,
+    landingX: landing.x,
+    landingY: landing.y,
+    targetX,
+    targetY,
+    throwerId: ctx.entityId,
+    type: 'ItemThrown',
+  });
+
+  const throwSuffix = landing.accurate ? '' : ' (it veered off course!)';
+  ctx.log.add(`Threw ${itemName}.${throwSuffix}`, { category: 'combat', color: '#ff8' });
+
+  // Check for entity at landing tile
+  const targetEntityId = ctx.world.getBlockingAt(landing.x, landing.y);
+  let hitEntity = false;
+
+  if (targetEntityId !== undefined && ctx.world.fighters.get(targetEntityId)) {
+    // Resolve throw combat
+    const attackerStats = computeCombatStats(ctx.world, ctx.entityId);
+    const defenderStats = computeCombatStats(ctx.world, targetEntityId);
+
+    // Build throw weapon stats: use item's weaponStats if available, else default
+    const equippable = ctx.world.equippables.get(itemId);
+    const throwWeapon = equippable?.weaponStats
+      ? { ...equippable.weaponStats }
+      : {
+          accuracyBonus: 0,
+          armorPenFlat: 0,
+          armorPenPercent: 0,
+          baseCritChance: 0,
+          blockBypass: 0,
+          critMultiplier: 2,
+          damageBonus: 0,
+          damageDice: DEFAULT_THROW_DICE,
+          damageSides: DEFAULT_THROW_SIDES,
+          twoHanded: false,
+        };
+
+    const throwStats: typeof attackerStats = {
+      ...attackerStats,
+      isDualWielding: false,
+      offHandWeapon: null,
+      weapon: throwWeapon,
+    };
+
+    const defFighter = ctx.world.fighters.get(targetEntityId)!;
+    const result = resolveAttack(throwStats, defenderStats, defFighter.blocksRemaining);
+    const defName = ctx.world.renderables.get(targetEntityId)?.name ?? '?';
+    const isPlayer = ctx.world.players.has(ctx.entityId);
+
+    if (!result.hit) {
+      ctx.world.events.emit({
+        attackerId: ctx.entityId,
+        attackerName: actorName(ctx),
+        defenderId: targetEntityId,
+        defenderName: defName,
+        hitChance: result.hitChance,
+        isPlayerAttacker: isPlayer,
+        type: 'AttackMissed',
+        weaponName: itemName,
+      });
+    }
+    else {
+      hitEntity = true;
+      if (result.blocked)
+        defFighter.blocksRemaining--;
+      defFighter.hp -= result.damage;
+
+      ctx.world.events.emit({
+        amount: result.damage,
+        attackerId: ctx.entityId,
+        attackerName: actorName(ctx),
+        blockBypassed: result.blockBypassed,
+        blocked: result.blocked,
+        blockReduction: result.blockReduction,
+        critMultiplier: result.critMultiplier,
+        defenderName: defName,
+        effectiveArmor: result.effectiveArmor,
+        entityId: targetEntityId,
+        hitChance: result.hitChance,
+        isCrit: result.isCrit,
+        isPlayerAttacker: isPlayer,
+        negatedBy: result.negatedBy,
+        newHp: defFighter.hp,
+        preCritDamage: result.preCritDamage,
+        rawDamage: result.rawDamage,
+        totalArmor: result.totalArmor,
+        type: 'DamageTaken',
+        weaponName: itemName,
+      });
+
+      // Check death BEFORE potion — impact damage can kill even if potion would heal
+      if (defFighter.hp <= 0 && !ctx.world.dead.has(targetEntityId)) {
+        ctx.world.dead.add(targetEntityId);
+        ctx.world.events.emit({
+          name: defName,
+          entityId: targetEntityId,
+          isPlayer: ctx.world.players.has(targetEntityId),
+          killerId: ctx.entityId,
+          type: 'EntityDied',
+        });
+      }
+
+      // Apply potion effect on hit (only if target survived impact)
+      const usable = ctx.world.itemEffects.get(itemId);
+      if (usable && !ctx.world.dead.has(targetEntityId)) {
+        const effect = usable.effect;
+        if (effect.type === 'heal') {
+          const healed = Math.min(effect.amount, defFighter.maxHp - defFighter.hp);
+          defFighter.hp += healed;
+          ctx.log.add(`The ${itemName} heals ${defName} for ${healed} HP!`, { category: 'combat', color: '#0f0' });
+        }
+        ctx.world.destroyEntity(itemId);
+        hitEntity = true;
+      }
+      else if (usable) {
+        // Target died from impact — destroy the potion anyway
+        ctx.world.destroyEntity(itemId);
+        hitEntity = true;
+      }
+    }
+  }
+
+  // Place item at landing tile (unless destroyed by potion effect)
+  if (!hitEntity || ctx.world.renderables.has(itemId)) {
+    ctx.world.positions.set(itemId, { x: landing.x, y: landing.y });
+  }
+
+  return 'ok';
+}
+
 export function executeWorldAction(ctx: ActionContext, action: WorldAction): ActionResult {
   switch (action.type) {
     case 'move':
@@ -357,5 +546,7 @@ export function executeWorldAction(ctx: ActionContext, action: WorldAction): Act
       return unequipSlotToInventory(ctx, action.slot);
     case 'dropItem':
       return dropItem(ctx, action.itemIndex);
+    case 'throwItem':
+      return throwItem(ctx, action.itemIndex, action.targetX, action.targetY);
   }
 }

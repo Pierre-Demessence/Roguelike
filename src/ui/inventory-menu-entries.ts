@@ -2,12 +2,18 @@ import type { EquipmentSlot } from '@/components/equipment';
 import type { ActionType } from '@/types/actions';
 import type { ContextMenuEntry, EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 
+export interface InventoryMenuCallbacks {
+  onThrow?: (index: number, item: InventoryItemInfo) => void;
+  submitAction: (a: ActionType) => void;
+}
+
 export function buildInventoryMenuEntries(
   index: number,
   item: InventoryItemInfo,
-  submitAction: (a: ActionType) => void,
+  callbacks: InventoryMenuCallbacks,
 ): ContextMenuEntry[] {
   const entries: ContextMenuEntry[] = [];
+  const { submitAction } = callbacks;
 
   if (item.itemEffect) {
     entries.push({
@@ -27,6 +33,14 @@ export function buildInventoryMenuEntries(
     label: `❓ Examine ${item.name}`,
     action: () => submitAction({ entityId: item.entityId, type: 'examine' }),
   });
+
+  if (callbacks.onThrow) {
+    const onThrow = callbacks.onThrow;
+    entries.push({
+      label: `🎯 Throw ${item.name}`,
+      action: () => onThrow(index, item),
+    });
+  }
 
   entries.push({
     label: `🗑️ Drop ${item.name}`,

@@ -8,6 +8,7 @@ export type {
   GameEvent,
   GameEventType,
   ItemPickedUpEvent,
+  ItemThrownEvent,
   ItemUsedEvent,
   LevelChangedEvent,
 } from './events';

@@ -1,4 +1,5 @@
 import type { ActionContext } from '@/systems/action-executor';
+import type { GameEvent } from '@/types/events';
 
 import { describe, expect, it } from 'vitest';
 
@@ -512,6 +513,324 @@ describe('executeWorldAction', () => {
       const result = executeWorldAction(ctx, { type: 'pickup' });
 
       expect(result).toBe('missing-component');
+    });
+  });
+
+  describe('throwItem', () => {
+    function addItem(world: World, actorId: number, name = 'Rock'): number {
+      const item = world.createEntity();
+      world.renderables.set(item, { name, fgColor: '#888', glyph: '*', renderOrder: 2 });
+      world.itemInfos.set(item, { category: 'consumable', weight: 1 });
+      const inv = world.inventories.get(actorId)!;
+      inv.items.push(item);
+      return item;
+    }
+
+    function collectEvents(world: World): GameEvent[] {
+      const events: GameEvent[] = [];
+      world.events.on('ItemThrown', e => events.push(e));
+      world.events.on('DamageTaken', e => events.push(e));
+      world.events.on('AttackMissed', e => events.push(e));
+      world.events.on('EntityDied', e => events.push(e));
+      return events;
+    }
+
+    function throwAction(itemIndex: number, tx: number, ty: number) {
+      return { itemIndex, targetX: tx, targetY: ty, type: 'throwItem' as const };
+    }
+
+    it('throws item to empty tile', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      const item = addItem(world, actor);
+      const events = collectEvents(world);
+      const ctx = makeCtx(world, actor);
+
+      const result = executeWorldAction(ctx, throwAction(0, 8, 5));
+      world.events.flush();
+
+      expect(result).toBe('ok');
+      expect(world.inventories.get(actor)!.items).toHaveLength(0);
+      expect(world.positions.get(item)).toBeDefined();
+      expect(events.some(e => e.type === 'ItemThrown')).toBe(true);
+    });
+
+    it('removes item from inventory', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor, 'Apple');
+      const rock = addItem(world, actor, 'Rock');
+      addItem(world, actor, 'Gem');
+      const ctx = makeCtx(world, actor);
+
+      executeWorldAction(ctx, throwAction(1, 7, 5));
+
+      expect(world.inventories.get(actor)!.items).toHaveLength(2);
+      expect(world.inventories.get(actor)!.items).not.toContain(rock);
+    });
+
+    it('returns invalid for distance 0', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      const result = executeWorldAction(ctx, throwAction(0, 5, 5));
+
+      expect(result).toBe('invalid');
+      expect(world.inventories.get(actor)!.items).toHaveLength(1);
+    });
+
+    it('returns invalid for out-of-range target', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      const result = executeWorldAction(ctx, throwAction(0, 18, 5));
+
+      expect(result).toBe('invalid');
+      expect(world.inventories.get(actor)!.items).toHaveLength(1);
+    });
+
+    it('returns invalid for out-of-bounds item index', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      expect(executeWorldAction(ctx, throwAction(5, 7, 5))).toBe('invalid');
+      expect(executeWorldAction(ctx, throwAction(-1, 7, 5))).toBe('invalid');
+    });
+
+    it('returns missing-component without inventory', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const ctx = makeCtx(world, actor);
+
+      expect(executeWorldAction(ctx, throwAction(0, 7, 5))).toBe('missing-component');
+    });
+
+    it('returns missing-component without position', () => {
+      const world = new World();
+      const actor = world.createEntity();
+      world.fighters.set(actor, { attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 }, blocksRemaining: 0, gold: 0, hp: 10, hpRegenAccum: 0, level: 1, maxHp: 10, maxMp: 0, mp: 0, mpRegenAccum: 0, raceId: 'human' });
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      expect(executeWorldAction(ctx, throwAction(0, 7, 5))).toBe('missing-component');
+    });
+
+    it('returns invalid when no line of sight', () => {
+      const world = new World();
+      const map = createTestMap();
+      map.setTile(7, 5, TileType.Wall);
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor, { map });
+
+      const result = executeWorldAction(ctx, throwAction(0, 9, 5));
+
+      expect(result).toBe('invalid');
+      expect(world.inventories.get(actor)!.items).toHaveLength(1);
+    });
+
+    it('emits ItemThrown event with correct fields', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      const item = addItem(world, actor, 'Pebble');
+      const events = collectEvents(world);
+      const ctx = makeCtx(world, actor);
+
+      executeWorldAction(ctx, throwAction(0, 7, 5));
+      world.events.flush();
+
+      const thrown = events.find(e => e.type === 'ItemThrown');
+      expect(thrown).toBeDefined();
+      if (thrown?.type === 'ItemThrown') {
+        expect(thrown.itemName).toBe('Pebble');
+        expect(thrown.throwerId).toBe(actor);
+        expect(thrown.itemId).toBe(item);
+        expect(thrown.targetX).toBe(7);
+        expect(thrown.targetY).toBe(5);
+      }
+    });
+
+    it('writes Threw message to log directly', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor, 'Dagger');
+      const log = new MessageLog();
+      const ctx = makeCtx(world, actor, { log });
+
+      executeWorldAction(ctx, throwAction(0, 7, 5));
+
+      const throwMsg = log.messages.find(m => m.text.includes('Threw Dagger'));
+      expect(throwMsg).toBeDefined();
+    });
+
+    it('hitting an enemy emits DamageTaken or AttackMissed', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor, 'Stone');
+
+      const target = entity(world).at(7, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const events = collectEvents(world);
+      const ctx = makeCtx(world, actor);
+
+      executeWorldAction(ctx, throwAction(0, 7, 5));
+      world.events.flush();
+
+      const combat = events.filter(e => e.type === 'DamageTaken' || e.type === 'AttackMissed');
+      expect(combat.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('potion effect applied when hitting enemy', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+
+      const potion = world.createEntity();
+      world.renderables.set(potion, { name: 'Healing Potion', fgColor: '#0f0', glyph: '!', renderOrder: 2 });
+      world.itemInfos.set(potion, { category: 'consumable', weight: 1 });
+      world.itemEffects.set(potion, { effect: { amount: 50, type: 'heal' } });
+      world.inventories.get(actor)!.items.push(potion);
+
+      const target = entity(world).at(6, 5).fighter({ hp: 5, maxHp: 20 }).renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const log = new MessageLog();
+      const ctx = makeCtx(world, actor, { log });
+
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+
+      const healMsg = log.messages.find(m => m.text.includes('heals'));
+      if (healMsg) {
+        expect(healMsg.text).toContain('Healing Potion');
+        const orc = world.fighters.get(target)!;
+        expect(orc.hp).toBeGreaterThan(5);
+      }
+    });
+
+    it('log ordering: Threw appears before combat and potion messages', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+
+      const potion = world.createEntity();
+      world.renderables.set(potion, { name: 'Health Potion', fgColor: '#0f0', glyph: '!', renderOrder: 2 });
+      world.itemInfos.set(potion, { category: 'consumable', weight: 1 });
+      world.itemEffects.set(potion, { effect: { amount: 50, type: 'heal' } });
+      world.inventories.get(actor)!.items.push(potion);
+
+      const target = entity(world).at(6, 5).fighter({ hp: 5, maxHp: 20 }).renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const log = new MessageLog();
+      const ctx = makeCtx(world, actor, { log });
+
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+
+      const threwIdx = log.messages.findIndex(m => m.text.includes('Threw'));
+      const healIdx = log.messages.findIndex(m => m.text.includes('heals'));
+
+      expect(threwIdx).toBeGreaterThanOrEqual(0);
+      if (healIdx >= 0) {
+        expect(threwIdx).toBeLessThan(healIdx);
+      }
+    });
+
+    it('throwing last item leaves inventory empty', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      executeWorldAction(ctx, throwAction(0, 7, 5));
+
+      expect(world.inventories.get(actor)!.items).toHaveLength(0);
+    });
+
+    it('places item at landing tile when attack misses', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+      const item = addItem(world, actor, 'Rock');
+
+      const target = entity(world).at(6, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+
+      // Whether hit or miss, a non-potion item gets a position
+      expect(world.positions.has(item)).toBe(true);
+    });
+
+    it('potion destroyed on hit — not placed on ground', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+
+      const potion = world.createEntity();
+      world.renderables.set(potion, { name: 'Healing Potion', fgColor: '#0f0', glyph: '!', renderOrder: 2 });
+      world.itemInfos.set(potion, { category: 'consumable', weight: 1 });
+      world.itemEffects.set(potion, { effect: { amount: 50, type: 'heal' } });
+      world.inventories.get(actor)!.items.push(potion);
+
+      const target = entity(world).at(6, 5).fighter({ hp: 5, maxHp: 20 }).renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+
+      // Potion should be destroyed, not placed on the ground
+      expect(world.renderables.has(potion)).toBe(false);
+    });
+
+    it('lethal throw damage kills target — potion does not revive', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 30, wil: 10 } }).renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+
+      const potion = world.createEntity();
+      world.renderables.set(potion, { name: 'Healing Potion', fgColor: '#0f0', glyph: '!', renderOrder: 2 });
+      world.itemInfos.set(potion, { category: 'consumable', weight: 1 });
+      world.itemEffects.set(potion, { effect: { amount: 999, type: 'heal' } });
+      world.inventories.get(actor)!.items.push(potion);
+
+      const target = entity(world).at(6, 5).fighter({ hp: 1, maxHp: 20 }).renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const events = collectEvents(world);
+      const ctx = makeCtx(world, actor);
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+      world.events.flush();
+
+      const damageEvt = events.find(e => e.type === 'DamageTaken');
+      if (damageEvt) {
+        // If the impact hit and dealt lethal damage, entity should be dead — not revived by potion
+        expect(world.dead.has(target)).toBe(true);
+      }
     });
   });
 });

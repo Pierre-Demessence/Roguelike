@@ -3,12 +3,13 @@ import type { EquipmentSlot } from '@/components/equipment';
 export type WorldAction
   = | { type: 'move'; dx: number; dy: number }
     | { type: 'wait' }
-    | { type: 'pickup' }
+    | { type: 'pickup'; targetId?: number }
     | { type: 'useItem'; itemIndex: number }
     | { type: 'descend' }
     | { type: 'equipToSlot'; itemIndex: number; slot: EquipmentSlot }
     | { type: 'unequip'; slot: EquipmentSlot }
-    | { type: 'dropItem'; itemIndex: number };
+    | { type: 'dropItem'; itemIndex: number }
+    | { type: 'throwItem'; itemIndex: number; targetX: number; targetY: number };
 
 export type UIAction
   = | { type: 'toggleRenderer' }

@@ -110,6 +110,7 @@ canvas.addEventListener('click', (e) => {
     const map = actions.getMap();
     if (map)
       confirmTarget(tile.x, tile.y, map);
+    actions.requestRender();
     return;
   }
 

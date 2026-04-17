@@ -27,6 +27,7 @@ const WORLD_ACTION_TYPES = new Set<string>([
   'equipToSlot',
   'unequip',
   'dropItem',
+  'throwItem',
 ]);
 
 /** Consume the pending player action — delegates world actions to the generic executor, handles UI actions locally. */

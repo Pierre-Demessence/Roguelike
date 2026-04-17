@@ -33,3 +33,15 @@ export const DUAL_WIELD_OFF_PENALTY = -4;
 
 export const HP_REGEN_PER_CON = 0.15;
 export const MP_REGEN_PER_INT = 0.15;
+
+// --- Throw constants ---
+
+export const BASE_THROW_RANGE = 5;
+export const MIN_THROW_RANGE = 1;
+export const THROW_ACCURACY_BASE = 95;
+export const THROW_ACCURACY_PER_DEX_MOD = 3;
+export const THROW_ACCURACY_LOSS_PER_TILE = 10;
+export const MIN_THROW_ACCURACY = 5;
+export const MAX_THROW_ACCURACY = 99;
+export const DEFAULT_THROW_DICE = 1;
+export const DEFAULT_THROW_SIDES = 2;

@@ -32,7 +32,7 @@ describe('buildInventoryMenuEntries', () => {
   it('shows Use for consumable items', () => {
     const submit = vi.fn<(a: ActionType) => void>();
     const item = makeItem({ itemEffect: { amount: 5, type: 'heal' } });
-    const entries = buildInventoryMenuEntries(0, item, submit);
+    const entries = buildInventoryMenuEntries(0, item, { submitAction: submit });
 
     const useEntry = entries.find(e => e.label.includes('Use'));
     expect(useEntry).toBeDefined();
@@ -43,7 +43,7 @@ describe('buildInventoryMenuEntries', () => {
   it('shows Equip for equippable items', () => {
     const submit = vi.fn<(a: ActionType) => void>();
     const item = makeItem({ name: 'Sword', equippableSlot: EquipmentSlot.MainHand });
-    const entries = buildInventoryMenuEntries(2, item, submit);
+    const entries = buildInventoryMenuEntries(2, item, { submitAction: submit });
 
     const equipEntry = entries.find(e => e.label.includes('Equip'));
     expect(equipEntry).toBeDefined();
@@ -54,7 +54,7 @@ describe('buildInventoryMenuEntries', () => {
   it('always shows Drop', () => {
     const submit = vi.fn<(a: ActionType) => void>();
     const item = makeItem();
-    const entries = buildInventoryMenuEntries(1, item, submit);
+    const entries = buildInventoryMenuEntries(1, item, { submitAction: submit });
 
     const dropEntry = entries.find(e => e.label.includes('Drop'));
     expect(dropEntry).toBeDefined();
@@ -69,7 +69,7 @@ describe('buildInventoryMenuEntries', () => {
       equippableSlot: EquipmentSlot.Body,
       itemEffect: { amount: 10, type: 'heal' },
     });
-    const entries = buildInventoryMenuEntries(0, item, submit);
+    const entries = buildInventoryMenuEntries(0, item, { submitAction: submit });
 
     expect(entries).toHaveLength(4);
     expect(entries[0].label).toContain('Use');
@@ -81,7 +81,7 @@ describe('buildInventoryMenuEntries', () => {
   it('plain item shows Drop and Examine', () => {
     const submit = vi.fn<(a: ActionType) => void>();
     const item = makeItem({ name: 'Rock' });
-    const entries = buildInventoryMenuEntries(0, item, submit);
+    const entries = buildInventoryMenuEntries(0, item, { submitAction: submit });
 
     expect(entries).toHaveLength(2);
     expect(entries[0].label).toContain('Examine');
@@ -91,7 +91,7 @@ describe('buildInventoryMenuEntries', () => {
   it('examine dispatches examine action with entityId', () => {
     const submit = vi.fn<(a: ActionType) => void>();
     const item = makeItem({ name: 'Gem', entityId: 42 });
-    const entries = buildInventoryMenuEntries(0, item, submit);
+    const entries = buildInventoryMenuEntries(0, item, { submitAction: submit });
 
     const examineEntry = entries.find(e => e.label.includes('Examine'));
     expect(examineEntry).toBeDefined();

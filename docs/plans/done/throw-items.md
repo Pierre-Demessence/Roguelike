@@ -174,10 +174,13 @@ entries.push({
 Add to `src/types/events.ts`:
 
 ```
-ItemThrown      { throwerId, itemId, targetX, targetY, landingX, landingY }
-ThrowHit        { throwerId, itemId, targetId, damage }
-ThrowMiss       { throwerId, itemId, targetX, targetY }
+ItemThrown      { throwerId, itemId, itemName, accurate, targetX, targetY, landingX, landingY }
 ```
+
+> **Design decision**: `ThrowHit`/`ThrowMiss` events from the original spec
+> were replaced by reusing existing `DamageTaken`/`AttackMissed` events with
+> a `weaponName` field set to the thrown item name. This keeps the event
+> system lean and the combat log listener unchanged.
 
 ## Implementation Plan (checklist)
 
@@ -186,25 +189,33 @@ ThrowMiss       { throwerId, itemId, targetX, targetY }
 
 ### Phase 1: Throw Mechanics
 
-- [ ] **1.1** Create `src/mechanics/throw.ts` — `computeThrowRange()`, `computeThrowAccuracy()`, `resolveThrowLanding()` with unit tests.
-- [ ] **1.2** Add throw constants to `src/config/constants.ts`.
-- [ ] **1.3** Add `throwItem` to `WorldAction` union in `src/types/actions.ts`.
-- [ ] **1.4** Add throw events to `src/types/events.ts`.
+- [x] **1.1** Create `src/mechanics/throw.ts` — `computeThrowRange()`, `computeThrowAccuracy()`, `resolveThrowLanding()` with unit tests.
+- [x] **1.2** Add throw constants to `src/config/constants.ts`.
+- [x] **1.3** Add `throwItem` to `WorldAction` union in `src/types/actions.ts`.
+- [x] **1.4** Add throw events to `src/types/events.ts`.
 
 ### Phase 2: Throw Execution
 
-- [ ] **2.1** Implement `throwItem()` handler in `src/systems/action-executor.ts` — item removal, landing resolution, position placement, damage on impact, potion effect application.
-- [ ] **2.2** Add "🎯 Throw" entry to `src/ui/inventory-menu-entries.ts` — wires into `enterTargetingMode()` with throw-specific config.
-- [ ] **2.3** Wire throw confirmation callback to `submitAction({ type: 'throwItem', ... })`.
-- [ ] **2.4** Add throw event handlers to combat log listener for proper message logging.
+- [x] **2.1** Implement `throwItem()` handler in `src/systems/action-executor.ts` — item removal, landing resolution, position placement, damage on impact, potion effect application.
+- [x] **2.2** Add "🎯 Throw" entry to `src/ui/inventory-menu-entries.ts` — wires into `enterTargetingMode()` with throw-specific config.
+- [x] **2.3** Wire throw confirmation callback to `submitAction({ type: 'throwItem', ... })`.
+- [x] **2.4** Add throw event handlers to combat log listener for proper message logging.
+
+### Phase 2b: Bug Fixes
+
+- [x] **2.5** Fix log ordering — emit `ItemThrown` before combat resolution so "Threw X" appears before "hits Y" in the log.
+- [x] **2.6** Fix tooltip damage for weapons — include `weapon.damageBonus` in the total modifier, not just `strMod`.
+- [x] **2.7** Hide `+0` modifier in tooltip — only show bonus suffix when non-zero.
+- [x] **2.8** Fix potion log ordering — write "Threw X" directly via `ctx.log.add()` instead of queued EventBus so it appears before potion effects.
+- [x] **2.9** Include weapon/item name in DamageTaken hit log — "hits X with Y for Z damage".
 
 ### Phase 3: Polish & Testing
 
-- [ ] **3.1** Integration testing — full throw flow (enter targeting → select tile → item moves → damage applied).
-- [ ] **3.2** Edge cases — throwing at self tile, throwing at walls, throwing last item, throwing equipped items (should require unequip first?), throwing when inventory is open.
-- [ ] **3.3** Tooltip polish — accuracy %, damage estimate, "Too far", "No line of sight" messages display correctly.
-- [ ] **3.4** Serialization — ensure targeting state is not persisted (transient UI mode). Verify thrown-item positions serialize correctly.
-- [ ] **3.5** Update docs — features.md, codebase.md with new throw mechanics.
+- [x] **3.1** Integration testing — full throw flow (enter targeting → select tile → item moves → damage applied).
+- [x] **3.2** Edge cases — throwing at self tile, throwing at walls, throwing last item, throwing equipped items (should require unequip first?), throwing when inventory is open.
+- [x] **3.3** Tooltip polish — accuracy %, damage estimate, "Too far", "No line of sight" messages display correctly.
+- [x] **3.4** Serialization — ensure targeting state is not persisted (transient UI mode). Verify thrown-item positions serialize correctly.
+- [x] **3.5** Update docs — features.md, codebase.md with new throw mechanics.
 
 ## Throw Accuracy Formula Deep Dive
 

@@ -6,10 +6,11 @@ import { activeDragSlot, decodeDrag, encodeDrag, ItemIcon } from '@/ui/component
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { buildInventoryMenuEntries } from '@/ui/inventory-menu-entries';
 import { contextMenu, hoveredItemTooltip, playerStatus } from '@/ui/store';
+import { enterThrowTargeting } from '@/ui/throw-targeting';
 import { useEngine } from '@/ui/UIContext';
 
 function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
-  const { submitAction } = useEngine();
+  const { getMap, getPlayerPosition, submitAction } = useEngine();
   const [dragOver, setDragOver] = useState(false);
 
   const onMouseEnter = useCallback(() => {
@@ -79,7 +80,15 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
 
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
-    const entries = buildInventoryMenuEntries(index, item, submitAction);
+    const entries = buildInventoryMenuEntries(index, item, {
+      submitAction,
+      onThrow: (i, itm) => {
+        const map = getMap();
+        const pos = getPlayerPosition();
+        if (map && pos)
+          enterThrowTargeting(i, itm, submitAction, map, pos);
+      },
+    });
     if (entries.length > 0)
       contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
   }, [index, item, submitAction]);
