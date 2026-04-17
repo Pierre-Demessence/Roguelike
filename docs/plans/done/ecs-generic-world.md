@@ -1,7 +1,7 @@
 ---
 title: Extract Generic World Into src/ecs/
 created: 2026-04-17
-status: backlog
+status: done
 priority: medium
 tags: [ecs, architecture, refactor, engine-purity]
 ---
@@ -141,68 +141,68 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
 
 ### Phase 1 — Create the generic engine class
 
-- [ ] Create `src/ecs/world.ts` exporting a generic `World` (consider renaming to
+- [x] Create `src/ecs/world.ts` exporting a generic `World` (consider renaming to
   `Registry` internally to avoid shadowing — export as `World` for the subclass to extend,
   or export under `EcsWorld`).
-- [ ] Port: `createEntity`, `destroyEntity`, `registerComponent`, `registerTag`,
+- [x] Port: `createEntity`, `destroyEntity`, `registerComponent`, `registerTag`,
   `getStoreByName`, `getTagByName`, `query(...)`, `spawn(...)`, `clearAllDirty`,
   `toJSON`, `loadJSON` (new in-place variant for use by subclass `fromJSON`).
-- [ ] Port the dev-mode `requires` validation wiring into `registerComponent`.
-- [ ] Add `enableSpatial(def)` that installs `onSet` / `onDelete` hooks on the given
+- [x] Port the dev-mode `requires` validation wiring into `registerComponent`.
+- [x] Add `enableSpatial(def)` that installs `onSet` / `onDelete` hooks on the given
   store and exposes `world.spatial` / `world.move(id, x, y)`.
-- [ ] Write `src/ecs/world.test.ts` covering: id allocation, component/tag registration,
+- [x] Write `src/ecs/world.test.ts` covering: id allocation, component/tag registration,
   destroy cleans all stores, `enableSpatial` + `move` updates the index, generic
   `spawn` with overrides, generic `toJSON`/`loadJSON` round-trip, query DSL.
-- [ ] Confirm tests pass with `npm test src/ecs/world.test.ts`.
-- [ ] Verify: `grep_search` in `src/ecs/world.ts` returns **zero** matches for
+- [x] Confirm tests pass with `npm test src/ecs/world.test.ts`.
+- [x] Verify: `grep_search` in `src/ecs/world.ts` returns **zero** matches for
   `from '@/components'`, `from '@/game'`, `from '@/content'`.
 
 ### Phase 2 — Refactor the game subclass
 
-- [ ] Change `src/game/world.ts` to `extends` the new engine `World` (or compose it).
-- [ ] Remove the registry / store-name / next-id / spawn / query / spatial wiring code
+- [x] Change `src/game/world.ts` to `extends` the new engine `World` (or compose it).
+- [x] Remove the registry / store-name / next-id / spawn / query / spatial wiring code
   that duplicates the engine class.
-- [ ] Keep the typed component/tag getters (`positions`, `fighters`, `players`, …).
+- [x] Keep the typed component/tag getters (`positions`, `fighters`, `players`, …).
   Preferred implementation: store them as `readonly` fields assigned in the constructor
   from `registerComponent` return values (no getter functions).
-- [ ] Keep `getBlockingAt` / `getItemsAt` / `getGoldAt` / `isOccupied` in the game
+- [x] Keep `getBlockingAt` / `getItemsAt` / `getGoldAt` / `isOccupied` in the game
   subclass (they embed game semantics).
-- [ ] Keep `transferPlayer` / `transferItem` in the game subclass for now
+- [x] Keep `transferPlayer` / `transferItem` in the game subclass for now
   (generalizing them is a separate concern — see *Follow-ups*).
-- [ ] Adjust `fromJSON` to use the subclass constructor + inherited `loadJSON`.
+- [x] Adjust `fromJSON` to use the subclass constructor + inherited `loadJSON`.
 
 ### Phase 3 — Validate compatibility
 
-- [ ] Run full test suite: `npm test`. All existing tests must pass without source
+- [x] Run full test suite: `npm test`. All existing tests must pass without source
   changes in files that `import { World } from '@/game/world'` (21 importers listed
   in the investigation — see *Appendix*).
-- [ ] Run `npm run build` (tsc + vite) and confirm no type errors.
-- [ ] Manual smoke test: start a new game, save, load, descend a level, transfer works.
+- [x] Run `npm run build` (tsc + vite) and confirm no type errors.
+- [x] Manual smoke test: start a new game, save, load, descend a level, transfer works.
 
 ### Phase 4 — Documentation
 
-- [ ] Add `docs/technical/ecs/world.md` documenting the engine `World` API
+- [x] Add `docs/technical/ecs/world.md` documenting the engine `World` API
   (following the pattern of existing ECS docs — API table, algorithm notes, examples
   that use **generic** component defs only, no game components).
-- [ ] Update `docs/technical/ecs/README.md` to list `world.md`.
-- [ ] Update `docs/technical/world.md` to clarify it documents the **game subclass**;
+- [x] Update `docs/technical/ecs/README.md` to list `world.md`.
+- [x] Update `docs/technical/world.md` to clarify it documents the **game subclass**;
   point to `docs/technical/ecs/world.md` for the engine base.
-- [ ] Update `docs/architecture.md` if it references the old `World` shape.
-- [ ] Update `docs/agent/README.md` if it references `src/ecs/` invariants.
-- [ ] Update `docs/roadmap/architecture-roadmap.md`: add a new Tier 1 item
+- [x] Update `docs/architecture.md` if it references the old `World` shape.
+- [x] Update `docs/agent/README.md` if it references `src/ecs/` invariants.
+- [x] Update `docs/roadmap/architecture-roadmap.md`: add a new Tier 1 item
   "Generic World extraction" marked ✅ DONE (or similar) with a link to this plan.
 
 ### Phase 5 — Peer review & handoff
 
-- [ ] Run the mandatory peer-review loop (`runSubagent` review helper) with an
+- [x] Run the mandatory peer-review loop (`runSubagent` review helper) with an
   explicit instruction: "You are a subAgent. Do not edit code. Do not use
   `askQuestions`. Review the ECS generic World extraction for correctness, ECS
   purity (zero game imports in `src/ecs/`), API compatibility with existing 21
   call sites, test coverage, and documentation completeness. Return `LGTM` or a
   structured list of actionable issues."
-- [ ] Fix all reported issues; re-run until `LGTM`.
-- [ ] Before the final commit, tick every `- [x]` box above.
-- [ ] Move this file from `docs/plans/ecs-generic-world.md` to
+- [x] Fix all reported issues; re-run until `LGTM`.
+- [x] Before the final commit, tick every `- [x]` box above.
+- [x] Move this file from `docs/plans/ecs-generic-world.md` to
   `docs/plans/done/ecs-generic-world.md` **in the same commit** as the
   implementation.
 

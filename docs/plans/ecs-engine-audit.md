@@ -88,7 +88,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Hot-swappable systems, cleaner tests, plugin architecture (roadmap 4.4). |
 | **Dependencies** | None. |
 
-### A7. Generalized spatial wiring
+### A7. Generalized spatial wiring ✅ DONE
 
 | | |
 |---|---|
@@ -161,7 +161,7 @@ No new plan needed — tracked elsewhere.
 current `World` in `src/game/world.ts` imports every game component and tag.
 Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
-### B1. Extract generic `World` into `src/ecs/`
+### B1. Extract generic `World` into `src/ecs/` ✅ DONE
 
 | | |
 |---|---|
@@ -170,7 +170,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Mid — ~300 lines, mostly code motion. |
 | **Unlocks** | A7, A9, A11, B2, B3, B4, B6, B8. Foundational. |
 | **Dependencies** | None. |
-| **Plan** | [docs/plans/ecs-generic-world.md](ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
+| **Plan** | [docs/plans/done/ecs-generic-world.md](done/ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
 
 ### B2. Generic entity transfer
 
@@ -222,7 +222,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Unlocks** | Reusable positional queries for any predicate; decouples engine from game tag semantics. |
 | **Dependencies** | **B1**. |
 
-### B7. Engine class agnostic of game tags
+### B7. Engine class agnostic of game tags ✅ DONE
 
 | | |
 |---|---|
@@ -253,7 +253,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Dependencies** | None, but controversial — currently a design decision, not a clear win. Listed for completeness. |
 | **Status** | **Not scheduled** — revisit if multi-entity FOV is required. |
 
-### B10. Documentation alignment
+### B10. Documentation alignment ✅ DONE
 
 | | |
 |---|---|

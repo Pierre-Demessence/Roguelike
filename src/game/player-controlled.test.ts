@@ -1,3 +1,5 @@
+import type { SavedWorldData } from '@/persistence/save-load';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { computeCombatStats } from '@/mechanics/combat';
@@ -161,7 +163,7 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
         .build();
 
       const json = world.toJSON();
-      const restored = World.fromJSON(json);
+      const restored = World.fromJSON(json as unknown as SavedWorldData);
 
       expect(restored.players.has(hero)).toBe(true);
       expect(restored.playerControlled.has(hero)).toBe(true);
@@ -178,7 +180,7 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
       world.renderables.set(drop, { name: '25 Gold', fgColor: '#fd0', glyph: '$', renderOrder: 1 });
       world.goldDrops.set(drop, { amount: 25 });
 
-      const restored = World.fromJSON(world.toJSON());
+      const restored = World.fromJSON(world.toJSON() as unknown as SavedWorldData);
 
       const g = restored.goldDrops.get(drop);
       expect(g).toEqual({ amount: 25 });

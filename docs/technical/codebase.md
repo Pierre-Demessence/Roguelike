@@ -13,10 +13,12 @@ src/
 │   ├── query.ts             — QueryBuilder: fluent typed entity queries with tag filters (without/withTag)
 │   ├── scheduler.ts         — Scheduler: DAG-based system ordering with topological sort
 │   ├── template.ts          — EntityTemplate interface: declarative { name, components, tags }
+│   ├── world.ts             — EcsWorld: generic entity/component/tag registry + query + spawn + serialize + opt-in spatial
+│   ├── world.test.ts        — EcsWorld tests (registration, spawn, query, spatial hooks, round-trip)
 │   └── validation.ts        — Pure data validation helpers (asObject, asArray, asNumber, asString, asBoolean)
 ├── game/                    # Game-specific orchestration (depends on ecs/ + components/)
 │   ├── game.ts              — Game class: loop, state machine (menu/playing/paused/dead), signal-based UI bridge
-│   ├── world.ts             — World class (generic component/tag registry + typed getters + EventBus + SpatialIndex)
+│   ├── world.ts             — World class: game-specific subclass of EcsWorld (registers components/tags, blocker/item helpers, transferPlayer, GameEvent bus)
 │   ├── world.test.ts        — World class tests (spawn, query, spatial, dirty flags)
 │   ├── entity.ts            — Entity factory functions (spawnItem, spawnEnemy, createPlayer)
 │   └── combat-log-listener.ts — Event→MessageLog bridge (combat, loot, discovery messages with categories + importance + detail)

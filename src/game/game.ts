@@ -1,6 +1,6 @@
 import type { EntityId, Position } from '@/components';
 import type { PathNode } from '@/mechanics/pathfinding';
-import type { SaveBlob } from '@/persistence/save-load';
+import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
 import type { ActionType, CharacterCreationOptions, GameState, System, TurnContext } from '@/types';
@@ -372,7 +372,7 @@ export class Game {
       savedAt: new Date().toISOString(),
       session: collectSessionSettings(),
       version: SAVE_VERSION,
-      world: this.world.toJSON(),
+      world: this.world.toJSON() as unknown as SavedWorldData,
       engine: {
         dungeonLevel: this.dungeonLevel,
         elapsedTime: this.elapsedTime,

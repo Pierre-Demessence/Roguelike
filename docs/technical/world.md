@@ -2,8 +2,19 @@
 
 ## World Class (`src/game/world.ts`)
 
-The single source of truth for all entity data. Uses a generic registry
-internally but exposes typed getters for backward compatibility.
+The single source of truth for all entity data. `World` is a thin game-specific
+subclass of the engine's [`EcsWorld`](ecs/world.md) — the engine owns entity
+id allocation, store registration, queries, templated spawn, serialization,
+and spatial indexing, while this subclass:
+
+- Registers every game component and tag in its constructor.
+- Exposes typed `readonly` fields for each store/tag (e.g. `positions`,
+  `fighters`, `players`).
+- Calls `enableSpatial(PositionDef)` once so `world.move(id, x, y)` and
+  `world.spatial` work.
+- Adds game-semantics helpers (`getBlockingAt`, `getItemsAt`, `isOccupied`,
+  `transferPlayer`).
+- Owns the `events: EventBus<GameEvent>` queue (game-typed event bus).
 
 ### Component Stores
 
