@@ -121,7 +121,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Reusable for any positional component type. |
 | **Dependencies** | **B1** (generic World). |
 
-### A8. Composable templates
+### A8. Composable templates ✅ DONE
 
 | | |
 |---|---|
@@ -130,6 +130,14 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Short — ~40 lines + tests. |
 | **Unlocks** | Cleaner content builders, mod-friendly template overrides. |
 | **Dependencies** | None. |
+
+**Implementation notes (done):**
+- Exported `composeTemplates(...templates)` from `@pierre/ecs`.
+- Shallow-merges `components` by key (later wins, no deep merge of values).
+- Unions `tags` with de-duplication, preserving first-seen order.
+- `name` comes from the last template.
+- Throws on zero inputs; does not mutate inputs; omits empty `components`/`tags` from the result.
+- 7 new tests in `packages/ecs/src/template.test.ts`. Call-site refactor of `src/content/builders.ts` intentionally deferred — the engine primitive ships unblocked.
 
 ### A9. Batch spawn
 
