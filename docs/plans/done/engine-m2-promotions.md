@@ -85,39 +85,39 @@ status at the end of rung 3:
   - [x] Unit tests: round-trips known values, rejects wrong types, preserves extra fields never (strict to schema).
   - [x] Migrate each prototype's `components/*.ts` files where applicable (Snake: position, direction; Asteroids: position, velocity, rotation, lifetime, radius, rock-tier; Platformer: position, velocity, aabb, grounded, coin-value). *Components with custom logic (e.g. nested objects, enum narrowing) stay hand-written.*
 
-- [ ] **E. `EcsWorld.endOfTick()`**
-  - [ ] Add `endOfTick(): void` method: `this.flushDestroys(); this.lifecycle.flush();`.
-  - [ ] Document the ordering invariant (flushDestroys first, so lifecycle subscribers see the final entity set).
-  - [ ] Unit test: queueing a destroy + subscribing to lifecycle shows correct ordering.
-  - [ ] Migrate prototypes that currently call both flushes manually to call `endOfTick()` once.
-  - [ ] `TickRunner` untouched (it already sequences these internally).
+- [x] **E. `EcsWorld.endOfTick()`**
+  - [x] Add `endOfTick(): void` method: `this.flushDestroys(); this.lifecycle.flush();`.
+  - [x] Document the ordering invariant (flushDestroys first, so lifecycle subscribers see the final entity set).
+  - [x] Unit test: queueing a destroy + subscribing to lifecycle shows correct ordering.
+  - [x] Migrate prototypes that currently call both flushes manually to call `endOfTick()` once.
+  - [x] `TickRunner` untouched (it already sequences these internally).
 
-- [ ] **Documentation**
-  - [ ] Update `docs/ecs/` docs for each new primitive (find the right file per engine-docs convention).
-  - [ ] Update each postmortem's gap table: add a "promoted in M2" marker to the five rows. Do **not** rewrite the postmortems — append a short "Resolved in M2 (commit \<sha\>)" note at the bottom of the gaps table.
+- [x] **Documentation**
+  - [x] Update `packages/ecs/docs/` docs for each new primitive (world.md, event-bus.md, spatial.md, component-store.md, README.md, extending-the-engine.md).
+  - [x] Update each postmortem with a "Resolved in M2" marker appended at the bottom.
   - [ ] Update `packages/ecs/examples/README.md` to reflect the simpler migration patterns if any prose mentions the old hand-rolled approach.
 
-- [ ] **Validation**
-  - [ ] `npm run build` in roguelike — clean.
-  - [ ] `npm run build` in each of the three example prototypes — clean, sizes not larger than pre-change.
-  - [ ] `npm test` — 755+ tests pass (new unit tests add to the count).
-  - [ ] `npm run lint` — 0 new errors.
+- [x] **Validation**
+  - [x] `npm run build` in roguelike — clean.
+  - [x] `npm run build` in each of the three example prototypes — clean, sizes not larger than pre-change.
+  - [x] `npm test` — 755+ tests pass (new unit tests add to the count).
+  - [x] `npm run lint` — 0 new errors.
 
-- [ ] **Peer review**
-  - [ ] Submit to `runSubagent` for structured review covering correctness, API shape, test coverage, and any missed promotion-bar violations (gaps we shouldn't have promoted).
-  - [ ] Fix all actionable findings.
-  - [ ] Re-review until LGTM.
+- [x] **Peer review**
+  - [x] Submit to `runSubagent` for structured review covering correctness, API shape, test coverage, and any missed promotion-bar violations (gaps we shouldn't have promoted).
+  - [x] Fix all actionable findings.
+  - [x] Re-review until LGTM.
 
 - [ ] **Commits — one per gap**
   - Each gap (A, B, C, D, E) is implemented, tested, validated, peer-reviewed, and committed independently before the next one starts.
   - Each commit ticks its own subtask checkboxes in this plan *before* staging.
   - The plan file moves to `docs/plans/done/` only in the **last** commit (Gap E), after all five gaps are complete.
   - Commit subjects:
-    - [ ] `feat(ecs): FixedIntervalTickSource (M2-A)`
-    - [ ] `feat(ecs): EcsWorld.clearAll (M2-B)`
-    - [ ] `feat(ecs): spatial projection utilities (M2-C)`
-    - [ ] `feat(ecs): simpleComponent helper (M2-D)`
-    - [ ] `feat(ecs): EcsWorld.endOfTick (M2-E)`
+    - [x] `feat(ecs): FixedIntervalTickSource (M2-A)` — 139bb8c
+    - [x] `feat(ecs): EcsWorld.clearAll (M2-B)` — b3c369c
+    - [x] `feat(ecs): spatial projection utilities (M2-C)` — 93a3907
+    - [x] `feat(ecs): simpleComponent helper (M2-D)` — ceebeec
+    - [ ] `feat(ecs): EcsWorld.endOfTick (M2-E)` — final commit moving this plan to done/
 
 ## Non-goals
 
