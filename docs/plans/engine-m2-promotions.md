@@ -69,20 +69,21 @@ status at the end of rung 3:
   - [x] Migrate Asteroids: replace its local `cellOf` with `cellOfPoint` (imported).
   - [x] Migrate Platformer: replace its local `cellOf` + `cellsForAabb` with the imports.
 
-- [ ] **D. `simpleComponent<T>` helper**
-  - [ ] Add to `packages/ecs/src/component-store.ts` (or a sibling) a helper:
+- [x] **D. `simpleComponent<T>` helper**
+  - [x] Add to `packages/ecs/src/component-store.ts` (or a sibling) a helper:
 
     ```ts
-    simpleComponent<T extends Record<string, number | boolean | string>>(
+    simpleComponent<T extends { [K in keyof T]: number | boolean | string }>(
       name: string,
-      schema: { [K in keyof T]: 'number' | 'boolean' | 'string' },
+      schema: { readonly [K in keyof T]: 'number' | 'boolean' | 'string' },
+      options?: { requires?; version?; migrations? },
     ): ComponentDef<T>
     ```
 
     Auto-generates `serialize` (shallow copy of the schema keys) and `deserialize` (validates each field via `asNumber`/`asBoolean`/`asString`).
-  - [ ] Keeps `requires`, `version`, `migrations` configurable via an optional second argument.
-  - [ ] Unit tests: round-trips known values, rejects wrong types, preserves extra fields never (strict to schema).
-  - [ ] Migrate each prototype's `components/*.ts` files where applicable (Snake: position, direction; Asteroids: position, velocity, rotation, lifetime, radius; Platformer: position, velocity, aabb, grounded, coin-value). *Components with custom logic (e.g. nested objects, enum narrowing) stay hand-written.*
+  - [x] Keeps `requires`, `version`, `migrations` configurable via an optional third argument.
+  - [x] Unit tests: round-trips known values, rejects wrong types, preserves extra fields never (strict to schema).
+  - [x] Migrate each prototype's `components/*.ts` files where applicable (Snake: position, direction; Asteroids: position, velocity, rotation, lifetime, radius, rock-tier; Platformer: position, velocity, aabb, grounded, coin-value). *Components with custom logic (e.g. nested objects, enum narrowing) stay hand-written.*
 
 - [ ] **E. `EcsWorld.endOfTick()`**
   - [ ] Add `endOfTick(): void` method: `this.flushDestroys(); this.lifecycle.flush();`.
