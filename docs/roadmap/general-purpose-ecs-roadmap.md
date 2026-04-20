@@ -73,6 +73,34 @@ Ship opinionated factory functions:
 `createRealtime3DWorld()`. Each wires the module combo common to that
 genre. Beginners get turnkey setup; power users compose their own.
 
+### P6. Promotion policy — two paths, not one
+
+Primitives enter the engine via one of two paths:
+
+- **Path A — Shape-validated (Rule of Three):** use when the API shape
+  is opinionated or non-obvious. Requires ≥2 real internal consumers
+  converging on the same helper. Default path.
+- **Path B — Canon promotion:** use for primitives with a stable,
+  well-established shape in game-engine literature (spatial hash,
+  quad-tree / BVH, fixed-step tick, AABB sweep, ring buffer, command
+  buffer). Ship when **one** real consumer can exercise it; do not
+  demand three internal prototypes to justify existence when the
+  external canon already does.
+
+Guardrails for Path B: minimal surface, one real consumer before
+ship, cite the canon in the promotion rationale, keep the primitive
+demotable. See
+[packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md)
+for the full rule-book.
+
+Examples under each path:
+
+- **A:** turn cycler, combat log bridge, class/race registry,
+  save-slot manager, any genre-specific helper.
+- **B:** `HashGrid2D`, projection helpers (`cellOfPoint`,
+  `cellsForAabb`), `FixedIntervalTickSource`, `EventBus`, future
+  `QuadTree` / `BVH` / ring buffer.
+
 ---
 
 ## Target Architecture
@@ -131,10 +159,10 @@ Query methods return `Iterable<EntityId>` (minimum contract, lazy-backend friend
 | Impl | Best for | Status |
 |---|---|---|
 | `HashGrid2D` (integer `{x,y}`) | Grid roguelikes, chess, tile strategy | ✅ shipped (`@pierre/ecs/modules/spatial`) |
-| `HashGrid2D<{x,y: number}>` with cell-size | Continuous 2D (platformers, top-down action) | — |
-| `QuadTree<{x,y: number}>` | Sparse 2D worlds | — |
-| `Octree<{x,y,z: number}>` | 3D games | — |
-| `BVH` / `SweepAndPrune` | Physics bodies (AABBs, not points) | — |
+| `HashGrid2D<{x,y: number}>` with cell-size | Continuous 2D (platformers, top-down action) | ✅ effectively shipped via M2-C projection helpers (`cellOfPoint`, `cellsForAabb`, `cellsForCircle`). Asteroids and platformer both instantiate `HashGrid2D`, project with the helpers, then `add(id, cellX, cellY)`. A dedicated `ContinuousHashGrid2D(cellSize)` wrapper is a Path-B candidate deferred until the manual pattern demonstrably hurts (current consumers find it ergonomic). |
+| `QuadTree<{x,y: number}>` | Sparse 2D worlds | — (Path-B candidate) |
+| `Octree<{x,y,z: number}>` | 3D games | — (Path-B candidate, blocked on first 3D consumer) |
+| `BVH` / `SweepAndPrune` | Physics bodies (AABBs, not points) | — (Path-B candidate) |
 
 `EcsWorld.enableSpatial(def, structure?)` accepts any `SpatialStructure<{x,y}>`; default backend is `new HashGrid2D()`. A second 2D impl drops in with zero `EcsWorld` changes. Generic `TPos` on `EcsWorld` itself is deferred until a pos-shape change (3D) actually forces it.
 
