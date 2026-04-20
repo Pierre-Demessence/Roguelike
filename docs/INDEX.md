@@ -16,7 +16,7 @@
   - [Event Bus](technical/ecs/event-bus.md)
   - [Query Builder](technical/ecs/query.md)
   - [Scheduler](technical/ecs/scheduler.md)
-  - [Spatial Index](technical/ecs/spatial-index.md)
+  - [Spatial Index](technical/ecs/spatial.md)
   - [Entity Templates](technical/ecs/template.md)
 
 ## Design

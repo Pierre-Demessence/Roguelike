@@ -16,7 +16,7 @@ Project-agnostic ECS primitives in `src/ecs/`. These modules have
 - [Component Store](component-store.md) — `ComponentDef<T>`, `TagDef`, `ComponentStore<T>`, `TagStore`, dev-mode validation
 - [Query Builder](query.md) — fluent typed entity queries with tag filters
 - [Scheduler](scheduler.md) — DAG-based system ordering with topological sort
-- [Spatial Index](spatial-index.md) — hash grid for O(1) position lookups
+- [Spatial Index](spatial.md) — hash grid for O(1) position lookups
 - [Event Bus](event-bus.md) — generic queue-and-flush pub/sub system
 - [Entity Templates](template.md) — declarative entity blueprints & `World.spawn()`
 - [EcsWorld](world.md) — generic registry tying the primitives together

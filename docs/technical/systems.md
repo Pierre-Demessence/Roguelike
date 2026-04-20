@@ -121,7 +121,7 @@ These are utility functions that systems call — not systems themselves:
 
 ## Spatial Index
 
-See [ECS Spatial Index](../../packages/ecs/docs/spatial-index.md) for the engine primitive.
+See [ECS Spatial](../../packages/ecs/docs/spatial.md) for the engine primitive.
 
 World integrates the spatial index by subscribing `set`/`delete` handlers on
 the position store (via `EcsWorld.enableSpatial`). `world.move(id, x, y)` is

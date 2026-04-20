@@ -383,7 +383,8 @@ Status mirrors the item sections above — ticked here for quick scan.
 4. - [x] **B4** + **M2** (TickRunner + TickSource) ([done/tick-runner-and-source.md](done/tick-runner-and-source.md)) — atomic tick ceremony in core, concrete sources in `modules/tick/`, game migrated to `ManualTickSource`.
 5. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
 6. - [x] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
-7. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
+7. - [x] **M1** ([done/ecs-spatial-abstraction.md](done/ecs-spatial-abstraction.md)) — `SpatialStructure<TPos>` interface in core; `HashGrid2D` moved to `modules/spatial/`; `enableSpatial(def, structure?)` accepts any backend.
+8. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
 
 > Convention: when an item lands, tick its box here AND mark the item section above
 > with a `✅ DONE` header note pointing at the commit. This is a deliberate two-source-of-truth

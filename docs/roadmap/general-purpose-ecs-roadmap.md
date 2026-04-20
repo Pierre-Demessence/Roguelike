@@ -106,9 +106,11 @@ genre. Beginners get turnkey setup; power users compose their own.
 
 ## Module Catalog
 
-### M1. Spatial
+### M1. Spatial ✅ DONE
 
-**Interface:**
+Shipped as a two-layer split: core owns `SpatialStructure<TPos>` interface; concrete backends live in `@pierre/ecs/modules/spatial`. See [done/ecs-spatial-abstraction.md](../plans/done/ecs-spatial-abstraction.md).
+
+**Interface** (`@pierre/ecs/spatial-structure`):
 
 ```ts
 interface SpatialStructure<TPos> {
@@ -116,24 +118,25 @@ interface SpatialStructure<TPos> {
   remove(id: EntityId, pos: TPos): void;
   move(id: EntityId, from: TPos, to: TPos): void;
   queryAt(pos: TPos): Iterable<EntityId>;
-  queryNear(pos: TPos, radius: number): Iterable<EntityId>;
   queryRect(min: TPos, max: TPos): Iterable<EntityId>;
+  queryNear(pos: TPos, radius: number): Iterable<EntityId>;
+  clear(): void;
 }
 ```
+
+Query methods return `Iterable<EntityId>` (minimum contract, lazy-backend friendly). Consumers that need `Set` semantics call `new Set(queryAt(pos))` explicitly.
 
 **Implementations** to ship over time:
 
 | Impl | Best for | Status |
 |---|---|---|
-| `HashGrid2D<{x,y: int}>` | Grid roguelikes, chess, tile strategy | **Current** (hardcoded) |
+| `HashGrid2D` (integer `{x,y}`) | Grid roguelikes, chess, tile strategy | ✅ shipped (`@pierre/ecs/modules/spatial`) |
 | `HashGrid2D<{x,y: number}>` with cell-size | Continuous 2D (platformers, top-down action) | — |
 | `QuadTree<{x,y: number}>` | Sparse 2D worlds | — |
 | `Octree<{x,y,z: number}>` | 3D games | — |
 | `BVH` / `SweepAndPrune` | Physics bodies (AABBs, not points) | — |
 
-**Migration from current state:** B1 (generic World) extracts `enableSpatial(def)`
-hardcoded to `HashGrid2D`. A later step generalizes to
-`enableSpatial(def, structure?)` with `HashGrid2D` as default.
+`EcsWorld.enableSpatial(def, structure?)` accepts any `SpatialStructure<{x,y}>`; default backend is `new HashGrid2D()`. A second 2D impl drops in with zero `EcsWorld` changes. Generic `TPos` on `EcsWorld` itself is deferred until a pos-shape change (3D) actually forces it.
 
 ### M2. Time / Ticker ✅ DONE
 
@@ -253,10 +256,9 @@ A1 (multi-observer hooks), A2 (deferred destroy), A3 (lifecycle events),
 A6 (system init/dispose), A8 (composable templates). Each tiny; together
 they unlock everything else.
 
-### Step 3 — Abstract the spatial module (M1)
+### Step 3 — Abstract the spatial module (M1) ✅ DONE
 
-Introduce `SpatialStructure` interface; current `HashGrid2D` becomes the
-default implementation. Zero behavior change for the roguelike.
+Shipped as `SpatialStructure<TPos>` interface in core + `HashGrid2D` in `modules/spatial/`. Zero behavior change for the roguelike.
 
 ### Step 4 — Abstract the tick source (M2) ✅ DONE
 
