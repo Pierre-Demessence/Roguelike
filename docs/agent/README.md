@@ -66,3 +66,4 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Import components from `@/components` (barrel), not individual files
 - **ECS engine lives at `packages/ecs/`** as a separate package (`@pierre/ecs`). Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/world'`. ESLint blocks any `@/` import inside `packages/ecs/` — the engine must stay project-agnostic.
 - **`packages/ecs/docs/` is strictly engine-agnostic**: documents only code in `packages/ecs/src/`. Never reference game-specific code (builders, content, game entities, etc.). Game-specific usage belongs in `docs/technical/architecture.md`.
+- **Extending the engine**: when adding new engine code, follow [`packages/ecs/docs/extending-the-engine.md`](../../packages/ecs/docs/extending-the-engine.md). Default is **leave in consumer**; promote only with ≥2 real consumers. Core vs `modules/<domain>/` vs consumer is a three-layer triage.
