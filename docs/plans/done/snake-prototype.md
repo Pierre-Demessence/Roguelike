@@ -14,7 +14,7 @@ related:
 # Snake Prototype (Rung 1)
 
 First prototype on the
-[prototype-games-roadmap ladder](../roadmap/prototype-games-roadmap.md#rung-1--snake).
+[prototype-games-roadmap ladder](../../roadmap/prototype-games-roadmap.md#rung-1--snake).
 Lives at `packages/ecs/examples/snake/`.
 
 ## Goal
@@ -108,22 +108,26 @@ postmortem note.
       roguelike scripts. **Verified**: `npm install` clean, `npm run
       build` 200.93 kB gzipped bundle, `npm test` 755/755 pass.
 
-- [ ] Create `packages/ecs/examples/snake/` folder skeleton per
-      [prototype-games-roadmap.md § Prototype Template](../roadmap/prototype-games-roadmap.md#prototype-template):
+- [x] Create `packages/ecs/examples/snake/` folder skeleton per
+      [prototype-games-roadmap.md § Prototype Template](../../../roadmap/prototype-games-roadmap.md#prototype-template):
       - `package.json` (`@pierre/ecs-example-snake`, deps: `@pierre/ecs: *`, vite, typescript)
       - `index.html` (root div + module script calling `start()`)
       - `vite.config.ts` (minimal)
-      - `tsconfig.json` (extends root)
+      - `tsconfig.json` (extends root; `rootDir` must NOT be set or tsc rejects the workspace-resolved `.ts` files)
       - `src/main.ts` (exports `start(container): () => void`)
       - `src/components.ts` (example-local components)
 
-- [ ] Wire the basic world:
+- [x] Wire the basic world:
       - Components: `Position {x,y}`, `Direction {dx,dy}`, `SnakeBody {index}`,
         `FoodTag`, `SnakeHeadTag`.
       - `enableSpatial(PositionDef)` for occupancy queries.
       - Events: `AppleEaten`, `GameOver`.
 
-- [ ] Systems (registered with a `Scheduler`):
+- [x] Systems (registered with a `Scheduler`). _Simplified from the
+      original four-system plan: collision logic folded into
+      `MovementSystem` (single read of head position, single emit site)
+      and food spawning moved from a system to an `events.on('AppleEaten')`
+      handler in `start()` (app-level reaction, not per-entity logic)._
       - `InputSystem` — read queued direction (from keyboard listener in
         `start()`), update head's `Direction`. No 180° turns.
       - `MovementSystem` — move head by `Direction`, shift body segments
@@ -139,35 +143,37 @@ postmortem note.
       - `RenderSystem` — 2D canvas draw: clear, draw all snake segments,
         draw food. Runs every RAF (not every tick).
 
-- [ ] Tick driver:
-      - Try `ManualTickSource` + `setInterval(() => ticks.tick(), 125)`
-        first. Render via `requestAnimationFrame` in `start()`.
-      - If interval accumulator logic feels out-of-place (prediction #1),
-        stop and land a new engine plan for a fixed-step tick source.
+- [x] Tick driver: `ManualTickSource` + `setInterval(() =>
+      tickSource.tick(), 125)`. Render via `requestAnimationFrame` in
+      `start()`. No accumulator drift felt at 8 Hz; fixed-step source
+      not earned yet — see `POSTMORTEM.md` gap #1.
 
-- [ ] Game-over handling:
-      - On `GameOver` subscriber, set a local `stopped` flag, halt tick
-        interval, render a "Game Over — press R" overlay. `R` restarts
-        by tearing down the world and calling the app's internal
-        `spawnInitialWorld()` again.
+- [x] Game-over handling: `events.on('GameOver')` sets `state.dead`, the
+      tick subscriber early-returns while dead, render overlays
+      "Game Over — press R". `R` calls `resetGame(state)` which clears
+      all stores + spatial and respawns.
 
-- [ ] Teardown:
-      - `start()` returns a function that clears the interval, cancels
-        the RAF, removes keyboard listeners, and clears the canvas.
-      - Verify cleanup by repeatedly calling `start()` / `teardown()` in
-        the browser console — no leaked listeners, no accumulating
-        intervals.
+- [x] Teardown: `start()` returns a disposer that clears the interval,
+      cancels the RAF, removes the `keydown` listener, unsubscribes
+      from the tick source, calls `tickSource.stop()`, and empties the
+      container. Verified manually in the browser.
 
-- [ ] Write `POSTMORTEM.md` — mandatory per rule R5.
+- [x] Write `POSTMORTEM.md` — mandatory per rule R5. Done at
+      [packages/ecs/examples/snake/POSTMORTEM.md](../../../packages/ecs/examples/snake/POSTMORTEM.md).
 
-- [ ] Update `packages/ecs/examples/README.md`: flip "Empty" status,
-      add Snake to the Layout diagram's first entry (already stubbed),
-      add a CI line if relevant.
+- [x] Update `packages/ecs/examples/README.md`: flipped "Empty" status
+      to "Rung 1 landed", updated the "Running an example" section to
+      reflect that workspaces are now configured.
 
-- [ ] Validate: `npm run build -w @pierre/ecs-example-snake` and
-      `npm run build` (top-level, confirm roguelike still builds).
+- [x] Validate: `npm run build -w @pierre/ecs-example-snake` passes
+      (19.86 kB bundle, 6.53 kB gzipped). Top-level `npm run build`
+      unchanged (200.93 kB gzipped). `npm test` 755/755. Browser smoke
+      test: movement, input (Arrow/WASD), 180° reversal rejection, food
+      pickup + growth, wall collision, R-to-restart, teardown — all
+      confirmed.
 
-- [ ] Peer-review via `runSubagent` per pierre-workflow.
+- [x] Peer-review via `runSubagent` per pierre-workflow. **LGTM** — no
+      blocking or non-blocking issues raised.
 
 ## Risk Table
 
@@ -204,11 +210,11 @@ postmortem note.
 If engine changes are required mid-stream (prediction #1 or #3), they
 become additional commits between (1) and (2), each with their own plan
 file under `docs/plans/` per
-[packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md).
+[packages/ecs/docs/extending-the-engine.md](../../../packages/ecs/docs/extending-the-engine.md).
 
 ## Related
 
-- [docs/roadmap/prototype-games-roadmap.md](../roadmap/prototype-games-roadmap.md) — the ladder.
-- [packages/ecs/examples/README.md](../../packages/ecs/examples/README.md) — example folder rules.
-- [packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md) — the promotion rules for any engine gap found.
-- [docs/roadmap/general-purpose-ecs-roadmap.md](../roadmap/general-purpose-ecs-roadmap.md) — the target layering this prototype validates.
+- [docs/roadmap/prototype-games-roadmap.md](../../roadmap/prototype-games-roadmap.md) — the ladder.
+- [packages/ecs/examples/README.md](../../../packages/ecs/examples/README.md) — example folder rules.
+- [packages/ecs/docs/extending-the-engine.md](../../../packages/ecs/docs/extending-the-engine.md) — the promotion rules for any engine gap found.
+- [docs/roadmap/general-purpose-ecs-roadmap.md](../../roadmap/general-purpose-ecs-roadmap.md) — the target layering this prototype validates.

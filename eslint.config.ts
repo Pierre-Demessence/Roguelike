@@ -103,8 +103,11 @@ export default antfu(
   // Engine purity: packages/ecs/** must not import game-specific code.
   // Anything outside its own package (@/*, relative parent escapes, @pierre/ecs self-imports)
   // is a build-blocking error. This replaces the convention-only rule.
+  // Examples under packages/ecs/examples/** are excluded — they are consumer
+  // demos that intentionally import via the `@pierre/ecs` package alias.
   {
     files: ['packages/ecs/**/*.ts'],
+    ignores: ['packages/ecs/examples/**'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
