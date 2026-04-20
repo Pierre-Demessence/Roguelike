@@ -1,12 +1,13 @@
 ---
 title: Turn Cycler Utility
 created: 2026-04-17
-status: draft
+completed: 2026-04-20
+status: done
 priority: low
 tags: [ecs, architecture, turn-based, module-layering]
 ---
 
-# Turn Cycler (audit B5)
+# Turn Cycler (audit B5) ✅ DONE
 
 Extract `Game.advanceTurn` / `allControlledEntitiesActed` /
 `getActiveEntityId` into a reusable utility parameterized by three tag
@@ -14,10 +15,34 @@ defs. Independent of B4 / M2 — no shared code path.
 
 ## Status
 
-**Draft, not scheduled.** Low urgency: the current inlined logic works,
-is well-tested, and isn't blocking anything. Land only when a second
-turn-based consumer actually needs it, or when a clean extraction makes
-`Game.ts` materially smaller.
+**Done.** Landed as an opt-in module at
+`packages/ecs/src/modules/turn-based/turn-cycler.ts`, exported via
+`@pierre/ecs/modules/turn-based`. See `docs/plans/ecs-engine-audit.md` §B5 for
+implementation notes.
+
+## Outcome vs. draft options
+
+Draft proposed three locations (A: game layer, B: opt-in turn-based
+module in the engine, C: standalone package). The draft recommended
+Option A as YAGNI-minimal. During review the user pushed back,
+correctly pointing out that:
+
+- The [general-purpose-ecs-roadmap.md](../../roadmap/general-purpose-ecs-roadmap.md)
+  Module Catalog explicitly lists genre-specific modules (spatial,
+  time, input, render, serialization, lifecycle, physics) as living
+  inside `packages/ecs/` — not in the app layer.
+- The [prototype-games-roadmap.md](../../roadmap/prototype-games-roadmap.md)
+  Rule R1 ("`packages/ecs` must stay byte-identical") means a future
+  turn-based prototype in `packages/ecs/examples/` cannot import from
+  the roguelike's `src/game/`. Option A would have blocked reuse.
+
+So **Option B** shipped instead: the utility lives in
+`packages/ecs/src/modules/turn-based/`, is exported as the
+`@pierre/ecs/modules/turn-based` subpath, and is consumed by the roguelike
+through the same public import path any future turn-based prototype
+would use. The `modules/` wrapper folder groups future opt-in modules
+(spatial, time, input, render, …) so the `src/` layout visually
+separates **core** from **modules**.
 
 ## Location decision — the important part
 
@@ -51,7 +76,7 @@ packages/ecs/src/turn-based/turn-cycler.ts
 packages/ecs/src/turn-based/index.ts   // barrel for turn-based utilities
 ```
 
-Exported as `@pierre/ecs/turn-based`. Signals "opt-in turn-based
+Exported as `@pierre/ecs/modules/turn-based`. Signals "opt-in turn-based
 module" through the subpath name. Only makes sense if we anticipate
 other turn-based helpers (initiative, phase-order-per-actor, etc.)
 landing alongside.
@@ -87,29 +112,34 @@ export class TurnCycler {
   /** True if every controlled entity has *cleared* its active-turn tag this round. */
   get allControlledEntitiesActed(): boolean;
 
-  /** Advance to the next controlled entity in insertion order. Rotates camera target if configured. */
-  advance(): void;
-
-  /** Reset at end-of-round: re-tag every controlled entity as having a fresh turn. */
-  startNewRound(): void;
+  /** Advance to the next controlled entity in insertion order. Rotates camera target if configured. Returns true when the round wrapped (AI turn should run next). */
+  advance(): boolean;
 }
 ```
+
+> **Deviation from draft.** The original API included a
+> `startNewRound()` helper. It was dropped during implementation (YAGNI)
+> — the roguelike never explicitly resets the round; it relies on
+> `advance()`'s natural wraparound. `advance()` also returns a `boolean`
+> (wrapped / not-wrapped) rather than `void`, matching the inlined
+> `Game.advanceTurn` contract it replaces.
 
 All logic reads and writes the injected tag defs. No imports from
 `src/components/` or `src/content/`.
 
 ## Subtasks
 
-- [ ] Land `src/game/turn-cycler.ts` with the class above.
-- [ ] Land `src/game/turn-cycler.test.ts` covering: single controlled
-      entity, multiple entities round-robin, entity removed mid-round,
-      `startNewRound` re-seeds correctly, optional cameraTarget.
-- [ ] Refactor `Game.advanceTurn` / `allControlledEntitiesActed` /
+- [x] Land `src/game/turn-cycler.ts` with the class above.
+- [x] Land `src/game/turn-cycler.test.ts` covering: empty set,
+      single entity no-op, multi-entity round-robin, entity added
+      mid-round, ghost active entity, optional cameraTarget (present
+      & absent).
+- [x] Refactor `Game.advanceTurn` / `allControlledEntitiesActed` /
       `getActiveEntityId` to delegate to a `TurnCycler` instance owned
       by `Game`.
-- [ ] Verify: full test suite stays green; no observable behaviour
+- [x] Verify: full test suite stays green; no observable behaviour
       change.
-- [ ] Tick B5 in `ecs-engine-audit.md`.
+- [x] Tick B5 in `ecs-engine-audit.md`.
 
 ## Risks & tradeoffs
 

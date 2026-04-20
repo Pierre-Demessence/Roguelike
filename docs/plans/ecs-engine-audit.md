@@ -287,7 +287,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Plan** | See [docs/plans/tick-runner-and-source.md](tick-runner-and-source.md) (draft). |
 | **GP alignment** | Explicitly tracked as Step 4 of the general-purpose roadmap. The naive "TickRunner owns a `turnNumber` field" shape bakes turn-based into core — avoid. |
 
-### B5. Turn-cycler utility
+### B5. Turn-cycler utility ✅ DONE
 
 | | |
 |---|---|
@@ -296,8 +296,16 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Short — ~60 lines. |
 | **Unlocks** | Reusable turn-cycling for any tag-driven turn model; testable in isolation. |
 | **Dependencies** | **B1**. Independent of B4 / M2. |
-| **Plan** | See [docs/plans/turn-cycler.md](turn-cycler.md) (draft). |
+| **Plan** | See [docs/plans/done/turn-cycler.md](done/turn-cycler.md). |
 | **GP alignment** | A real-time prototype (Snake, Asteroids) uses none of this. Keeping it out of `packages/ecs/src/` root preserves the layer contract: core = domain-neutral, modules = opt-in. |
+
+**Implementation notes (done):**
+
+- Added `packages/ecs/src/modules/turn-based/turn-cycler.ts` exporting `TurnCycler` and `TurnCyclerTags`. Parameterized by three tag defs (`controlled`, `activeTurn`, optional `cameraTarget`). Exposes `activeEntityId`, `allControlledEntitiesActed`, and `advance(): boolean` with the same semantics as the inlined `Game` methods it replaces.
+- Landed as a **first-class opt-in module** under `packages/ecs/src/modules/turn-based/`, exported via the `@pierre/ecs/modules/turn-based` subpath (plan's Option B). The package uses a wildcard subpath (`@pierre/ecs/modules/*`) so additional modules (spatial, time, input, render, …) drop in with zero config churn. This aligns with the [general-purpose-ecs-roadmap.md](../roadmap/general-purpose-ecs-roadmap.md) Module Catalog shape (core stays domain-neutral; genre-specific helpers ship as opt-in modules under `src/modules/`). Consumers pay for it only when they import it.
+- Refactored `Game.advanceTurn` / `allControlledEntitiesActed` / `getActiveEntityId` to one-line delegations via a private `makeTurnCycler()` helper that rebuilds the cycler per call — captures 3 tag-store refs; no invalidation logic needed on world swaps.
+- Added `./turn-based` to the `@pierre/ecs` package exports and to the TS/vite/vitest path aliases.
+- 7 new tests in `packages/ecs/src/modules/turn-based/turn-cycler.test.ts` cover: empty controlled set, single entity no-op, multi-entity round-robin, camera-target lockstep, camera-target absent, ghost active entity, mid-round entity addition. Tests use `@pierre/ecs/test-utils` for engine-local setup (zero game-layer imports).
 
 ### B6. Predicate-based spatial lookups ✅ DONE
 
