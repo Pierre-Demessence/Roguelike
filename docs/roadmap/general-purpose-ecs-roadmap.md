@@ -135,14 +135,15 @@ interface SpatialStructure<TPos> {
 hardcoded to `HashGrid2D`. A later step generalizes to
 `enableSpatial(def, structure?)` with `HashGrid2D` as default.
 
-### M2. Time / Ticker
+### M2. Time / Ticker ✅ DONE
 
-**Interface:**
+Shipped as a two-layer split: core owns `TickInfo` + `TickSource` interfaces and the universal `TickRunner`; concrete sources live in `@pierre/ecs/modules/tick`. See [ecs-engine-audit.md B4](../plans/ecs-engine-audit.md#b4-extract-tickrunner-from-gameruns-systems--done) and [done/tick-runner-and-source.md](../plans/done/tick-runner-and-source.md).
+
+**Interface** (`@pierre/ecs/tick-source`):
 
 ```ts
 interface TickSource {
-  /** Invoked when something should trigger a tick. */
-  onTick(handler: (tickInfo: TickInfo) => void): () => void;
+  subscribe(handler: (tickInfo: TickInfo) => void): () => void;
   start(): void;
   stop(): void;
 }
@@ -156,15 +157,14 @@ interface TickInfo {
 
 **Implementations:**
 
-| Impl | Best for |
-|---|---|
-| `ManualTickSource` | Turn-based — caller triggers `tick()` explicitly |
-| `FixedTickSource(hz)` | Physics, deterministic real-time — fixed 60Hz |
-| `VariableTickSource` | Rendering, animation — uses `requestAnimationFrame` |
-| `HybridTickSource(fixedHz)` | Most real-time games — fixed for logic, variable for render |
+| Impl | Best for | Status |
+|---|---|---|
+| `ManualTickSource` | Turn-based — caller triggers `tick()` explicitly | ✅ shipped (`@pierre/ecs/modules/tick`) |
+| `FixedTickSource(hz)` | Physics, deterministic real-time — fixed 60Hz | planned (first real-time prototype) |
+| `VariableTickSource` | Rendering, animation — uses `requestAnimationFrame` | planned |
+| `HybridTickSource(fixedHz)` | Most real-time games — fixed for logic, variable for render | planned |
 
-The core `Scheduler` runs when the `TickSource` fires. `tickNumber` replaces
-the current hardcoded `turnNumber` in `Game`.
+`TickRunner` (core) drives the universal per-tick ceremony in response to a `TickSource`. A tick is atomic; world swaps queue between ticks via `onTickComplete`. `tickNumber` replaces the previous hardcoded `turnNumber` bookkeeping inside `Game.runSystems()`.
 
 ### M3. Input
 
@@ -258,11 +258,9 @@ they unlock everything else.
 Introduce `SpatialStructure` interface; current `HashGrid2D` becomes the
 default implementation. Zero behavior change for the roguelike.
 
-### Step 4 — Abstract the tick source (M2)
+### Step 4 — Abstract the tick source (M2) ✅ DONE
 
-Introduce `TickSource` interface; `turnNumber` moves out of `Game` into a
-`ManualTickSource`. The scheduler no longer cares about turns. Still zero
-behavior change for the roguelike.
+Introduced `TickInfo` + `TickSource` interfaces and `TickRunner` ceremony in core; `turnNumber` out of `Game.runSystems()` — the game now drives a `ManualTickSource` from `@pierre/ecs/modules/tick`. The scheduler no longer knows about turns. The tick is atomic: level transitions queue between ticks, not mid-tick. Zero observable behavior change for the roguelike.
 
 **After steps 1–4, the engine could theoretically power a platformer** by
 swapping `HashGrid2D` → `QuadTree` and `ManualTickSource` → `FixedTickSource`,

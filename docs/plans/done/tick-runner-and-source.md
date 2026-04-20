@@ -1,12 +1,43 @@
 ---
 title: TickRunner + TickSource
 created: 2026-04-17
-status: draft
+completed: 2026-04-20
+status: done
 priority: medium
 tags: [ecs, architecture, tick, scheduler, engine-purity]
 ---
 
 # TickRunner + TickSource (audit B4 + GP roadmap M2)
+
+## Outcome vs draft
+
+Shipped in three commits:
+
+1. **`fdfea85`** — split tick infrastructure: core owns `TickInfo` +
+   `TickSource` interfaces and `TickRunner`; `modules/tick/` owns
+   concrete impls (today: `ManualTickSource`). Layering rule:
+   **Core = interfaces + universal machinery; Modules = concrete
+   implementations.**
+2. **`d3e190e`** — add `onBeforeFlush` hook to `TickRunner`. Emits
+   tick-boundary events (e.g. `TurnCompleted`) inside the post-tick
+   `finally`, BEFORE the flush, so they drain with the systems' events.
+   Not in the original draft — emerged from implementation as the right
+   shape for consumers that need both `onTickComplete` (post-flush:
+   read ctx, queue transitions) and a pre-flush emission point.
+3. **(this commit)** — migrate `Game.runSystems()` to drive a
+   `ManualTickSource` + `TickRunner`. Mid-tick world-swap replaced by
+   a queued `pendingTransition` closure applied in `onTickComplete`
+   (tick is atomic; the descend-tick renders the old level one last
+   time, the transition swaps worlds between ticks).
+
+Draft open questions — resolved:
+
+- "Should `TickRunner` also own the context factory?" — **yes**, via
+  `contextFactory(info)`.
+- "Multiple listeners on `TickSource.subscribe`?" — **yes**, mirror of
+  `EventBus` / `ComponentStore.subscribe`.
+- "What if `scheduler.run` throws?" — **flush-in-finally, rethrow**.
+  `onBeforeFlush` also fires in the finally (verified by test).
 
 Combined plan because the two items are the same refactor viewed from
 two sides: **B4** is "extract per-tick bookkeeping out of `Game`", **M2**
@@ -158,12 +189,15 @@ in UI, persisted to saves). Internally:
       before flushes, lifecycle before destroys), stop() during a tick.
       Engine-internal test uses an inline `StubSource` to keep core
       tests independent of the module.
-- [ ] Migrate `Game.runSystems()` to drive a `ManualTickSource`.
+- [x] Migrate `Game.runSystems()` to drive a `ManualTickSource`.
       Verify: full test suite stays green; no observable roguelike
-      behaviour change.
-- [ ] Update `packages/ecs/docs/` with `tick-runner.md` and
-      `tick-source.md` sections (or consolidated).
-- [ ] Tick B4 in `ecs-engine-audit.md`; note M2 progress in
+      behaviour change. Mid-tick world-swap replaced by queued
+      `pendingTransition` applied between ticks (tick is atomic).
+      `TurnCompleted` emitted from a tail system (`turn-complete-emitter`)
+      ordered after render, so it drains on the runner's flush.
+- [x] Update `packages/ecs/docs/` — tick interfaces + runner listed under
+      Primitives; `modules/tick/` section documents concrete impls only.
+- [x] Tick B4 in `ecs-engine-audit.md`; note M2 progress in
       `general-purpose-ecs-roadmap.md` Step 4.
 
 ## Risks & tradeoffs

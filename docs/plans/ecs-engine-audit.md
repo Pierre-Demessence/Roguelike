@@ -275,17 +275,17 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - `processAI` gained an `events` param to thread through to `ActionContext`.
 - Test helper `createTestContext` defaults `events: new EventBus()`; test fixtures that inspected events switched from `world.events.on(...)` / `world.events.flush()` to `ctx.events.*`.
 
-### B4. Extract `TickRunner` from `Game.runSystems`
+### B4. Extract `TickRunner` from `Game.runSystems` ✅ DONE
 
 | | |
 |---|---|
 | **Problem** | `Game.runSystems()` hand-orchestrates: `turnNumber++`, `events.flush()`, `clearAllDirty()`, context rebuild on world swap, `TurnCompleted` emission. This is engine-level bookkeeping, not game logic. |
-| **Solution** | `packages/ecs/src/tick-runner.ts` — `TickRunner<TCtx>` owning per-tick bookkeeping (scheduler run, event flush, lifecycle flush, deferred destroys, dirty clear). **The tick counter itself does NOT live on the runner** — it lives on the injected `TickSource` (see M2 below), so switching between manual/fixed/variable ticks is just swapping the source. |
-| **Effort** | Mid — ~150 lines, **but do not land in isolation.** Pair with M2 `TickSource` design so the runner's shape is right on the first cut. |
-| **Unlocks** | Clean world-swap handling, testable tick loop, foundation for real-time prototypes. |
-| **Dependencies** | **B1**, benefits from A2 (deferred destroy) and B3 (event-bus ownership) — both done. |
-| **Plan** | See [docs/plans/tick-runner-and-source.md](tick-runner-and-source.md) (draft). |
-| **GP alignment** | Explicitly tracked as Step 4 of the general-purpose roadmap. The naive "TickRunner owns a `turnNumber` field" shape bakes turn-based into core — avoid. |
+| **Solution** | Shipped as two-layer split. Core owns `TickSource` interface + `TickRunner` ceremony (`packages/ecs/src/tick-source.ts`, `packages/ecs/src/tick-runner.ts`). Concrete `TickSource` impls live in `packages/ecs/src/modules/tick/` (today: `ManualTickSource`). `Game` now drives `tickSource.tick()`; per-tick mutations moved into `contextFactory`; post-tick logic into `onTickComplete`. Mid-tick world-swap replaced by a queued `pendingTransition` applied between ticks — the tick is atomic. `TurnCompleted` emission lives in a tail system (`turn-complete-emitter`) ordered after render, so it drains on the runner's flush. |
+| **Effort** | Mid — shipped in two commits (engine split + game migration). |
+| **Unlocks** | Real-time/fixed-step/hybrid prototypes (just swap `TickSource`). Clean atomic tick semantics. |
+| **Dependencies** | **B1**, B3 — both done. |
+| **Plan** | See [docs/plans/done/tick-runner-and-source.md](done/tick-runner-and-source.md). |
+| **GP alignment** | Step 4 of the general-purpose roadmap (M2) — done in the same cut. |
 
 ### B5. Turn-cycler utility ✅ DONE
 
@@ -379,10 +379,11 @@ Status mirrors the item sections above — ticked here for quick scan.
 
 1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
-3. - [x] **B3** (event-bus ownership) — cleaned up the world-swap hack. **B4** (TickRunner) is now gated on an M2 `TickSource` design — see [tick-runner-and-source.md](tick-runner-and-source.md).
-4. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
-5. - [x] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
-6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
+3. - [x] **B3** (event-bus ownership) — cleaned up the world-swap hack.
+4. - [x] **B4** + **M2** (TickRunner + TickSource) ([done/tick-runner-and-source.md](done/tick-runner-and-source.md)) — atomic tick ceremony in core, concrete sources in `modules/tick/`, game migrated to `ManualTickSource`.
+5. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
+6. - [x] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
+7. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
 
 > Convention: when an item lands, tick its box here AND mark the item section above
 > with a `✅ DONE` header note pointing at the commit. This is a deliberate two-source-of-truth

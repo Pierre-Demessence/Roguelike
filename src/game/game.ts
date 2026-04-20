@@ -8,8 +8,10 @@ import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EventBus } from '@pierre/ecs/event-bus';
+import { ManualTickSource } from '@pierre/ecs/modules/tick';
 import { TurnCycler } from '@pierre/ecs/modules/turn-based';
 import { Scheduler } from '@pierre/ecs/scheduler';
+import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
@@ -83,10 +85,14 @@ export class Game {
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
+  /** Queued world-transition to apply between ticks (e.g. descend). null when no swap is pending. */
+  private pendingTransition: (() => void) | null = null;
   private playerId: EntityId = -1;
   private renderer: BaseRenderer;
   private state: GameState = 'menu';
   private systems = new Scheduler<TurnContext>();
+  private readonly tickRunner: TickRunner<TurnContext>;
+  private readonly tickSource = new ManualTickSource();
   private tileRenderer: TileRenderer;
 
   private turnNumber = 0;
@@ -105,6 +111,50 @@ export class Game {
     this.addSystem(regenSystem);
     this.addSystem(fovSystem);
     this.addSystem(renderSystem);
+
+    this.tickRunner = new TickRunner<TurnContext>({
+      scheduler: this.systems,
+      source: this.tickSource,
+      getEvents: ctx => ctx.events,
+      getWorld: () => this.world,
+      contextFactory: () => {
+        this.syncElapsedTime();
+        this.turnNumber++;
+        this.gameSeconds += DEFAULT_TIME_CONFIG.secondsPerTurn;
+        this.log.turn = this.turnNumber;
+        return this.buildContext();
+      },
+      onBeforeFlush: () => {
+        // Emit tick-boundary events so they drain in the same flush as
+        // events produced by systems during the tick (rather than sitting
+        // queued until the next tick).
+        this.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
+      },
+      onTickComplete: (ctx) => {
+        this.pendingAction = ctx.pendingAction;
+
+        if (this.pendingTransition) {
+          const apply = this.pendingTransition;
+          this.pendingTransition = null;
+          apply();
+          // The scheduler's render in this tick ran on the OLD world.
+          // Refresh FOV + render on the NEW world so the transition feels
+          // instant, rather than showing a stale frame until next input.
+          this.refreshAfterTransition();
+        }
+
+        this.renderMinimap();
+
+        if (this.world.dead.has(this.playerId)) {
+          this.handlePlayerDeath();
+        }
+
+        if (import.meta.env.DEV && gameStateSignal.value !== this.state) {
+          console.warn(`[gameState guard] Signal "${gameStateSignal.value}" diverged from Game.state "${this.state}" after turn ${this.turnNumber}`);
+        }
+      },
+    });
+    this.tickRunner.start();
 
     window.addEventListener('keydown', e => this.handleInput(e));
     window.addEventListener('beforeunload', this.handleBeforeUnload);
@@ -131,6 +181,22 @@ export class Game {
   /** True when every PlayerControlled entity has acted this round. */
   allControlledEntitiesActed(): boolean {
     return this.makeTurnCycler().allControlledEntitiesActed;
+  }
+
+  private applyDescend(): void {
+    this.dungeonLevel++;
+    this.generateLevel();
+    this.refreshMinimapSize();
+    this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
+      category: 'system',
+      color: '#ff0',
+      importance: 'important',
+    });
+    this.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
+    // Drain LevelChanged immediately so listeners (e.g. log) fire on this transition,
+    // not on the next tick.
+    this.events.flush();
+    this.tryAutoSave();
   }
 
   private attachWorldListeners(): void {
@@ -208,6 +274,7 @@ export class Game {
   }
 
   dispose(): void {
+    this.tickRunner.stop();
     this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
@@ -391,16 +458,9 @@ export class Game {
 
   private handleDescend(): void {
     this.cancelAutoPath();
-    this.dungeonLevel++;
-    this.generateLevel();
-    this.refreshMinimapSize();
-    this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
-      category: 'system',
-      color: '#ff0',
-      importance: 'important',
-    });
-    this.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
-    this.tryAutoSave();
+    // Queue the world-swap — the tick is atomic, so the transition runs between ticks.
+    // The current tick finishes (and renders) on the old level one last time.
+    this.pendingTransition = () => this.applyDescend();
   }
 
   private handleEscape(): void {
@@ -481,6 +541,24 @@ export class Game {
     this.pendingAction = action;
     this.runSystems();
     this.maybeAutoSave();
+  }
+
+  private handlePlayerDeath(): void {
+    this.lastTickTime = null;
+    this.state = 'dead';
+    gameStateSignal.value = 'dead';
+    if (targetingState.peek())
+      cancelTargeting();
+    pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
+
+    if (saveMode.value === 'permadeath' && this.currentCharacterId) {
+      saveIndex.value = saveIndex.value.filter(s => s.characterId !== this.currentCharacterId);
+      deleteCharacterRecord(this.currentCharacterId)
+        .then(() => this.refreshSaveIndex())
+        .catch((err) => {
+          console.error('[permadeath] Failed to delete character saves:', err);
+        });
+    }
   }
 
   private handleRealtimeTick(): void {
@@ -686,6 +764,17 @@ export class Game {
     return materialItem(bt.id, mat.id);
   }
 
+  /**
+   * Refresh FOV + main render on the current world. Called after a queued
+   * world-swap (level descent) is applied in `onTickComplete`, so the new
+   * world is visible immediately rather than on the user's next input.
+   */
+  private refreshAfterTransition(): void {
+    const ctx = this.buildContext();
+    fovSystem.run(ctx);
+    renderSystem.run(ctx);
+  }
+
   private refreshMinimapSize(): void {
     if (!this.map)
       return;
@@ -809,47 +898,7 @@ export class Game {
   }
 
   private runSystems(): void {
-    this.syncElapsedTime();
-    this.turnNumber++;
-    this.gameSeconds += DEFAULT_TIME_CONFIG.secondsPerTurn;
-    this.log.turn = this.turnNumber;
-
-    let ctx = this.buildContext();
-    for (const system of this.systems) {
-      system.run(ctx);
-      if (ctx.world !== this.world) {
-        this.pendingAction = ctx.pendingAction;
-        ctx = this.buildContext();
-      }
-    }
-    this.pendingAction = ctx.pendingAction;
-
-    this.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
-    this.events.flush();
-    this.world.clearAllDirty();
-    this.renderMinimap();
-
-    if (this.world.dead.has(this.playerId)) {
-      this.lastTickTime = null;
-      this.state = 'dead';
-      gameStateSignal.value = 'dead';
-      if (targetingState.peek())
-        cancelTargeting();
-      pushScreen('death-screen', { depth: this.dungeonLevel, kills: this.killCount });
-
-      if (saveMode.value === 'permadeath' && this.currentCharacterId) {
-        saveIndex.value = saveIndex.value.filter(s => s.characterId !== this.currentCharacterId);
-        deleteCharacterRecord(this.currentCharacterId)
-          .then(() => this.refreshSaveIndex())
-          .catch((err) => {
-            console.error('[permadeath] Failed to delete character saves:', err);
-          });
-      }
-    }
-
-    if (import.meta.env.DEV && gameStateSignal.value !== this.state) {
-      console.warn(`[gameState guard] Signal "${gameStateSignal.value}" diverged from Game.state "${this.state}" after turn ${this.turnNumber}`);
-    }
+    this.tickSource.tick();
   }
 
   private async saveToSlot(index: number): Promise<void> {
