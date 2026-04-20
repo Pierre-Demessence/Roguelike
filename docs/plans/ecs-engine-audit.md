@@ -175,7 +175,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - DEV `requires` validation is suppressed across the entire batch, then runs once per entity at the end.
 - 4 new tests in `packages/ecs/src/world.test.ts`. Call-site adoption (e.g. room population) intentionally deferred.
 
-### A10. Per-component migrations
+### A10. Per-component migrations ✅ DONE
 
 | | |
 |---|---|
@@ -184,6 +184,15 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Mid — ~120 lines + `component-store.test.ts` migration coverage. |
 | **Unlocks** | Localized schema evolution; removes the "migrations are all-or-nothing" friction before real saves ship. |
 | **Dependencies** | Roadmap 2.3 (migration registry) — done. |
+
+**Implementation notes (done):**
+
+- Added optional `version?: number` (default `0`) and `migrations?: Record<number, ComponentMigration>` to `ComponentDef<T>`. `ComponentMigration = (raw, label) => unknown`.
+- `ComponentStore.toSerialized(def)` emits the legacy `[[id, value], ...]` array for unversioned defs (backward-compatible) and a `{ version, entries }` wrapper once `version > 0`.
+- `ComponentStore.fromSerialized` auto-detects both shapes. For the wrapper, it reads `version`, then applies `migrations[saved]`, `migrations[saved+1]`, ..., `migrations[version-1]` to each entry before `def.deserialize`. Legacy arrays are treated as `version === 0`, so bumping a def from unversioned to `version: 1` + supplying `migrations[0]` is enough to migrate old saves.
+- Clear errors for a missing migration step and for saves newer than `def.version` (no downgrades).
+- World-level migrations in `src/persistence/migrations.ts` remain available for cross-component structural changes; per-component migrations handle the common localized case.
+- 8 new tests cover: shape switch, legacy-array migration chain, single-step migration, pass-through when versions match, missing-step error, future-version error, round-trip.
 
 ### A11. Entity-ID remapping on import — **not pursued**
 
@@ -357,7 +366,7 @@ Status mirrors the item sections above — ticked here for quick scan.
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
 3. - [x] **B3** (event-bus ownership) — cleaned up the world-swap hack. **B4** (TickRunner) is now gated on an M2 `TickSource` design — see [tick-runner-and-source.md](tick-runner-and-source.md).
 4. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
-5. - [ ] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
+5. - [x] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
 6. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
 
 > Convention: when an item lands, tick its box here AND mark the item section above
