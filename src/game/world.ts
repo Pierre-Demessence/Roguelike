@@ -129,43 +129,20 @@ export class World extends EcsWorld {
   }
 
   private transferItem(itemId: EntityId, from: World): void {
-    const rend = from.renderables.get(itemId);
-    if (rend)
-      this.renderables.set(itemId, rend);
-    const info = from.itemInfos.get(itemId);
-    if (info)
-      this.itemInfos.set(itemId, info);
-    const item = from.itemEffects.get(itemId);
-    if (item)
-      this.itemEffects.set(itemId, item);
-    const eq = from.equippables.get(itemId);
-    if (eq)
-      this.equippables.set(itemId, eq);
+    this.transferEntity(itemId, from);
   }
 
   /** Copy player and their items from another World instance (used during level transitions). */
   transferPlayer(playerId: EntityId, from: World): void {
-    this._nextId = from._nextId;
-
-    const pos = from.positions.get(playerId);
-    if (pos)
-      this.positions.set(playerId, pos);
-    const rend = from.renderables.get(playerId);
-    if (rend)
-      this.renderables.set(playerId, rend);
-    const fighter = from.fighters.get(playerId);
-    if (fighter)
-      this.fighters.set(playerId, fighter);
-    const inv = from.inventories.get(playerId);
+    this.transferEntity(playerId, from);
+    const inv = this.inventories.get(playerId);
     if (inv) {
-      this.inventories.set(playerId, inv);
       for (const itemId of inv.items) {
         this.transferItem(itemId, from);
       }
     }
-    const equip = from.equipments.get(playerId);
+    const equip = this.equipments.get(playerId);
     if (equip) {
-      this.equipments.set(playerId, equip);
       for (const itemId of Object.values(equip.slots)) {
         if (itemId !== null)
           this.transferItem(itemId, from);

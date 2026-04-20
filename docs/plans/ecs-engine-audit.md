@@ -63,6 +63,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Dependencies** | A1 (multi-observer hooks). |
 
 **Implementation notes (done):**
+
 - Added `packages/ecs/src/lifecycle.ts` with `LifecycleEvent` type union.
 - `EcsWorld` gained `readonly lifecycle = new EventBus<LifecycleEvent>()`.
 - `createEntity()` / `destroyEntity(id)` emit `EntityCreated` / `EntityDestroyed`.
@@ -70,7 +71,6 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - Queue-based: call `world.lifecycle.flush()` to dispatch. Subscribers are engine-internal and do **not** survive world swaps.
 - `package.json` exports `@pierre/ecs/lifecycle`; barrel re-exports `LifecycleEvent`.
 - Added 4 tests under `describe('lifecycle events', ...)` in `world.test.ts`.
-
 
 ### A4. Scheduler phases ✅ DONE
 
@@ -84,6 +84,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **GP alignment** | Pattern-matches Bevy `Schedule`/`SystemSet`. Core stays domain-neutral because phase names are an app-layer concern. |
 
 **Implementation notes (done):**
+
 - `new Scheduler({ phases: [...] })` opts into phase mode; the no-args constructor preserves legacy DAG-only behaviour 1-for-1.
 - `add()` validates that every system's `phase` matches the declared list (or is absent in legacy mode); throws otherwise.
 - `build()` groups systems by phase, validates no cross-phase `runAfter`/`runBefore` edges, then DAG-sorts each phase independently — cross-phase ordering is expressed through the phase list only.
@@ -112,13 +113,13 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Dependencies** | None. |
 
 **Implementation notes (done):**
+
 - Added optional `init?(ctx)` and `dispose?(ctx)` hooks to `SchedulableSystem<TCtx>`.
 - `Scheduler.run(ctx)` lazy-inits any uninitialized systems before their first run, and drains any deferred disposes first.
 - `Scheduler.remove(name)` defers `dispose(ctx)` until the next `run(ctx)` — that way dispose receives a live tick context instead of `undefined`.
 - Added `Scheduler.disposeAll(ctx)` for explicit shutdown.
 - 5 new tests cover lazy init, init-before-run ordering, deferred dispose with new-tick ctx, skipped dispose when removed before init, and `disposeAll` followed by fresh init.
 - No existing callers changed — hooks are purely additive.
-
 
 ### A7. Generalized spatial wiring ✅ DONE
 
@@ -141,6 +142,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Dependencies** | None. |
 
 **Implementation notes (done):**
+
 - Exported `composeTemplates(...templates)` from `@pierre/ecs`.
 - Shallow-merges `components` by key (later wins, no deep merge of values).
 - Unions `tags` with de-duplication, preserving first-seen order.
@@ -159,6 +161,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Dependencies** | **B1** (generic World is where this lands). |
 
 **Implementation notes (done):**
+
 - `EcsWorld.spawnBatch(entries)` where `entries: { template, overrides? }[]`.
 - Extracted internal `_spawnCore` (no validation) and `_validateEntity`; `spawn()` now composes them, preserving the one-entity path unchanged.
 - DEV `requires` validation is suppressed across the entire batch, then runs once per entity at the end.
@@ -218,7 +221,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Dependencies** | None. |
 | **Plan** | [docs/plans/done/ecs-generic-world.md](done/ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
 
-### B2. Generic entity transfer
+### B2. Generic entity transfer ✅ DONE
 
 | | |
 |---|---|
@@ -227,6 +230,13 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Short — ~40 lines. |
 | **Unlocks** | Friction-free addition of new components; testable level-transition logic. |
 | **Dependencies** | **B1**. |
+
+**Implementation notes (done):**
+- `EcsWorld.transferEntity(id, from, componentNames?)` copies all registered components by default (or a filtered subset), deep-cloning each value via `structuredClone` so the two worlds never share references.
+- Preserves the entity id and bumps `nextId` to avoid collisions with later `createEntity()` calls.
+- Tags are explicitly NOT transferred — the audit called that out as application-semantic, so the game layer owns tag handling.
+- `World.transferPlayer` / `transferItem` are now one-line wrappers around `transferEntity`; adding a new player-carried component no longer requires editing those methods.
+- 5 new tests in `packages/ecs/src/world.test.ts` cover default-all transfer, tag-omission, filter-subset, unknown-component-in-filter, and `nextId` bump.
 
 ### B3. Move EventBus ownership out of World ✅ DONE
 
@@ -239,13 +249,13 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Dependencies** | **B1** (cleaner after the split). |
 
 **Implementation notes (done):**
+
 - `TurnContext` now carries `events: EventBus<GameEvent>`; `ActionContext` (used by `action-executor` + `ai`) grew the same field.
 - `Game` owns `private readonly events = new EventBus<GameEvent>()`; `World` no longer has an `events` field.
 - Removed the `this.world.events = oldWorld.events;` reassignment in `generateLevel()`.
 - `meleeAttack` / `performSingleAttack` / `kill` in `src/mechanics/combat.ts` take an `events` param (2nd position).
 - `processAI` gained an `events` param to thread through to `ActionContext`.
 - Test helper `createTestContext` defaults `events: new EventBus()`; test fixtures that inspected events switched from `world.events.on(...)` / `world.events.flush()` to `ctx.events.*`.
-
 
 ### B4. Extract `TickRunner` from `Game.runSystems`
 
