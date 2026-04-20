@@ -144,16 +144,20 @@ in UI, persisted to saves). Internally:
 
 ## Subtasks
 
-- [ ] Land the `TickInfo` / `TickSource` interface in
+- [x] Land the `TickInfo` / `TickSource` interface in
       `packages/ecs/src/tick-source.ts`, exported from the barrel and as
       a `./tick-source` subpath.
-- [ ] Land `ManualTickSource` in the same file (or a sibling), with
-      unit tests: multi-subscriber, unsubscribe, start/stop idempotence,
-      tick ordering.
-- [ ] Land `TickRunner<TCtx>` in `packages/ecs/src/tick-runner.ts`,
+- [x] Land `ManualTickSource` as a concrete impl under
+      `packages/ecs/src/modules/tick/manual-tick-source.ts` (core owns
+      the interface; modules own implementations), with unit tests:
+      multi-subscriber, unsubscribe, start/stop idempotence, tick
+      ordering.
+- [x] Land `TickRunner<TCtx>` in `packages/ecs/src/tick-runner.ts`,
       exported from the barrel and as a `./tick-runner` subpath.
       Tests: one-subscriber-per-source, per-tick ordering (scheduler
       before flushes, lifecycle before destroys), stop() during a tick.
+      Engine-internal test uses an inline `StubSource` to keep core
+      tests independent of the module.
 - [ ] Migrate `Game.runSystems()` to drive a `ManualTickSource`.
       Verify: full test suite stays green; no observable roguelike
       behaviour change.
