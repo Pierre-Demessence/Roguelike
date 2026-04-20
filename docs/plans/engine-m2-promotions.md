@@ -58,16 +58,16 @@ status at the end of rung 3:
   - [x] Unit tests: populated world becomes empty; `nextId` resets; spatial index cleared; subsequent `createEntity()` returns 0.
   - [x] Migrate Snake `resetGame()` (the 6-line explicit-clear block), Asteroids, Platformer to use `world.clearAll()` instead of per-store clears.
 
-- [ ] **C. Spatial projection utilities**
-  - [ ] Create `packages/ecs/src/modules/spatial/projections.ts`.
-  - [ ] Export:
+- [x] **C. Spatial projection utilities**
+  - [x] Create `packages/ecs/src/modules/spatial/projections.ts`.
+  - [x] Export:
     - `cellOfPoint(x: number, y: number, cellSize: number): { x: number; y: number }`
     - `cellsForAabb(x: number, y: number, w: number, h: number, cellSize: number): Iterable<{x:number;y:number}>` (generator)
     - `cellsForCircle(cx: number, cy: number, r: number, cellSize: number): Iterable<{x:number;y:number}>` (generator, bounding-box of the circle)
-  - [ ] Re-export via `modules/spatial/index.ts`.
-  - [ ] Unit tests for each function: origin cells, negative coords (floor semantics), AABB spanning 2x2 cells, circle with r smaller than cellSize.
-  - [ ] Migrate Asteroids: replace its local `cellOf` with `cellOfPoint` (imported).
-  - [ ] Migrate Platformer: replace its local `cellOf` + `cellsForAabb` with the imports.
+  - [x] Re-export via `modules/spatial/index.ts`.
+  - [x] Unit tests for each function: origin cells, negative coords (floor semantics), AABB spanning 2x2 cells, circle with r smaller than cellSize.
+  - [x] Migrate Asteroids: replace its local `cellOf` with `cellOfPoint` (imported).
+  - [x] Migrate Platformer: replace its local `cellOf` + `cellsForAabb` with the imports.
 
 - [ ] **D. `simpleComponent<T>` helper**
   - [ ] Add to `packages/ecs/src/component-store.ts` (or a sibling) a helper:
