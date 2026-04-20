@@ -46,6 +46,10 @@ export function HudStrip() {
         $
         {status.gold}
       </span>
+      <span class={styles.turn}>
+        T:
+        {status.turnNumber}
+      </span>
       <span class={styles.time}>{status.gameTime}</span>
     </div>
   );

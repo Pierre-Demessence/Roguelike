@@ -94,6 +94,7 @@ export interface PlayerStatus {
   raceName: string;
   str: number;
   totalArmor: number;
+  turnNumber: number;
   wil: number;
   equipment: {
     amulet: EquipmentSlotInfo;

@@ -215,6 +215,7 @@ export class Game {
       gameSeconds: this.gameSeconds,
       log: this.log,
       playerId: this.playerId,
+      turnNumber: this.turnNumber,
       world: this.world,
     })));
     offs.push(this.events.on('DamageTaken', (event) => {
@@ -641,6 +642,7 @@ export class Game {
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
       gameSeconds: this.gameSeconds,
+      turnNumber: this.turnNumber,
     });
     flushLogSignal(this.log);
 
@@ -1106,6 +1108,7 @@ export class Game {
         characterName: this.characterOptions?.name ?? '',
         dungeonLevel: this.dungeonLevel,
         gameSeconds: this.gameSeconds,
+        turnNumber: this.turnNumber,
       });
       return;
     }

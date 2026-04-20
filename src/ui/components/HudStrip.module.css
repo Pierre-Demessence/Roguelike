@@ -64,6 +64,10 @@
   color: #fd0;
 }
 
+.turn {
+  color: #ccc;
+}
+
 .time {
   color: #aaa;
 }

@@ -114,6 +114,7 @@ export interface BuildPlayerStatusOpts {
   characterName: string;
   dungeonLevel: number;
   gameSeconds: number;
+  turnNumber: number;
 }
 
 export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildPlayerStatusOpts): PlayerStatus | null {
@@ -158,6 +159,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
     gameTime: formatGameTime(opts.gameSeconds, DEFAULT_TIME_CONFIG),
     gold: world.fighters.get(playerId)?.gold ?? 0,
     inventoryItems,
+    turnNumber: opts.turnNumber,
     equipment: base.equipment ?? {
       amulet: EMPTY_SLOT,
       body: EMPTY_SLOT,
@@ -196,6 +198,7 @@ export interface UiSyncContext {
   gameSeconds: number;
   log: MessageLog;
   playerId: EntityId;
+  turnNumber: number;
   world: World;
 }
 

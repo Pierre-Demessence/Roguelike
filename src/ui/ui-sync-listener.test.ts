@@ -58,6 +58,7 @@ describe('buildPlayerStatus', () => {
       characterName: 'Hero',
       dungeonLevel: 1,
       gameSeconds: 0,
+      turnNumber: 0,
     });
     expect(result).toBeNull();
   });
@@ -73,6 +74,7 @@ describe('buildPlayerStatus', () => {
       characterName: 'Test Hero',
       dungeonLevel: 3,
       gameSeconds: 600,
+      turnNumber: 7,
     });
 
     expect(status).not.toBeNull();
@@ -80,6 +82,7 @@ describe('buildPlayerStatus', () => {
     expect(status!.dungeonLevel).toBe(3);
     expect(status!.gold).toBe(42);
     expect(status!.gameTime).toBeTruthy();
+    expect(status!.turnNumber).toBe(7);
     expect(status!.inventoryItems).toEqual([]);
     expect(status!.equipment).toBeTruthy();
     expect(status!.equipment.mainHand.name).toBeNull();
@@ -106,6 +109,7 @@ describe('buildPlayerStatus', () => {
       characterName: 'Hero',
       dungeonLevel: 1,
       gameSeconds: 0,
+      turnNumber: 0,
     });
 
     expect(status!.inventoryItems).toHaveLength(1);
@@ -207,6 +211,7 @@ describe('registerUiSyncListeners', () => {
       gameSeconds: 300,
       log,
       playerId,
+      turnNumber: 4,
       world,
     }));
 
@@ -217,6 +222,7 @@ describe('registerUiSyncListeners', () => {
     expect(playerStatus.value!.characterName).toBe('Test Hero');
     expect(playerStatus.value!.hp).toBe(15);
     expect(playerStatus.value!.dungeonLevel).toBe(2);
+    expect(playerStatus.value!.turnNumber).toBe(4);
   });
 
   it('flushes dirty log on TurnCompleted', () => {
@@ -235,6 +241,7 @@ describe('registerUiSyncListeners', () => {
       gameSeconds: 0,
       log,
       playerId,
+      turnNumber: 1,
       world,
     }));
 
@@ -266,6 +273,7 @@ describe('registerUiSyncListeners', () => {
       gameSeconds: 0,
       log,
       playerId,
+      turnNumber: 1,
       world,
     }));
 
@@ -286,23 +294,28 @@ describe('registerUiSyncListeners', () => {
       .build();
 
     let dungeonLevel = 1;
+    let turnNumber = 1;
     registerUiSyncListeners(events, () => ({
       characterName: 'Hero',
       dungeonLevel,
       gameSeconds: 0,
       log,
       playerId,
+      turnNumber,
       world,
     }));
 
     events.emit({ turnNumber: 1, type: 'TurnCompleted' });
     events.flush();
     expect(playerStatus.value!.dungeonLevel).toBe(1);
+    expect(playerStatus.value!.turnNumber).toBe(1);
 
     dungeonLevel = 2;
+    turnNumber = 2;
     events.emit({ turnNumber: 2, type: 'TurnCompleted' });
     events.flush();
     expect(playerStatus.value!.dungeonLevel).toBe(2);
+    expect(playerStatus.value!.turnNumber).toBe(2);
   });
 });
 

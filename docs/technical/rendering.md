@@ -52,7 +52,9 @@ gaps to the canvas.
 - Z-index range: panels 1–9 (re-normalized at max), overlays 10+.
 - Keyboard shortcuts: `i` (inventory), `c` (status), `` ` `` (message log) —
   handled in `panel-keys.ts`, separate from game input.
-- HUD strip (`HudStrip.tsx`): always-visible, non-closable HP/MP/Depth bar at bottom.
+- HUD strip (`HudStrip.tsx`): always-visible, non-closable HP/MP/Depth/Gold/Turn/Time bar at bottom.
+  Values come from `playerStatus` signal snapshots populated by `registerUiSyncListeners`
+  on `TurnCompleted` events.
 - ARIA `role="dialog"` and `aria-label` on each panel for accessibility.
 
 ### Rationale
