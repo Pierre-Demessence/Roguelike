@@ -83,49 +83,19 @@ export class World extends EcsWorld {
 
   /** Return the first alive blocking entity at (x,y), or undefined if the tile is clear. */
   getBlockingAt(x: number, y: number): EntityId | undefined {
-    const cell = this.spatial.getAt(x, y);
-    if (!cell)
-      return undefined;
-    for (const id of cell) {
-      if (this.blockers.has(id) && !this.dead.has(id))
-        return id;
-    }
-    return undefined;
+    return this.spatial.findFirstAt(x, y, id => this.blockers.has(id) && !this.dead.has(id));
   }
 
   getGoldAt(x: number, y: number): EntityId | undefined {
-    const cell = this.spatial.getAt(x, y);
-    if (!cell)
-      return undefined;
-    for (const id of cell) {
-      if (this.goldDrops.has(id))
-        return id;
-    }
-    return undefined;
+    return this.spatial.findFirstAt(x, y, id => this.goldDrops.has(id));
   }
 
   getItemsAt(x: number, y: number): EntityId[] {
-    const cell = this.spatial.getAt(x, y);
-    if (!cell)
-      return [];
-    const result: EntityId[] = [];
-    for (const id of cell) {
-      if (this.itemInfos.has(id) && !this.dead.has(id)) {
-        result.push(id);
-      }
-    }
-    return result;
+    return this.spatial.findAt(x, y, id => this.itemInfos.has(id) && !this.dead.has(id));
   }
 
   isOccupied(x: number, y: number): boolean {
-    const cell = this.spatial.getAt(x, y);
-    if (!cell)
-      return false;
-    for (const id of cell) {
-      if (!this.dead.has(id))
-        return true;
-    }
-    return false;
+    return this.spatial.findFirstAt(x, y, id => !this.dead.has(id)) !== undefined;
   }
 
   private transferItem(itemId: EntityId, from: World): void {
