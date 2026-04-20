@@ -92,7 +92,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - 10 new tests under `describe('phases', ...)` cover phase ordering, within-phase DAG, missing/extra/unknown phases, cross-phase edges (both directions), duplicate-phase-name, cycle detection within a phase, and the `order` property.
 - Roguelike callers unchanged — they still use the zero-args constructor. Phase adoption is opt-in.
 
-### A5. Declared component reads/writes
+### A5. Declared component reads/writes ✅ DONE
 
 | | |
 |---|---|
@@ -101,6 +101,14 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Effort** | Mid — ~120 lines. |
 | **Unlocks** | Foundation for parallel system execution (Web Workers), stricter dependency checking. |
 | **Dependencies** | Scheduler (done), archetype cache (roadmap 3.1) is synergistic. |
+
+**Implementation notes (done):**
+
+- Added optional `reads?: readonly ComponentRef[]` and `writes?: readonly ComponentRef[]` to `SchedulableSystem`. `ComponentRef` is a minimal `{ readonly name: string }` shape — `ComponentDef<T>` satisfies it, so systems usually just pass the same definitions they register.
+- Metadata only — zero runtime cost in production. In DEV mode (`import.meta.env.DEV`), `build()` walks the sorted order and emits a single `console.warn` per implicit read→write edge.
+- The check does a transitive-closure pass over `runAfter`/`runBefore` edges and then walks the sorted order tracking the most recent writer per component. A reader that sees a prior writer not in its predecessor set triggers the warning.
+- Self-writes are skipped (a read+write on the same system doesn't warn about itself), and unrelated components never warn.
+- 6 new tests cover: clean runAfter chain, missing dependency warns, transitive chain, runBefore from the writer side, unrelated components ignored, self read+write skipped.
 
 ### A6. System lifecycle hooks ✅ DONE
 
