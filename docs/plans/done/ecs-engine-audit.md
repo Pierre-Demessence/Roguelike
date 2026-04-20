@@ -1,22 +1,22 @@
 ---
 title: ECS Engine Audit — Improvements & Engine/Game Separation
 created: 2026-04-17
-status: backlog
+status: done
 priority: medium
 tags: [ecs, architecture, audit, engine-purity, technical-debt]
 ---
 
 # ECS Engine Audit
 
-A catalog of improvements identified while auditing [src/ecs/](../../src/ecs),
-[src/game/world.ts](../../src/game/world.ts), [src/game/game.ts](../../src/game/game.ts),
-the systems layer, and [packages/ecs/docs/](../../packages/ecs/docs).
+A catalog of improvements identified while auditing [src/ecs/](../../../src/ecs),
+[src/game/world.ts](../../../src/game/world.ts), [src/game/game.ts](../../../src/game/game.ts),
+the systems layer, and [packages/ecs/docs/](../../../packages/ecs/docs).
 
 This complements:
 
-- [docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md) —
+- [docs/roadmap/architecture-roadmap.md](../../roadmap/architecture-roadmap.md) —
   the original Tier 1-4 roadmap (most items complete).
-- [docs/plans/ecs-purity-audit.md](ecs-purity-audit.md) — earlier purity audit
+- [docs/plans/done/ecs-purity-audit.md](ecs-purity-audit.md) — earlier purity audit
   focused on singleton `playerId` and UI sync (implemented).
 
 The items below are **additional** to both of those documents. None are bugs;
@@ -143,7 +143,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 
 | | |
 |---|---|
-| **Problem** | `EntityTemplate` is flat. [src/content/builders.ts](../../src/content/builders.ts) manually merges race + class + base stats into creature templates — no prefab inheritance or mixin in the engine. |
+| **Problem** | `EntityTemplate` is flat. [src/content/builders.ts](../../../src/content/builders.ts) manually merges race + class + base stats into creature templates — no prefab inheritance or mixin in the engine. |
 | **Solution** | `composeTemplates(...templates): EntityTemplate` in `src/ecs/template.ts` — shallow-merge component data by name (later wins), union tags, take name from the last template. |
 | **Effort** | Short — ~40 lines + tests. |
 | **Unlocks** | Cleaner content builders, mod-friendly template overrides. |
@@ -179,7 +179,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 
 | | |
 |---|---|
-| **Problem** | [src/persistence/migrations.ts](../../src/persistence/migrations.ts) registers world-wide migrations keyed by `SAVE_VERSION`. Renaming one field in `FighterDef` forces writing a full-world migration that touches the entire save blob. |
+| **Problem** | [src/persistence/migrations.ts](../../../src/persistence/migrations.ts) registers world-wide migrations keyed by `SAVE_VERSION`. Renaming one field in `FighterDef` forces writing a full-world migration that touches the entire save blob. |
 | **Solution** | Let `ComponentDef<T>` declare its own `version: number` and `migrations: Record<fromVersion, (raw) => raw>`. `ComponentStore.fromSerialized` applies them transparently before `def.deserialize`. |
 | **Effort** | Mid — ~120 lines + `component-store.test.ts` migration coverage. |
 | **Unlocks** | Localized schema evolution; removes the "migrations are all-or-nothing" friction before real saves ship. |
@@ -194,20 +194,18 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - World-level migrations in `src/persistence/migrations.ts` remain available for cross-component structural changes; per-component migrations handle the common localized case.
 - 8 new tests cover: shape switch, legacy-array migration chain, single-step migration, pass-through when versions match, missing-step error, future-version error, round-trip.
 
-### A11. Entity-ID remapping on import — **not pursued**
+### A11. Entity-ID remapping on import — **deferred**
+
+Spun out into its own plan: [ecs-entity-id-remapping.md](../ecs-entity-id-remapping.md) (status: `deferred`). See that plan for problem, proposed solution, and trigger conditions for reopening. Summary: no concrete driver today — none of the prototype ladder needs cross-world entity merging.
 
 | | |
 |---|---|
-| **Problem** | Serialization writes `[id, value]` tuples per store. Loading a save into a different world or merging two saves (rare, but real for "templates as saves" workflows) needs ID remapping. |
-| **Solution** | Optional `loadJSON(data, { remap: Map<oldId, newId> })` path. |
-| **Effort** | Mid — ~100 lines. |
-| **Status** | **Skipped until a concrete driver appears.** Neither the current roguelike nor any prototype on the [prototype-games-roadmap ladder](../roadmap/prototype-games-roadmap.md) (Snake, Asteroids, platformer, 3D, networked pong) needs to merge or import entity graphs — each spawns its own fresh world. Revisit if mod-import, save-slot merging, or multiplayer world-join becomes a real feature. Also listed in the "Items NOT Pursued" section below. |
 | **Dependencies** | **B1** (generic World). |
 
 ### A12. Already on the roadmap
 
 These are identified but unchecked in
-[docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md):
+[docs/roadmap/architecture-roadmap.md](../../roadmap/architecture-roadmap.md):
 
 - **3.1** Archetype cache
 - **3.2** Entity pooling + generation counter
@@ -222,7 +220,7 @@ No new plan needed — tracked elsewhere.
 
 ## Section B — Engine/Game Separation (ECS purity)
 
-[packages/ecs/docs/README.md](../../packages/ecs/docs/README.md) states
+[packages/ecs/docs/README.md](../../../packages/ecs/docs/README.md) states
 `src/ecs/` primitives have **zero imports from game-specific code**, but the
 current `World` in `src/game/world.ts` imports every game component and tag.
 Most of what it does **is** project-agnostic and should live in `src/ecs/`.
@@ -236,7 +234,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Mid — ~300 lines, mostly code motion. |
 | **Unlocks** | A7, A9, A11, B2, B3, B4, B6, B8. Foundational. |
 | **Dependencies** | None. |
-| **Plan** | [docs/plans/done/ecs-generic-world.md](done/ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
+| **Plan** | [docs/plans/done/ecs-generic-world.md](ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
 
 ### B2. Generic entity transfer ✅ DONE
 
@@ -260,7 +258,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
 | | |
 |---|---|
-| **Problem** | `EventBus` lives on `World` but must survive world swaps during level transitions — [src/game/game.ts](../../src/game/game.ts) does `this.world.events = oldWorld.events;` (a leaky hack). |
+| **Problem** | `EventBus` lives on `World` but must survive world swaps during level transitions — [src/game/game.ts](../../../src/game/game.ts) does `this.world.events = oldWorld.events;` (a leaky hack). |
 | **Solution** | Move the session-level `EventBus` up to `Game`; pass it via `TurnContext`. Each `World` may still have a short-lived lifecycle bus if A3 is adopted (for engine-internal events). |
 | **Effort** | Short — ~60 lines, mostly call-site changes. |
 | **Unlocks** | Clean world lifecycle, no leaky `events =` reassignment. |
@@ -284,7 +282,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Mid — shipped in two commits (engine split + game migration). |
 | **Unlocks** | Real-time/fixed-step/hybrid prototypes (just swap `TickSource`). Clean atomic tick semantics. |
 | **Dependencies** | **B1**, B3 — both done. |
-| **Plan** | See [docs/plans/done/tick-runner-and-source.md](done/tick-runner-and-source.md). |
+| **Plan** | See [docs/plans/done/tick-runner-and-source.md](tick-runner-and-source.md). |
 | **GP alignment** | Step 4 of the general-purpose roadmap (M2) — done in the same cut. |
 
 ### B5. Turn-cycler utility ✅ DONE
@@ -296,13 +294,13 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Short — ~60 lines. |
 | **Unlocks** | Reusable turn-cycling for any tag-driven turn model; testable in isolation. |
 | **Dependencies** | **B1**. Independent of B4 / M2. |
-| **Plan** | See [docs/plans/done/turn-cycler.md](done/turn-cycler.md). |
+| **Plan** | See [docs/plans/done/turn-cycler.md](turn-cycler.md). |
 | **GP alignment** | A real-time prototype (Snake, Asteroids) uses none of this. Keeping it out of `packages/ecs/src/` root preserves the layer contract: core = domain-neutral, modules = opt-in. |
 
 **Implementation notes (done):**
 
 - Added `packages/ecs/src/modules/turn-based/turn-cycler.ts` exporting `TurnCycler` and `TurnCyclerTags`. Parameterized by three tag defs (`controlled`, `activeTurn`, optional `cameraTarget`). Exposes `activeEntityId`, `allControlledEntitiesActed`, and `advance(): boolean` with the same semantics as the inlined `Game` methods it replaces.
-- Landed as a **first-class opt-in module** under `packages/ecs/src/modules/turn-based/`, exported via the `@pierre/ecs/modules/turn-based` subpath (plan's Option B). The package uses a wildcard subpath (`@pierre/ecs/modules/*`) so additional modules (spatial, time, input, render, …) drop in with zero config churn. This aligns with the [general-purpose-ecs-roadmap.md](../roadmap/general-purpose-ecs-roadmap.md) Module Catalog shape (core stays domain-neutral; genre-specific helpers ship as opt-in modules under `src/modules/`). Consumers pay for it only when they import it.
+- Landed as a **first-class opt-in module** under `packages/ecs/src/modules/turn-based/`, exported via the `@pierre/ecs/modules/turn-based` subpath (plan's Option B). The package uses a wildcard subpath (`@pierre/ecs/modules/*`) so additional modules (spatial, time, input, render, …) drop in with zero config churn. This aligns with the [general-purpose-ecs-roadmap.md](../../roadmap/general-purpose-ecs-roadmap.md) Module Catalog shape (core stays domain-neutral; genre-specific helpers ship as opt-in modules under `src/modules/`). Consumers pay for it only when they import it.
 - Refactored `Game.advanceTurn` / `allControlledEntitiesActed` / `getActiveEntityId` to one-line delegations via a private `makeTurnCycler()` helper that rebuilds the cycler per call — captures 3 tag-store refs; no invalidation logic needed on world swaps.
 - Added `./turn-based` to the `@pierre/ecs` package exports and to the TS/vite/vitest path aliases.
 - 7 new tests in `packages/ecs/src/modules/turn-based/turn-cycler.test.ts` cover: empty controlled set, single entity no-op, multi-entity round-robin, camera-target lockstep, camera-target absent, ghost active entity, mid-round entity addition. Tests use `@pierre/ecs/test-utils` for engine-local setup (zero game-layer imports).
@@ -337,7 +335,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
 | | |
 |---|---|
-| **Problem** | [src/test/helpers.ts](../../src/test/helpers.ts) is game-specific (`EntityBuilder.fighter()`, `.renderable()`). Engine-level tests in `src/ecs/` can't reuse it without pulling in game components. |
+| **Problem** | [src/test/helpers.ts](../../../src/test/helpers.ts) is game-specific (`EntityBuilder.fighter()`, `.renderable()`). Engine-level tests in `src/ecs/` can't reuse it without pulling in game components. |
 | **Solution** | Add a generic `createTestWorld<Defs>()` + generic `EntityBuilder<Defs>` in `src/ecs/test-utils.ts` (or `src/ecs/__tests__/`). The game helper in `src/test/` builds on top. |
 | **Effort** | Mid — ~120 lines. |
 | **Unlocks** | Engine-only unit tests that don't require game setup. |
@@ -350,22 +348,19 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - The game-layer helper in `src/test/helpers.ts` keeps its ergonomic sugar (`.fighter()`, `.renderable()`, `.tagged('player')`) — it just doesn't need to be reinvented for the next game using the engine; that game can either use `GenericEntityBuilder` directly or subclass it.
 - 7 new tests in `packages/ecs/src/test-utils.test.ts` cover empty world, registration, `with` + `tag` chaining, id accessor, and pre-created ids.
 
-### B9. Visibility as a component (design decision)
+### B9. Visibility as a component — **deferred**
+
+Spun out into its own plan: [ecs-visibility-as-component.md](../ecs-visibility-as-component.md) (status: `deferred`). See that plan for problem statement, proposed `Vision` component design, unlocks, and trigger conditions. Summary: controversial design decision with no current gameplay need.
 
 | | |
 |---|---|
-| **Problem** | FOV system writes to `map.tiles[y][x].visible` — tightly couples FOV to the map structure. Visibility is effectively a per-entity property hiding inside the map. |
-| **Solution (proposed)** | Extract visibility into a `Vision` component on the perceiver (bitset of visible tiles). FOV becomes a real component-writing system; rendering reads the component. |
-| **Effort** | Long — ~300 lines + rendering changes; affects save format. |
-| **Unlocks** | Per-entity FOV (pets, allies, security cameras), saveable exploration state per character. |
-| **Dependencies** | None, but controversial — currently a design decision, not a clear win. Listed for completeness. |
-| **Status** | **Not scheduled** — revisit if multi-entity FOV is required. |
+| **Dependencies** | None. Requires save-format migration when adopted. |
 
 ### B10. Documentation alignment ✅ DONE
 
 | | |
 |---|---|
-| **Problem** | [docs/technical/ecs/README.md](../technical/ecs/README.md) claims "zero imports from game-specific code", but `World` (the orchestrator) lives in `src/game/` and violates the spirit because no generic `World` exists in the engine. |
+| **Problem** | [docs/technical/ecs/README.md](../../technical/ecs/README.md) claims "zero imports from game-specific code", but `World` (the orchestrator) lives in `src/game/` and violates the spirit because no generic `World` exists in the engine. |
 | **Solution** | After B1 lands, add `docs/technical/ecs/world.md` documenting the generic `World` API. Update `docs/technical/world.md` to clarify it documents the game subclass. Update `docs/architecture.md` and `docs/agent/README.md` as needed. |
 | **Effort** | Short — included in B1 Phase 4. |
 | **Unlocks** | Docs match reality. |
@@ -377,13 +372,13 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
 Status mirrors the item sections above — ticked here for quick scan.
 
-1. - [x] **B1** ([ecs-generic-world.md](done/ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
+1. - [x] **B1** ([ecs-generic-world.md](ecs-generic-world.md)) — foundational, unblocks B2 / B3 / B4 / B6 / B7 / B8 / B10 + A7 / A9 / A11. Mid effort, mostly code motion. *(done — commit c42c688)*
 2. - [x] **A1** (multi-observer hooks) + **A2** (deferred destroy) — tiny, high leverage, unblock A3 and plugins.
 3. - [x] **B3** (event-bus ownership) — cleaned up the world-swap hack.
-4. - [x] **B4** + **M2** (TickRunner + TickSource) ([done/tick-runner-and-source.md](done/tick-runner-and-source.md)) — atomic tick ceremony in core, concrete sources in `modules/tick/`, game migrated to `ManualTickSource`.
+4. - [x] **B4** + **M2** (TickRunner + TickSource) ([done/tick-runner-and-source.md](tick-runner-and-source.md)) — atomic tick ceremony in core, concrete sources in `modules/tick/`, game migrated to `ManualTickSource`.
 5. - [x] **A3** (lifecycle events) — small after A1, enables dev inspector (roadmap 4.2) and plugins (roadmap 4.4).
 6. - [x] **A10** (per-component migrations) — removes "migrations are all-or-nothing" friction before real saves ship.
-7. - [x] **M1** ([done/ecs-spatial-abstraction.md](done/ecs-spatial-abstraction.md)) — `SpatialStructure<TPos>` interface in core; `HashGrid2D` moved to `modules/spatial/`; `enableSpatial(def, structure?)` accepts any backend.
+7. - [x] **M1** ([done/ecs-spatial-abstraction.md](ecs-spatial-abstraction.md)) — `SpatialStructure<TPos>` interface in core; `HashGrid2D` moved to `modules/spatial/`; `enableSpatial(def, structure?)` accepts any backend.
 8. - [ ] Remaining roadmap Tier 3 / Tier 4 items (see A12).
 
 > Convention: when an item lands, tick its box here AND mark the item section above
@@ -394,8 +389,8 @@ Status mirrors the item sections above — ticked here for quick scan.
 
 ## Items NOT Pursued (reasoning recorded)
 
-- **B9** (visibility as component) — design controversy, no current gameplay need.
-- **A11** (entity-ID remapping on import) — no concrete use case yet. Validated against the [prototype-games-roadmap ladder](../roadmap/prototype-games-roadmap.md): none of the planned prototypes (Snake, Asteroids, platformer, 3D, networked pong) need cross-world entity merging — each spawns its own fresh world. Revisit only when mod-import, save-slot merging, or multiplayer world-join becomes a concrete feature.
+- **B9** (visibility as component) — design controversy, no current gameplay need. Spun out into [ecs-visibility-as-component.md](../ecs-visibility-as-component.md) (status: deferred) so the detail isn't lost when this audit archives.
+- **A11** (entity-ID remapping on import) — no concrete use case yet. Validated against the [prototype-games-roadmap ladder](../../roadmap/prototype-games-roadmap.md): none of the planned prototypes (Snake, Asteroids, platformer, 3D, networked pong) need cross-world entity merging — each spawns its own fresh world. Spun out into [ecs-entity-id-remapping.md](../ecs-entity-id-remapping.md) (status: deferred). Revisit only when mod-import, save-slot merging, or multiplayer world-join becomes a concrete feature.
 - Moving `dungeonLevel` / `turnNumber` / `killCount` into ECS as resource
   singletons — already assessed as "reasonable as-is" in
   [ecs-purity-audit.md Category B](ecs-purity-audit.md).
@@ -404,8 +399,8 @@ Status mirrors the item sections above — ticked here for quick scan.
 
 ## Related Documents
 
-- [docs/plans/ecs-generic-world.md](ecs-generic-world.md) — implementation plan for **B1**.
-- [docs/plans/ecs-purity-audit.md](ecs-purity-audit.md) — earlier audit (singleton `playerId`, UI sync) — implemented.
-- [docs/roadmap/architecture-roadmap.md](../roadmap/architecture-roadmap.md) — original Tier 1-4 roadmap.
-- [packages/ecs/docs/README.md](../../packages/ecs/docs/README.md) — engine primitives index.
-- [docs/technical/world.md](../technical/world.md) — current (pre-split) World doc.
+- [docs/plans/done/ecs-generic-world.md](ecs-generic-world.md) — implementation plan for **B1**.
+- [docs/plans/done/ecs-purity-audit.md](ecs-purity-audit.md) — earlier audit (singleton `playerId`, UI sync) — implemented.
+- [docs/roadmap/architecture-roadmap.md](../../roadmap/architecture-roadmap.md) — original Tier 1-4 roadmap.
+- [packages/ecs/docs/README.md](../../../packages/ecs/docs/README.md) — engine primitives index.
+- [docs/technical/world.md](../../technical/world.md) — current (pre-split) World doc.

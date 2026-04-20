@@ -360,7 +360,7 @@ Once public:
   **aspirational** layered architecture (Core / Modules / App). This
   strategy is the **distribution** counterpart: once the engine is cleanly
   layered, this document is how you ship it.
-- [../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md) — catalog of
+- [../plans/done/ecs-engine-audit.md](../plans/done/ecs-engine-audit.md) — catalog of
   22 concrete engine improvements (A1-A12, B1-B10).
 - [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) — detailed
   plan for B1. **Phase 0 of this release strategy should be folded into

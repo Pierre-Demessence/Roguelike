@@ -78,7 +78,7 @@ ordered by *how many* assumptions each step breaks.
 
 After each prototype: what engine API was missing, what was awkward, what
 was surprising. The postmortem feeds back into
-[ecs-engine-audit.md](../plans/ecs-engine-audit.md) and
+[ecs-engine-audit.md](../plans/done/ecs-engine-audit.md) and
 [general-purpose-ecs-roadmap.md](general-purpose-ecs-roadmap.md).
 
 ---
@@ -454,7 +454,7 @@ Each prototype rung **depends on** certain audit items being done, and
   target layering these prototypes validate.
 - [architecture-roadmap.md](architecture-roadmap.md) — short-horizon engine
   improvements. Most prototypes depend on one or more of its items.
-- [../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md) — concrete
+- [../plans/done/ecs-engine-audit.md](../plans/done/ecs-engine-audit.md) — concrete
   audit items (A1-A12, B1-B10); postmortems from each prototype feed back
   here.
 - [ecs-engine-public-release-strategy.md](ecs-engine-public-release-strategy.md)

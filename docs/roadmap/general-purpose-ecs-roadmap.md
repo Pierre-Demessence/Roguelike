@@ -15,7 +15,7 @@ post_date: 2026-04-17
 
 A long-horizon companion to
 [architecture-roadmap.md](architecture-roadmap.md) and
-[../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md).
+[../plans/done/ecs-engine-audit.md](../plans/done/ecs-engine-audit.md).
 
 ### Status
 
@@ -140,7 +140,7 @@ Query methods return `Iterable<EntityId>` (minimum contract, lazy-backend friend
 
 ### M2. Time / Ticker ✅ DONE
 
-Shipped as a two-layer split: core owns `TickInfo` + `TickSource` interfaces and the universal `TickRunner`; concrete sources live in `@pierre/ecs/modules/tick`. See [ecs-engine-audit.md B4](../plans/ecs-engine-audit.md#b4-extract-tickrunner-from-gameruns-systems--done) and [done/tick-runner-and-source.md](../plans/done/tick-runner-and-source.md).
+Shipped as a two-layer split: core owns `TickInfo` + `TickSource` interfaces and the universal `TickRunner`; concrete sources live in `@pierre/ecs/modules/tick`. See [ecs-engine-audit.md B4](../plans/done/ecs-engine-audit.md#b4-extract-tickrunner-from-gameruns-systems--done) and [done/tick-runner-and-source.md](../plans/done/tick-runner-and-source.md).
 
 **Interface** (`@pierre/ecs/tick-source`):
 
@@ -340,7 +340,7 @@ For anyone considering which layering to actually copy:
 - [architecture-roadmap.md](architecture-roadmap.md) — **short-horizon**
   improvements to the current engine, most already done. Tier 1-4 work
   fits inside "Step 2" of this document.
-- [../plans/ecs-engine-audit.md](../plans/ecs-engine-audit.md) — catalog of
+- [../plans/done/ecs-engine-audit.md](../plans/done/ecs-engine-audit.md) — catalog of
   22 concrete items (A1-A12, B1-B10). This document is the
   **longer-horizon framing**; the audit items are the **near-term steps**.
 - [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) — concrete
