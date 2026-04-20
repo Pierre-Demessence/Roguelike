@@ -1,6 +1,10 @@
+import type { GameEvent } from '@/types/events';
+
+import { EventBus } from '@pierre/ecs';
 import { describe, expect, it } from 'vitest';
 
-import { buildDamageDetail } from '@/game/combat-log-listener';
+import { buildDamageDetail, registerCombatLogListeners } from '@/game/combat-log-listener';
+import { MessageLog } from '@/ui/message-log';
 
 describe('buildDamageDetail', () => {
   const base = {
@@ -218,5 +222,47 @@ describe('buildDamageDetail', () => {
   it('rounds hit chance', () => {
     expect(detail({ finalDamage: 5, hitChance: 72.5, preCritDamage: 5, rawDamage: 5 }))
       .toBe('73% hit — 5 dmg');
+  });
+});
+
+describe('registerCombatLogListeners', () => {
+  function emitEntityDied(bus: EventBus<GameEvent>): void {
+    bus.emit({
+      name: 'goblin',
+      entityId: 1,
+      isPlayer: false,
+      killerId: 2,
+      type: 'EntityDied',
+    });
+    bus.flush();
+  }
+
+  it('returns a composite unsubscribe that detaches every handler', () => {
+    const bus = new EventBus<GameEvent>();
+    const log = new MessageLog();
+
+    const detach = registerCombatLogListeners(bus, log);
+    emitEntityDied(bus);
+    expect(log.messages.length).toBe(1);
+
+    detach();
+    emitEntityDied(bus);
+    expect(log.messages.length).toBe(1);
+  });
+
+  it('repeated register/detach does not stack handlers across reloads', () => {
+    const bus = new EventBus<GameEvent>();
+    const log = new MessageLog();
+
+    // Simulate: startNewGame → loadFromState → descend (3 attach cycles).
+    for (let i = 0; i < 3; i++) {
+      const detach = registerCombatLogListeners(bus, log);
+      detach();
+    }
+    const finalDetach = registerCombatLogListeners(bus, log);
+    emitEntityDied(bus);
+    expect(log.messages.length).toBe(1);
+
+    finalDetach();
   });
 });

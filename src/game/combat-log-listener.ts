@@ -85,9 +85,16 @@ export function buildDamageDetail(
   return bypassOnly ? `${trace} (block bypassed)` : trace;
 }
 
-/** Wire up EventBus → MessageLog listeners for all combat/loot/level events. */
-export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): void {
-  bus.on('AttackMissed', (event) => {
+/**
+ * Wire up EventBus → MessageLog listeners for all combat/loot/level events.
+ * Returns a composite unsubscribe function that detaches every registered
+ * handler — call it before re-attaching on a world swap to avoid stacking
+ * duplicate handlers on a Game-lifetime bus.
+ */
+export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: MessageLog): () => void {
+  const offs: Array<() => void> = [];
+
+  offs.push(bus.on('AttackMissed', (event) => {
     const { attackerName, defenderName, hitChance, weaponName } = event;
     log.add(
       `${attackerName} attacks ${defenderName} with ${weaponName} but misses.`,
@@ -98,9 +105,9 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
         importance: 'minor',
       },
     );
-  });
+  }));
 
-  bus.on('DamageTaken', (event) => {
+  offs.push(bus.on('DamageTaken', (event) => {
     const {
       amount,
       attackerName,
@@ -152,34 +159,38 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
       detail,
       importance,
     });
-  });
+  }));
 
-  bus.on('EntityDied', (event) => {
+  offs.push(bus.on('EntityDied', (event) => {
     if (event.isPlayer) {
       log.add('You died!', { category: 'combat', color: '#f00', importance: 'critical' });
     }
     else {
       log.add(`${event.name} is dead!`, { category: 'combat', color: '#fa0', importance: 'important' });
     }
-  });
+  }));
 
-  bus.on('ItemPickedUp', (event) => {
+  offs.push(bus.on('ItemPickedUp', (event) => {
     log.add(`Picked up ${event.itemName}.`, { category: 'loot', color: '#fd0' });
-  });
+  }));
 
-  bus.on('GoldPickedUp', (event) => {
+  offs.push(bus.on('GoldPickedUp', (event) => {
     log.add(`Picked up ${event.amount} gold. (Total: ${event.totalGold})`, { category: 'loot', color: '#fd0' });
-  });
+  }));
 
-  bus.on('ItemUsed', (event) => {
+  offs.push(bus.on('ItemUsed', (event) => {
     log.add(`Used ${event.effectType}.`, { category: 'loot', color: '#fd0' });
-  });
+  }));
 
-  bus.on('LevelChanged', (event) => {
+  offs.push(bus.on('LevelChanged', (event) => {
     log.add(`Descended to dungeon level ${event.newLevel}.`, {
       category: 'system',
       color: '#8df',
       importance: 'important',
     });
-  });
+  }));
+
+  return () => {
+    for (const off of offs) off();
+  };
 }

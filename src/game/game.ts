@@ -63,6 +63,8 @@ export class Game {
   private autoSaveIntervalId: number;
   private characterOptions: CharacterCreationOptions | null = null;
   private currentCharacterId: string | null = null;
+  /** Composite unsubscribe for handlers registered by {@link attachWorldListeners}. Called before re-attaching on a world swap to prevent duplicate-handler accumulation. */
+  private detachWorldListeners: (() => void) | null = null;
   private dungeonLevel = 1;
   private elapsedTime = 0;
   /** Session-level event bus. Owned by Game (not World) so it survives world swaps. */
@@ -200,20 +202,26 @@ export class Game {
   }
 
   private attachWorldListeners(): void {
-    registerCombatLogListeners(this.events, this.log);
-    registerUiSyncListeners(this.events, () => ({
+    // Detach any previously-registered handlers first so repeated calls
+    // (new-game → load save → descend) don't stack duplicate handlers on
+    // the Game-lifetime `this.events` bus.
+    this.detachWorldListeners?.();
+
+    const offs: Array<() => void> = [];
+    offs.push(registerCombatLogListeners(this.events, this.log));
+    offs.push(registerUiSyncListeners(this.events, () => ({
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
       gameSeconds: this.gameSeconds,
       log: this.log,
       playerId: this.playerId,
       world: this.world,
-    }));
-    this.events.on('DamageTaken', (event) => {
+    })));
+    offs.push(this.events.on('DamageTaken', (event) => {
       if (event.entityId === this.playerId && this.autoPath.length > 0)
         this.cancelAutoPath();
-    });
-    this.events.on('EntityDied', (event) => {
+    }));
+    offs.push(this.events.on('EntityDied', (event) => {
       if (!event.isPlayer) {
         this.killCount++;
         this.tryAutoSave();
@@ -224,8 +232,8 @@ export class Game {
         inspectedEntities.value = map;
         closeDynamicPanel(inspectPanelId(event.entityId));
       }
-    });
-    this.events.on('ItemPickedUp', (event) => {
+    }));
+    offs.push(this.events.on('ItemPickedUp', (event) => {
       this.tryAutoSave();
       if (inspectedItems.value.has(event.itemId)) {
         const map = new Map(inspectedItems.value);
@@ -233,7 +241,12 @@ export class Game {
         inspectedItems.value = map;
         closeDynamicPanel(itemPanelId(event.itemId));
       }
-    });
+    }));
+
+    this.detachWorldListeners = () => {
+      for (const off of offs) off();
+      this.detachWorldListeners = null;
+    };
   }
 
   private buildContext(): TurnContext {
@@ -278,6 +291,7 @@ export class Game {
     this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    this.detachWorldListeners?.();
   }
 
   private enterPlayingState(): void {
