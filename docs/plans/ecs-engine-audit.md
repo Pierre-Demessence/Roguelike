@@ -325,7 +325,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Unlocks** | Engine reusable in any turn-based project. |
 | **Dependencies** | **B1** (included in its scope). |
 
-### B8. Generic ECS test helpers
+### B8. Generic ECS test helpers ✅ DONE
 
 | | |
 |---|---|
@@ -334,6 +334,13 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Mid — ~120 lines. |
 | **Unlocks** | Engine-only unit tests that don't require game setup. |
 | **Dependencies** | **B1**. |
+
+**Implementation notes (done):**
+
+- Added `packages/ecs/src/test-utils.ts` exporting `createTestWorld()`, `TestWorld`, `GenericEntityBuilder<W>`, and a convenience `entity(world)`. Also exposed via the `@pierre/ecs/test-utils` subpath export.
+- `GenericEntityBuilder.with(def, value)` sets any component; `.tag(def)` adds any tag. Completely domain-neutral — callers pass the defs they've registered. The builder chains and returns the `EntityId` via `.build()`.
+- The game-layer helper in `src/test/helpers.ts` keeps its ergonomic sugar (`.fighter()`, `.renderable()`, `.tagged('player')`) — it just doesn't need to be reinvented for the next game using the engine; that game can either use `GenericEntityBuilder` directly or subclass it.
+- 7 new tests in `packages/ecs/src/test-utils.test.ts` cover empty world, registration, `with` + `tag` chaining, id accessor, and pre-created ids.
 
 ### B9. Visibility as a component (design decision)
 
