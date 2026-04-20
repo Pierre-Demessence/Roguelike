@@ -51,12 +51,12 @@ status at the end of rung 3:
   - [x] Unit tests: fires N times over M ms (fake timers), `stop()` cancels, re-`start()` resumes, multiple subscribers.
   - [x] Migrate Snake, Asteroids, Platformer `main.ts`: drop the `setInterval` + `ManualTickSource` + manual cleanup; use `new FixedIntervalTickSource(MS)` + `.start()` / `.stop()`.
 
-- [ ] **B. `EcsWorld.clearAll()`**
-  - [ ] Add `clearAll(): void` method on `EcsWorld`.
-  - [ ] Clears every component store, tag store, `destroyQueue`, spatial structure (if enabled), and resets `nextId = 0`.
-  - [ ] Silent (no `EntityDestroyed` lifecycle storm); documented in the JSDoc.
-  - [ ] Unit tests: populated world becomes empty; `nextId` resets; spatial index cleared; subsequent `createEntity()` returns 0.
-  - [ ] Migrate Snake `resetGame()` (the 6-line explicit-clear block), Asteroids, Platformer to use `world.clearAll()` instead of per-store clears.
+- [x] **B. `EcsWorld.clearAll()`**
+  - [x] Add `clearAll(): void` method on `EcsWorld`.
+  - [x] Clears every component store, tag store, `destroyQueue`, spatial structure (if enabled), and resets `nextId = 0`.
+  - [x] Silent (no `EntityDestroyed` lifecycle storm); documented in the JSDoc.
+  - [x] Unit tests: populated world becomes empty; `nextId` resets; spatial index cleared; subsequent `createEntity()` returns 0.
+  - [x] Migrate Snake `resetGame()` (the 6-line explicit-clear block), Asteroids, Platformer to use `world.clearAll()` instead of per-store clears.
 
 - [ ] **C. Spatial projection utilities**
   - [ ] Create `packages/ecs/src/modules/spatial/projections.ts`.
