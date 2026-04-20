@@ -8,6 +8,8 @@ import type { System } from '@/types';
 import type { GameEvent } from '@/types/events';
 
 import { AIDef } from '@/components/ai';
+import { FighterDef } from '@/components/fighter';
+import { PositionDef } from '@/components/position';
 import { resetBlocksForTurn } from '@/mechanics/combat';
 import { MessageLog } from '@/ui/message-log';
 
@@ -143,7 +145,9 @@ function tryMove(
 
 export const aiSystem: System = {
   name: 'AI',
+  reads: [AIDef, PositionDef, FighterDef],
   runAfter: ['PlayerAction'],
+  writes: [PositionDef, FighterDef],
   run(ctx) {
     if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId))
       return;

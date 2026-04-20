@@ -1,6 +1,7 @@
 import type { System, TurnContext } from '@/types';
 import type { WorldAction } from '@/types/actions';
 
+import { EquipmentDef, FighterDef, InventoryDef, PositionDef } from '@/components';
 import { resetBlocksForTurn } from '@/mechanics/combat';
 
 import { executeWorldAction } from './action-executor';
@@ -33,6 +34,8 @@ const WORLD_ACTION_TYPES = new Set<string>([
 /** Consume the pending player action — delegates world actions to the generic executor, handles UI actions locally. */
 export const playerActionSystem: System = {
   name: 'PlayerAction',
+  reads: [PositionDef, FighterDef, InventoryDef, EquipmentDef],
+  writes: [PositionDef, FighterDef, InventoryDef, EquipmentDef],
   run(ctx) {
     const action = ctx.pendingAction;
     if (!action)

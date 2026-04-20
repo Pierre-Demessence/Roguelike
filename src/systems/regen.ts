@@ -1,12 +1,15 @@
 import type { System } from '@/types';
 
+import { FighterDef } from '@/components';
 import { computeRegenRates } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 
 export const regenSystem: System = {
   name: 'Regen',
+  reads: [FighterDef],
   runAfter: ['AI'],
   runBefore: ['FOV'],
+  writes: [FighterDef],
 
   run(ctx) {
     for (const [id, fighter] of ctx.world.fighters) {

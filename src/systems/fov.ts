@@ -1,6 +1,7 @@
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 
+import { FighterDef, PositionDef } from '@/components';
 import { computeCombatStats } from '@/mechanics/combat';
 
 // Recursive shadowcasting FOV — 8 octant multipliers
@@ -83,6 +84,7 @@ function castLight(
 
 export const fovSystem: System = {
   name: 'FOV',
+  reads: [PositionDef, FighterDef],
   runAfter: ['AI'],
   run(ctx) {
     if (!ctx.world.positions.isDirty(ctx.playerId))
