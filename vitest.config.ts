@@ -7,6 +7,7 @@ export default defineConfig({
     alias: [
       // More specific aliases first so `@` doesn't shadow `@pierre/ecs`.
       { find: /^@pierre\/ecs$/, replacement: resolve(__dirname, 'packages/ecs/src/index.ts') },
+      { find: /^@pierre\/ecs\/modules\/(.+)$/, replacement: resolve(__dirname, 'packages/ecs/src/modules/$1/index.ts') },
       { find: /^@pierre\/ecs\/(.*)$/, replacement: resolve(__dirname, 'packages/ecs/src/$1.ts') },
       { find: /^@\/(.*)$/, replacement: resolve(__dirname, 'src/$1') },
     ],

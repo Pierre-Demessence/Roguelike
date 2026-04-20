@@ -8,8 +8,10 @@ import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EventBus } from '@pierre/ecs/event-bus';
+import { TurnCycler } from '@pierre/ecs/modules/turn-based';
 import { Scheduler } from '@pierre/ecs/scheduler';
 
+import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
@@ -123,35 +125,12 @@ export class Game {
    * With only one controlled entity this is a no-op that returns true immediately.
    */
   advanceTurn(): boolean {
-    const controlled = [...this.world.playerControlled];
-    if (controlled.length <= 1)
-      return true;
-
-    const currentActive = this.getActiveEntityId();
-    const idx = controlled.indexOf(currentActive);
-    if (idx === -1)
-      return true;
-    const nextIdx = (idx + 1) % controlled.length;
-
-    this.world.activeTurn.delete(currentActive);
-    this.world.cameraTarget.delete(currentActive);
-
-    const next = controlled[nextIdx]!;
-    this.world.activeTurn.add(next);
-    this.world.cameraTarget.add(next);
-
-    // Wrapped around to first entity → all have acted
-    return nextIdx === 0;
+    return this.makeTurnCycler().advance();
   }
 
   /** True when every PlayerControlled entity has acted this round. */
   allControlledEntitiesActed(): boolean {
-    const controlled = [...this.world.playerControlled];
-    if (controlled.length <= 1)
-      return true;
-    // If ActiveTurnTag is back on the first controlled entity, all have acted
-    const currentActive = this.getActiveEntityId();
-    return controlled[0] === currentActive;
+    return this.makeTurnCycler().allControlledEntitiesActed;
   }
 
   private attachWorldListeners(): void {
@@ -364,8 +343,7 @@ export class Game {
 
   /** Resolve the entity with ActiveTurnTag; falls back to playerId if no tag is set. */
   private getActiveEntityId(): EntityId {
-    const [first] = this.world.activeTurn;
-    return first !== undefined ? first : this.playerId;
+    return this.makeTurnCycler().activeEntityId ?? this.playerId;
   }
 
   getSerializableState(): SaveBlob {
@@ -591,6 +569,15 @@ export class Game {
     if (this.renderer === this.tileRenderer) {
       this.requestRender();
     }
+  }
+
+  /** Build a fresh cycler bound to the current world's tag stores. Cheap — captures 3 refs. */
+  private makeTurnCycler(): TurnCycler {
+    return new TurnCycler(this.world, {
+      activeTurn: ActiveTurnTag,
+      cameraTarget: CameraTargetTag,
+      controlled: PlayerControlledTag,
+    });
   }
 
   private maybeAutoSave(): void {
