@@ -240,6 +240,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Dependencies** | **B1**. |
 
 **Implementation notes (done):**
+
 - `EcsWorld.transferEntity(id, from, componentNames?)` copies all registered components by default (or a filtered subset), deep-cloning each value via `structuredClone` so the two worlds never share references.
 - Preserves the entity id and bumps `nextId` to avoid collisions with later `createEntity()` calls.
 - Tags are explicitly NOT transferred — the audit called that out as application-semantic, so the game layer owns tag handling.
@@ -289,7 +290,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Plan** | See [docs/plans/turn-cycler.md](turn-cycler.md) (draft). |
 | **GP alignment** | A real-time prototype (Snake, Asteroids) uses none of this. Keeping it out of `packages/ecs/src/` root preserves the layer contract: core = domain-neutral, modules = opt-in. |
 
-### B6. Predicate-based spatial lookups
+### B6. Predicate-based spatial lookups ✅ DONE
 
 | | |
 |---|---|
@@ -298,6 +299,12 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Effort** | Short — ~40 lines. |
 | **Unlocks** | Reusable positional queries for any predicate; decouples engine from game tag semantics. |
 | **Dependencies** | **B1**. |
+
+**Implementation notes (done):**
+
+- Added `SpatialIndex.findAt(x, y, predicate): EntityId[]` and `findFirstAt(x, y, predicate): EntityId | undefined`. Both accept any `(id: EntityId) => boolean` predicate — the spatial index itself stays ignorant of what a "blocker" or "item" is.
+- Refactored the 4 game wrappers in `src/game/world.ts` (`getBlockingAt`, `getGoldAt`, `getItemsAt`, `isOccupied`) to one-liners calling `findFirstAt` / `findAt` with their game-specific predicate. The game-semantic layer (blocker tag, item info component, dead-tag filter) stays in the game subclass, but the positional scan now lives in the engine.
+- 6 new tests in `packages/ecs/src/spatial.test.ts` cover: multi-match, empty cell, no-match, first-only, no-first-match, and empty-cell-first.
 
 ### B7. Engine class agnostic of game tags ✅ DONE
 
