@@ -102,7 +102,10 @@ export abstract class BaseRenderer {
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
-    this.renderPlayerIndicator(centerX, centerY, camX, camY);
+    const [playerId] = world.players;
+    const playerPos = playerId !== undefined ? world.positions.get(playerId) : undefined;
+    if (playerPos)
+      this.renderPlayerIndicator(playerPos.x, playerPos.y, camX, camY);
     this.renderStackBadges(world, map, camX, camY);
     this.renderPathOverlay(map, camX, camY);
     this.renderTargetingRange(map, camX, camY);

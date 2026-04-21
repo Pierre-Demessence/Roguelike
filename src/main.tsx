@@ -90,6 +90,56 @@ canvas.addEventListener('mouseleave', () => {
   actions.requestRender();
 });
 
+// Middle-mouse drag pans the camera. On the next player turn, the
+// follow system snaps the camera back to the player automatically.
+let panDragging = false;
+let panLastX = 0;
+let panLastY = 0;
+let panAccumX = 0;
+let panAccumY = 0;
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 1)
+    return;
+  if (gameState.peek() !== 'playing')
+    return;
+  e.preventDefault(); // suppress browser middle-click autoscroll
+  panDragging = true;
+  panLastX = e.clientX;
+  panLastY = e.clientY;
+  panAccumX = 0;
+  panAccumY = 0;
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!panDragging)
+    return;
+  const cam = actions.getCamera();
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const pxDx = (e.clientX - panLastX) * scaleX;
+  const pxDy = (e.clientY - panLastY) * scaleY;
+  panLastX = e.clientX;
+  panLastY = e.clientY;
+  // Drag right → world slides right under cursor → camera moves LEFT.
+  panAccumX -= pxDx / cam.cellW;
+  panAccumY -= pxDy / cam.cellH;
+  const tileDx = Math.trunc(panAccumX);
+  const tileDy = Math.trunc(panAccumY);
+  if (tileDx === 0 && tileDy === 0)
+    return;
+  panAccumX -= tileDx;
+  panAccumY -= tileDy;
+  actions.panCamera(tileDx, tileDy);
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 1)
+    return;
+  panDragging = false;
+});
+
 canvas.addEventListener('click', (e) => {
   if (justDropped) {
     justDropped = false;
@@ -114,11 +164,11 @@ canvas.addEventListener('click', (e) => {
     return;
   }
 
-  const cam = actions.getCamera();
-  const playerX = cam.camX + Math.floor(cam.vpW / 2);
-  const playerY = cam.camY + Math.floor(cam.vpH / 2);
-  const dx = tile.x - playerX;
-  const dy = tile.y - playerY;
+  const player = actions.getPlayerPosition();
+  if (!player)
+    return;
+  const dx = tile.x - player.x;
+  const dy = tile.y - player.y;
 
   // Adjacent or same tile → single-step action
   if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
@@ -134,15 +184,15 @@ canvas.addEventListener('click', (e) => {
 });
 
 function tileToAction(tx: number, ty: number): import('@/types/actions').ActionType {
-  const cam = actions.getCamera();
-  const playerX = cam.camX + Math.floor(cam.vpW / 2);
-  const playerY = cam.camY + Math.floor(cam.vpH / 2);
-
-  if (tx === playerX && ty === playerY)
+  const player = actions.getPlayerPosition();
+  if (!player)
     return { type: 'wait' };
 
-  const dx = Math.sign(tx - playerX);
-  const dy = Math.sign(ty - playerY);
+  if (tx === player.x && ty === player.y)
+    return { type: 'wait' };
+
+  const dx = Math.sign(tx - player.x);
+  const dy = Math.sign(ty - player.y);
   return { dx, dy, type: 'move' };
 }
 
@@ -166,15 +216,15 @@ canvas.addEventListener('contextmenu', (e) => {
   if (tileType == null)
     return;
 
-  const cam = actions.getCamera();
-  const playerX = cam.camX + Math.floor(cam.vpW / 2);
-  const playerY = cam.camY + Math.floor(cam.vpH / 2);
+  const player = actions.getPlayerPosition();
+  if (!player)
+    return;
 
   const entries = buildContextMenuEntries(
     tile.x,
     tile.y,
-    playerX,
-    playerY,
+    player.x,
+    player.y,
     data,
     tileType,
     { requestAutoPath: (x, y) => actions.requestAutoPath(x, y), submitAction: a => actions.submitAction(a) },

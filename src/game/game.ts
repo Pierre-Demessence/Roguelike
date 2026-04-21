@@ -414,6 +414,7 @@ export class Game {
       onSaveToSlot: (index) => { void this.saveToSlot(index).then(() => this.refreshSaveIndex()); },
       onSetRenderer: type => this.setRenderer(type),
       onStartTestRoom: () => this.startTestRoom(),
+      panCamera: (dx, dy) => this.panCamera(dx, dy),
       requestAutoPath: (x, y) => this.requestAutoPath(x, y),
       requestRender: () => this.requestRender(),
       setMinimapCanvas: canvas => this.setMinimapCanvas(canvas),
@@ -692,6 +693,25 @@ export class Game {
     // F6 enters the same stacked flow as Pause -> Save so Back returns to pause instead of gameplay.
     pushScreen('pause-menu');
     pushScreen('save-screen');
+  }
+
+  /**
+   * Pan the camera by a world-unit delta. The player's CameraTargetTag
+   * stays intact, so on the next player tick the follow system snaps
+   * the camera back onto the player automatically.
+   */
+  private panCamera(dx: number, dy: number): void {
+    if (this.state !== 'playing')
+      return;
+    const [cameraId] = this.world.cameraTag;
+    if (cameraId === undefined)
+      return;
+    const cam = this.world.cameras.get(cameraId);
+    if (!cam)
+      return;
+    cam.x += dx;
+    cam.y += dy;
+    this.requestRender();
   }
 
   private populateRoom(room: { x1: number; y1: number; x2: number; y2: number }): void {

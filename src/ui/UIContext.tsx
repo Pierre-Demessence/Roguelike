@@ -51,6 +51,7 @@ export interface EngineActions {
   onSaveToSlot: (index: number) => void;
   onSetRenderer: (type: 'ascii' | 'tiles') => void;
   onStartTestRoom: () => void;
+  panCamera: (dx: number, dy: number) => void;
   requestAutoPath: (x: number, y: number) => boolean;
   requestRender: () => void;
   setMinimapCanvas: (canvas: HTMLCanvasElement | null) => void;
