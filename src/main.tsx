@@ -209,7 +209,7 @@ canvas.addEventListener('contextmenu', (e) => {
 
   const tile = pixelToTile(e.offsetX, e.offsetY);
   const data = actions.getTileTooltipData(tile.x, tile.y);
-  if (!data || !data.explored || !data.visible)
+  if (!data || !data.explored)
     return;
 
   const tileType = actions.getTileType(tile.x, tile.y);

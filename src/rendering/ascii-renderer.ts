@@ -61,23 +61,41 @@ export class AsciiRenderer extends BaseRenderer {
   }
 
   protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
-    const visible: { vx: number; vy: number; r: Renderable }[] = [];
+    const entries: { memory: boolean; r: Renderable; vx: number; vy: number }[] = [];
 
-    for (const [, pos, r] of world.query(PositionDef, RenderableDef)) {
+    for (const [id, pos, r] of world.query(PositionDef, RenderableDef)) {
       const tile = map.tiles[pos.y]?.[pos.x];
-      if (!tile?.visible)
+      if (!tile)
         continue;
+      let memory = false;
+      if (!tile.visible) {
+        if (!tile.explored)
+          continue;
+        if (!this.isStationary(world, id))
+          continue;
+        memory = true;
+      }
       const vx = pos.x - camX;
       const vy = pos.y - camY;
       if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
         continue;
-      visible.push({ r, vx, vy });
+      entries.push({ memory, r, vx, vy });
     }
 
-    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+    entries.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
 
-    for (const { r, vx, vy } of visible) {
-      this.drawCell(vx, vy, r.glyph, r.fgColor);
+    // ASCII glyphs don't stack visually (each glyph overpaints its cell),
+    // so per-glyph alpha gives a uniform fade for the visible top glyph.
+    for (const { memory, r, vx, vy } of entries) {
+      if (memory) {
+        this.ctx.save();
+        this.ctx.globalAlpha = 0.5;
+        this.drawCell(vx, vy, r.glyph, r.fgColor);
+        this.ctx.restore();
+      }
+      else {
+        this.drawCell(vx, vy, r.glyph, r.fgColor);
+      }
     }
   }
 

@@ -23,11 +23,18 @@ const TILE_COLORS: Record<TileType, string> = {
 };
 
 export class TileRenderer extends BaseRenderer {
+  private memoryCanvas: HTMLCanvasElement;
+  private memoryCtx: CanvasRenderingContext2D;
   private sprites: SpriteMap;
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
     this.sprites = {};
+    this.memoryCanvas = document.createElement('canvas');
+    const ctx = this.memoryCanvas.getContext('2d');
+    if (!ctx)
+      throw new Error('Failed to acquire 2D context for memory canvas');
+    this.memoryCtx = ctx;
   }
 
   async applySpritePack(
@@ -43,28 +50,38 @@ export class TileRenderer extends BaseRenderer {
     this.ctx.textBaseline = 'top';
   }
 
-  private drawEntityFallback(col: number, row: number, r: Renderable): void {
+  private drawEntityFallback(ctx: CanvasRenderingContext2D, col: number, row: number, r: Renderable): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
     const cx = x + this.cellW / 2;
     const cy = y + this.cellH / 2;
     const glyph = r.glyph;
-    this.ctx.save();
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     if (glyph) {
-      this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-      this.ctx.fillStyle = r.fgColor;
-      this.ctx.fillText(glyph, cx, cy);
+      ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
+      ctx.fillStyle = r.fgColor;
+      ctx.fillText(glyph, cx, cy);
     }
     else {
-      this.ctx.fillStyle = '#c00';
-      this.ctx.fillRect(x, y, this.cellW, this.cellH);
-      this.ctx.font = `bold ${Math.floor(this.cellW * 0.7)}px monospace`;
-      this.ctx.fillStyle = '#fff';
-      this.ctx.fillText('?', cx, cy);
+      ctx.fillStyle = '#c00';
+      ctx.fillRect(x, y, this.cellW, this.cellH);
+      ctx.font = `bold ${Math.floor(this.cellW * 0.7)}px monospace`;
+      ctx.fillStyle = '#fff';
+      ctx.fillText('?', cx, cy);
     }
-    this.ctx.restore();
+    ctx.restore();
+  }
+
+  private drawEntitySprite(ctx: CanvasRenderingContext2D, x: number, y: number, r: Renderable): void {
+    const key = this.resolveSpriteKey(r);
+    if (key) {
+      ctx.drawImage(this.sprites[key], x, y, this.cellW, this.cellH);
+    }
+    else {
+      this.drawEntityFallback(ctx, x / this.cellW, y / this.cellH, r);
+    }
   }
 
   private drawTileSprite(col: number, row: number, key: string, tileType: TileType, visible: boolean): void {
@@ -105,31 +122,62 @@ export class TileRenderer extends BaseRenderer {
   }
 
   protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
-    const visible: { id: EntityId; vx: number; vy: number; r: Renderable }[] = [];
+    const entries: { id: EntityId; memory: boolean; r: Renderable; vx: number; vy: number }[] = [];
 
     for (const [id, pos, r] of world.query(PositionDef, RenderableDef)) {
       const tile = map.tiles[pos.y]?.[pos.x];
-      if (!tile?.visible)
+      if (!tile)
         continue;
+      let memory = false;
+      if (!tile.visible) {
+        if (!tile.explored)
+          continue;
+        if (!this.isStationary(world, id))
+          continue;
+        memory = true;
+      }
       const vx = pos.x - camX;
       const vy = pos.y - camY;
       if (vx < 0 || vx >= this.vpW || vy < 0 || vy >= this.vpH)
         continue;
-      visible.push({ id, r, vx, vy });
+      entries.push({ id, memory, r, vx, vy });
     }
 
-    visible.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
+    entries.sort((a, b) => a.r.renderOrder - b.r.renderOrder);
 
-    for (const { r, vx, vy } of visible) {
-      const key = this.resolveSpriteKey(r);
-      this.drawTileSprite(vx, vy, 'floor', TileType.Floor, true);
-      if (key) {
-        const x = vx * this.cellW;
-        const y = vy * this.cellH;
-        this.ctx.drawImage(this.sprites[key], x, y, this.cellW, this.cellH);
+    // Group memory entries by tile so each stack composites uniformly.
+    const liveEntries: typeof entries = [];
+    const memoryByTile = new Map<number, typeof entries>();
+    for (const e of entries) {
+      if (!e.memory) {
+        liveEntries.push(e);
+        continue;
       }
-      else {
-        this.drawEntityFallback(vx, vy, r);
+      const tk = e.vy * this.vpW + e.vx;
+      const list = memoryByTile.get(tk);
+      if (list)
+        list.push(e);
+      else
+        memoryByTile.set(tk, [e]);
+    }
+
+    for (const e of liveEntries)
+      this.drawEntitySprite(this.ctx, e.vx * this.cellW, e.vy * this.cellH, e.r);
+
+    if (memoryByTile.size > 0) {
+      if (this.memoryCanvas.width !== this.cellW || this.memoryCanvas.height !== this.cellH) {
+        this.memoryCanvas.width = this.cellW;
+        this.memoryCanvas.height = this.cellH;
+      }
+      for (const [, list] of memoryByTile) {
+        this.memoryCtx.clearRect(0, 0, this.cellW, this.cellH);
+        for (const e of list)
+          this.drawEntitySprite(this.memoryCtx, 0, 0, e.r);
+        const { vx, vy } = list[0];
+        this.ctx.save();
+        this.ctx.globalAlpha = 0.5;
+        this.ctx.drawImage(this.memoryCanvas, vx * this.cellW, vy * this.cellH);
+        this.ctx.restore();
       }
     }
   }

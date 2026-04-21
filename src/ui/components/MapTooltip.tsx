@@ -107,7 +107,7 @@ export function MapTooltip() {
       style={{ left: '0px', top: '0px', visibility: 'hidden' }}
     >
       <div class={tt.tileLabel}>{data.tileLabel}</div>
-      {data.visible && hasEntities && (
+      {hasEntities && (
         <>
           <hr class={tt.separator} />
           {data.entities.map(e => (

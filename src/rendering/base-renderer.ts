@@ -1,3 +1,4 @@
+import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
@@ -82,6 +83,16 @@ export abstract class BaseRenderer {
       vpH: this.vpH,
       vpW: this.vpW,
     };
+  }
+
+  /**
+   * True if the entity should persist in the player's memory on
+   * explored-but-not-visible tiles. Items, corpses, and gold drops
+   * qualify; mobile creatures do not (they may have moved since last
+   * seen).
+   */
+  protected isStationary(world: World, id: EntityId): boolean {
+    return world.itemInfos.has(id) || world.dead.has(id) || world.goldDrops.has(id);
   }
 
   render(world: World, map: GameMap): void {
@@ -218,14 +229,32 @@ export abstract class BaseRenderer {
           continue;
 
         const tile = map.tiles[wy][wx];
-        if (!tile.visible)
+        if (!tile.explored)
           continue;
 
         const entities = world.spatial.getAt(wx, wy);
-        if (!entities || entities.size <= 1)
+        if (!entities)
           continue;
 
-        const hiddenCount = entities.size - 1;
+        // Count entities that would be rendered on this tile. On visible
+        // tiles that's everything; on explored-but-not-visible tiles only
+        // stationary entities (items + corpses) render.
+        let renderedCount: number;
+        if (tile.visible) {
+          renderedCount = entities.size;
+        }
+        else {
+          let stationary = 0;
+          for (const id of entities) {
+            if (this.isStationary(world, id))
+              stationary++;
+          }
+          renderedCount = stationary;
+        }
+        if (renderedCount <= 1)
+          continue;
+
+        const hiddenCount = renderedCount - 1;
         const label = `+${hiddenCount}`;
 
         const pillW = this.ctx.measureText(label).width + 6;

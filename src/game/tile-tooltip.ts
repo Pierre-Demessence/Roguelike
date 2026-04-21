@@ -20,9 +20,6 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
   if (!tile.explored)
     return null;
 
-  if (!tile.visible)
-    return { entities: [], explored: true, tileLabel: `${tileLabel} (out of sight)`, visible: false };
-
   const entities: TileTooltipEntity[] = [];
   const cell = world.spatial.getAt(x, y);
   if (cell) {
@@ -30,6 +27,15 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
       const r = world.renderables.get(id);
       if (!r)
         continue;
+
+      // On non-visible (fog) tiles, only include stationary entities
+      // (items, corpses, gold). Mobile creatures may have moved since
+      // last seen.
+      if (!tile.visible) {
+        const isStationary = world.itemInfos.has(id) || world.dead.has(id) || world.goldDrops.has(id);
+        if (!isStationary)
+          continue;
+      }
 
       const entry: TileTooltipEntity = {
         name: r.name,
@@ -62,6 +68,9 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
       entities.push(entry);
     }
   }
+
+  if (!tile.visible)
+    return { entities, explored: true, tileLabel: `${tileLabel} (out of sight)`, visible: false };
 
   return { entities, explored: true, tileLabel, visible: true };
 }
