@@ -363,7 +363,7 @@ plan ticking the checkbox.
 ### Modules
 
 - [x] M1 — `modules/transform` (Position, Velocity, Rotation)
-- [ ] M5 — `modules/input` (InputMap, InputState, KeyboardProvider,
+- [x] M5 — `modules/input` (InputMap, InputState, KeyboardProvider,
       InputProvider interface)
 - [ ] M6 — `modules/render-canvas2d` + `AnimationFrameTickSource` +
       `Renderer` interface
