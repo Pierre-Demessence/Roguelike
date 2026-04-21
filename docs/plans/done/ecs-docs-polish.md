@@ -68,20 +68,21 @@ be drafted when we're ready to ship it).
 - [x] `extending-the-engine.md` → link to `README.md` (primitives list) — already present at bottom of file.
 
 ### #6 — Remove engine-external links
-- [ ] `packages/ecs/docs/README.md` line 31 — drop the `general-purpose-ecs-roadmap` reference entirely.
-- [ ] `packages/ecs/docs/world.md` line 86 — drop the "See `docs/technical/world.md`" game-specific-subclass link.
-- [ ] `packages/ecs/src/modules/spatial/README.md` line 52 — drop the roadmap link from "Future implementations" (keep the prose, remove the cross-repo ref).
-- [ ] `packages/ecs/examples/README.md` — drop every `../../../docs/...` link (roadmap, audit, release-strategy). If any prose depends on them, rewrite to be self-contained.
-- [ ] Also scrub prose references to game-specific source (`src/game/`, `src/components/`, `src/content/`) from the engine docs — violates the "engine docs must not reference game code" invariant. Known offenders: `component-store.md` line 149, `world.md` lines 9 + 77.
-- [ ] Grep after cleanup: `grep -rE '\.\./\.\./\.\./docs/|\.\./\.\./\.\./\.\./\.\./docs/' packages/ecs/` must return zero results.
-- [ ] Grep after cleanup: `grep -rE 'src/(game|content|components)/' packages/ecs/docs/` must return zero results.
+- [x] `packages/ecs/docs/README.md` line 31 — drop the `general-purpose-ecs-roadmap` reference entirely.
+- [x] `packages/ecs/docs/world.md` line 86 — drop the "See `docs/technical/world.md`" game-specific-subclass link.
+- [x] `packages/ecs/src/modules/spatial/README.md` line 52 — drop the roadmap link from "Future implementations" (keep the prose, remove the cross-repo ref).
+- [x] `packages/ecs/examples/README.md` — drop every `../../../docs/...` link (roadmap, audit, release-strategy). If any prose depends on them, rewrite to be self-contained.
+- [x] Also scrub prose references to game-specific source (`src/game/`, `src/components/`, `src/content/`) from the engine docs — violates the "engine docs must not reference game code" invariant. Known offenders: `component-store.md` line 149, `world.md` lines 9 + 77.
+- [x] Also scrub `../../docs/...` links from `packages/ecs/docs/extending-the-engine.md`.
+- [x] Grep after cleanup: zero `../../../docs/` or `../../docs/` results outside engine-internal (packages/ecs/docs/) targets.
+- [x] Grep after cleanup: zero `src/(game|content|components)/` results in `packages/ecs/docs/`.
 
 ### Validation
-- [ ] `npm run build` from repo root — no breakage.
-- [ ] Grep for remaining `../../../docs/` and `src/ecs/` inside `packages/ecs/**` — zero results (exception: grep the term inside fenced code examples that legitimately demonstrate `src/ecs/` has moved).
-- [ ] All new in-doc relative links resolve (manual spot check).
-- [ ] Peer-review via `runSubagent`; iterate until LGTM.
-- [ ] Move this plan to `docs/plans/done/` in the final commit.
+- [x] `npm run build` from repo root — no breakage.
+- [x] Grep for remaining `../../../docs/` and `src/ecs/` inside `packages/ecs/**` — zero external results.
+- [x] All new in-doc relative links resolve (manual spot check).
+- [x] Peer-review via `runSubagent`; iterate until LGTM.
+- [x] Move this plan to `docs/plans/done/` in the final commit.
 
 ## Commit split (Option B — three themed commits)
 
