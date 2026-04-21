@@ -49,23 +49,23 @@ be drafted when we're ready to ship it).
 - [x] Normalize the four module READMEs in `src/modules/*/README.md` to match (they currently use `# \`@pierre/ecs/modules/<name>\`` which is fine — confirm or align).
 
 ### #3 — Quick Start in README
-- [ ] Add a "## Quick Start" section between "## Primitives" and "## Supporting Files" in `packages/ecs/docs/README.md` (and mirror a shorter version in `packages/ecs/README.md`).
-- [ ] Code block: register a component, spawn an entity, query it, move it, destroy it — minimal narrative.
+- [x] Add a "## Quick Start" section between "## Primitives" and "## Supporting Files" in `packages/ecs/docs/README.md` (and mirror a shorter version in `packages/ecs/README.md`).
+- [x] Code block: register a component, spawn an entity, query it, move it, destroy it — minimal narrative.
 
 ### #4 — Learning by example in README
-- [ ] Add a "## Examples" section in `packages/ecs/docs/README.md` linking each `examples/*/POSTMORTEM.md` and `examples/README.md`.
-- [ ] Paths must stay inside `packages/ecs/` (use `../examples/...`).
+- [x] Add a "## Examples" section in `packages/ecs/docs/README.md` linking each `examples/*/POSTMORTEM.md` and `examples/README.md`.
+- [x] Paths must stay inside `packages/ecs/` (use `../examples/...`).
 
 ### #5 — See also footers
-- [ ] `component-store.md` → link to `query.md`, `template.md`, `world.md`.
-- [ ] `event-bus.md` → link to `world.md` (lifecycle bus), `tick.md` (flush order).
-- [ ] `query.md` → link to `component-store.md`, `world.md`.
-- [ ] `scheduler.md` → link to `tick.md`.
-- [ ] `spatial-structure.md` → link to `world.md` (enableSpatial), `src/modules/spatial/README.md` (already present — confirm).
-- [ ] `template.md` → link to `component-store.md`, `world.md`.
-- [ ] `tick.md` → link to `scheduler.md`, `event-bus.md`, `src/modules/tick/README.md`.
-- [ ] `world.md` → link to `component-store.md`, `query.md`, `template.md`, `spatial-structure.md`, `tick.md`.
-- [ ] `extending-the-engine.md` → link to `README.md` (primitives list).
+- [x] `component-store.md` → link to `query.md`, `template.md`, `world.md`.
+- [x] `event-bus.md` → link to `world.md` (lifecycle bus), `tick.md` (flush order).
+- [x] `query.md` → link to `component-store.md`, `world.md`.
+- [x] `scheduler.md` → link to `tick.md`.
+- [x] `spatial-structure.md` → link to `world.md` (enableSpatial), `src/modules/spatial/README.md` (already present — confirm).
+- [x] `template.md` → link to `component-store.md`, `world.md`.
+- [x] `tick.md` → link to `scheduler.md`, `event-bus.md`, `src/modules/tick/README.md`.
+- [x] `world.md` → link to `component-store.md`, `query.md`, `template.md`, `spatial-structure.md`, `tick.md`.
+- [x] `extending-the-engine.md` → link to `README.md` (primitives list) — already present at bottom of file.
 
 ### #6 — Remove engine-external links
 - [ ] `packages/ecs/docs/README.md` line 31 — drop the `general-purpose-ecs-roadmap` reference entirely.
