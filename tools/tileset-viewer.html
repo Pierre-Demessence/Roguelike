@@ -119,6 +119,10 @@
       cursor: crosshair;
     }
 
+    canvas.panning {
+      cursor: grabbing;
+    }
+
     #toast {
       position: fixed;
       bottom: 24px;
@@ -146,10 +150,12 @@
       <input type="file" id="fileInput" accept="image/*">
       <label>Tile W <input type="number" id="tw" value="32" min="1"></label>
       <label>Tile H <input type="number" id="th" value="32" min="1"></label>
-      <label>Zoom <input type="number" id="zoom" value="2" min="1" max="8"></label>
+      <label>Zoom <input type="number" id="zoom" value="1" min="0.25" max="8" step="0.25"></label>
+      <button class="btn" id="fitBtn" title="Fit tileset in viewport">Fit</button>
       <button class="btn" id="toggleIndices">Show indices</button>
     </div>
     <div id="info">Drop an image or click the area below</div>
+    <div style="font-size: 11px; color: #707090;">Middle-click or Shift+drag to pan</div>
   </header>
 
   <div class="canvas-area" id="dropZone">
@@ -171,6 +177,7 @@
     const dropHint = document.getElementById('drop-hint');
     const toast = document.getElementById('toast');
     const toggleBtn = document.getElementById('toggleIndices');
+    const fitBtn = document.getElementById('fitBtn');
 
     let img = null;
     let hoveredIndex = -1;
@@ -211,18 +218,32 @@
         img.onload = () => {
           dropHint.style.display = 'none';
           canvas.style.display = 'block';
-          redraw();
+          fitToViewport();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
+    function fitToViewport() {
+      if (!img) return;
+      const rect = dropZone.getBoundingClientRect();
+      const padding = 32;
+      const availW = Math.max(64, rect.width - padding);
+      const availH = Math.max(64, rect.height - padding);
+      const z = Math.min(availW / img.width, availH / img.height);
+      const snapped = Math.max(0.25, Math.round(z * 4) / 4);
+      zoomInput.value = String(snapped);
+      redraw();
+    }
+
+    fitBtn.addEventListener('click', fitToViewport);
+
     function getParams() {
       return {
         tw: Math.max(1, parseInt(twInput.value) || 32),
         th: Math.max(1, parseInt(thInput.value) || 32),
-        zoom: Math.max(1, parseInt(zoomInput.value) || 2),
+        zoom: Math.max(0.25, parseFloat(zoomInput.value) || 1),
       };
     }
 
@@ -300,8 +321,34 @@
         (hoveredIndex >= 0 ? ` · <strong>Index: ${hoveredIndex}</strong>` : '');
     }
 
+    let panning = null;
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 1 && !(e.button === 0 && e.shiftKey)) return;
+      e.preventDefault();
+      panning = {
+        startX: e.clientX,
+        startY: e.clientY,
+        scrollL: dropZone.scrollLeft,
+        scrollT: dropZone.scrollTop,
+      };
+      canvas.classList.add('panning');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!panning) return;
+      dropZone.scrollLeft = panning.scrollL - (e.clientX - panning.startX);
+      dropZone.scrollTop = panning.scrollT - (e.clientY - panning.startY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!panning) return;
+      panning = null;
+      canvas.classList.remove('panning');
+    });
+
     canvas.addEventListener('mousemove', (e) => {
-      if (!img) return;
+      if (!img || panning) return;
       const { tw, th, zoom } = getParams();
       const rect = canvas.getBoundingClientRect();
       const x = (e.clientX - rect.left) / zoom;
@@ -324,12 +371,15 @@
       redraw();
     });
 
-    canvas.addEventListener('click', () => {
+    canvas.addEventListener('click', (e) => {
+      if (e.shiftKey) return;
       if (hoveredIndex < 0) return;
       navigator.clipboard.writeText(String(hoveredIndex)).then(() => {
         showToast(`Index ${hoveredIndex} copied!`);
       });
     });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -340,6 +390,7 @@
     twInput.addEventListener('change', redraw);
     thInput.addEventListener('change', redraw);
     zoomInput.addEventListener('change', redraw);
+    zoomInput.addEventListener('input', redraw);
   </script>
 </body>
 
