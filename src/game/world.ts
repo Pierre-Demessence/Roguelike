@@ -1,4 +1,5 @@
 import type { ComponentStore, TagStore } from '@pierre/ecs/component-store';
+import type { Camera } from '@pierre/ecs/modules/camera';
 
 import type { EntityId, Position } from '@/components';
 import type { AI } from '@/components/ai';
@@ -11,6 +12,7 @@ import type { ItemInfo } from '@/components/item-info';
 import type { Renderable } from '@/components/renderable';
 import type { SavedWorldData } from '@/persistence/save-load';
 
+import { CameraDef } from '@pierre/ecs/modules/camera';
 import { PositionDef } from '@pierre/ecs/modules/transform';
 import { EcsWorld } from '@pierre/ecs/world';
 
@@ -22,7 +24,7 @@ import { EquipmentDef, InventoryDef } from '@/components/inventory';
 import { UsableItemDef } from '@/components/item-effect';
 import { ItemInfoDef } from '@/components/item-info';
 import { RenderableDef } from '@/components/renderable';
-import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
+import { ActiveTurnTag, BlockerTag, CameraTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
 
 /**
  * Game-specific ECS world. Registers every game component and tag on top of
@@ -36,6 +38,8 @@ export class World extends EcsWorld {
   readonly activeTurn: TagStore;
   readonly ais: ComponentStore<AI>;
   readonly blockers: TagStore;
+  readonly cameras: ComponentStore<Camera>;
+  readonly cameraTag: TagStore;
   readonly cameraTarget: TagStore;
   readonly dead: TagStore;
   readonly equipments: ComponentStore<Equipment>;
@@ -64,15 +68,33 @@ export class World extends EcsWorld {
     this.equippables = this.registerComponent(EquippableDef);
     this.inventories = this.registerComponent(InventoryDef);
     this.equipments = this.registerComponent(EquipmentDef);
+    this.cameras = this.registerComponent(CameraDef);
 
     this.players = this.registerTag(PlayerTag);
     this.blockers = this.registerTag(BlockerTag);
     this.dead = this.registerTag(DeadTag);
     this.playerControlled = this.registerTag(PlayerControlledTag);
     this.activeTurn = this.registerTag(ActiveTurnTag);
+    this.cameraTag = this.registerTag(CameraTag);
     this.cameraTarget = this.registerTag(CameraTargetTag);
 
     this.enableSpatial(PositionDef);
+  }
+
+  /**
+   * Creates a camera entity if none exists yet and returns its id.
+   * Idempotent — returns the existing camera's id on subsequent calls.
+   * Game calls this after `new World()` / `fromJSON` to ensure the
+   * renderer and follow system have a camera to read/write.
+   */
+  ensureCameraEntity(): EntityId {
+    const [existing] = this.cameraTag;
+    if (existing !== undefined)
+      return existing;
+    const id = this.createEntity();
+    this.cameras.set(id, { viewportH: 0, viewportW: 0, x: 0, y: 0 });
+    this.cameraTag.add(id);
+    return id;
   }
 
   static fromJSON(data: SavedWorldData): World {

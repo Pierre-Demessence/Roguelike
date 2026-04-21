@@ -3,7 +3,7 @@ import type { SavedWorldData } from '@/persistence/save-load';
 import { describe, expect, it, vi } from 'vitest';
 
 import { computeCombatStats } from '@/mechanics/combat';
-import { playerActionSystem, renderSystem } from '@/systems';
+import { cameraFollowSystem, playerActionSystem, renderSystem } from '@/systems';
 import { createMockRenderer, createTestContext, createTestMap, entity } from '@/test/helpers';
 
 import { World } from './world';
@@ -33,8 +33,9 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
       expect(world.positions.get(hero)).toEqual({ x: 6, y: 5 });
     });
 
-    it('render system uses CameraTargetTag entity for camera', () => {
+    it('camera follow system centers camera on CameraTargetTag entity', () => {
       const world = new World();
+      const cameraId = world.ensureCameraEntity();
       const map = createTestMap();
       const hero = entity(world)
         .at(5, 5)
@@ -52,9 +53,11 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
         world,
       });
 
+      cameraFollowSystem.run(ctx);
       renderSystem.run(ctx);
 
-      expect(spy).toHaveBeenCalledWith(world, hero, map);
+      expect(world.cameras.get(cameraId)).toMatchObject({ x: 5, y: 5 });
+      expect(spy).toHaveBeenCalledWith(world, map);
     });
   });
 
@@ -99,8 +102,9 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
       expect(world.positions.get(summon)).toEqual({ x: 6, y: 5 });
     });
 
-    it('cameraTargetTag on summon makes renderer follow the summon', () => {
+    it('cameraTargetTag on summon makes camera follow the summon', () => {
       const { hero, map, summon, world } = setupHeroAndSummon();
+      const cameraId = world.ensureCameraEntity();
 
       world.cameraTarget.delete(hero);
       world.cameraTarget.add(summon);
@@ -115,9 +119,11 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
         world,
       });
 
+      cameraFollowSystem.run(ctx);
       renderSystem.run(ctx);
 
-      expect(spy).toHaveBeenCalledWith(world, summon, map);
+      expect(world.cameras.get(cameraId)).toMatchObject({ x: 7, y: 5 });
+      expect(spy).toHaveBeenCalledWith(world, map);
     });
 
     it('fOV always originates from PlayerTag entity', () => {

@@ -32,7 +32,7 @@ import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { MinimapRenderer } from '@/rendering/minimap-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
-import { aiSystem, fovSystem, playerActionSystem, regenSystem, renderSystem } from '@/systems';
+import { aiSystem, cameraFollowSystem, fovSystem, playerActionSystem, regenSystem, renderSystem } from '@/systems';
 import { isMaterialCompatible } from '@/types/material';
 import { getValidClassIds, requiresClass } from '@/types/race';
 import { mapKeyToAction } from '@/ui/input';
@@ -112,6 +112,7 @@ export class Game {
     this.addSystem(aiSystem);
     this.addSystem(regenSystem);
     this.addSystem(fovSystem);
+    this.addSystem(cameraFollowSystem);
     this.addSystem(renderSystem);
 
     this.tickRunner = new TickRunner<TurnContext>({
@@ -375,6 +376,7 @@ export class Game {
     if (this.playerId >= 0) {
       const oldWorld = this.world;
       this.world = new World();
+      this.world.ensureCameraEntity();
       this.world.transferPlayer(this.playerId, oldWorld);
       this.world.positions.set(this.playerId, spawnPos);
     }
@@ -597,6 +599,7 @@ export class Game {
     }
 
     const nextWorld = World.fromJSON(blob.world);
+    nextWorld.ensureCameraEntity();
     const nextMap = GameMap.fromJSON(blob.map);
     const nextLog = MessageLog.fromJSON(blob.log);
     const nextPlayerId = asNumber(engine.playerId, 'Save engine playerId');
@@ -1018,6 +1021,7 @@ export class Game {
     saveMode.value = character.mode;
     this.characterOptions = { ...opts, name: characterName };
     this.world = new World();
+    this.world.ensureCameraEntity();
     this.playerId = -1;
     this.currentCharacterId = character.id;
     this.dungeonLevel = 1;
@@ -1047,6 +1051,7 @@ export class Game {
     inspectedItems.value = new Map();
     closeAllDynamic();
     this.world = new World();
+    this.world.ensureCameraEntity();
     this.playerId = -1;
     this.currentCharacterId = null;
     this.dungeonLevel = 0;

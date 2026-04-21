@@ -8,5 +8,7 @@ export const DeadTag: TagDef = { name: 'dead' };
 export const PlayerControlledTag: TagDef = { name: 'playerControlled' };
 /** Entity currently receiving keyboard input this tick (exactly one). */
 export const ActiveTurnTag: TagDef = { name: 'activeTurn' };
+/** Camera entity whose `CameraDef` drives rendering (exactly one in this game). */
+export const CameraTag: TagDef = { name: 'cameraEntity' };
 /** Entity the camera viewport centers on (exactly one). */
 export const CameraTargetTag: TagDef = { name: 'cameraTarget' };

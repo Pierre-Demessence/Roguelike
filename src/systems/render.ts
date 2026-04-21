@@ -1,11 +1,13 @@
 import type { System } from '@/types';
 
+/**
+ * Renders the world. Camera state is updated by `cameraFollowSystem` earlier
+ * in the schedule; the renderer reads `CameraDef` directly from the world.
+ */
 export const renderSystem: System = {
   name: 'Render',
-  runAfter: ['FOV'],
+  runAfter: ['FOV', 'CameraFollow'],
   run(ctx) {
-    const [camId] = ctx.world.cameraTarget;
-    const cameraTarget = camId !== undefined ? camId : ctx.playerId;
-    ctx.renderer.render(ctx.world, cameraTarget, ctx.map);
+    ctx.renderer.render(ctx.world, ctx.map);
   },
 };

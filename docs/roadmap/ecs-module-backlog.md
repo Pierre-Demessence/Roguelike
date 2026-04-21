@@ -27,31 +27,32 @@ consumers + external canon) is satisfied. Nothing ships speculatively.
 
 ## Deferred 2D modules
 
-### `modules/camera` — deferred (promotion-ready)
+### `modules/camera` — shipped 2026-04-21
 
-**Scope.** `CameraDef { x, y, zoom, rotation, viewportW, viewportH }`,
-pure `worldToScreen` / `screenToWorld` helpers, optional
-`makeFollowCameraSystem({ targetTag, deadzone? })`. Consumed optionally by
-`modules/render-canvas2d` — renderer uses identity transform without it.
+**Shape.** `CameraDef { x, y, viewportW, viewportH }` (x/y are the
+camera center, Bevy convention), pure `worldToView` /
+`viewToWorld` helpers, `makeFollowCameraSystem({ cameraTag,
+targetTag, positionDef, name?, runAfter? })` that iterates tagged
+targets and centers all tagged cameras on the first target with a
+position. Consumed optionally by `modules/render-canvas2d` — renderer
+uses identity transform without it. Unit-agnostic (cell sizes stay in
+the app). See
+[packages/ecs/src/modules/camera/README.md](../../packages/ecs/src/modules/camera/README.md).
 
-**Status.** Audit on 2026-04-21 found a real first consumer in the
-roguelike: `CameraInfo` (camX, camY, cellW, cellH, vpW, vpH) on
-`base-renderer.ts`, `CameraTargetTag` in `src/components/tags.ts`,
-center-on-target follow logic in `BaseRenderer.render`, and a
-`pixelToTile` screen-to-world transform in `src/main.tsx`. Shape matches
-the deferred scope minus zoom / rotation / deadzone (none of which the
-roguelike needs). Path-B viable now: extract `CameraInfo` +
-`CameraTargetTag` + `makeFollowCameraSystem` and let the roguelike
-adopt them.
+**Out of scope (intentional).** Zoom, rotation, deadzone, clamping,
+parallax, pixel/tile helpers — all app-level until a second consumer
+justifies promotion.
 
-**Trigger.** Either (a) a Path-B promotion using the roguelike alone +
-documented canon, or (b) a second scrolling consumer (platformer with
-tall levels, exploration prototype larger than viewport).
+**Consumers.**
 
-**Rationale for deferral.** No urgency until extraction work is
-scheduled; the in-app implementation is small and stable. External
-canon (Bevy `Camera2dBundle`, Godot `Camera2D`, Phaser `Cameras`) is
-well-understood enough that the design is settled.
+- `@pierre/ecs` integration tests (in-package).
+- Roguelike (`src/game/world.ts` registers `CameraDef` + `CameraTag`;
+  `src/systems/camera.ts` wires `makeFollowCameraSystem` between FOV
+  and Render; `src/rendering/base-renderer.ts` reads the camera entity
+  via `world.cameraTag`).
+
+**Promotion path.** Path-B (one internal consumer + external canon:
+Bevy `Camera2dBundle`, Godot `Camera2D`, Phaser `Cameras`).
 
 ### `RenderableDef` extensions — deferred
 

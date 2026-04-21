@@ -1,4 +1,3 @@
-import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
@@ -7,7 +6,12 @@ import { TileType } from '@/types';
 import { autoPathOverlay, hoveredTile, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 import { validateTarget } from '@/ui/targeting';
 
-/** Camera viewport state in map-cell coordinates — camX/camY is the top-left map cell visible on screen. */
+/**
+ * Camera viewport state in map-cell coordinates. `camX`/`camY` is the
+ * top-left map cell visible on screen, derived from the world's
+ * `CameraDef` (whose `x`/`y` is the viewport center) combined with the
+ * renderer's own pixel scale.
+ */
 export interface CameraInfo {
   camX: number;
   camY: number;
@@ -80,22 +84,25 @@ export abstract class BaseRenderer {
     };
   }
 
-  render(
-    world: World,
-    cameraTarget: EntityId,
-    map: GameMap,
-  ): void {
+  render(world: World, map: GameMap): void {
     this.clear();
 
-    const cameraPos = world.positions.get(cameraTarget)!;
-    const camX = cameraPos.x - Math.floor(this.vpW / 2);
-    const camY = cameraPos.y - Math.floor(this.vpH / 2);
+    const [cameraId] = world.cameraTag;
+    const cam = cameraId !== undefined ? world.cameras.get(cameraId) : undefined;
+    if (cam) {
+      cam.viewportW = this.vpW;
+      cam.viewportH = this.vpH;
+    }
+    const centerX = cam?.x ?? 0;
+    const centerY = cam?.y ?? 0;
+    const camX = centerX - Math.floor(this.vpW / 2);
+    const camY = centerY - Math.floor(this.vpH / 2);
     this.lastCamX = camX;
     this.lastCamY = camY;
 
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
-    this.renderPlayerIndicator(cameraPos.x, cameraPos.y, camX, camY);
+    this.renderPlayerIndicator(centerX, centerY, camX, camY);
     this.renderStackBadges(world, map, camX, camY);
     this.renderPathOverlay(map, camX, camY);
     this.renderTargetingRange(map, camX, camY);
