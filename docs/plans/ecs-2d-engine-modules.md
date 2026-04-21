@@ -112,12 +112,21 @@ the roguelike to import from `@pierre/ecs/modules/transform` in a follow-up
 
 - `makeVelocityIntegrationSystem<TCtx>(options?)` — applies `pos += vel·dt`
   each tick.
-- Options: `{ boundary?: 'none' | 'wrap' | 'clamp'; bounds?: { w, h } }` —
-  covers asteroids' toroidal wrap without forcing a separate module.
+- Options: `{ name?, runAfter?, boundary?, onMove? }` where:
+  - `boundary?: { mode: 'wrap' | 'clamp'; bounds: { width, height } }` —
+    discriminated union; `wrap` yields `[0, w) × [0, h)`, `clamp` yields
+    `[0, w] × [0, h]`. Omit for unbounded motion. Covers asteroids'
+    toroidal wrap without forcing a separate module.
+  - `onMove?: (ctx, id, prev, next) => void` — fires only on net position
+    change (post-boundary), so consumers can keep an external spatial
+    index (`HashGrid2D`, chunk map) in sync without the motion module
+    owning either.
 
 **Depends on:** `modules/transform`.
 
-**Consumer on day one:** asteroids (wrap), platformer (no boundary).
+**Consumer on day one:** asteroids (wrap + HashGrid2D via `onMove`).
+Platformer stays on its own sweep-then-resolve integrator until M3
+(collision) and M4 (kinematics) land.
 
 **Canon:** Bevy `bevy_transform` integrators, Godot `_physics_process`
 velocity update.
@@ -358,7 +367,7 @@ plan ticking the checkbox.
       InputProvider interface)
 - [ ] M6 — `modules/render-canvas2d` + `AnimationFrameTickSource` +
       `Renderer` interface
-- [ ] M2 — `modules/motion` (velocity integrator + boundary options)
+- [x] M2 — `modules/motion` (velocity integrator + boundary options)
 - [ ] M3 — `modules/collision` (shapes, narrowphase helpers, trigger
       system)
 - [ ] M4 — `modules/kinematics` (gravity, grounded, swept resolution)
