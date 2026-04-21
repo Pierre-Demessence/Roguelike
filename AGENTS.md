@@ -40,5 +40,3 @@ this file and revert to the conservative defaults.
 
 - `docs/agent/README.md` — scripts, key paths, invariants (read on demand)
 - `docs/INDEX.md` — full docs map
-- `~/.copilot/instructions/taming-copilot.instructions.md` — defaults this file overrides
-- `~/.copilot/instructions/pierre-workflow.instructions.md` — workflow rules (still apply)
