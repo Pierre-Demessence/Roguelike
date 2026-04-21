@@ -365,7 +365,7 @@ plan ticking the checkbox.
 - [x] M1 — `modules/transform` (Position, Velocity, Rotation)
 - [x] M5 — `modules/input` (InputMap, InputState, KeyboardProvider,
       InputProvider interface)
-- [ ] M6 — `modules/render-canvas2d` + `AnimationFrameTickSource` +
+- [x] M6 — `modules/render-canvas2d` + `AnimationFrameTickSource` +
       `Renderer` interface
 - [x] M2 — `modules/motion` (velocity integrator + boundary options)
 - [ ] M3 — `modules/collision` (shapes, narrowphase helpers, trigger
