@@ -27,20 +27,31 @@ consumers + external canon) is satisfied. Nothing ships speculatively.
 
 ## Deferred 2D modules
 
-### `modules/camera` — deferred
+### `modules/camera` — deferred (promotion-ready)
 
 **Scope.** `CameraDef { x, y, zoom, rotation, viewportW, viewportH }`,
 pure `worldToScreen` / `screenToWorld` helpers, optional
 `makeFollowCameraSystem({ targetTag, deadzone? })`. Consumed optionally by
 `modules/render-canvas2d` — renderer uses identity transform without it.
 
-**Trigger.** First prototype or feature that needs to scroll beyond the
-viewport. Platformer currently fits on one screen; asteroids wraps; snake
-is grid-bound. Once a scrolling prototype is scoped, planning resumes.
+**Status.** Audit on 2026-04-21 found a real first consumer in the
+roguelike: `CameraInfo` (camX, camY, cellW, cellH, vpW, vpH) on
+`base-renderer.ts`, `CameraTargetTag` in `src/components/tags.ts`,
+center-on-target follow logic in `BaseRenderer.render`, and a
+`pixelToTile` screen-to-world transform in `src/main.tsx`. Shape matches
+the deferred scope minus zoom / rotation / deadzone (none of which the
+roguelike needs). Path-B viable now: extract `CameraInfo` +
+`CameraTargetTag` + `makeFollowCameraSystem` and let the roguelike
+adopt them.
 
-**Rationale for deferral.** Path-B explicit: no real consumer today, and
-the external canon (Bevy `Camera2dBundle`, Godot `Camera2D`, Phaser
-`Cameras`) is well-understood enough that deferring costs nothing.
+**Trigger.** Either (a) a Path-B promotion using the roguelike alone +
+documented canon, or (b) a second scrolling consumer (platformer with
+tall levels, exploration prototype larger than viewport).
+
+**Rationale for deferral.** No urgency until extraction work is
+scheduled; the in-app implementation is small and stable. External
+canon (Bevy `Camera2dBundle`, Godot `Camera2D`, Phaser `Cameras`) is
+well-understood enough that the design is settled.
 
 ### `RenderableDef` extensions — deferred
 
@@ -234,18 +245,62 @@ dedicated scene graph. Picking a side speculatively is waste.
 
 **Canon.** Bevy `bevy_ui`, flecs UI addons.
 
-### `modules/scene` — deferred
+### `modules/scene` — deferred (scope split: transition vs stack)
 
 **Scope.** `Scene` type bundling "a world + its content registration +
 its systems". Scene stack (push/pop for pause menus, modal states),
 scene transitions with fade helpers, scene serialization (overlaps with
-M5 Save).
+`modules/save`).
 
-**Trigger.** Second app-layer consumer that juggles multiple runtime
-worlds. Roguelike has one world; each prototype has one world; no need
-yet.
+**Status.** Audit on 2026-04-21 noted that the roguelike already
+implements a *partial* version of this — `Game.pendingTransition`
+(deferred apply on tick boundary), `Game.applyDescend` (level swap +
+map regeneration), and `World.transferPlayer` (cross-world entity
+migration). That subset — queue-and-apply level transitions with
+entity transfer — is engine-worthy and standalone. The full scene
+system (stack / push / pop / pause modals) is not in the roguelike
+and has no consumer.
+
+**Trigger.** Two distinct triggers, mapped to two distinct shippable
+slices:
+
+- `modules/scene-transition` (minimal) — promote when a second
+  multi-level game appears, or as a Path-B precursor based on the
+  roguelike alone. Shape: `pendingTransition` queue + tick-boundary
+  apply hook + `transferEntities(ids, fromWorld, toWorld)` helper.
+- `modules/scene` (full stack) — defer until a game actually needs
+  modal scenes (pause menu rendered as a separate scene, options
+  overlay, etc.). The roguelike's React-based DOM panels cover this
+  today.
 
 **Canon.** Unity `SceneManager`, Godot scenes, Bevy `States`.
+
+### `modules/save` — deferred (one consumer present)
+
+**Scope.** ECS-level world serialization: `EcsWorld.toJSON()` /
+`EcsWorld.fromJSON(blob)` traversing every registered component store,
+plus a versioned migration registry that chains `migrate(from, to)`
+transforms across save format revisions. App-layer game state
+(world-specific blobs, settings, save slots) composes on top.
+
+**Status.** Audit on 2026-04-21 found a full implementation already in
+the roguelike: `World.fromJSON` in `src/game/world.ts`, `SaveBlob` /
+`SavedWorldData` / `parseSaveBlob` in `src/persistence/save-load.ts`,
+and a chain-building `MigrationRegistry` in
+`src/persistence/migrations.ts`. Component stores serialize as
+`Array<[EntityId, ComponentValue]>` — generic shape, no game-specific
+coupling in the serialization layer itself. Roguelike is consumer #1.
+
+**Trigger.** Either Path-A (any second consumer that needs save/load —
+most prototypes will eventually) or Path-B (extract on the roguelike
+alone, since persistence is canon table-stakes for any non-arcade
+engine). The migration registry is the most interesting piece — every
+shipped game eventually needs save-format evolution, and there is no
+idiomatic in-engine answer today.
+
+**Canon.** Unity `JsonUtility` + custom save systems, Godot
+`ResourceSaver`, Bevy `bevy_save` (community), Phaser scene-data
+serialization.
 
 ### `modules/asset-loader` — deferred
 
@@ -276,19 +331,59 @@ procedurally-placed AABB platforms, so it doesn't qualify yet.
 **Canon.** Unity `Tilemap`, Godot `TileMap`, Phaser `Tilemap`, Tiled
 editor as the external authoring tool.
 
-### `modules/pathfinding` — deferred
+### `modules/pathfinding` — deferred (one consumer present)
 
 **Scope.** Pluggable algorithm (A*, JPS, flow fields) layered on
 `SpatialStructure`. Accepts a cost function + a traversability predicate
 so the same module serves grid games and continuous games.
 
-**Trigger.** Roguelike AI upgrade beyond "line-of-sight + greedy chase"
-is the most likely trigger — currently monsters in the roguelike use
-simple heuristics. A strategy prototype or large-map roguelike forces
-proper pathfinding.
+**Status.** Audit on 2026-04-21 confirmed the roguelike already ships a
+production `A*` in `src/mechanics/pathfinding.ts` (8-directional,
+Chebyshev heuristic, full test coverage) — but it has only **one**
+consumer: player click-to-move auto-pathing
+(`Game.requestAutoPath` in `src/game/game.ts`). Monster AI in
+`src/systems/ai.ts` still uses greedy chase (cardinal+diagonal
+best-neighbor toward player or last-known position), exactly as the
+original trigger predicted. Two blockers remain before promotion: the
+A* signature is hard-coded to `GameMap` (no pluggable cost callback,
+no pluggable traversability predicate), and there is no second
+consumer.
+
+**Trigger.** The cleanest unblock is a focused refactor in two steps:
+(1) generalize `findPath` to take `cost(dx,dy)` + `traversable(x,y)`
+callbacks, (2) refactor `basicAI` to call `findPath` instead of greedy
+chase — this also fixes the monster-stuck-on-corner navigation bug.
+That yields the second consumer and a generic API in one move.
+Alternative trigger: a strategy prototype or large-map game with
+significant pathing demands.
 
 **Canon.** Unity `NavMesh`, Godot `Navigation2D`, Bevy `bevy_pathfinding`
 (community).
+
+### `modules/visibility` — deferred (one consumer present)
+
+**Scope.** Spatial visibility primitives — line-of-sight (Bresenham or
+similar) and field-of-view (recursive shadowcasting, permissive FOV,
+etc.) layered on `SpatialStructure`. Accepts a `blocksSight(x,y)`
+predicate; emits a per-tile / per-cell visibility mask. Sibling of
+`modules/pathfinding` — same shape (algorithm-pluggable +
+predicate-driven), different concern (what can be seen, not where to
+go).
+
+**Status.** Audit on 2026-04-21 found a recursive-shadowcasting FOV in
+`src/systems/fov.ts` (8-octant, RogueBasin algorithm) and a Bresenham
+line + `hasLineOfSight` in `src/mechanics/line.ts`. Both are pure
+algorithms with portable shape — the only coupling is to
+`map.blocksSight`. Roguelike is consumer #1; promotion blocked on
+lack of a second consumer (any game with sight cones / line-of-fire /
+stealth mechanics would qualify).
+
+**Trigger.** Second consumer needing FOV or LOS — a stealth prototype,
+a top-down shooter with cover, a tactics game with sight lines.
+
+**Canon.** Unity NavMesh `Raycast`, Godot `RayCast2D` + `VisibleOnScreen`,
+broadly: every roguelike framework (libtcod, rot.js) ships FOV as a
+first-class primitive separate from pathing.
 
 ### `modules/debug` — deferred
 
