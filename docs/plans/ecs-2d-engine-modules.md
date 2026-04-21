@@ -179,9 +179,15 @@ collision addon, Phaser Arcade overlap.
 
 - `makeKinematicsSystem<TCtx>({ gravity, terminalVelocity, broadphase,
   staticTag })` — applies gravity, clamps to terminal velocity, runs
-  swept-AABB resolution against statics, updates `GroundedDef`.
+  axis-separated penetration resolution against statics, updates
+  `GroundedDef`. (Continuous-sweep queries stay in `modules/collision`
+  as `aabbVsAabbSwept` for consumers that need tunneling guarantees.)
 
-**Depends on:** `modules/transform`, `modules/collision`, `modules/motion`.
+**Depends on:** `modules/transform` (Position, Velocity),
+`modules/collision` (ShapeAabb, `aabbVsAabb`). The system does its own
+`pos += vel * dt` integration, so `modules/motion` is not required —
+a consumer can schedule the two independently if they want motion's
+bounds/`onMove` features applied to non-kinematic entities.
 
 **Consumer on day one:** platformer.
 
@@ -370,7 +376,7 @@ plan ticking the checkbox.
 - [x] M2 — `modules/motion` (velocity integrator + boundary options)
 - [x] M3 — `modules/collision` (shapes, narrowphase helpers, trigger
       system)
-- [ ] M4 — `modules/kinematics` (gravity, grounded, swept resolution)
+- [x] M4 — `modules/kinematics` (gravity, grounded, swept resolution)
 - [ ] M7 — `modules/camera` *(deferred — Path-B: ship with first consumer)*
 
 ### Roadmap sync
