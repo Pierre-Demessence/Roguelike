@@ -40,6 +40,7 @@
 
 - [Architecture Roadmap](roadmap/architecture-roadmap.md) — engine/ECS improvement tiers
 - [General-Purpose ECS Roadmap](roadmap/general-purpose-ecs-roadmap.md) — long-horizon engine layering
+- [ECS Module Backlog](roadmap/ecs-module-backlog.md) — deferred/speculative/declined modules with triggers
 - [Prototype Games Roadmap](roadmap/prototype-games-roadmap.md) — ladder of small games validating the engine
 - [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas

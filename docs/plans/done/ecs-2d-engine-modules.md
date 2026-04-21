@@ -3,9 +3,9 @@
 > Umbrella plan covering six modules identified as missing from `@pierre/ecs`
 > after auditing the three prototype games (snake, asteroids, platformer).
 > Companion to
-> [../roadmap/general-purpose-ecs-roadmap.md](../roadmap/general-purpose-ecs-roadmap.md)
+> [../../roadmap/general-purpose-ecs-roadmap.md](../../roadmap/general-purpose-ecs-roadmap.md)
 > and
-> [../roadmap/prototype-games-roadmap.md](../roadmap/prototype-games-roadmap.md).
+> [../../roadmap/prototype-games-roadmap.md](../../roadmap/prototype-games-roadmap.md).
 
 ## Overview
 
@@ -239,7 +239,7 @@ interface InputProvider {
 **Consumer on day one:** all three prototypes (replace hand-rolled DOM
 listeners). Roguelike migration is a follow-up once the existing
 `src/ui/input.ts` + the planned keybinding registry are factored in — see
-[keybinding-system.md](keybinding-system.md) which becomes a thin adapter
+[../keybinding-system.md](../keybinding-system.md) which becomes a thin adapter
 on top of this module.
 
 **Canon:** Bevy `bevy_input`, Unity `InputSystem`, Godot `InputMap`.
@@ -381,12 +381,12 @@ plan ticking the checkbox.
 
 ### Roadmap sync
 
-- [ ] Update `docs/roadmap/general-purpose-ecs-roadmap.md` Module Catalog
+- [x] Update `docs/roadmap/general-purpose-ecs-roadmap.md` Module Catalog
       to reflect the new M1–M7 layout (currently numbered differently and
       conflates arcade-physics with full physics).
-- [ ] Rename `VariableTickSource` → `AnimationFrameTickSource` in the
+- [x] Rename `VariableTickSource` → `AnimationFrameTickSource` in the
       roadmap's M2 table to match this plan.
-- [ ] Cross-link this plan from the roadmap's Step 6 section.
+- [x] Cross-link this plan from the roadmap's Step 6 section.
 
 ### Follow-ups (out of scope for this plan)
 

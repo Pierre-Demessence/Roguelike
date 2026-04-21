@@ -16,6 +16,10 @@ post_date: 2026-04-17
 A long-horizon companion to
 [architecture-roadmap.md](architecture-roadmap.md) and
 [../plans/done/ecs-engine-audit.md](../plans/done/ecs-engine-audit.md).
+See also [ecs-module-backlog.md](ecs-module-backlog.md) for deferred /
+speculative / declined modules (camera, 3D siblings, audio, animation,
+particles, tilemap, pathfinding, debug, scene, asset-loader, rigid-body
+physics) with their promotion triggers.
 
 ### Status
 
@@ -192,32 +196,36 @@ interface TickInfo {
 |---|---|---|
 | `ManualTickSource` | Turn-based — caller triggers `tick()` explicitly | ✅ shipped (`@pierre/ecs/modules/tick`) |
 | `FixedTickSource(hz)` | Physics, deterministic real-time — fixed 60Hz | planned (first real-time prototype) |
-| `VariableTickSource` | Rendering, animation — uses `requestAnimationFrame` | planned |
+| `AnimationFrameTickSource` | Rendering, animation — uses `requestAnimationFrame` | ✅ shipped (`@pierre/ecs/modules/tick`) |
 | `HybridTickSource(fixedHz)` | Most real-time games — fixed for logic, variable for render | planned |
 
 `TickRunner` (core) drives the universal per-tick ceremony in response to a `TickSource`. A tick is atomic; world swaps queue between ticks via `onTickComplete`. `tickNumber` replaces the previous hardcoded `turnNumber` bookkeeping inside `Game.runSystems()`.
 
-### M3. Input
+### M3. Input ✅ DONE
 
-**Interface:** abstract `InputAction` with providers (keyboard, gamepad, touch,
-network for replay/multiplayer). Current [src/ui/input.ts](../../src/ui/input.ts)
-becomes a keyboard adapter behind the interface.
+Shipped as `@pierre/ecs/modules/input` — `InputProvider` interface in core
+(`packages/ecs/src/input-source.ts`), `KeyboardProvider` default, plus
+`createInput(map, providers[])` returning an `InputState<TAction>` with
+tick-boundary edge detection. See
+[../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md)
+Module 5.
 
-Roadmap 4.5 (keybinding registry,
-[../plans/keybinding-system.md](../plans/keybinding-system.md)) is the first
-concrete step.
+All three example prototypes (snake/asteroids/platformer) consume it.
+Roguelike migration via [../plans/keybinding-system.md](../plans/keybinding-system.md)
+is a follow-up — that plan becomes a thin adapter on top of this module.
 
-### M4. Render
+### M4. Render ✅ DONE (2D)
 
-**Interface:** `Renderer` that subscribes to relevant component stores via
-lifecycle events + dirty tracking, writes to a target (canvas, WebGL, WebGPU,
-terminal, DOM).
+Shipped as `@pierre/ecs/modules/render` — `Renderer<TCtx>` interface in
+core (`packages/ecs/src/renderer.ts`), `Canvas2DRenderer` default
+consuming `PositionDef + RenderableDef` (rect/circle/sprite variants). See
+[../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md)
+Module 6.
 
-Current `BaseRenderer` / `AsciiRenderer` / `TileRenderer` are fine as-is;
-the generalization is swapping the draw surface.
-
-Roadmap 3.4 (render layers & culling) is a first step toward making the
-renderer framework-shaped instead of monolithic.
+Asteroids and snake consume `Canvas2DRenderer` directly; platformer uses
+it plus a custom overlay pass. Roguelike stays on `BaseRenderer` — no
+migration forced. WebGL / WebGPU / terminal backends are future siblings
+of `Canvas2DRenderer` under the same `Renderer<TCtx>` interface.
 
 ### M5. Serialization / Save
 
@@ -248,13 +256,23 @@ Roguelike status-effect timers are the expected next consumer.
 
 Import: `@pierre/ecs/modules/lifetime`.
 
-### M8. Physics (speculative)
+### M8. Physics
 
-Only needed if we ever do a platformer/real-time game.
+Two distinct layers; do not conflate.
 
-**Interface:** rigid body, collider, broadphase + narrowphase, constraints.
-Either roll our own (tiny, AABB-only) or adapt an existing lib (planck.js,
-rapier-js). Integrates with M1 Spatial via BVH.
+**Arcade physics — `modules/kinematics` ✅ DONE.** Gravity, terminal
+velocity, `GroundedDef`, axis-separated penetration resolution against
+statics. Consumed by platformer. Canon: Phaser Arcade, Godot
+`CharacterBody2D`, Unity `CharacterController`. See
+[../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md)
+Module 4. Paired shape/narrowphase primitives ship in `modules/collision`
+(AABB, circle, swept AABB).
+
+**Rigid-body physics — speculative.** Constraints, mass, restitution,
+continuous collision across many dynamic bodies. Either roll our own or
+adapt planck.js / rapier-js. Integrates with M1 Spatial via BVH. Only
+needed if a prototype genuinely requires it — arcade covers platformers,
+top-down action, and twin-stick shooters.
 
 ### M9. AI (speculative)
 
@@ -321,6 +339,10 @@ touching `src/ecs/`, the layering is validated.
 See [prototype-games-roadmap.md](prototype-games-roadmap.md) for the full
 ladder of prototypes (Snake → Asteroids → 3D platformer → …), the rules
 that keep them honest, and the coverage matrix against modules M1–M10.
+
+Snake, asteroids, and platformer all shipped; the 2D engine modules they
+motivated are catalogued in
+[../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md).
 
 ### Step 7+ — Real-time modules
 
