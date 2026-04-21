@@ -237,7 +237,18 @@ Audit item **A3**.
 Prerequisite for plugin architecture (roadmap 4.4), network sync, and the
 dev inspector (roadmap 4.2).
 
-### M7. Physics (speculative)
+### M7. Lifetime ✅ DONE (Path B)
+
+`modules/lifetime` ships a `LifetimeDef { remainingMs }` component plus
+`makeLifetimeSystem<TCtx>(options?)` factory. First shipped with the
+asteroids migration (single internal consumer) under the Path-B canon
+rule — external canon (Unreal `SetLifeSpan`, Unity `Destroy(obj, t)`,
+Gregory §12.5) substituted for the second internal data point.
+Roguelike status-effect timers are the expected next consumer.
+
+Import: `@pierre/ecs/modules/lifetime`.
+
+### M8. Physics (speculative)
 
 Only needed if we ever do a platformer/real-time game.
 
@@ -245,13 +256,13 @@ Only needed if we ever do a platformer/real-time game.
 Either roll our own (tiny, AABB-only) or adapt an existing lib (planck.js,
 rapier-js). Integrates with M1 Spatial via BVH.
 
-### M8. AI (speculative)
+### M9. AI (speculative)
 
 Current `AI` component is a string + target ID. Generalized would be
 behavior trees / FSMs / GOAP as selectable components, each with its own tick
 system.
 
-### M9. Networking (speculative)
+### M10. Networking (speculative)
 
 Client-authority, server-authority, delta-compression — all layered on top
 of M6 lifecycle events + M5 serialization. Very long-horizon.
@@ -309,11 +320,11 @@ touching `src/ecs/`, the layering is validated.
 
 See [prototype-games-roadmap.md](prototype-games-roadmap.md) for the full
 ladder of prototypes (Snake → Asteroids → 3D platformer → …), the rules
-that keep them honest, and the coverage matrix against modules M1–M9.
+that keep them honest, and the coverage matrix against modules M1–M10.
 
 ### Step 7+ — Real-time modules
 
-M3–M9 as and when needed. None should be done speculatively.
+M3–M10 as and when needed. None should be done speculatively.
 
 ---
 
@@ -378,7 +389,7 @@ For anyone considering which layering to actually copy:
 
 ## Items explicitly NOT pursued until a concrete driver appears
 
-- M7 Physics, M8 AI framework, M9 Networking — no current gameplay
+- M8 Physics, M9 AI framework, M10 Networking — no current gameplay
   requirement.
 - Archetype storage (roadmap 3.1) — the current `Map<EntityId, T>` is fine
   for our entity counts. Archetype storage is the right answer **only** if
