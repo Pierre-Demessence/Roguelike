@@ -11,13 +11,14 @@
 - [Features](technical/features.md) — implemented feature list
 - [Save and Load](technical/save-load.md) — persistence system
 - [Pathfinding & Auto-Pathing](technical/pathfinding.md) — A\* algorithm, auto-path controller, interrupt conditions
-- [ECS Engine](technical/ecs/README.md) — project-agnostic ECS primitives
-  - [Component Store](technical/ecs/component-store.md)
-  - [Event Bus](technical/ecs/event-bus.md)
-  - [Query Builder](technical/ecs/query.md)
-  - [Scheduler](technical/ecs/scheduler.md)
-  - [Spatial Index](technical/ecs/spatial.md)
-  - [Entity Templates](technical/ecs/template.md)
+- [ECS Engine](../packages/ecs/docs/README.md) — project-agnostic ECS primitives
+  - [Component Store](../packages/ecs/docs/component-store.md)
+  - [Event Bus](../packages/ecs/docs/event-bus.md)
+  - [Query Builder](../packages/ecs/docs/query.md)
+  - [Scheduler](../packages/ecs/docs/scheduler.md)
+  - [Spatial Structure](../packages/ecs/docs/spatial-structure.md)
+  - [Entity Templates](../packages/ecs/docs/template.md)
+  - [Tick](../packages/ecs/docs/tick.md)
 
 ## Design
 
@@ -46,17 +47,3 @@
 ## Agent
 
 - [Agent Operational Doc](agent/README.md) — scripts, key paths, invariants
-
-## Plans
-
-Active feature plans (completed plans move to `plans/done/`):
-
-- [Cheat Console](plans/cheat-console.md)
-- [ECS Purity Audit](plans/ecs-purity-audit.md)
-- [Gold System](plans/done/gold-system.md) — ✅ complete
-- [External Sprites](plans/external-sprites.md)
-- [Keybinding System](plans/keybinding-system.md)
-- [Permadeath & Save Modes](plans/permadeath-save-modes.md)
-- [Sturdy Saves](plans/sturdy-saves.md)
-- [Tile & Terrain Evolution](plans/tile-terrain-evolution.md)
-- [Throw Items](plans/done/throw-items.md) — ✅ complete

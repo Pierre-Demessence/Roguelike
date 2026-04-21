@@ -121,7 +121,7 @@ These are utility functions that systems call — not systems themselves:
 
 ## Spatial Index
 
-See [ECS Spatial](../../packages/ecs/docs/spatial.md) for the engine primitive.
+See [ECS Spatial Structure](../../packages/ecs/docs/spatial-structure.md) for the engine primitive (and [`src/modules/spatial/`](../../packages/ecs/src/modules/spatial/README.md) for the `HashGrid2D` backend).
 
 World integrates the spatial index by subscribing `set`/`delete` handlers on
 the position store (via `EcsWorld.enableSpatial`). `world.move(id, x, y)` is
