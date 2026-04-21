@@ -70,6 +70,39 @@ consumer or a reported pain point unblocks.
 **Rationale.** Path-B deferral; the composition-in-app pattern is
 explicit and debuggable, the wrapper would only hide one function call.
 
+### `modules/input` event-mode variant — deferred
+
+**Scope.** A complementary input layer that emits actions
+synchronously on key event, rather than the current poll-on-tick
+`InputState`. Designed for turn-based games where a single keypress
+*is* the turn — no tick loop runs just to sample input. Probable
+shape: an `EventInput<TAction>` that wraps `InputProvider`,
+applies the same `InputMap`, and dispatches to a subscriber callback
+on the keydown edge.
+
+**Trigger.** A second turn-based consumer of `@pierre/ecs` appears,
+OR a deliberate decision to design event-mode proactively to unblock
+the roguelike migration.
+
+**Rationale.** The shipped `createInput` (M5) is calibrated for
+real-time games (snake / asteroids / platformer): poll-based,
+flat-action enum, `KeyboardEvent.code` (layout-independent, no
+modifier awareness). The roguelike's input is event-driven (keydown
+emits the turn-action immediately), action-with-payload (move dx/dy),
+and uses `KeyboardEvent.key` (so `>` for descend works as Shift+Period
+on a US layout without explicit modifier tracking). Forcing the
+roguelike onto the current `createInput` either produces glue code
+that fights the engine model (split move into 4 directional actions,
+manually combine `ShiftLeft`+`Period` for `>`, run a tick loop just
+to poll), or settles for using `KeyboardProvider` only and bringing
+the entire mapping layer back in-app — which saves ~5 lines and is
+not a real win.
+
+The honest split is: `createInput` for real-time, `EventInput` for
+turn-based. Promote per the engine's ≥2-real-consumer rule. Until
+then, the roguelike keeps its existing `src/ui/input.ts` mapping
+layer and DOM listeners — those are the right shape for that game.
+
 ---
 
 ## 3D siblings

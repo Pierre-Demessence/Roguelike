@@ -394,8 +394,13 @@ plan ticking the checkbox.
 - [x] Refactor snake `main.ts` to use `TickRunner` (docs/example gap noted
       in the audit; independent of the module work). Also applied to
       asteroids and platformer for consistency.
-- [ ] Refactor `src/ui/input.ts` + keybinding-system plan to sit on
-      `modules/input`.
+- [x] ~~Refactor `src/ui/input.ts` + keybinding-system plan to sit on
+      `modules/input`.~~ Deferred — the shipped `createInput` is poll-based
+      and shaped for real-time games; turn-based roguelike input is
+      event-driven with action payloads and modifier-aware mapping. Logged
+      in `docs/roadmap/ecs-module-backlog.md` as a future event-mode
+      variant of `modules/input`. Promote per the engine's
+      ≥2-real-consumer rule.
 
 ## Risks
 
