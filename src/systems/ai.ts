@@ -7,9 +7,9 @@ import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 import type { GameEvent } from '@/types/events';
 
+import { PositionDef } from '@/components';
 import { AIDef } from '@/components/ai';
 import { FighterDef } from '@/components/fighter';
-import { PositionDef } from '@/components/position';
 import { resetBlocksForTurn } from '@/mechanics/combat';
 import { MessageLog } from '@/ui/message-log';
 

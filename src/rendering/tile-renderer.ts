@@ -3,7 +3,7 @@ import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
-import { PositionDef } from '@/components/position';
+import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
 import { TileType } from '@/types';
 

@@ -390,9 +390,10 @@ plan ticking the checkbox.
 
 ### Follow-ups (out of scope for this plan)
 
-- [ ] Migrate roguelike `PositionDef` to `@pierre/ecs/modules/transform`.
-- [ ] Refactor snake `main.ts` to use `TickRunner` (docs/example gap noted
-      in the audit; independent of the module work).
+- [x] Migrate roguelike `PositionDef` to `@pierre/ecs/modules/transform`.
+- [x] Refactor snake `main.ts` to use `TickRunner` (docs/example gap noted
+      in the audit; independent of the module work). Also applied to
+      asteroids and platformer for consistency.
 - [ ] Refactor `src/ui/input.ts` + keybinding-system plan to sit on
       `modules/input`.
 

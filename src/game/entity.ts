@@ -8,11 +8,11 @@ import { materialItem, player } from '@/content/builders';
 import { getGameClass } from '@/content/registry';
 
 export function spawnItem(world: World, template: EntityTemplate, position: Position): EntityId {
-  return world.spawn(template, { positions: { ...position } });
+  return world.spawn(template, { position: { ...position } });
 }
 
 export function spawnEnemy(world: World, template: EntityTemplate, position: Position): EntityId {
-  return world.spawn(template, { positions: { ...position } });
+  return world.spawn(template, { position: { ...position } });
 }
 
 export interface CreatePlayerOptions {
@@ -24,7 +24,7 @@ export interface CreatePlayerOptions {
 /** Spawn the player entity at position using the given race/class/name. */
 export function createPlayer(world: World, position: Position, options: CreatePlayerOptions): EntityId {
   const template = player({ name: options.name, classId: options.classId, raceId: options.raceId });
-  return world.spawn(template, { positions: { ...position } });
+  return world.spawn(template, { position: { ...position } });
 }
 
 export function spawnGoldDrop(world: World, amount: number, x: number, y: number): EntityId | null {

@@ -2,8 +2,8 @@ import type { EquipmentSlot } from '@/components/equipment';
 
 import { describe, expect, it } from 'vitest';
 
+import { PositionDef } from '@/components';
 import { FighterDef } from '@/components/fighter';
-import { PositionDef } from '@/components/position';
 import { creature } from '@/content/builders';
 import { World } from '@/game/world';
 import { entity } from '@/test/helpers';
@@ -34,7 +34,7 @@ describe('world', () => {
     it('spawns an enemy from a template with position override', () => {
       const world = new World();
       const troll = creature({ id: 'troll', name: 'Troll', aiType: 'basic', raceId: 'troll' });
-      const id = world.spawn(troll, { positions: { x: 5, y: 5 } });
+      const id = world.spawn(troll, { position: { x: 5, y: 5 } });
 
       expect(world.positions.get(id)).toEqual({ x: 5, y: 5 });
       expect(world.renderables.get(id)?.name).toBe('Troll');

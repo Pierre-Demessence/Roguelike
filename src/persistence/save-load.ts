@@ -27,7 +27,7 @@ export interface SavedWorldData {
   nextId: number;
   playerControlled: EntityId[];
   players: EntityId[];
-  positions: Array<[EntityId, Position]>;
+  position: Array<[EntityId, Position]>;
   renderables: Array<[EntityId, Renderable]>;
 }
 

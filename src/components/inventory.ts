@@ -1,7 +1,7 @@
 import type { ComponentDef } from '@pierre/ecs/component-store';
+import type { EntityId } from '@pierre/ecs/entity-id';
 
 import type { EquipmentSlot } from './equipment';
-import type { EntityId } from './position';
 
 import { asArray, asNumber, asObject } from '@pierre/ecs/validation';
 

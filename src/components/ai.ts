@@ -1,11 +1,10 @@
 import type { ComponentDef } from '@pierre/ecs/component-store';
+import type { Position } from '@pierre/ecs/modules/transform';
 
-import type { Position } from './position';
 import type { WorldAction } from '@/types/actions';
 
+import { PositionDef } from '@pierre/ecs/modules/transform';
 import { asNumber, asObject } from '@pierre/ecs/validation';
-
-import { PositionDef } from './position';
 
 export type WorldActionType = WorldAction['type'];
 
@@ -21,7 +20,7 @@ export interface AI {
 
 export const AIDef: ComponentDef<AI> = {
   name: 'ais',
-  requires: ['positions', 'fighters'],
+  requires: ['position', 'fighters'],
   deserialize(raw, label) {
     const p = asObject(raw, label);
     const type = String(p.type);

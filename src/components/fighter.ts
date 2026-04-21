@@ -41,7 +41,7 @@ function parseAttributes(raw: unknown, label: string): Attributes {
 
 export const FighterDef: ComponentDef<Fighter> = {
   name: 'fighters',
-  requires: ['positions', 'renderables'],
+  requires: ['position', 'renderables'],
   serialize: v => structuredClone(v),
   deserialize(raw, label) {
     const p = asObject(raw, label);

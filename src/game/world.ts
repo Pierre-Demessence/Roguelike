@@ -1,5 +1,6 @@
 import type { ComponentStore, TagStore } from '@pierre/ecs/component-store';
 
+import type { EntityId, Position } from '@/components';
 import type { AI } from '@/components/ai';
 import type { Equippable } from '@/components/equipment';
 import type { Fighter } from '@/components/fighter';
@@ -7,10 +8,10 @@ import type { GoldDrop } from '@/components/gold-drop';
 import type { Equipment, Inventory } from '@/components/inventory';
 import type { UsableItem } from '@/components/item-effect';
 import type { ItemInfo } from '@/components/item-info';
-import type { EntityId, Position } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
 import type { SavedWorldData } from '@/persistence/save-load';
 
+import { PositionDef } from '@pierre/ecs/modules/transform';
 import { EcsWorld } from '@pierre/ecs/world';
 
 import { AIDef } from '@/components/ai';
@@ -20,7 +21,6 @@ import { GoldDropDef } from '@/components/gold-drop';
 import { EquipmentDef, InventoryDef } from '@/components/inventory';
 import { UsableItemDef } from '@/components/item-effect';
 import { ItemInfoDef } from '@/components/item-info';
-import { PositionDef } from '@/components/position';
 import { RenderableDef } from '@/components/renderable';
 import { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
 

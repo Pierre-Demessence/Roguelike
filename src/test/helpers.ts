@@ -1,6 +1,6 @@
+import type { EntityId } from '@/components';
 import type { AI } from '@/components/ai';
 import type { Fighter } from '@/components/fighter';
-import type { EntityId } from '@/components/position';
 import type { Renderable } from '@/components/renderable';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { TurnContext } from '@/types/system';
