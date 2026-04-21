@@ -356,6 +356,7 @@ function kill(world: World, events: EventBus<GameEvent>, entityId: EntityId, kil
   renderable.fgColor = '#f00';
   renderable.renderOrder = RenderOrder.Corpse;
   renderable.name = `remains of ${name}`;
+  renderable.spriteKey = 'corpse-skeleton';
   world.dead.add(entityId);
   world.blockers.delete(entityId);
   world.ais.delete(entityId);

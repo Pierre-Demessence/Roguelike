@@ -27,6 +27,25 @@ export function createPlayer(world: World, position: Position, options: CreatePl
   return world.spawn(template, { position: { ...position } });
 }
 
+/** Available gold-pile sprite tiers (must have matching `gold-N` entries in the sprite pack). */
+export const GOLD_SPRITE_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 23, 25] as const;
+
+/**
+ * Pick the largest `gold-N` sprite whose N ≤ amount. Single source of
+ * truth for the amount→sprite mapping — future merge/throw logic that
+ * mutates gold amount should call this to keep the sprite in sync.
+ */
+export function pickGoldSpriteKey(amount: number): string {
+  let tier: number = GOLD_SPRITE_TIERS[0];
+  for (const t of GOLD_SPRITE_TIERS) {
+    if (t <= amount)
+      tier = t;
+    else
+      break;
+  }
+  return `gold-${tier}`;
+}
+
 export function spawnGoldDrop(world: World, amount: number, x: number, y: number): EntityId | null {
   if (amount <= 0)
     return null;
@@ -37,6 +56,7 @@ export function spawnGoldDrop(world: World, amount: number, x: number, y: number
     fgColor: '#fd0',
     glyph: '$',
     renderOrder: RenderOrder.Item,
+    spriteKey: pickGoldSpriteKey(amount),
   });
   world.goldDrops.set(id, { amount });
   return id;

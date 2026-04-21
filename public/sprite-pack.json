@@ -19,6 +19,12 @@
       "tileWidth": 32,
       "tileHeight": 32,
       "transparencyColor": "#476c6c"
+    },
+    "utumno": {
+      "url": "/sprites/tileset-project-utumno-full.png",
+      "tileWidth": 32,
+      "tileHeight": 32,
+      "transparencyColor": "#476c6c"
     }
   },
   "sprites": {
@@ -69,6 +75,23 @@
     "elf": { "type": "atlas", "atlas": "monsters", "index": 241 },
     "elf-warrior": { "type": "atlas", "atlas": "monsters", "index": 242 },
     "elf-mage": { "type": "atlas", "atlas": "monsters", "index": 245 },
-    "dwarf": { "type": "atlas", "atlas": "monsters", "index": 256 }
+    "dwarf": { "type": "atlas", "atlas": "monsters", "index": 256 },
+
+    "corpse-skeleton": { "type": "atlas", "atlas": "utumno", "index": 2568 },
+
+    "gold-1": { "type": "atlas", "atlas": "utumno", "index": 2601 },
+    "gold-2": { "type": "atlas", "atlas": "utumno", "index": 2605 },
+    "gold-3": { "type": "atlas", "atlas": "utumno", "index": 2608 },
+    "gold-4": { "type": "atlas", "atlas": "utumno", "index": 2609 },
+    "gold-5": { "type": "atlas", "atlas": "utumno", "index": 2610 },
+    "gold-6": { "type": "atlas", "atlas": "utumno", "index": 2611 },
+    "gold-7": { "type": "atlas", "atlas": "utumno", "index": 2612 },
+    "gold-8": { "type": "atlas", "atlas": "utumno", "index": 2613 },
+    "gold-9": { "type": "atlas", "atlas": "utumno", "index": 2614 },
+    "gold-10": { "type": "atlas", "atlas": "utumno", "index": 2602 },
+    "gold-16": { "type": "atlas", "atlas": "utumno", "index": 2603 },
+    "gold-19": { "type": "atlas", "atlas": "utumno", "index": 2604 },
+    "gold-23": { "type": "atlas", "atlas": "utumno", "index": 2606 },
+    "gold-25": { "type": "atlas", "atlas": "utumno", "index": 2607 }
   }
 }
