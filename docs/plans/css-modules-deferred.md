@@ -1,11 +1,4 @@
----
-title: "CSS Modules — Deferred Components"
-created: 2025-04-13
-status: in-progress
-parent: css-modules-migration.md
----
-
-## Overview
+# Overview
 
 Two components were deferred from the bulk CSS Modules migration because they
 require behavioral refactoring before their styles can be scoped.

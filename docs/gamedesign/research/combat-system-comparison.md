@@ -1,9 +1,3 @@
----
-created: 2025-04-11
-purpose: Design reference for attribute and combat system decisions
-sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
----
-
 # Combat System Research — Reference Games Comparison
 
 ## Attribute Systems
@@ -17,7 +11,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | 6+1 | STR, DEX, CON, MAG, WIL, CUN + Luck (hidden) | 10–60 (soft cap) | Per-point bonuses (e.g., +1.0 Phys Power/STR, +4.0 Max Life/CON) with tiered rescaling |
 | **ADOM** | 9 | STR, DEX, TOU, LER, WIL, CHA, APP, MANA, PER | 1–99 | Threshold-based (e.g., +1 dmg per 2 STR above 12) |
 
-### Key Observations
+## Key Observations
 
 - **3-stat systems** (DCSS, Path of Achra) are simpler but each stat must do
   more work. DCSS STR = damage + encumbrance + heavy armor effectiveness.
@@ -44,7 +38,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | Percentage from stat difference | `50% + (Accuracy - Defense) × 2.5%`. Capped at 0–100%. |
 | **ADOM** | Roll vs layered DV (threshold) | Roll vs Base DV → Dodge DV → Shield DV (3 layers). ~8% floor. |
 
-### Key Observations
+## Key Observations
 
 - **Opposed rolls** (DCSS, Path of Achra, Elin) create more variance and
   drama — both sides feel like they have agency.
@@ -68,7 +62,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | stat × power × mastery | Armor (flat, capped by Hardiness %) → Resist (%) → DR (flat) | 3 layers. Armor early = multiplicative benefit (before crits/multipliers). |
 | **ADOM** | Weapon dice + STR bonus | PV (flat, after crit multiplier) | PV from Toughness + gear. Crit × damage THEN subtract PV. |
 
-### Key Observations
+## Key Observations
 
 - **Flat DR dominates** — most games use "subtract armor from damage."
 - **Caves of Qud's penetration system** is the most unique: roll triplets
@@ -97,7 +91,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | Yes | Cunning × 0.3% + Luck × 0.3 + gear | ×1.5 damage (multiplier, after armor). Shrug-off chance from DEX. |
 | **ADOM** | Yes | ~5–15% (Luck-dependent) | ×2 damage before PV. Missile crits ×2–5. |
 
-### Key Observations
+## Key Observations
 
 - **DCSS doesn't have crits at all** — and it works fine. Weapon brands
   (flaming, freezing, etc.) fill the "exciting hit" niche.
@@ -123,7 +117,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | Shield as stat source + talents | Shield provides armor, defense. Talent tree for active abilities. |
 | **ADOM** | 3rd DV layer | Shield DV checked last. Separate skill trains only on blocks. |
 
-### Key Observations
+## Key Observations
 
 - **DCSS's limited blocks/turn** is the most interesting: Tower Shield
   = 4 blocks/turn means it matters HOW MANY enemies attack you, not
@@ -146,7 +140,7 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 | **ToME4** | CON × 4.0 + Life Rating × level scaling | Large (1000s at endgame) | WIL × 5.0 (mana), WIL × 2.5 (stamina) |
 | **ADOM** | TOU (primary) + STR + WIL (minor) | Moderate | MANA attribute |
 
-### Key Observations
+## Key Observations
 
 - **Every game with >3 stats gives HP its own attribute** (CON, TOU, END).
 - **Multi-attribute HP** (Elin: STR+END+WIL) creates more build paths
@@ -160,47 +154,47 @@ sources: DCSS, Path of Achra, Elin, Caves of Qud, ToME4, ADOM
 
 ## Unique Mechanics Worth Noting
 
-### DCSS — Three-Layer Defense
+## DCSS — Three-Layer Defense
 
 AC (reduce damage) / EV (dodge) / SH (block). Three completely independent
 defense systems that create build archetypes: dodge-tank, armor-tank,
 shield-specialist.
 
-### Path of Achra — Inflexibility
+## Path of Achra — Inflexibility
 
 Heavy gear increases "Inflexibility" stat which DIVIDES speed and
 willpower damage bonus. Creates a real tradeoff: heavy armor = tanky but
 slow and magically weak. Elegant single-number penalty.
 
-### Elin — Curve Compression
+## Elin — Curve Compression
 
 `curve(input, start, step, rate)` compresses high values with diminishing
 returns after thresholds. Prevents stat stacking from being linear forever.
 
-### Caves of Qud — Penetration Triplets
+## Caves of Qud — Penetration Triplets
 
 Rolling 3×d10 vs armor to determine how many times you multiply weapon
 damage. High armor makes weak attacks bounce off but can't tank forever.
 Creates emergent "minimum weapon quality per enemy tier."
 
-### ToME4 — Tiered Rescaling
+## ToME4 — Tiered Rescaling
 
 All combat stats go through diminishing return tiers (first 20 points
 cost 1 raw each, next 20 cost 2 raw each, etc.). Prevents infinite
 stat stacking without hard caps.
 
-### ADOM — Layered DV Training
+## ADOM — Layered DV Training
 
 Each DV layer (base/dodge/shield) trains independently when that specific
 layer is what saved you. Shield skill ONLY improves when shield blocks.
 Organic, emergent progression.
 
-### Elin — Fatal PV
+## Elin — Fatal PV
 
 When damage ≥ 10% max HP: `damage = 10% + (excess × 100/(200 + FatalPV × 10))`.
 Prevents one-shots, scales with a dedicated stat. Anti-frustration design.
 
-### ToME4 — Armor Before Multipliers
+## ToME4 — Armor Before Multipliers
 
 Armor reduction applied BEFORE talent multipliers and crits. This means
 even small armor values are multiplicatively amplified by other bonuses.

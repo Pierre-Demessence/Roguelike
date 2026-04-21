@@ -1,17 +1,4 @@
----
-post_title: General-Purpose ECS Roadmap
-author1: pierre
-post_slug: general-purpose-ecs-roadmap
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [architecture, ecs, engine, roadmap, long-horizon]
-ai_note: AI-assisted
-summary: Long-horizon roadmap for evolving the current turn-based/grid-based ECS into a fully general-purpose, domain-agnostic engine that could power platformers, real-time games, or 3D games without rewriting the core.
-post_date: 2026-04-17
----
-
-## General-Purpose ECS Roadmap
+# General-Purpose ECS Roadmap
 
 A long-horizon companion to
 [architecture-roadmap.md](architecture-roadmap.md) and
@@ -21,7 +8,7 @@ speculative / declined modules (camera, 3D siblings, audio, animation,
 particles, tilemap, pathfinding, debug, scene, asset-loader, rigid-body
 physics) with their promotion triggers.
 
-### Status
+## Status
 
 **Aspirational / backlog.** Nothing here is scheduled. The current codebase
 is a **turn-based, grid-based, single-player roguelike**, and every shortcut
@@ -31,7 +18,7 @@ platformer / real-time / 3D / multiplayer game, what would need to change?"
 and to guide choices made today so we don't paint ourselves into a corner
 unnecessarily.
 
-### Why this document exists
+## Why this document exists
 
 The user asked a fair question: several items in the ECS audit (turn cycler,
 integer-grid spatial index) quietly assume "turn-based + grid-based". Fine
@@ -44,7 +31,7 @@ like.
 
 ## Guiding Principles
 
-### P1. Three layers, strictly enforced
+## P1. Three layers, strictly enforced
 
 | Layer | Contains | Knows about |
 |---|---|---|
@@ -52,32 +39,32 @@ like.
 | **Modules** | Spatial, time, input, render, physics, AI, audio, save — each a separate package | The core; maybe other modules via well-defined interfaces. |
 | **App** | The game — composes modules, provides content, defines systems | Everything it wants. |
 
-### P2. Good defaults, never mandatory assumptions
+## P2. Good defaults, never mandatory assumptions
 
 Every module exposes an **interface** and a **default implementation**. Users
 can swap the implementation without changing the core or other modules.
 `world.enableSpatial()` should accept any `SpatialStructure`, with
 `HashGrid2D` as the convenient default for simple 2D grid games.
 
-### P3. Pay for what you use
+## P3. Pay for what you use
 
 A simple game that imports only the core pays zero runtime cost for unused
 modules. Tree-shakeable. No giant "ECS framework" object.
 
-### P4. Composition, not inheritance
+## P4. Composition, not inheritance
 
 Modules don't `extends World` — they receive the world and wire themselves
 in via the core's extension points (store hooks, lifecycle events, scheduler
 registration). This is what makes them swappable.
 
-### P5. Preset bundles for common game types
+## P5. Preset bundles for common game types
 
 Ship opinionated factory functions:
 `createRoguelikeWorld()`, `createPlatformerWorld()`,
 `createRealtime3DWorld()`. Each wires the module combo common to that
 genre. Beginners get turnkey setup; power users compose their own.
 
-### P6. Promotion policy — two paths, not one
+## P6. Promotion policy — two paths, not one
 
 Primitives enter the engine via one of two paths:
 
@@ -138,7 +125,7 @@ Examples under each path:
 
 ## Module Catalog
 
-### M1. Spatial ✅ DONE
+## M1. Spatial ✅ DONE
 
 Shipped as a two-layer split: core owns `SpatialStructure<TPos>` interface; concrete backends live in `@pierre/ecs/modules/spatial`. See [done/ecs-spatial-abstraction.md](../plans/done/ecs-spatial-abstraction.md).
 
@@ -170,7 +157,7 @@ Query methods return `Iterable<EntityId>` (minimum contract, lazy-backend friend
 
 `EcsWorld.enableSpatial(def, structure?)` accepts any `SpatialStructure<{x,y}>`; default backend is `new HashGrid2D()`. A second 2D impl drops in with zero `EcsWorld` changes. Generic `TPos` on `EcsWorld` itself is deferred until a pos-shape change (3D) actually forces it.
 
-### M2. Time / Ticker ✅ DONE
+## M2. Time / Ticker ✅ DONE
 
 Shipped as a two-layer split: core owns `TickInfo` + `TickSource` interfaces and the universal `TickRunner`; concrete sources live in `@pierre/ecs/modules/tick`. See [ecs-engine-audit.md B4](../plans/done/ecs-engine-audit.md#b4-extract-tickrunner-from-gameruns-systems--done) and [done/tick-runner-and-source.md](../plans/done/tick-runner-and-source.md).
 
@@ -201,7 +188,7 @@ interface TickInfo {
 
 `TickRunner` (core) drives the universal per-tick ceremony in response to a `TickSource`. A tick is atomic; world swaps queue between ticks via `onTickComplete`. `tickNumber` replaces the previous hardcoded `turnNumber` bookkeeping inside `Game.runSystems()`.
 
-### M3. Input ✅ DONE
+## M3. Input ✅ DONE
 
 Shipped as `@pierre/ecs/modules/input` — `InputProvider` interface in core
 (`packages/ecs/src/input-source.ts`), `KeyboardProvider` default, plus
@@ -214,7 +201,7 @@ All three example prototypes (snake/asteroids/platformer) consume it.
 Roguelike migration via [../plans/keybinding-system.md](../plans/keybinding-system.md)
 is a follow-up — that plan becomes a thin adapter on top of this module.
 
-### M4. Render ✅ DONE (2D)
+## M4. Render ✅ DONE (2D)
 
 Shipped as `@pierre/ecs/modules/render` — `Renderer<TCtx>` interface in
 core (`packages/ecs/src/renderer.ts`), `Canvas2DRenderer` default
@@ -227,7 +214,7 @@ it plus a custom overlay pass. Roguelike stays on `BaseRenderer` — no
 migration forced. WebGL / WebGPU / terminal backends are future siblings
 of `Canvas2DRenderer` under the same `Renderer<TCtx>` interface.
 
-### M5. Serialization / Save
+## M5. Serialization / Save
 
 **Interface:** already exists in a primitive form. To generalize:
 
@@ -237,7 +224,7 @@ of `Canvas2DRenderer` under the same `Renderer<TCtx>` interface.
   cloud) — already partially abstracted in
   [src/persistence/storage-provider.ts](../../src/persistence/storage-provider.ts).
 
-### M6. Lifecycle events
+## M6. Lifecycle events
 
 `EntityCreated`, `EntityDestroyed`, `ComponentAdded`, `ComponentRemoved`.
 Audit item **A3**.
@@ -245,7 +232,7 @@ Audit item **A3**.
 Prerequisite for plugin architecture (roadmap 4.4), network sync, and the
 dev inspector (roadmap 4.2).
 
-### M7. Lifetime ✅ DONE (Path B)
+## M7. Lifetime ✅ DONE (Path B)
 
 `modules/lifetime` ships a `LifetimeDef { remainingMs }` component plus
 `makeLifetimeSystem<TCtx>(options?)` factory. First shipped with the
@@ -256,7 +243,7 @@ Roguelike status-effect timers are the expected next consumer.
 
 Import: `@pierre/ecs/modules/lifetime`.
 
-### M8. Physics
+## M8. Physics
 
 Two distinct layers; do not conflate.
 
@@ -274,13 +261,13 @@ adapt planck.js / rapier-js. Integrates with M1 Spatial via BVH. Only
 needed if a prototype genuinely requires it — arcade covers platformers,
 top-down action, and twin-stick shooters.
 
-### M9. AI (speculative)
+## M9. AI (speculative)
 
 Current `AI` component is a string + target ID. Generalized would be
 behavior trees / FSMs / GOAP as selectable components, each with its own tick
 system.
 
-### M10. Networking (speculative)
+## M10. Networking (speculative)
 
 Client-authority, server-authority, delta-compression — all layered on top
 of M6 lifecycle events + M5 serialization. Very long-horizon.
@@ -292,7 +279,7 @@ of M6 lifecycle events + M5 serialization. Very long-horizon.
 This roadmap is explicitly **incremental**. Each step is independently
 valuable and doesn't force subsequent ones.
 
-### Step 0 — Current state
+## Step 0 — Current state
 
 - Core is 80% clean (component store, query, scheduler, event bus are
   domain-neutral).
@@ -300,24 +287,24 @@ valuable and doesn't force subsequent ones.
 - Spatial is grid-only, hardcoded (audit A7 + this doc's M1).
 - Time is implicit (`turnNumber` in `Game`, audit's "game state outside ECS").
 
-### Step 1 — Extract generic `World`
+## Step 1 — Extract generic `World`
 
 Plan: [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) (**B1**).
 
 No generalization yet — just separates engine from game. After this, adding
 modules is cheap.
 
-### Step 2 — Engine polish (from audit Section A)
+## Step 2 — Engine polish (from audit Section A)
 
 A1 (multi-observer hooks), A2 (deferred destroy), A3 (lifecycle events),
 A6 (system init/dispose), A8 (composable templates). Each tiny; together
 they unlock everything else.
 
-### Step 3 — Abstract the spatial module (M1) ✅ DONE
+## Step 3 — Abstract the spatial module (M1) ✅ DONE
 
 Shipped as `SpatialStructure<TPos>` interface in core + `HashGrid2D` in `modules/spatial/`. Zero behavior change for the roguelike.
 
-### Step 4 — Abstract the tick source (M2) ✅ DONE
+## Step 4 — Abstract the tick source (M2) ✅ DONE
 
 Introduced `TickInfo` + `TickSource` interfaces and `TickRunner` ceremony in core; `turnNumber` out of `Game.runSystems()` — the game now drives a `ManualTickSource` from `@pierre/ecs/modules/tick`. The scheduler no longer knows about turns. The tick is atomic: level transitions queue between ticks, not mid-tick. Zero observable behavior change for the roguelike.
 
@@ -325,12 +312,12 @@ Introduced `TickInfo` + `TickSource` interfaces and `TickRunner` ceremony in cor
 swapping `HashGrid2D` → `QuadTree` and `ManualTickSource` → `FixedTickSource`,
 keeping the same world / query / scheduler / event bus / template code.
 
-### Step 5 — Preset bundles (P5)
+## Step 5 — Preset bundles (P5)
 
 Add `createRoguelikeWorld()` factory to formalize the current composition.
 First real proof that the layering works.
 
-### Step 6 — Proof-of-concept second game (optional)
+## Step 6 — Proof-of-concept second game (optional)
 
 Fork the engine into a tiny second app (e.g. a 10-minute Snake clone with
 variable-tick rendering but discrete game ticks). If that works without
@@ -344,7 +331,7 @@ Snake, asteroids, and platformer all shipped; the 2D engine modules they
 motivated are catalogued in
 [../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md).
 
-### Step 7+ — Real-time modules
+## Step 7+ — Real-time modules
 
 M3–M10 as and when needed. None should be done speculatively.
 
@@ -352,7 +339,7 @@ M3–M10 as and when needed. None should be done speculatively.
 
 ## Tradeoffs & Costs
 
-### What it costs
+## What it costs
 
 - **Extra indirection.** `world.spatial.queryAt(x, y)` becomes
   `world.spatial.queryAt({x, y})` or similar — tiny but real. Interface
@@ -366,7 +353,7 @@ M3–M10 as and when needed. None should be done speculatively.
   generalization must be justified by either (a) a concrete current need
   or (b) a concrete cost in the current non-general shape.
 
-### What it saves
+## What it saves
 
 - **Reusability.** The engine survives a genre pivot without a rewrite.
 - **Testability.** Mock implementations of any module let you test the

@@ -1,12 +1,3 @@
----
-title: "Reactive UI Sync — Replace Manual Signal Copying with Event-Driven Updates"
-created: 2025-04-15
-status: done
-priority: medium
-tags: [ecs, ui, signals, events, architecture, technical-debt]
-depends-on: docs/plans/ecs-purity-audit.md (Category C)
----
-
 # Reactive UI Sync
 
 Replace the manual `syncPlayerStatus()` / `syncLogMessages()` calls scattered
@@ -21,7 +12,7 @@ mutates relevant state must remember to call the right sync method. Forgetting
 a call produces a stale HUD — a class of bug that is silent, intermittent,
 and hard to reproduce.
 
-### Current sync call sites
+## Current sync call sites
 
 | Method | Call sites | Risk |
 |--------|-----------|------|
@@ -29,7 +20,7 @@ and hard to reproduce.
 | `syncLogMessages()` | `runSystems()`, `loadFromState()`, `requestAutoPath()`, `tryAutoSave()` (×2), `examineEntity()` | Any new log write outside those paths → missing messages |
 | `gameState.value = …` | 5 assignments in `handleEscape`, `openSaveScreen`, `quitToMenu`, `enterPlayingState`, `runSystems` (death) | Scattered state transitions — hard to audit completeness |
 
-### Why this matters
+## Why this matters
 
 Every new feature that touches player stats, inventory, or the message log
 must discover and replicate the sync pattern. This scales poorly and is the
@@ -57,14 +48,14 @@ most common source of "UI didn't update" bugs in ECS-style architectures.
 
 ## Design
 
-### Strategy: EventBus → Signal Bridge
+## Strategy: EventBus → Signal Bridge
 
 Introduce a **UI sync listener** module that subscribes to `EventBus` events
 and updates signals reactively. The game loop calls `events.flush()` once
 per turn — all signal updates happen as a side effect of event dispatch,
 not via explicit sync calls.
 
-### Architecture
+## Architecture
 
 ```
 Systems execute
@@ -80,7 +71,7 @@ Systems execute
 UI sync listeners so that log messages are written _before_ the signal is
 copied. UI sync listeners register at default priority (0).
 
-### Phase 1 — Log Messages (lowest risk)
+## Phase 1 — Log Messages (lowest risk)
 
 The message log has a clean data flow: events → `MessageLog.add()` →
 signal. The `syncLogMessages()` method already just copies recent entries.
@@ -89,7 +80,7 @@ signal. The `syncLogMessages()` method already just copies recent entries.
 `MessageLog.add()` call (or batch: one event per flush cycle). The UI
 sync listener subscribes and copies `log.getRecent(50)` into the signal.
 
-#### Batching strategy: per-flush, not per-add
+### Batching strategy: per-flush, not per-add
 
 Multiple messages can be logged in a single turn (e.g., attack + damage +
 death). Updating the signal after every `MessageLog.add()` call would be
@@ -105,7 +96,7 @@ wasteful. Instead, use a **dirty flag + post-flush sweep**:
 This guarantees **exactly one signal update per turn** regardless of how
 many messages were logged.
 
-#### MessageLog constructor change
+### MessageLog constructor change
 
 ```typescript
 // Before:
@@ -124,7 +115,7 @@ add(text: string, opts: AddMessageOptions = {}): void {
 
 No callback injection required — the listener reads the flag directly.
 
-#### Changes
+### Changes
 
 - [x] Add `dirty` flag to `MessageLog` — set `true` in `add()`, reset
       after signal sync
@@ -139,7 +130,7 @@ No callback injection required — the listener reads the flag directly.
 - [ ] Verify: auto-save success/failure messages still appear in log panel
 - [ ] Verify: "No path found" message from auto-path still appears
 
-#### Edge case: direct `log.add()` outside event handlers
+### Edge case: direct `log.add()` outside event handlers
 
 Some call sites (`tryAutoSave`, `requestAutoPath`) call `log.add()` directly
 without going through EventBus. Because the dirty-flag approach triggers on
@@ -151,7 +142,7 @@ turn. If immediate UI feedback is needed for out-of-turn writes, the caller
 can invoke `flushLogSignal()` (a small exported helper in
 `ui-sync-listener.ts` that checks dirty + copies to signal).
 
-### Phase 2 — Player Status (medium risk)
+## Phase 2 — Player Status (medium risk)
 
 `syncPlayerStatus()` is more complex — it aggregates data from multiple
 component stores (fighter, inventory, equipment, renderable, position) into
@@ -164,7 +155,7 @@ sync point after all systems run and events flush. Emit a single
 `TurnCompleted` event at the end of `runSystems()`, and the UI sync listener
 responds by rebuilding `playerStatus`.
 
-#### New event type
+### New event type
 
 ```typescript
 export interface TurnCompletedEvent {
@@ -173,7 +164,7 @@ export interface TurnCompletedEvent {
 }
 ```
 
-#### Why not per-component `onSet` callbacks?
+### Why not per-component `onSet` callbacks?
 
 Using `onSet` on every component store (positions, fighters, inventories,
 equipment, renderables) would fire the signal update many times per turn —
@@ -181,7 +172,7 @@ once per component write. This is wasteful and would require debouncing.
 A single `TurnCompleted` event is simpler, fires once, and matches the
 existing sync cadence exactly.
 
-#### Changes
+### Changes
 
 - [x] Add `TurnCompletedEvent` to `GameEvent` union
 - [x] Emit `TurnCompleted` at end of `runSystems()` (where `syncPlayerStatus`
@@ -196,7 +187,7 @@ existing sync cadence exactly.
 - [ ] Verify: Character panel shows correct stats after equip/unequip
 - [ ] Verify: Inventory panel updates after item pickup and drop
 
-#### Edge case: `loadFromState()` (initialization, not gameplay)
+### Edge case: `loadFromState()` (initialization, not gameplay)
 
 `loadFromState()` runs once during game load — it restores the World, log,
 and game variables, then calls `syncPlayerStatus()` / `syncLogMessages()`.
@@ -214,7 +205,7 @@ playerStatus.value = buildPlayerStatus(this.world, this.playerId, this.character
 logMessages.value = this.log.getRecent(50).map(m => ({ ...m, id: this.logEntryId++ }));
 ```
 
-#### Edge case: `reorderInventory` (UI-only, no turn consumed)
+### Edge case: `reorderInventory` (UI-only, no turn consumed)
 
 Inventory reordering doesn't consume a turn — it doesn't call
 `runSystems()`, so no `TurnCompleted` fires. The current code calls
@@ -233,14 +224,14 @@ if (action.type === 'reorderInventory') {
 }
 ```
 
-#### Edge case: `examineEntity()` (demand-driven)
+### Edge case: `examineEntity()` (demand-driven)
 
 `examineEntity()` currently calls both `syncPlayerStatus()` and
 `syncLogMessages()`. After migration, it should call `buildPlayerStatus()`
 directly (same as reorderInventory). Log sync is handled by the dirty flag
 on the next flush.
 
-### Phase 3 — Audit & Cleanup
+## Phase 3 — Audit & Cleanup
 
 - [x] Remove `syncPlayerStatus()` and `syncLogMessages()` methods from `Game`
 - [x] Remove unused imports
@@ -248,7 +239,7 @@ on the next flush.
 - [x] Update `docs/plans/ecs-purity-audit.md` Category C checkboxes
 - [x] Add tests (see Testing Strategy below)
 
-### Phase 4 (optional) — `gameState` Signal Guard
+## Phase 4 (optional) — `gameState` Signal Guard
 
 Not converting `gameState` to event-driven (see Non-Goals), but add a
 lightweight safety net:
@@ -282,7 +273,7 @@ lightweight safety net:
 
 ## Testing Strategy
 
-### Unit tests
+## Unit tests
 
 - `buildPlayerStatus()` with mock World → returns correct stats, equipment,
   inventory
@@ -293,7 +284,7 @@ lightweight safety net:
 - Log dirty-flag listener: add 5 messages in one turn → signal updated
   exactly once with all 5 messages
 
-### Integration tests
+## Integration tests
 
 - Full `runSystems()` cycle with combat → `playerStatus.value` reflects
   damage taken, `logMessages.value` contains combat messages
@@ -303,7 +294,7 @@ lightweight safety net:
   both updated before death screen renders
 - Auto-save messages → appear in `logMessages` on next turn cycle
 
-### Manual smoke test
+## Manual smoke test
 
 - Play through combat, equip/unequip, pick up items, save/load, die —
   verify HUD, log panel, character panel, inventory panel all update

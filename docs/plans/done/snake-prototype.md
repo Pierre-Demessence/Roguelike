@@ -1,16 +1,3 @@
----
-title: Snake Prototype (Rung 1)
-created: 2026-04-20
-status: draft
-priority: medium
-tags: [ecs, prototype, snake, validation]
-related:
-  - docs/roadmap/prototype-games-roadmap.md
-  - docs/roadmap/general-purpose-ecs-roadmap.md
-  - packages/ecs/examples/README.md
-  - packages/ecs/docs/extending-the-engine.md
----
-
 # Snake Prototype (Rung 1)
 
 First prototype on the

@@ -1,11 +1,3 @@
----
-status: done
-created: 2025-04-12
-last-updated: 2025-04-13
-depends-on: [expanded-attributes]
-blocks: []
----
-
 # Race & Class System
 
 Two separate, composable axes for entity identity. Race defines

@@ -1,11 +1,3 @@
----
-title: Tile & Terrain System Evolution
-created: 2025-04-12
-status: backlog
-priority: low
-tags: [architecture, map, tiles, terrain, ecs]
----
-
 # Tile & Terrain System Evolution
 
 How the map/tile system should evolve to support upcoming Idea Box features,
@@ -36,7 +28,7 @@ Dense grids are the right structure for terrain: O(1) access by `(x, y)`, cache-
 
 Keep the dense `Tile` grid for base terrain. Use **entities** for interactive tile features.
 
-### Layer 1: Enrich the `Tile` struct (incremental)
+## Layer 1: Enrich the `Tile` struct (incremental)
 
 Add fields to `Tile` as features demand them. No architectural change needed.
 
@@ -47,7 +39,7 @@ Add fields to `Tile` as features demand them. No architectural change needed.
 | `durability` | `number \| null` | Destructible walls | Destructible terrain |
 | `decoration` | `string \| null` | Visual variety (cracks, moss, bloodstains) | Special rooms |
 
-### Layer 2: Tile-feature entities (new concept)
+## Layer 2: Tile-feature entities (new concept)
 
 Interactive objects that **occupy a tile** but are ECS entities with components.
 They sit "on top of" a tile in the grid. Systems query them like any entity.
@@ -62,7 +54,7 @@ They sit "on top of" a tile in the grid. Systems query them like any entity.
 | **Fountain** | Position, InteractableDef | Drink for random effect | Special rooms |
 | **Trapdoor** | Position, StairDef (direction, hidden, locked?) | Floor transition; can be hidden | Multi-floor navigation, trapdoors |
 
-### Layer 3: Room metadata (lightweight)
+## Layer 3: Room metadata (lightweight)
 
 `GameMap.rooms` already stores `Rect[]`. Extend to carry metadata:
 

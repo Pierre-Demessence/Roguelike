@@ -1,14 +1,3 @@
----
-title: Spatial Abstraction — SpatialStructure interface + HashGrid2D module
-created: 2026-04-20
-status: done
-priority: medium
-tags: [ecs, engine-purity, spatial, refactor]
-related:
-  - docs/plans/ecs-engine-audit.md
-  - docs/roadmap/general-purpose-ecs-roadmap.md
----
-
 # Spatial Abstraction (M1) ✅ DONE
 
 ## Outcome
@@ -22,7 +11,7 @@ Shipped as planned in a single commit. Summary of what landed:
 - **Tests**: 755/755 (+16) — contract test with a brute-force stub, `queryAt`/`queryRect`/`queryNear` suite on `HashGrid2D`, Pos-shape move test.
 - **Docs**: `packages/ecs/docs/spatial.md` rewritten for the two-layer shape; `packages/ecs/docs/README.md` updated; audit + roadmap + module catalog ticked.
 
-### Out of scope (as planned)
+## Out of scope (as planned)
 
 - Generic `TPos` on `EcsWorld` — deferred. 2D second impls (QuadTree continuous) drop in without EcsWorld changes; only a 3D pos-shape change would force it, and that also forces dropping the 2D-specific `world.move(id, x, y)` convenience — a proper separate commit then.
 - Second implementation — ship when a real driver (Asteroids/physics prototype) needs it.
@@ -64,7 +53,7 @@ backend.
 
 ## Design
 
-### Interface (`packages/ecs/src/spatial-structure.ts`)
+## Interface (`packages/ecs/src/spatial-structure.ts`)
 
 ```ts
 export interface SpatialStructure<TPos> {
@@ -109,7 +98,7 @@ Rationale for the shape:
   exist on `EcsWorld` (audit B6) and work against any `queryAt`, so callers
   that need filtering can use those.
 
-### Implementation (`packages/ecs/src/modules/spatial/hash-grid-2d.ts`)
+## Implementation (`packages/ecs/src/modules/spatial/hash-grid-2d.ts`)
 
 The current `SpatialIndex` class, renamed:
 
@@ -134,7 +123,7 @@ The current `SpatialIndex` class, renamed:
   either spelling is zero cost and keeps the ~50 existing callers
   untouched.)
 
-### World wiring (`packages/ecs/src/world.ts`)
+## World wiring (`packages/ecs/src/world.ts`)
 
 - Replace `private _spatial = new SpatialIndex()` (constructed eagerly) with
   `private _spatial: SpatialStructure<{x:number;y:number}> | undefined`
@@ -149,7 +138,7 @@ The current `SpatialIndex` class, renamed:
   integer `{x,y}` spatial. A continuous-space game would expose its own
   motion API on its subclass (or we generalize later).
 
-### Exports
+## Exports
 
 - `package.json`:
   - Add `./spatial-structure` subpath export (interface only).
@@ -162,7 +151,7 @@ The current `SpatialIndex` class, renamed:
   Game code accesses `world.spatial` (typed), not the class directly, so
   the rename is contained.
 
-### Tests
+## Tests
 
 - Move `packages/ecs/src/spatial.test.ts` → `packages/ecs/src/modules/spatial/hash-grid-2d.test.ts`.
 - Rename `SpatialIndex` → `HashGrid2D` inside.
@@ -173,7 +162,7 @@ The current `SpatialIndex` class, renamed:
   (the interface methods, separate from the existing `getAt` / `getInRect`
   tests — both API surfaces stay public).
 
-### Docs
+## Docs
 
 - `packages/ecs/docs/README.md`:
   - Primitives section: mention `SpatialStructure<TPos>` interface next to

@@ -1,17 +1,4 @@
----
-post_title: Prototype Games Roadmap
-author1: pierre
-post_slug: prototype-games-roadmap
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [architecture, ecs, engine, roadmap, prototypes, validation]
-ai_note: AI-assisted
-summary: Ladder of small prototype games used to validate the general-purpose ECS engine in `packages/ecs`. Each prototype targets a specific set of engine assumptions (tick model, spatial structure, renderer, input) and proves the core is reusable without modification.
-post_date: 2026-04-17
----
-
-## Prototype Games Roadmap
+# Prototype Games Roadmap
 
 Companion to
 [general-purpose-ecs-roadmap.md](general-purpose-ecs-roadmap.md). That
@@ -20,7 +7,7 @@ describes the *proof* — a ladder of tiny games, each breaking one more
 assumption baked into the current roguelike, used to validate that
 `packages/ecs` really is domain-neutral.
 
-### Status
+## Status
 
 **Backlog / aspirational.** Nothing here is scheduled. This roadmap exists
 so that when we *do* decide to validate the engine via a second (third,
@@ -34,14 +21,14 @@ of effort* rather than picked ad-hoc.
 These apply to **every** prototype on the ladder. Without them, prototypes
 become forks and teach nothing.
 
-### R1. `packages/ecs` must stay byte-identical
+## R1. `packages/ecs` must stay byte-identical
 
 A prototype imports the engine **unchanged**. If the prototype needs an
 engine change, stop the prototype, land the engine change through the
 normal plan/review loop, then resume. This is the whole point — it's the
 only honest test of "is the core reusable?".
 
-### R2. Prototypes live inside the ECS package
+## R2. Prototypes live inside the ECS package
 
 Prototypes live in `packages/ecs/examples/<name>/`, each with its own
 minimal `package.json` that depends on the parent `@pierre/ecs` package.
@@ -62,19 +49,19 @@ Why inside `packages/ecs/` rather than a sibling `prototypes/` folder:
 - Keeps the engine's test surface self-contained: `npm test -w @pierre/ecs`
   can cover both unit tests and example smoke-builds.
 
-### R3. Scope: one screen, one mechanic
+## R3. Scope: one screen, one mechanic
 
 Prototypes are not games. No menus, no save system, no audio, no polish.
 A single HTML page, one canvas, one input source, one mechanic proven.
 Target: < 500 lines of app code per prototype.
 
-### R4. Each prototype must break at least one engine assumption
+## R4. Each prototype must break at least one engine assumption
 
 If a prototype uses the same tick model, the same spatial structure, and
 the same renderer as the roguelike, it proves nothing. The ladder below is
 ordered by *how many* assumptions each step breaks.
 
-### R5. Write a one-page postmortem
+## R5. Write a one-page postmortem
 
 After each prototype: what engine API was missing, what was awkward, what
 was surprising. The postmortem feeds back into
@@ -91,7 +78,7 @@ individual example's cleverness — future-me (or a public-repo visitor)
 should be able to `cd` into any example folder and know exactly what's
 there.
 
-### Prerequisite: npm workspaces
+## Prerequisite: npm workspaces
 
 The repo root `package.json` needs a `"workspaces"` field before any
 example can reference `@pierre/ecs` by name. Add this once, with the first
@@ -107,7 +94,7 @@ example:
 }
 ```
 
-### Folder skeleton
+## Folder skeleton
 
 ```
 packages/ecs/examples/<name>/
@@ -121,7 +108,7 @@ packages/ecs/examples/<name>/
 └── POSTMORTEM.md        # written after the example works
 ```
 
-### `package.json` shape
+## `package.json` shape
 
 ```jsonc
 {
@@ -154,7 +141,7 @@ Notes:
   postmortem, not by unit tests. Engine regressions are caught in the
   engine's own tests.
 
-### Entry point convention
+## Entry point convention
 
 Every example's `src/main.ts` exports **one function**:
 
@@ -189,7 +176,7 @@ The matching `index.html` is trivial:
 </html>
 ```
 
-### CI
+## CI
 
 Each example adds one line to the root CI job: `npm run build -w
 @pierre/ecs-example-<name>`. If the build passes, the example still
@@ -197,7 +184,7 @@ compiles against the current engine. That's the whole CI contract — no
 unit tests, no visual regression, no E2E. The examples are guard-rails
 against engine regressions, not products.
 
-### What *not* to include
+## What *not* to include
 
 - No shared utility folder (`examples/_shared/`). If two examples want
   the same helper, it belongs in the engine.
@@ -214,7 +201,7 @@ Ordered by increasing coverage. Each prototype breaks a superset of the
 previous one's assumptions. **Stop at any rung** the engine has passed —
 no need to do them all, and no need to do them in one go.
 
-### Rung 0 — Current state (roguelike)
+## Rung 0 — Current state (roguelike)
 
 **Assumptions baked in:** turn-based (discrete, player-triggered), integer
 grid, hash-grid spatial, 2D canvas (tile + ASCII backends), keyboard +
@@ -225,7 +212,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 1 — **Snake**
+## Rung 1 — **Snake**
 
 | | |
 |---|---|
@@ -242,7 +229,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 2 — **Asteroids**
+## Rung 2 — **Asteroids**
 
 | | |
 |---|---|
@@ -259,7 +246,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 3 — **Platformer sandbox** ("cube on platforms with coins")
+## Rung 3 — **Platformer sandbox** ("cube on platforms with coins")
 
 | | |
 |---|---|
@@ -276,7 +263,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 4 — **Top-down shooter** ("twin-stick arena")
+## Rung 4 — **Top-down shooter** ("twin-stick arena")
 
 | | |
 |---|---|
@@ -293,7 +280,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 5 — **Card battler** ("state machine + async input")
+## Rung 5 — **Card battler** ("state machine + async input")
 
 | | |
 |---|---|
@@ -310,7 +297,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 6 — **Rhythm game** ("timing-critical audio")
+## Rung 6 — **Rhythm game** ("timing-critical audio")
 
 | | |
 |---|---|
@@ -327,7 +314,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 7 — **3D platformer** ("cube in a box with coins, WebGL")
+## Rung 7 — **3D platformer** ("cube in a box with coins, WebGL")
 
 | | |
 |---|---|
@@ -345,7 +332,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 8 — **Local multiplayer pong** ("split-screen / hotseat")
+## Rung 8 — **Local multiplayer pong** ("split-screen / hotseat")
 
 | | |
 |---|---|
@@ -361,7 +348,7 @@ Every prototype below breaks at least one of these.
 
 ---
 
-### Rung 9 — **Networked pong** ("lockstep over WebRTC")
+## Rung 9 — **Networked pong** ("lockstep over WebRTC")
 
 | | |
 |---|---|

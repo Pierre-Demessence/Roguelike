@@ -1,12 +1,3 @@
----
-title: TickRunner + TickSource
-created: 2026-04-17
-completed: 2026-04-20
-status: done
-priority: medium
-tags: [ecs, architecture, tick, scheduler, engine-purity]
----
-
 # TickRunner + TickSource (audit B4 + GP roadmap M2)
 
 ## Outcome vs draft
@@ -92,7 +83,7 @@ current turn loop grows a feature that genuinely needs the indirection
 
 ## Proposed API
 
-### `TickInfo`
+## `TickInfo`
 
 ```ts
 export interface TickInfo {
@@ -105,7 +96,7 @@ export interface TickInfo {
 }
 ```
 
-### `TickSource`
+## `TickSource`
 
 ```ts
 export interface TickSource {
@@ -118,7 +109,7 @@ export interface TickSource {
 }
 ```
 
-### `ManualTickSource`
+## `ManualTickSource`
 
 The only implementation shipped in this plan. Matches current
 roguelike behaviour.
@@ -133,7 +124,7 @@ export class ManualTickSource implements TickSource {
 }
 ```
 
-### `TickRunner<TCtx>`
+## `TickRunner<TCtx>`
 
 ```ts
 export class TickRunner<TCtx extends { events: EventBus<unknown> }> {

@@ -1,14 +1,3 @@
----
-title: Visibility as a Component (B9)
-created: 2026-04-20
-status: deferred
-priority: low
-tags: [ecs, fov, rendering, design-decision, deferred]
-related:
-  - docs/plans/done/ecs-engine-audit.md
-  - docs/technical/systems.md
----
-
 # Visibility as a Component (B9) — deferred
 
 Original audit entry: [ecs-engine-audit.md §B9](done/ecs-engine-audit.md#b9-visibility-as-a-component-design-decision).

@@ -1,29 +1,15 @@
----
-post_title: Hot-Reload for Content Plan
-author1: pierre
-post_slug: hot-reload-content
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [content, hmr, vite, dx]
-ai_note: AI-assisted
-summary: Vite HMR wiring for content templates so enemy/item/player stats can be
-  tuned without full page refresh.
-post_date: 2025-07-14
----
-
-## Hot-Reload for Content (Roadmap 4.3)
+# Hot-Reload for Content (Roadmap 4.3)
 
 Enable Vite HMR on content files so template changes take effect
 on the **next spawn** without a browser refresh.
 
-### Problem
+## Problem
 
 Changing enemy/item/player templates in `src/content/*.ts` requires a full
 page refresh. Every tweak to stats, glyphs, or colors loses the current game
 state, slowing content iteration.
 
-### Current state
+## Current state
 
 - `ENEMY_TEMPLATES`, `ITEM_TEMPLATES`, `PLAYER_TEMPLATE` are `const` arrays/objects
   exported from `src/content/{enemies,items,player}.ts`.
@@ -32,7 +18,7 @@ state, slowing content iteration.
   live in `items.ts`.
 - No barrel export (`src/content/index.ts` does not exist).
 
-### Design
+## Design
 
 **Core idea:** insert a mutable content registry between the content definitions
 and their consumers. On HMR, content files re-register their templates into
@@ -98,13 +84,13 @@ Consumer code changes are minimal — replace `ENEMY_TEMPLATES` with
 This is inherent — `world.spawn()` copies component data from the template
 into stores at spawn time.
 
-### What doesn't change
+## What doesn't change
 
 - `builders.ts` — pure builder functions, not content data. No HMR needed.
 - `world.spawn()` — already generic, template-agnostic.
 - Test files — tests import templates directly (OK, tests don't use HMR).
 
-### Checklist
+## Checklist
 
 - [x] Create `src/content/registry.ts`
 - [x] Add HMR handlers + registration to `enemies.ts`, `items.ts`, `player.ts`

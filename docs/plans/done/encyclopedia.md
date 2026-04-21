@@ -1,11 +1,3 @@
----
-status: done
-created: 2026-04-15
-last-updated: 2026-04-15
-depends-on: []
-blocks: []
----
-
 # Encyclopedia Panel
 
 A read-only knowledge panel that lets the player browse all game content
@@ -14,7 +6,7 @@ Future-proofed for skills, spells, and other content types.
 
 ## Design Questions (Resolved)
 
-### Navigation model: flat lists vs. combination browser
+## Navigation model: flat lists vs. combination browser
 
 **Decision:** Both. Three-tier browsing:
 
@@ -38,7 +30,7 @@ This gives the player three ways to find information:
 
 ## Content Sections
 
-### Races tab
+## Races tab
 
 | Column      | Source                  |
 |-------------|------------------------|
@@ -54,7 +46,7 @@ This gives the player three ways to find information:
 **Combination picker:** select a class → shows starting equipment
 for that race×class, combined notes.
 
-### Classes tab
+## Classes tab
 
 | Column            | Source                    |
 |-------------------|---------------------------|
@@ -64,7 +56,7 @@ for that race×class, combined notes.
 
 **Detail card** shows equipment list (resolved to material + base type names).
 
-### Items tab (base types)
+## Items tab (base types)
 
 | Column   | Source              |
 |----------|---------------------|
@@ -78,7 +70,7 @@ compatible materials list.
 **Combination picker:** select a material → shows final computed
 name, color, and combined stats (base + material mods).
 
-### Materials tab
+## Materials tab
 
 | Column     | Source                   |
 |------------|--------------------------|
@@ -90,7 +82,7 @@ name, color, and combined stats (base + material mods).
 **Detail card** shows all modifier values, compatible base types.
 **Combination picker:** select a base type → same combination card.
 
-### Consumables tab
+## Consumables tab
 
 | Column | Source           |
 |--------|------------------|
@@ -98,7 +90,7 @@ name, color, and combined stats (base + material mods).
 | Effect | `itemEffect`     |
 | Glyph  | renderable glyph |
 
-### Future sections (stub tabs, greyed out or hidden until content exists)
+## Future sections (stub tabs, greyed out or hidden until content exists)
 
 - Skills
 - Spells

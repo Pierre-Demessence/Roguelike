@@ -1,22 +1,9 @@
----
-post_title: Serialization Evolution Plan
-author1: pierre
-post_slug: serialization-evolution
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [persistence, serialization, migration, save-system]
-ai_note: AI-assisted
-summary: Migration registry infrastructure for save format evolution. Builds the chain runner but registers no migrations — version 0 signals dev mode.
-post_date: 2025-07-14
----
-
-## Serialization Evolution (Roadmap 2.3)
+# Serialization Evolution (Roadmap 2.3)
 
 Build the migration infrastructure without creating actual migrations.
 Dev saves use version `0`; production bumps to `1+`.
 
-### Requirements
+## Requirements
 
 - WHEN a save blob is loaded with a version different from the current SAVE_VERSION,
   THE SYSTEM SHALL run registered migration functions in sequence to upgrade the blob.
@@ -26,7 +13,7 @@ Dev saves use version `0`; production bumps to `1+`.
   incompatible saves are simply rejected.
 - THE SYSTEM SHALL use sequential integer versions (not semver) for save format versioning.
 
-### Design
+## Design
 
 **New file:** `src/persistence/migrations.ts`
 
@@ -41,7 +28,7 @@ Dev saves use version `0`; production bumps to `1+`.
 - `parseSaveBlob()` delegates version upgrade to `MigrationRegistry.run()`
 - Drop hardcoded v1/v2 handling
 
-### Checklist
+## Checklist
 
 - [x] Create `src/persistence/migrations.ts` with `MigrationRegistry`
 - [x] Update `src/persistence/save-load.ts` — VERSION=0, use registry

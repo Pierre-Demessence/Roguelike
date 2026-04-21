@@ -1,12 +1,3 @@
----
-title: "Split PlayerControlled & CameraTarget Components"
-created: 2025-04-13
-status: done
-priority: low
-tags: [ecs, architecture, camera, input, refactor, summons, party]
-depends-on: docs/plans/ecs-purity-audit.md (Category A)
----
-
 # Split `PlayerControlled` & `CameraTarget` Components
 
 Decouple the three roles currently conflated by a single `playerId` field:
@@ -27,7 +18,7 @@ This coupling blocks gameplay features that require separating these roles.
 
 ## Motivation
 
-### Immediate value (low-cost)
+## Immediate value (low-cost)
 
 - **Summons**: Player casts a summon spell → the summoned creature gets
   `PlayerControlledTag`. Player cycles to it, gives move/attack commands,
@@ -35,7 +26,7 @@ This coupling blocks gameplay features that require separating these roles.
 - **Companions / pets**: Same pattern — controlled entities without
   inventory management.
 
-### Future value (higher complexity, out of scope)
+## Future value (higher complexity, out of scope)
 
 These are **not** part of this plan but the tag architecture enables them:
 
@@ -47,7 +38,7 @@ These are **not** part of this plan but the tag architecture enables them:
 
 ## Design
 
-### New Tags
+## New Tags
 
 Three new tags in `src/components/tags.ts`:
 
@@ -61,7 +52,7 @@ The existing `PlayerTag` remains — it identifies "this is THE player
 character" for AI exclusion, save/load, death = game over, FOV origin,
 and UI panels (inventory, equipment, stats).
 
-### Tag Responsibilities
+## Tag Responsibilities
 
 | Concern | Which tag | Single or multi? |
 |---------|----------|-----------------|
@@ -70,11 +61,11 @@ and UI panels (inventory, equipment, stats).
 | Camera follows | `CameraTargetTag` | Exactly one |
 | Game identity (FOV, AI target, death, UI) | `PlayerTag` | Exactly one |
 
-### Normal Play (No Summons)
+## Normal Play (No Summons)
 
 All four tags on the hero. Behavior identical to current `ctx.playerId`.
 
-### With Summons
+## With Summons
 
 | Entity | `PlayerTag` | `PlayerControlledTag` | `ActiveTurnTag` | `CameraTargetTag` |
 |--------|:-----------:|:--------------------:|:---------------:|:-----------------:|
@@ -83,7 +74,7 @@ All four tags on the hero. Behavior identical to current `ctx.playerId`.
 | Hero (summon's turn) | Yes | Yes | — | — |
 | Summon (summon's turn) | — | Yes | **Yes** | **Yes** |
 
-### Turn Cycle
+## Turn Cycle
 
 1. Hero has `ActiveTurnTag` + `CameraTargetTag` → wait for input
 2. Hero acts → resolve action
@@ -91,7 +82,7 @@ All four tags on the hero. Behavior identical to current `ctx.playerId`.
 4. If more controlled entities remain → wait for input (step 1 for summon)
 5. All controlled entities have acted → run AI turn → render → new round
 
-### Scoped Simplifications
+## Scoped Simplifications
 
 These simplifications keep the change small and avoid UI/FOV rework:
 
@@ -107,7 +98,7 @@ These simplifications keep the change small and avoid UI/FOV rework:
   but also attacks `PlayerControlledTag` entities if adjacent
   (treat controlled entities as hostile to AI).
 
-### `TurnContext` Changes
+## `TurnContext` Changes
 
 Keep `playerId` field but derive it from `PlayerTag` query.
 Add a new field `activeEntityId` derived from `ActiveTurnTag`:
@@ -127,7 +118,7 @@ Systems choose which field to use based on their concern:
 - `ai.ts` → `ctx.playerId` (AI targets the hero)
 - `render.ts` → queries `CameraTargetTag` directly
 
-### `Game` Class Changes
+## `Game` Class Changes
 
 `Game.playerId` remains as a private field for **serialization only**
 (save files store a concrete `EntityId`). On load, it's validated against
@@ -141,7 +132,7 @@ through `PlayerControlled` entities, then triggers AI once all have acted.
 
 ## Current `playerId` Usage Map
 
-### `src/systems/player-action.ts` (~20 uses)
+## `src/systems/player-action.ts` (~20 uses)
 
 Every action handler uses `ctx.playerId` for position, inventory,
 equipment, fighter, combat stats, and event emission.
@@ -150,7 +141,7 @@ equipment, fighter, combat stats, and event emission.
 For inventory/equipment access, check if the active entity has those
 components (summons won't — those actions become no-ops for them).
 
-### `src/systems/fov.ts` (3 uses)
+## `src/systems/fov.ts` (3 uses)
 
 Dirty-check, position lookup, combat stats for `fovRadius`.
 
@@ -161,14 +152,14 @@ follows the hero):
 const heroId = ctx.playerId;
 ```
 
-### `src/systems/ai.ts` (2 uses + forwarded to helpers)
+## `src/systems/ai.ts` (2 uses + forwarded to helpers)
 
 Death check and position lookup for chase/attack logic.
 
 **Change**: Use `ctx.playerId` for chase target (AI chases the hero).
 Also treat `PlayerControlledTag` entities as hostile (attack if adjacent).
 
-### `src/systems/render.ts` (1 use)
+## `src/systems/render.ts` (1 use)
 
 Passes `playerId` to `renderer.render()`.
 
@@ -179,14 +170,14 @@ const [camTarget] = world.cameraTarget;
 ctx.renderer.render(ctx.world, camTarget, ctx.map);
 ```
 
-### `src/rendering/base-renderer.ts` (1 use)
+## `src/rendering/base-renderer.ts` (1 use)
 
 `render(world, playerId, map)` centers camera on player position.
 
 **Change**: Rename parameter to `cameraTarget: EntityId` for clarity.
 No logic change — it still looks up position and centers viewport.
 
-### `src/game/game.ts` (many uses)
+## `src/game/game.ts` (many uses)
 
 | Usage | Role | New source |
 |-------|------|-----------|
@@ -199,7 +190,7 @@ No logic change — it still looks up position and centers viewport.
 
 ## Implementation Plan
 
-### Phase 1: Add New Tags (non-breaking)
+## Phase 1: Add New Tags (non-breaking)
 
 - [x] Add `PlayerControlledTag`, `ActiveTurnTag`, and `CameraTargetTag`
       to `src/components/tags.ts`
@@ -209,7 +200,7 @@ No logic change — it still looks up position and centers viewport.
 - [x] Ensure tags are transferred in `world.transferPlayer()` (level transitions)
 - [x] Ensure tags are serialized/deserialized in save-load
 
-### Phase 2: Add Turn Cycling Logic
+## Phase 2: Add Turn Cycling Logic
 
 - [x] Add `Game.advanceTurn()` — cycles `ActiveTurnTag` + `CameraTargetTag`
       through `PlayerControlled` entities
@@ -218,7 +209,7 @@ No logic change — it still looks up position and centers viewport.
 - [x] When only one controlled entity exists, cycling is a no-op
       (identical to current behavior)
 
-### Phase 3: Migrate Systems to Tag-Based Resolution
+## Phase 3: Migrate Systems to Tag-Based Resolution
 
 - [x] `player-action.ts`: Use `ctx.activeEntityId` instead of `ctx.playerId`
       for all input-driven actions; guard inventory/equipment access behind
@@ -228,7 +219,7 @@ No logic change — it still looks up position and centers viewport.
 - [x] `render.ts`: Query `CameraTargetTag` instead of `ctx.playerId`
 - [x] `base-renderer.ts`: Rename `playerId` param to `cameraTarget`
 
-### Phase 4: Decouple `Game` Class
+## Phase 4: Decouple `Game` Class
 
 - [x] `buildContext()`: Derive `playerId` from `PlayerTag`, add `activeEntityId`
       from `ActiveTurnTag`
@@ -238,13 +229,13 @@ No logic change — it still looks up position and centers viewport.
 - [x] Event listeners: Hero-damage interrupt stays on `this.playerId`
 - [x] Keep `playerId` field for serialization only
 
-### Phase 5: Update TurnContext
+## Phase 5: Update TurnContext
 
 - [x] Add `activeEntityId: EntityId` to `TurnContext`
 - [x] Keep `playerId` field (hero identity)
 - [x] Update `System` consumers to use the appropriate field
 
-### Phase 6: Tests & Validation
+## Phase 6: Tests & Validation
 
 - [x] Unit tests: systems work with single-entity setup (regression)
 - [ ] Test: adding `PlayerControlledTag` to a second entity enables
@@ -261,7 +252,7 @@ No logic change — it still looks up position and centers viewport.
 - [ ] Integration: full game loop with hero + one summon
       (deferred — requires Game integration test harness)
 
-### Phase 7: Documentation
+## Phase 7: Documentation
 
 - [x] Update `docs/plans/ecs-purity-audit.md` Category A as resolved
 - [x] Update `docs/architecture.md` — added "Player Identity Tags" section

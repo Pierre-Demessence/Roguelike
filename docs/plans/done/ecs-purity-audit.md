@@ -1,11 +1,3 @@
----
-title: ECS Purity Audit — Known Exemptions & Technical Debt
-created: 2025-04-12
-status: backlog
-priority: low
-tags: [ecs, architecture, technical-debt]
----
-
 # ECS Purity Audit
 
 Catalogue of places where the codebase deviates from a pure ECS pattern.
@@ -32,7 +24,7 @@ Root cause: `TurnContext.playerId` is a hardcoded `EntityId` field, not discover
 
 **What it blocks**: multi-entity control, possession/mind-control, spectator mode, party-based play.
 
-### Resolution ~~(when needed)~~ — DONE
+## Resolution ~~(when needed)~~ — DONE
 
 See [player-controlled-camera-target.md](done/player-controlled-camera-target.md) for the full
 implementation plan with phased checklist, usage map, and risk analysis.
@@ -72,7 +64,7 @@ the UI becomes stale.
 | `logMessages` | `game.syncLogMessages()` | Missing combat messages |
 | `gameStateSignal` | Manual assignment in multiple spots | UI stuck in wrong state |
 
-### Resolution
+## Resolution
 
 Resolved in `docs/plans/reactive-ui-sync.md`:
 

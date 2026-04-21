@@ -1,11 +1,3 @@
----
-title: ECS Engine Audit — Improvements & Engine/Game Separation
-created: 2026-04-17
-status: done
-priority: medium
-tags: [ecs, architecture, audit, engine-purity, technical-debt]
----
-
 # ECS Engine Audit
 
 A catalog of improvements identified while auditing [src/ecs/](../../../src/ecs),
@@ -28,7 +20,7 @@ all are leverage opportunities for future work.
 
 Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 
-### A1. Multi-observer store hooks ✅ DONE
+## A1. Multi-observer store hooks ✅ DONE
 
 *Implemented in commit following this section — see `ComponentStore.subscribe`.*
 
@@ -40,7 +32,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | A3 lifecycle events, plugin architecture (roadmap 4.4), dev inspector (roadmap 4.2). |
 | **Dependencies** | None. |
 
-### A2. Deferred destroy queue ✅ DONE
+## A2. Deferred destroy queue ✅ DONE
 
 *Implemented in commit following this section — see `EcsWorld.queueDestroy` / `flushDestroys`.*
 
@@ -52,7 +44,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Safer system code; batch destruction events (A3). |
 | **Dependencies** | None, but pairs naturally with B4 (TickRunner). |
 
-### A3. Entity-lifecycle events ✅ DONE
+## A3. Entity-lifecycle events ✅ DONE
 
 | | |
 |---|---|
@@ -72,7 +64,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - `package.json` exports `@pierre/ecs/lifecycle`; barrel re-exports `LifecycleEvent`.
 - Added 4 tests under `describe('lifecycle events', ...)` in `world.test.ts`.
 
-### A4. Scheduler phases ✅ DONE
+## A4. Scheduler phases ✅ DONE
 
 | | |
 |---|---|
@@ -92,7 +84,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - 10 new tests under `describe('phases', ...)` cover phase ordering, within-phase DAG, missing/extra/unknown phases, cross-phase edges (both directions), duplicate-phase-name, cycle detection within a phase, and the `order` property.
 - Roguelike callers unchanged — they still use the zero-args constructor. Phase adoption is opt-in.
 
-### A5. Declared component reads/writes ✅ DONE
+## A5. Declared component reads/writes ✅ DONE
 
 | | |
 |---|---|
@@ -110,7 +102,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - Self-writes are skipped (a read+write on the same system doesn't warn about itself), and unrelated components never warn.
 - 6 new tests cover: clean runAfter chain, missing dependency warns, transitive chain, runBefore from the writer side, unrelated components ignored, self read+write skipped.
 
-### A6. System lifecycle hooks ✅ DONE
+## A6. System lifecycle hooks ✅ DONE
 
 | | |
 |---|---|
@@ -129,7 +121,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - 5 new tests cover lazy init, init-before-run ordering, deferred dispose with new-tick ctx, skipped dispose when removed before init, and `disposeAll` followed by fresh init.
 - No existing callers changed — hooks are purely additive.
 
-### A7. Generalized spatial wiring ✅ DONE
+## A7. Generalized spatial wiring ✅ DONE
 
 | | |
 |---|---|
@@ -139,7 +131,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 | **Unlocks** | Reusable for any positional component type. |
 | **Dependencies** | **B1** (generic World). |
 
-### A8. Composable templates ✅ DONE
+## A8. Composable templates ✅ DONE
 
 | | |
 |---|---|
@@ -158,7 +150,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - Throws on zero inputs; does not mutate inputs; omits empty `components`/`tags` from the result.
 - 7 new tests in `packages/ecs/src/template.test.ts`. Call-site refactor of `src/content/builders.ts` intentionally deferred — the engine primitive ships unblocked.
 
-### A9. Batch spawn ✅ DONE
+## A9. Batch spawn ✅ DONE
 
 | | |
 |---|---|
@@ -175,7 +167,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - DEV `requires` validation is suppressed across the entire batch, then runs once per entity at the end.
 - 4 new tests in `packages/ecs/src/world.test.ts`. Call-site adoption (e.g. room population) intentionally deferred.
 
-### A10. Per-component migrations ✅ DONE
+## A10. Per-component migrations ✅ DONE
 
 | | |
 |---|---|
@@ -194,7 +186,7 @@ Enhancements to `src/ecs/` primitives that aren't yet on the roadmap.
 - World-level migrations in `src/persistence/migrations.ts` remain available for cross-component structural changes; per-component migrations handle the common localized case.
 - 8 new tests cover: shape switch, legacy-array migration chain, single-step migration, pass-through when versions match, missing-step error, future-version error, round-trip.
 
-### A11. Entity-ID remapping on import — **deferred**
+## A11. Entity-ID remapping on import — **deferred**
 
 Spun out into its own plan: [ecs-entity-id-remapping.md](../ecs-entity-id-remapping.md) (status: `deferred`). See that plan for problem, proposed solution, and trigger conditions for reopening. Summary: no concrete driver today — none of the prototype ladder needs cross-world entity merging.
 
@@ -202,7 +194,7 @@ Spun out into its own plan: [ecs-entity-id-remapping.md](../ecs-entity-id-remapp
 |---|---|
 | **Dependencies** | **B1** (generic World). |
 
-### A12. Already on the roadmap
+## A12. Already on the roadmap
 
 These are identified but unchecked in
 [docs/roadmap/architecture-roadmap.md](../../roadmap/architecture-roadmap.md):
@@ -225,7 +217,7 @@ No new plan needed — tracked elsewhere.
 current `World` in `src/game/world.ts` imports every game component and tag.
 Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 
-### B1. Extract generic `World` into `src/ecs/` ✅ DONE
+## B1. Extract generic `World` into `src/ecs/` ✅ DONE
 
 | | |
 |---|---|
@@ -236,7 +228,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Dependencies** | None. |
 | **Plan** | [docs/plans/done/ecs-generic-world.md](ecs-generic-world.md) — detailed subtask checklist, API proposal, risk table, 21-importer appendix. |
 
-### B2. Generic entity transfer ✅ DONE
+## B2. Generic entity transfer ✅ DONE
 
 | | |
 |---|---|
@@ -254,7 +246,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - `World.transferPlayer` / `transferItem` are now one-line wrappers around `transferEntity`; adding a new player-carried component no longer requires editing those methods.
 - 5 new tests in `packages/ecs/src/world.test.ts` cover default-all transfer, tag-omission, filter-subset, unknown-component-in-filter, and `nextId` bump.
 
-### B3. Move EventBus ownership out of World ✅ DONE
+## B3. Move EventBus ownership out of World ✅ DONE
 
 | | |
 |---|---|
@@ -273,7 +265,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - `processAI` gained an `events` param to thread through to `ActionContext`.
 - Test helper `createTestContext` defaults `events: new EventBus()`; test fixtures that inspected events switched from `world.events.on(...)` / `world.events.flush()` to `ctx.events.*`.
 
-### B4. Extract `TickRunner` from `Game.runSystems` ✅ DONE
+## B4. Extract `TickRunner` from `Game.runSystems` ✅ DONE
 
 | | |
 |---|---|
@@ -285,7 +277,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Plan** | See [docs/plans/done/tick-runner-and-source.md](tick-runner-and-source.md). |
 | **GP alignment** | Step 4 of the general-purpose roadmap (M2) — done in the same cut. |
 
-### B5. Turn-cycler utility ✅ DONE
+## B5. Turn-cycler utility ✅ DONE
 
 | | |
 |---|---|
@@ -305,7 +297,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - Added `./turn-based` to the `@pierre/ecs` package exports and to the TS/vite/vitest path aliases.
 - 7 new tests in `packages/ecs/src/modules/turn-based/turn-cycler.test.ts` cover: empty controlled set, single entity no-op, multi-entity round-robin, camera-target lockstep, camera-target absent, ghost active entity, mid-round entity addition. Tests use `@pierre/ecs/test-utils` for engine-local setup (zero game-layer imports).
 
-### B6. Predicate-based spatial lookups ✅ DONE
+## B6. Predicate-based spatial lookups ✅ DONE
 
 | | |
 |---|---|
@@ -321,7 +313,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - Refactored the 4 game wrappers in `src/game/world.ts` (`getBlockingAt`, `getGoldAt`, `getItemsAt`, `isOccupied`) to one-liners calling `findFirstAt` / `findAt` with their game-specific predicate. The game-semantic layer (blocker tag, item info component, dead-tag filter) stays in the game subclass, but the positional scan now lives in the engine.
 - 6 new tests in `packages/ecs/src/spatial.test.ts` cover: multi-match, empty cell, no-match, first-only, no-first-match, and empty-cell-first.
 
-### B7. Engine class agnostic of game tags ✅ DONE
+## B7. Engine class agnostic of game tags ✅ DONE
 
 | | |
 |---|---|
@@ -331,7 +323,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 | **Unlocks** | Engine reusable in any turn-based project. |
 | **Dependencies** | **B1** (included in its scope). |
 
-### B8. Generic ECS test helpers ✅ DONE
+## B8. Generic ECS test helpers ✅ DONE
 
 | | |
 |---|---|
@@ -348,7 +340,7 @@ Most of what it does **is** project-agnostic and should live in `src/ecs/`.
 - The game-layer helper in `src/test/helpers.ts` keeps its ergonomic sugar (`.fighter()`, `.renderable()`, `.tagged('player')`) — it just doesn't need to be reinvented for the next game using the engine; that game can either use `GenericEntityBuilder` directly or subclass it.
 - 7 new tests in `packages/ecs/src/test-utils.test.ts` cover empty world, registration, `with` + `tag` chaining, id accessor, and pre-created ids.
 
-### B9. Visibility as a component — **deferred**
+## B9. Visibility as a component — **deferred**
 
 Spun out into its own plan: [ecs-visibility-as-component.md](../ecs-visibility-as-component.md) (status: `deferred`). See that plan for problem statement, proposed `Vision` component design, unlocks, and trigger conditions. Summary: controversial design decision with no current gameplay need.
 
@@ -356,7 +348,7 @@ Spun out into its own plan: [ecs-visibility-as-component.md](../ecs-visibility-a
 |---|---|
 | **Dependencies** | None. Requires save-format migration when adopted. |
 
-### B10. Documentation alignment ✅ DONE
+## B10. Documentation alignment ✅ DONE
 
 | | |
 |---|---|

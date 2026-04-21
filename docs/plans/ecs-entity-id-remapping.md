@@ -1,15 +1,3 @@
----
-title: Entity-ID Remapping on Import (A11)
-created: 2026-04-20
-status: deferred
-priority: low
-tags: [ecs, persistence, deferred]
-related:
-  - docs/plans/done/ecs-engine-audit.md
-  - docs/plans/ecs-generic-world.md
-  - docs/roadmap/prototype-games-roadmap.md
----
-
 # Entity-ID Remapping on Import (A11) — deferred
 
 Original audit entry: [ecs-engine-audit.md §A11](done/ecs-engine-audit.md#a11-entity-id-remapping-on-importnot-pursued).

@@ -1,15 +1,3 @@
----
-title: Asteroids Prototype — rung 2 @pierre/ecs example
-created: 2026-04-20
-status: done
-priority: medium
-tags: [ecs, examples, prototype, asteroids, continuous-space]
-related:
-  - docs/roadmap/prototype-games-roadmap.md
-  - packages/ecs/docs/extending-the-engine.md
-  - docs/plans/done/snake-prototype.md
----
-
 # Asteroids Prototype (rung 2)
 
 ## Goal

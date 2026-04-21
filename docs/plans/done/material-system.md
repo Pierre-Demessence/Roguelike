@@ -1,11 +1,3 @@
----
-status: draft
-created: 2025-04-12
-last-updated: 2025-04-12
-depends-on: [expanded-attributes, equipment-system, race-class]
-blocks: []
----
-
 # Material × Base Type System
 
 Decompose items into two orthogonal axes: **base type** (sword,
@@ -28,7 +20,7 @@ shield mechanics, armor model).
 
 ## Core Concepts
 
-### Base Type
+## Base Type
 
 Defines the item's category, shape, and base stats. Each type
 belongs to one equipment slot and one item category.
@@ -61,7 +53,7 @@ Examples:
 | Leather Cap | armor | head | AC 1, EV 0 |
 | Leather Boots | armor | feet | AC 0, EV 1 |
 
-### Material
+## Material
 
 Defines the substance, modifying the base type's stats. Materials
 have compatibility rules (not all materials work for all types).
@@ -86,7 +78,7 @@ Examples:
 | Bone | weapon, armor | -1 | -1 | Intimidate? | 2 |
 | Mithril | weapon, armor, shield | +2 | +2 | No EV penalty | 8 |
 
-### Stat Computation
+## Stat Computation
 
 Final item stats = base type stats modified by material:
 
@@ -109,7 +101,7 @@ Weapon properties like `baseCritChance`, `critMultiplier`,
 material (material affects the physical substance, not the weapon
 technique).
 
-### Two-Tier Compatibility
+## Two-Tier Compatibility
 
 Materials define which item **categories** they support:
 
@@ -127,13 +119,13 @@ wood: { categories: [weapon], exclude: ['mace'] }
 // wood can be weapons, but not maces (a wood mace doesn't make sense)
 ```
 
-### Visual Identity
+## Visual Identity
 
 - **Glyph character** comes from base type (/ for blades, ) for shields)
 - **Glyph color** comes from material (iron = #888, steel = #bbb, silver = #ddf)
 - **Display name** = `{Material} {BaseType}` → "Iron Sword", "Steel Axe"
 
-### Depth Gating
+## Depth Gating
 
 Materials are depth-gated: wood/leather/iron appear early, steel
 appears from floor 3+, mithril from floor 8+. This creates natural
@@ -144,7 +136,7 @@ Combined with future enchantment system (IDEA-BOX):
 
 ## Interaction with Expanded Attributes
 
-### Weapon properties (from attribute plan)
+## Weapon properties (from attribute plan)
 
 The expanded-attributes plan adds these weapon fields:
 
@@ -159,7 +151,7 @@ blockBypass: number;      // per base type
 These are defined by base type, not material. The material system
 extends the existing `Equippable` component with material data.
 
-### Shield properties (from equipment plan)
+## Shield properties (from equipment plan)
 
 Shields are a distinct equipment category (not just "armor in offHand").
 The equipment plan (`docs/plans/equipment-system.md`) defines
@@ -169,14 +161,14 @@ the stats:
 - Base type defines shield archetype (buckler/kite/tower)
 - Material modifies `blockValue`
 
-### Armor (from attribute plan)
+## Armor (from attribute plan)
 
 Armor = equipment only (CON gives HP, not DR). The material system
 provides the armor values. No contradiction.
 
 ## Interaction with Race/Class System
 
-### Enemy equipment (IDEA-BOX)
+## Enemy equipment (IDEA-BOX)
 
 Enemies are race+class entities equipped with material×type items
 scaled to floor difficulty. The material system provides the item
@@ -188,7 +180,7 @@ Floor 5: Orc Warrior + Steel Sword + Chain Mail
 Floor 10: Orc Warrior + Mithril Sword + Plate Armor + Enchant
 ```
 
-### Race slot restrictions
+## Race slot restrictions
 
 Race slot restrictions (e.g., horns → no helmet) affect WHICH
 material×type items an entity can equip, not the items themselves.
@@ -235,7 +227,7 @@ single `item(baseType, material)` factory.
 
 ## Preliminary Changes
 
-### Data model
+## Data model
 
 ```typescript
 interface BaseType {
@@ -279,7 +271,7 @@ interface Material {
 }
 ```
 
-### Files to create/modify
+## Files to create/modify
 
 - `src/content/base-types.ts` — Base type definitions
 - `src/content/materials.ts` — Material definitions
@@ -290,7 +282,7 @@ interface Material {
   `item(baseType, material)` factory
 - `src/mechanics/combat.ts` — Read new weapon/shield properties
 
-### Current Equippable component changes
+## Current Equippable component changes
 
 The Equippable component restructuring is defined in the equipment
 plan (`docs/plans/equipment-system.md`). The material plan adds:

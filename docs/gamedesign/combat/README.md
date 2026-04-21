@@ -1,13 +1,3 @@
----
-created: 2025-04-11
-last-updated: 2025-04-12
-status: confirmed
-purpose: Core combat and attribute design decisions for the roguelike
-related:
-  - docs/design/research/combat-system-comparison.md
-  - docs/roadmap/IDEA-BOX.md
----
-
 # Combat & Attribute System Design
 
 Master design doc for the core attribute model, combat formulas, and damage

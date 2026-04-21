@@ -1,12 +1,3 @@
----
-title: Turn Cycler Utility
-created: 2026-04-17
-completed: 2026-04-20
-status: done
-priority: low
-tags: [ecs, architecture, turn-based, module-layering]
----
-
 # Turn Cycler (audit B5) ✅ DONE
 
 Extract `Game.advanceTurn` / `allControlledEntitiesActed` /
@@ -57,7 +48,7 @@ it there.**
   explicitly separates **core** (domain-neutral) from **modules**
   (opt-in, genre-specific). `TurnCycler` is a module, not core.
 
-### Option A — game layer (recommended default)
+## Option A — game layer (recommended default)
 
 ```
 src/game/turn-cycler.ts
@@ -69,7 +60,7 @@ src/game/turn-cycler.test.ts
 - When a second turn-based project appears, move it to a shared package
   at that point. (YAGNI.)
 
-### Option B — turn-based sub-module inside `@pierre/ecs`
+## Option B — turn-based sub-module inside `@pierre/ecs`
 
 ```
 packages/ecs/src/turn-based/turn-cycler.ts
@@ -81,7 +72,7 @@ module" through the subpath name. Only makes sense if we anticipate
 other turn-based helpers (initiative, phase-order-per-actor, etc.)
 landing alongside.
 
-### Option C — standalone package
+## Option C — standalone package
 
 ```
 packages/ecs-turn-based/

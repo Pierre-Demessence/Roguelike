@@ -1,11 +1,3 @@
----
-title: ECS Engine Packaging (Phase 0 of Public Release Strategy)
-created: 2026-04-18
-status: done
-priority: medium
-tags: [ecs, architecture, packaging, engine-purity, monorepo]
----
-
 # ECS Engine Packaging — Phase 0
 
 ## Problem
@@ -45,18 +37,18 @@ a convention.
 
 ## Design decisions
 
-### Package name: `@pierre/ecs`
+## Package name: `@pierre/ecs`
 
 Scoped name reserves room for future packages. `"private": true` blocks
 accidental `npm publish`. Real name can change later without API churn.
 
-### Package location: `packages/ecs/`
+## Package location: `packages/ecs/`
 
 Canonical monorepo layout; matches the release-strategy doc. Alternative
 ("leave at `src/ecs/`, just add a `package.json`") is rejected because it
 muddles the package boundary with the game's `src/` tree.
 
-### Public API shape: barrel **and** subpath exports
+## Public API shape: barrel **and** subpath exports
 
 The `exports` field in `packages/ecs/package.json` declares:
 
@@ -85,16 +77,16 @@ The `exports` field in `packages/ecs/package.json` declares:
 - Both resolve at TypeScript level via `paths` and at Vite/Vitest level
   via `resolve.alias`.
 
-### License: MIT
+## License: MIT
 
 Permissive, expected for a hobby engine, compatible with future npm release.
 
-### Docs location: `packages/ecs/docs/`
+## Docs location: `packages/ecs/docs/`
 
 Engine-specific docs ship with the engine. `docs/technical/ecs/` becomes a
 thin pointer. Cross-doc links need one round of updates.
 
-### Alias strategy
+## Alias strategy
 
 - `tsconfig.json` `"paths"`:
   `"@pierre/ecs": ["./packages/ecs/src/index.ts"]`,
@@ -139,7 +131,7 @@ thin pointer. Cross-doc links need one round of updates.
 
 ## Plan
 
-### Phase 1 — Scaffold the package
+## Phase 1 — Scaffold the package
 
 - [x] Create `packages/ecs/` directory.
 - [x] `git mv src/ecs/*.ts packages/ecs/src/` (preserves history).
@@ -152,7 +144,7 @@ thin pointer. Cross-doc links need one round of updates.
   helpers, relevant types).
 - [x] Write `packages/ecs/README.md` and `packages/ecs/LICENSE` (MIT).
 
-### Phase 2 — Wire aliases
+## Phase 2 — Wire aliases
 
 - [x] Update `tsconfig.json` with `@pierre/ecs` + `@pierre/ecs/*` paths.
 - [x] Update `vite.config.ts` with matching `resolve.alias` entries.
@@ -160,7 +152,7 @@ thin pointer. Cross-doc links need one round of updates.
 - [x] Update `eslint.config.ts` with a `no-restricted-imports` override
   for `packages/ecs/**` disallowing `@/` and parent-dir escapes.
 
-### Phase 3 — Rewrite game-side imports
+## Phase 3 — Rewrite game-side imports
 
 - [x] Find/replace `from '@/ecs/` → `from '@pierre/ecs/` project-wide.
 - [x] Find/replace `from '@/ecs'` → `from '@pierre/ecs'` (barrel form, if
@@ -168,7 +160,7 @@ thin pointer. Cross-doc links need one round of updates.
 - [x] Handle any type-only imports (`import type {…} from '@/ecs/…'`).
 - [x] Verify no engine file contains `@/` (grep for `from '@/`).
 
-### Phase 4 — Verify
+## Phase 4 — Verify
 
 - [x] `npm test` — 651+ tests pass (the 19 engine tests should still run
   since they moved with the engine).
@@ -177,7 +169,7 @@ thin pointer. Cross-doc links need one round of updates.
   escapes; fail the plan if any found.
 - [x] Manually run the game in dev to smoke-test HMR + runtime.
 
-### Phase 5 — Docs
+## Phase 5 — Docs
 
 - [x] Update `docs/technical/ecs/README.md` → brief redirect note to
   `packages/ecs/docs/README.md`, or delete if redundant.
@@ -190,7 +182,7 @@ thin pointer. Cross-doc links need one round of updates.
 - [x] Move this plan file from `docs/plans/ecs-packaging-phase0.md` to
   `docs/plans/done/ecs-packaging-phase0.md` in the final commit.
 
-### Phase 6 — Peer review
+## Phase 6 — Peer review
 
 - [x] Run a subagent review:
   *"No edits. Review the ECS packaging refactor for correctness:

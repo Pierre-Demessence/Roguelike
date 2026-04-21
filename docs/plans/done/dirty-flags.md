@@ -1,17 +1,4 @@
----
-post_title: "3.3 Dirty Flags / Change Detection"
-author1: pierre
-post_slug: dirty-flags
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [ecs, architecture, performance]
-ai_note: AI-assisted
-summary: Per-turn change tracking in ComponentStore and TagStore so systems can skip work when nothing changed.
-post_date: 2025-07-14
----
-
-## Overview
+# Overview
 
 Add per-turn dirty tracking to `ComponentStore` and `TagStore`.
 Systems query `isDirty(id)` or `hasChanges()` to skip unnecessary
@@ -48,7 +35,7 @@ THE SYSTEM SHALL return whether any entity was modified this turn.
 
 ## Design
 
-### ComponentStore changes (~20 lines)
+## ComponentStore changes (~20 lines)
 
 ```ts
 private readonly dirty = new Set<EntityId>();
@@ -61,16 +48,16 @@ clearDirty(): void { this.dirty.clear(); }
 `delete()` → `this.dirty.add(id)` if deleted.
 `clear()` → `this.dirty.clear()` (entire store wiped, no per-entity tracking).
 
-### TagStore changes (~15 lines)
+## TagStore changes (~15 lines)
 
 Same pattern with `dirty` set on `add()` / `delete()`.
 
-### World.clearAllDirty()
+## World.clearAllDirty()
 
 Iterates `componentRegistry` and `tagRegistry`, calls `clearDirty()` on
 each store.
 
-### FOV opt-in
+## FOV opt-in
 
 ```ts
 run(ctx) {
@@ -81,6 +68,6 @@ run(ctx) {
 
 Render system: always runs (optimized later in 3.4 Render Layers).
 
-### Complexity
+## Complexity
 
 ~50 lines total across ComponentStore, TagStore, World, Game, and FOV.

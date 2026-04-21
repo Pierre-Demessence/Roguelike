@@ -1,9 +1,3 @@
----
-status: in-progress
-created: 2026-07-18
-owner: pierre
----
-
 # Engine M2 promotions (post rung-3)
 
 Promote the five engine gaps confirmed at 2+ or 3+ consumers across the
@@ -27,14 +21,14 @@ status at the end of rung 3:
 
 ## Scope
 
-### In
+## In
 
 - Five additive engine exports (listed as tasks below).
 - Migration of all three example prototypes to use the new APIs.
 - Unit tests for each new primitive.
 - Postmortem gap-table updates (tick a promoted-in-M2 column).
 
-### Out
+## Out
 
 - No changes to `TickRunner` shape (it already chains the flushes internally).
 - No changes to `enableSpatial` signature (rung-3 walked back the `{project}` option proposal).

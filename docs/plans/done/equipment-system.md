@@ -1,11 +1,3 @@
----
-status: done
-created: 2025-04-12
-last-updated: 2025-04-13
-depends-on: [expanded-attributes]
-blocks: []
----
-
 # Equipment System
 
 Comprehensive plan for how items are equipped, unequipped, and
@@ -51,7 +43,7 @@ Equippable: { slot, weaponStats?, armorStats? }
 
 ## Equipment Slots
 
-### Expanded slot inventory
+## Expanded slot inventory
 
 | Slot | Current | Category | Notes |
 |------|---------|----------|-------|
@@ -73,7 +65,7 @@ Accessories (rings, amulets) provide passive stat bonuses or
 special effects. They don't have armor/weapon stats — they have
 their own effect model (future, can start with flat stat bonuses).
 
-### Slot categories
+## Slot categories
 
 | Category | Stats Model | Slots |
 |----------|------------|-------|
@@ -125,7 +117,7 @@ When a one-handed weapon is in the offHand slot:
 
 Shields are a distinct equipment category (not just "armor in offHand").
 
-### ShieldStats (from combat design doc)
+## ShieldStats (from combat design doc)
 
 ```typescript
 interface ShieldStats {
@@ -137,7 +129,7 @@ interface ShieldStats {
 }
 ```
 
-### Per-turn block tracking
+## Per-turn block tracking
 
 Each shielded entity tracks `blocksRemaining` per turn.
 Reset at the start of each turn.
@@ -213,7 +205,7 @@ Full flow when a player equips an item:
    - Update UI
 ```
 
-### Derived stat recalculation
+## Derived stat recalculation
 
 When equipment changes, `computeCombatStats()` must be re-run.
 This includes:
@@ -230,7 +222,7 @@ to recompute-on-change if performance matters.
 
 ## Component Changes
 
-### Equipment slots enum
+## Equipment slots enum
 
 ```typescript
 export const EquipmentSlot = {
@@ -247,7 +239,7 @@ export const EquipmentSlot = {
 } as const;
 ```
 
-### Equippable component
+## Equippable component
 
 ```typescript
 interface Equippable {
@@ -261,7 +253,7 @@ interface Equippable {
 
 `twoHanded` lives on `WeaponStats` (not duplicated on Equippable).
 
-### Equipment component
+## Equipment component
 
 ```typescript
 interface Equipment {
@@ -303,14 +295,14 @@ Expands from 5 to 10 slots. All new slots default to `null`.
 
 ## Interaction with Other Plans
 
-### Expanded Attributes
+## Expanded Attributes
 
 - Equipment plan defines HOW weapon/shield stats are used in combat
 - Attribute plan defines the FORMULAS that use those stats
 - No duplication: attribute plan adds the fields, equipment plan
   defines the equip/unequip flow and validation
 
-### Material System
+## Material System
 
 - Material plan defines HOW items are created (base type × material → stats)
 - Equipment plan defines HOW those items are equipped
@@ -318,7 +310,7 @@ Expands from 5 to 10 slots. All new slots default to `null`.
   equipment plan reads it
 - ShieldStats is defined here, populated by material plan
 
-### Race/Class
+## Race/Class
 
 - Race slot restrictions feed into equip-time validation (step 1)
 - Race plan defines WHICH slots are restricted

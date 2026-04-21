@@ -1,16 +1,3 @@
----
-title: Platformer Prototype — rung 3 @pierre/ecs example
-created: 2026-04-20
-status: done
-priority: medium
-tags: [ecs, examples, prototype, platformer, physics, aabb]
-related:
-  - docs/roadmap/prototype-games-roadmap.md
-  - packages/ecs/docs/extending-the-engine.md
-  - docs/plans/done/asteroids-prototype.md
-  - docs/plans/done/snake-prototype.md
----
-
 # Platformer Prototype (rung 3)
 
 ## Goal

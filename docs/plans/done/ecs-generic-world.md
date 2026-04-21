@@ -1,11 +1,3 @@
----
-title: Extract Generic World Into src/ecs/
-created: 2026-04-17
-status: done
-priority: medium
-tags: [ecs, architecture, refactor, engine-purity]
----
-
 # Extract Generic World Into `src/ecs/`
 
 ## Problem
@@ -53,7 +45,7 @@ Split `World` into two layers:
 
 ## Proposed API
 
-### `src/ecs/world.ts` (new)
+## `src/ecs/world.ts` (new)
 
 ```ts
 export class World {
@@ -98,7 +90,7 @@ export class World {
 }
 ```
 
-### `src/game/world.ts` (shrunk)
+## `src/game/world.ts` (shrunk)
 
 ```ts
 export class World extends EcsWorld {
@@ -130,7 +122,7 @@ export class World extends EcsWorld {
 }
 ```
 
-### EventBus placement
+## EventBus placement
 
 Keep `events` on the game subclass for now (not on the generic `EcsWorld`).
 Rationale: event type is `GameEvent`, which is game-specific. Moving event-bus
@@ -139,7 +131,7 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
 
 ## Subtasks
 
-### Phase 1 — Create the generic engine class
+## Phase 1 — Create the generic engine class
 
 - [x] Create `src/ecs/world.ts` exporting a generic `World` (consider renaming to
   `Registry` internally to avoid shadowing — export as `World` for the subclass to extend,
@@ -157,7 +149,7 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
 - [x] Verify: `grep_search` in `src/ecs/world.ts` returns **zero** matches for
   `from '@/components'`, `from '@/game'`, `from '@/content'`.
 
-### Phase 2 — Refactor the game subclass
+## Phase 2 — Refactor the game subclass
 
 - [x] Change `src/game/world.ts` to `extends` the new engine `World` (or compose it).
 - [x] Remove the registry / store-name / next-id / spawn / query / spatial wiring code
@@ -171,7 +163,7 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
   (generalizing them is a separate concern — see *Follow-ups*).
 - [x] Adjust `fromJSON` to use the subclass constructor + inherited `loadJSON`.
 
-### Phase 3 — Validate compatibility
+## Phase 3 — Validate compatibility
 
 - [x] Run full test suite: `npm test`. All existing tests must pass without source
   changes in files that `import { World } from '@/game/world'` (21 importers listed
@@ -179,7 +171,7 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
 - [x] Run `npm run build` (tsc + vite) and confirm no type errors.
 - [x] Manual smoke test: start a new game, save, load, descend a level, transfer works.
 
-### Phase 4 — Documentation
+## Phase 4 — Documentation
 
 - [x] Add `docs/technical/ecs/world.md` documenting the engine `World` API
   (following the pattern of existing ECS docs — API table, algorithm notes, examples
@@ -192,7 +184,7 @@ ownership out of `World` entirely is tracked as a **separate** plan (see
 - [x] Update `docs/roadmap/architecture-roadmap.md`: add a new Tier 1 item
   "Generic World extraction" marked ✅ DONE (or similar) with a link to this plan.
 
-### Phase 5 — Peer review & handoff
+## Phase 5 — Peer review & handoff
 
 - [x] Run the mandatory peer-review loop (`runSubagent` review helper) with an
   explicit instruction: "You are a subAgent. Do not edit code. Do not use

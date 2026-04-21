@@ -1,23 +1,10 @@
----
-post_title: ECS Engine Public Release Strategy
-author1: pierre
-post_slug: ecs-engine-public-release-strategy
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [architecture, ecs, engine, release, packaging, monorepo]
-ai_note: AI-assisted
-summary: Strategy for publishing the ECS engine (code + docs) as a public project while continuing to develop it alongside the private roguelike game that consumes it. Covers five splitting options, a recommended phased migration (subtree mirror → git dep → npm package), and the concrete packaging refactor required.
-post_date: 2026-04-17
----
-
-## ECS Engine Public Release Strategy
+# ECS Engine Public Release Strategy
 
 Long-horizon companion to
 [general-purpose-ecs-roadmap.md](general-purpose-ecs-roadmap.md) and
 [architecture-roadmap.md](architecture-roadmap.md).
 
-### Status
+## Status
 
 **Aspirational / backlog.** This document records the options and the
 recommended phased path for going public. Nothing here is scheduled; the
@@ -25,7 +12,7 @@ recommendation is to do the *packaging refactor* alongside B1
 ([`../plans/ecs-generic-world.md`](../plans/ecs-generic-world.md)) and
 defer actual publication until the engine API stabilizes.
 
-### Goal
+## Goal
 
 Publish the ECS engine (code + docs) publicly so that:
 
@@ -38,7 +25,7 @@ Publish the ECS engine (code + docs) publicly so that:
 
 ## The five realistic options
 
-### Option 1 — Separate public repo, published to npm
+## Option 1 — Separate public repo, published to npm
 
 Engine lives in its own repo (`@pierre/ecs` or similar), published to the
 public npm registry. Game installs it as a normal dependency.
@@ -57,7 +44,7 @@ public npm registry. Game installs it as a normal dependency.
 | **Pros** | Cleanest separation. Strict semver. Standard install story (`npm install @pierre/ecs`). Natural path for accepting external PRs. Easy to consume in multiple projects. CI isolation. |
 | **Cons** | Release friction is real — every tweak is a publish cycle. Local co-development needs `npm link` / `pnpm link` / workspace hack. You commit to semver discipline (breaking changes force major bumps). Requires an npm account and name that's free. |
 
-### Option 2 — Separate public repo, installed directly from git
+## Option 2 — Separate public repo, installed directly from git
 
 Same separation as Option 1, but the game repo depends on a git ref, not an
 npm version:
@@ -73,7 +60,7 @@ npm version:
 | **Pros** | Public code + docs without npm account or release ceremony. Pin to a commit for reproducibility. Skip semver discipline until ready. Same clean separation as Option 1. |
 | **Cons** | Consumers need git available in CI (usually fine). Versions are SHAs or ad-hoc tags — not semver. Harder to communicate "what's in this release" without explicit tagging. No deprecation warnings. Not a long-term solution — graduate to npm once the API stabilizes. |
 
-### Option 3 — Git subtree with a public mirror
+## Option 3 — Git subtree with a public mirror
 
 Engine stays **in this repo** (e.g. `packages/ecs/`). A separate public
 repo is kept in sync via `git subtree push`.
@@ -86,7 +73,7 @@ repo is kept in sync via `git subtree push`.
 | **Pros** | **Zero workflow change** — you keep editing in one repo, one commit, one PR. Public code + docs available "for free". No `npm link`, no workspace setup beyond packaging. Ideal when you're still shaping the API. |
 | **Cons** | Public repo is effectively **read-only** from the outside. External PRs on the mirror must be manually cherry-picked back into this repo (`git subtree pull` or cherry-pick). CI split is awkward — tests run here, consumers of the mirror re-run them. The mirror can drift if pushes are irregular. Not a great long-term public face. |
 
-### Option 4 — Git submodule
+## Option 4 — Git submodule
 
 Engine is a separate public repo, included in the game repo as a git submodule at `src/ecs/` (or similar).
 
@@ -95,7 +82,7 @@ Engine is a separate public repo, included in the game repo as a git submodule a
 | **Pros** | Full two-way contribution (edit engine repo, submodule tracks it). Clean repo separation. Proper commit history on each side. |
 | **Cons** | **Submodules are notoriously painful.** Every contributor must run `git submodule update --init --recursive` after clone and on every pull. Detached-HEAD footguns are common. Tooling (most IDEs, GitHub UI) handles submodules awkwardly. CI config doubles. Path alias resolution (`@/ecs`) gets tricky when the folder is a separate repo. **Recommended against** for a solo/small-team project. |
 
-### Option 5 — Make the whole repo public as a monorepo
+## Option 5 — Make the whole repo public as a monorepo
 
 Turn **this** repo public, use pnpm / npm workspaces to separate
 `packages/ecs/` and `packages/roguelike/` (or `apps/roguelike/`).
@@ -129,14 +116,14 @@ Turn **this** repo public, use pnpm / npm workspaces to separate
 the API is stable.** This matches the project's current state (actively
 iterating on the core shape) with the long-term goal (a legit public engine).
 
-### Phase 0 — Prerequisites (required regardless of chosen option)
+## Phase 0 — Prerequisites (required regardless of chosen option)
 
 The current code uses `@/ecs` path aliases and the engine imports freely from
 inside the project. To split cleanly into any option, the engine folder must
 become a **real package** with its own `package.json`, entry points, and
 internal imports.
 
-### Phase 0 — Prerequisites (required regardless of chosen option) ✅ DONE
+## Phase 0 — Prerequisites (required regardless of chosen option) ✅ DONE
 
 Executed in [docs/plans/done/ecs-packaging-phase0.md](../plans/done/ecs-packaging-phase0.md).
 
@@ -173,7 +160,7 @@ internal imports.
 since B1 already touches engine boundaries and introduces the last round of
 path/import churn. Combining them saves a second big refactor.
 
-### Phase 1 — Option 3: public subtree mirror
+## Phase 1 — Option 3: public subtree mirror
 
 Once Phase 0 is done, the `packages/ecs/` folder is a self-contained package.
 Publish it to a public repo via subtree:
@@ -221,7 +208,7 @@ Publish it to a public repo via subtree:
   `git subtree pull --prefix=packages/ecs ecs-public main --squash`.
 - Normally, just don't push directly to the public repo. The action handles it.
 
-### Phase 2 — Option 2: install from git
+## Phase 2 — Option 2: install from git
 
 Once the API starts stabilizing (after B1, A1, A2, A3, B3, B4 — i.e. the
 "Section A + B short items"), extract into a separate private-→-public repo
@@ -251,7 +238,7 @@ for real.
 - [ ] Tag engine releases (`v0.1.0`, `v0.2.0`, …) even though they're SHAs
   in package.json — gives humans something to reference.
 
-### Phase 3 — Option 1: npm publish
+## Phase 3 — Option 1: npm publish
 
 Once the API is actually stable (after a ~few months of dogfooding, or when
 a second consumer appears):

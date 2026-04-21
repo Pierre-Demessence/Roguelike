@@ -1,10 +1,4 @@
----
-title: CSS Modules Migration
-created: 2025-01-24
-status: done
----
-
-## Overview
+# Overview
 
 Migrate from a monolithic `src/style.css` (~1038 lines, 33 BEM blocks) to co-located
 CSS Modules (`.module.css` files next to each component).
@@ -39,7 +33,7 @@ declare module '*.module.css' {
 4. Replace `class="load-row__sprite"` with `class={styles.sprite}`
 5. Remove the extracted rules from `style.css`
 
-### Naming convention in modules
+## Naming convention in modules
 
 Inside a `.module.css`, class names no longer need BEM prefixes — the module hash
 provides scoping. Use short, descriptive names:

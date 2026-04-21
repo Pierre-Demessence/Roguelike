@@ -1,9 +1,3 @@
----
-created: 2026-04-16
-purpose: Design and technical reference for procedural map generation
-sources: Brogue, DCSS, Cogmind, Dead Cells, Hades, Spelunky, Caves of Qud, Dwarf Fortress, RogueBasin, BorisTheBrave, GridSageGames, Bob Nystrom (Hauberk)
----
-
 # Procedural Map Generation — Research
 
 ## Current State
@@ -29,7 +23,7 @@ The game uses a classic **room-corridor** algorithm (`src/map/game-map.ts: gener
 
 ## Part 1: Game Design — What Makes Maps Engaging
 
-### 1.1 Loops vs Dead-Ends
+## 1.1 Loops vs Dead-Ends
 
 **The single most impactful layout property for gameplay.**
 
@@ -48,7 +42,7 @@ Loops provide:
 
 **Reference games**: Brogue creates loops by punching doors through walls after the primary tree is built. DCSS varies connectivity by depth.
 
-### 1.2 Pacing Through Architecture
+## 1.2 Pacing Through Architecture
 
 The map should alternate between:
 
@@ -62,7 +56,7 @@ Bad pacing = endless corridors, then endless open space. The map should feel rhy
 
 **Current gap**: Our room sizes are random within `[roomMinSize, roomMaxSize]` with no intentional pacing. Consider sequencing room sizes deliberately, or at least guaranteeing variance.
 
-### 1.3 Environmental Hazards & Interactive Terrain
+## 1.3 Environmental Hazards & Interactive Terrain
 
 Terrain that affects gameplay creates a second layer of tactical decisions beyond combat:
 
@@ -80,7 +74,7 @@ Terrain that affects gameplay creates a second layer of tactical decisions beyon
 
 **Relevance to our game**: The `TileType` enum currently has `Wall`, `Floor`, and `StairsDown`. Adding hazard tiles (water, lava, chasm) would create tactical depth with minimal AI changes — enemies already pathfind, they'd just need to weight hazard tiles differently.
 
-### 1.4 Secret Rooms & Vaults
+## 1.4 Secret Rooms & Vaults
 
 Rewarding thorough exploration is a core roguelike satisfaction loop:
 
@@ -90,7 +84,7 @@ Rewarding thorough exploration is a core roguelike satisfaction loop:
 
 **Design principle**: If you make the player work to find something, the reward must be proportional. Dead-end corridors with nothing at the end teach players to stop exploring.
 
-### 1.5 Narrative Through Architecture (Brogue's "Machines")
+## 1.5 Narrative Through Architecture (Brogue's "Machines")
 
 Brogue's most innovative feature: **71+ hand-designed "machine" templates** that create interlocking spatial puzzles:
 
@@ -103,7 +97,7 @@ These "machines" are placed into the procedural layout, creating **narrative coh
 
 **This is the hybrid approach**: procedural macro-structure (room layout) + designed micro-structure (encounter content).
 
-### 1.6 Biome & Theme Variation
+## 1.6 Biome & Theme Variation
 
 Visual and mechanical variety across dungeon depths prevents the "samey" feeling:
 
@@ -118,7 +112,7 @@ Visual and mechanical variety across dungeon depths prevents the "samey" feeling
 
 **Design principle**: The generation algorithm itself should change with depth, not just the tile palette.
 
-### 1.7 Chokepoints & Sight Lines
+## 1.7 Chokepoints & Sight Lines
 
 Map layout directly determines combat dynamics:
 
@@ -133,7 +127,7 @@ Map layout directly determines combat dynamics:
 
 ## Part 2: Technical Approaches — Algorithms
 
-### 2.1 BSP Trees (Binary Space Partitioning)
+## 2.1 BSP Trees (Binary Space Partitioning)
 
 **How it works:**
 
@@ -159,7 +153,7 @@ Map layout directly determines combat dynamics:
 **Can generate:** Rectangular rooms with corridors (like our current approach, but more evenly distributed).
 **Cannot generate:** Organic caves, irregular shapes, natural-feeling layouts.
 
-### 2.2 Cellular Automata (CA)
+## 2.2 Cellular Automata (CA)
 
 **How it works:**
 
@@ -185,7 +179,7 @@ Map layout directly determines combat dynamics:
 **Can generate:** Natural-looking cave systems (Brogue uses this for caverns and lake shapes).
 **Cannot generate:** Structured rooms, corridors, or designed encounters without layering another algorithm on top.
 
-### 2.3 Drunkard's Walk / Random Walk
+## 2.3 Drunkard's Walk / Random Walk
 
 **How it works:**
 
@@ -211,7 +205,7 @@ Map layout directly determines combat dynamics:
 **Can generate:** Winding tunnels with lots of connectivity.
 **Cannot generate:** Open rooms, structured layouts, or predictable features.
 
-### 2.4 Rooms-and-Mazes (Bob Nystrom / Hauberk)
+## 2.4 Rooms-and-Mazes (Bob Nystrom / Hauberk)
 
 **How it works:**
 
@@ -239,7 +233,7 @@ Map layout directly determines combat dynamics:
 **Can generate:** Connected rooms + meaningful corridors + tunable loops.
 **Cannot generate:** Organic caves (but can be combined with CA for that).
 
-### 2.5 Wave Function Collapse (WFC)
+## 2.5 Wave Function Collapse (WFC)
 
 **How it works:**
 
@@ -275,7 +269,7 @@ WFC is a constraint-solving algorithm borrowed from procedural texture generatio
 
 > *"Because WFC only constrains nearby tiles, it rarely generates large scale structures, which can give large levels a homogenous, unplanned look. The best results seem to come when you let WFC do the tile picking, but a different technique or constraint to ensure some large structure."*
 
-### 2.6 Graph Grammars / Graph Rewriting
+## 2.6 Graph Grammars / Graph Rewriting
 
 **How it works:**
 
@@ -303,7 +297,7 @@ WFC is a constraint-solving algorithm borrowed from procedural texture generatio
 **Can generate:** Guaranteed-solvable dungeons with specific progression requirements.
 **Cannot generate:** Organic visual feel (needs a geometry layer underneath).
 
-### 2.7 Prefab / Template Stitching (Dead Cells, Spelunky)
+## 2.7 Prefab / Template Stitching (Dead Cells, Spelunky)
 
 **How it works:**
 
@@ -357,7 +351,7 @@ Which technique enables which game design goal?
 
 ## Part 4: What Successful Games Actually Do
 
-### Brogue (the gold standard for proc-gen roguelikes)
+## Brogue (the gold standard for proc-gen roguelikes)
 
 **Approach:** Hybrid — CA caverns + room placement + machine templates
 
@@ -369,7 +363,7 @@ Which technique enables which game design goal?
 6. Place items via raffle system (distance from start + secret door multiplier)
 7. Fairness rubberbanding (adjust potion/strength spawn rates based on player state)
 
-### DCSS (the gold standard for content variety)
+## DCSS (the gold standard for content variety)
 
 **Approach:** Multiple algorithms, one per branch
 
@@ -379,7 +373,7 @@ Which technique enables which game design goal?
 - Slime Pits: pure CA blobs
 - Each branch has unique enemy roster, hazards, and generation parameters
 
-### Cogmind (the gold standard for proc-gen documentation)
+## Cogmind (the gold standard for proc-gen documentation)
 
 **Approach:** Tunnelers + cellular automata + prefabs
 
@@ -388,7 +382,7 @@ Which technique enables which game design goal?
 - Prefab sections for plot-relevant locations
 - Post-generation "dungeon metrics" pass to validate fun (loop count, dead-end ratio, room density)
 
-### Dead Cells / Hades (action-roguelike approach)
+## Dead Cells / Hades (action-roguelike approach)
 
 **Approach:** Handcrafted rooms, procedural sequencing
 
@@ -403,31 +397,31 @@ Which technique enables which game design goal?
 
 Based on this research, the most impactful improvements in priority order:
 
-### Tier 1: Quick Wins (modify current algorithm)
+## Tier 1: Quick Wins (modify current algorithm)
 
 1. **Add loops** — After connecting rooms linearly, attempt to punch extra connections between nearby rooms that aren't already directly connected
 2. **Vary corridor width** — Some corridors 2–3 tiles wide for tactical variety
 3. **Vary room shapes** — L-shaped rooms, circular rooms, rooms with pillars/obstacles
 4. **Guarantee pacing** — Alternate small and large rooms; ensure at least one "arena" per floor
 
-### Tier 2: New Tile Types (content expansion)
+## Tier 2: New Tile Types (content expansion)
 
 1. **Add terrain features** — Water (movement penalty), chasms (impassable, ranged over), lava (damage)
 2. **Place features via CA** — Use cellular automata to generate lake/pool shapes within or between rooms
 
-### Tier 3: Algorithm Upgrade (replace or augment generator)
+## Tier 3: Algorithm Upgrade (replace or augment generator)
 
 1. **Rooms-and-Mazes hybrid** — Replace the current room-corridor with Bob Nystrom's algorithm for more interesting corridors and guaranteed loop topology
 2. **Cellular automata for cave levels** — Use CA for certain depth ranges to create organic cave systems
 3. **Depth-varying generation** — Different algorithm parameters (or different algorithms) per depth tier
 
-### Tier 4: Designed Content (long-term)
+## Tier 4: Designed Content (long-term)
 
 1. **Prefab vault system** — Hand-design special rooms (treasure vault, shrine, trap room) that can be placed into procedural layouts
 2. **Machine system** (Brogue-inspired) — Interlocking puzzle templates that create spatial challenges
 3. **Lock-and-key progression** — Graph grammar layer to ensure key items appear before locked doors
 
-### WFC Assessment
+## WFC Assessment
 
 WFC is **not recommended as the primary generator** — it excels at tile-level visual coherence but lacks macro-structure awareness. However, it could be valuable as a **detail layer**: use a room-corridor algorithm for macro layout, then WFC for decorative tile blending within rooms (wall patterns, floor decorations, transitions between terrain types). This is a low-priority enhancement.
 

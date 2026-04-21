@@ -1,22 +1,9 @@
----
-post_title: Architecture Improvement Roadmap
-author1: pierre
-post_slug: architecture-roadmap
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [architecture, ecs, engine, roadmap]
-ai_note: AI-assisted
-summary: Comprehensive roadmap of pure engine/ECS architectural improvements, ordered by priority and dependency.
-post_date: 2025-07-14
----
-
-## Architecture Improvement Roadmap
+# Architecture Improvement Roadmap
 
 Pure engine / ECS / infrastructure improvements — no gameplay features.
 Ordered by dependency: earlier tiers unblock later ones.
 
-### Current State (post generic component store)
+## Current State (post generic component store)
 
 - 8 component types + 3 tags in a generic `ComponentStore<T>` / `TagStore` registry (`src/ecs/`)
 - 4 systems running sequentially: PlayerAction → AI → FOV → Render
@@ -28,12 +15,12 @@ Ordered by dependency: earlier tiers unblock later ones.
 
 ---
 
-### Tier 1 — Critical Foundations
+## Tier 1 — Critical Foundations
 
 These are the highest-leverage improvements. Each one removes a concrete
 scalability wall and makes every subsequent feature cheaper to build.
 
-#### 1.1 Spatial Index ✅ DONE
+### 1.1 Spatial Index ✅ DONE
 
 | | |
 |---|---|
@@ -44,7 +31,7 @@ scalability wall and makes every subsequent feature cheaper to build.
 | **Complexity** | Short — ~150 lines. Wire into position store's set/delete. |
 | **Dependencies** | None (standalone) |
 
-#### 1.2 Entity Query DSL ✅ DONE
+### 1.2 Entity Query DSL ✅ DONE
 
 | | |
 |---|---|
@@ -55,7 +42,7 @@ scalability wall and makes every subsequent feature cheaper to build.
 | **Complexity** | Short — ~100 lines. Builds on the existing component registry. |
 | **Dependencies** | Generic component store (done) |
 
-#### 1.3 System Scheduler (Dependency Graph) ✅ DONE
+### 1.3 System Scheduler (Dependency Graph) ✅ DONE
 
 | | |
 |---|---|
@@ -67,12 +54,12 @@ scalability wall and makes every subsequent feature cheaper to build.
 
 ---
 
-### Tier 2 — Robustness & Scale
+## Tier 2 — Robustness & Scale
 
 Improvements that make the engine robust at 50+ components, 100+
 entities, and frequent content changes.
 
-#### 2.1 Component Validation ✅ DONE
+### 2.1 Component Validation ✅ DONE
 
 | | |
 |---|---|
@@ -82,7 +69,7 @@ entities, and frequent content changes.
 | **Complexity** | Short — ~30 lines in `ComponentStore.set()`. |
 | **Dependencies** | Generic component store (done) |
 
-#### 2.2 Entity Templates / Prefab System ✅ DONE
+### 2.2 Entity Templates / Prefab System ✅ DONE
 
 | | |
 |---|---|
@@ -94,7 +81,7 @@ entities, and frequent content changes.
 
 > **Future evolution:** When enemies gain inventories/equipment (see IDEA-BOX "Enemy equipment system"), unify `enemy()` and `player()` builders into a single `creature()` builder with optional AI, inventory, and equipment fields.
 
-#### 2.3 Serialization Schema Evolution ✅ DONE (infra only)
+### 2.3 Serialization Schema Evolution ✅ DONE (infra only)
 
 | | |
 |---|---|
@@ -104,7 +91,7 @@ entities, and frequent content changes.
 | **Complexity** | Mid — ~100 lines. Migration registry + chain runner. |
 | **Dependencies** | Generic component store (done) |
 
-#### 2.4 Event System Enhancements ✅ DONE
+### 2.4 Event System Enhancements ✅ DONE
 
 | | |
 |---|---|
@@ -116,12 +103,12 @@ entities, and frequent content changes.
 
 ---
 
-### Tier 3 — Performance & Large Scale
+## Tier 3 — Performance & Large Scale
 
 Optimizations that matter once the game has 100+ entities on large
 maps with complex systems.
 
-#### 3.1 Archetype Cache
+### 3.1 Archetype Cache
 
 | | |
 |---|---|
@@ -131,7 +118,7 @@ maps with complex systems.
 | **Complexity** | Mid-Long — ~300 lines. Bitmask-based archetype signatures. |
 | **Dependencies** | Query DSL (1.2), component validation (2.1 — helpful but not required) |
 
-#### 3.2 Entity Pooling
+### 3.2 Entity Pooling
 
 | | |
 |---|---|
@@ -141,7 +128,7 @@ maps with complex systems.
 | **Complexity** | Mid — ~150 lines. Generation counter + pool. |
 | **Dependencies** | Query DSL (1.2 — to filter inactive), spatial index (1.1 — must handle recycled IDs) |
 
-#### 3.3 Dirty Flags / Change Detection ✅ DONE
+### 3.3 Dirty Flags / Change Detection ✅ DONE
 
 | | |
 |---|---|
@@ -151,7 +138,7 @@ maps with complex systems.
 | **Complexity** | Short — ~50 lines in ComponentStore + ~20 lines per system opt-in. |
 | **Dependencies** | Generic component store (done) |
 
-#### 3.4 Render Layers & Culling
+### 3.4 Render Layers & Culling
 
 | | |
 |---|---|
@@ -163,12 +150,12 @@ maps with complex systems.
 
 ---
 
-### Tier 4 — Extensibility & Developer Experience
+## Tier 4 — Extensibility & Developer Experience
 
 Infrastructure that improves the development workflow and enables
 modding/plugin support.
 
-#### 4.1 Testing Utilities ✅ DONE
+### 4.1 Testing Utilities ✅ DONE
 
 | | |
 |---|---|
@@ -178,7 +165,7 @@ modding/plugin support.
 | **Complexity** | Short — ~100 lines of test helpers. |
 | **Dependencies** | Generic component store (done), entity templates (2.2 — nice-to-have) |
 
-#### 4.2 Entity Inspector (Dev Overlay)
+### 4.2 Entity Inspector (Dev Overlay)
 
 | | |
 |---|---|
@@ -188,7 +175,7 @@ modding/plugin support.
 | **Complexity** | Mid — ~200 lines of UI. |
 | **Dependencies** | Query DSL (1.2 — to enumerate entities), component store (done) |
 
-#### 4.3 Hot-Reload for Content ✅ DONE
+### 4.3 Hot-Reload for Content ✅ DONE
 
 | | |
 |---|---|
@@ -198,7 +185,7 @@ modding/plugin support.
 | **Complexity** | Short — ~40 lines of HMR wiring. |
 | **Dependencies** | Entity templates (2.2 — gives a formal registry to update) |
 
-#### 4.4 Plugin / Hook Architecture
+### 4.4 Plugin / Hook Architecture
 
 | | |
 |---|---|
@@ -208,7 +195,7 @@ modding/plugin support.
 | **Complexity** | Long — ~400 lines. Hook registry + plugin loader + sandboxing. |
 | **Dependencies** | System scheduler (1.3), event enhancements (2.4), entity templates (2.2) |
 
-#### 4.5 Centralized Keybinding Registry
+### 4.5 Centralized Keybinding Registry
 
 | | |
 |---|---|
@@ -220,7 +207,7 @@ modding/plugin support.
 
 ---
 
-### Dependency Graph
+## Dependency Graph
 
 ```
                     Generic Component Store (DONE)
@@ -250,7 +237,7 @@ modding/plugin support.
   Keybinding Registry (4.5) --- standalone
 ```
 
-### Suggested Implementation Order
+## Suggested Implementation Order
 
 A pragmatic order that maximizes value at each step:
 

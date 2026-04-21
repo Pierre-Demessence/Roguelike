@@ -1,17 +1,4 @@
----
-post_title: "2.2 Entity Templates / Prefab System"
-author1: pierre
-post_slug: entity-templates
-microsoft_alias: n/a
-featured_image: n/a
-categories: []
-tags: [ecs, architecture]
-ai_note: AI-assisted
-summary: Generic declarative entity templates with World.spawn() to replace manual factory functions.
-post_date: 2025-07-14
----
-
-## Overview
+# Overview
 
 Replace manual factory functions (`spawnItem`, `spawnEnemy`, `createPlayer`)
 with a generic `EntityTemplate` type and `World.spawn(template, overrides?)`.
@@ -37,7 +24,7 @@ data before populating stores.
 
 ## Design
 
-### EntityTemplate (in `src/ecs/template.ts`)
+## EntityTemplate (in `src/ecs/template.ts`)
 
 ```ts
 interface EntityTemplate {
@@ -51,13 +38,13 @@ Engine-agnostic: lives in `src/ecs/`. No knowledge of specific
 component types — purely works via the `storeByName` and `tagByName`
 maps in World.
 
-### World changes
+## World changes
 
 - Add `tagByName: Map<string, TagStore>` alongside `storeByName`
   (populated in `registerTag()`)
 - Add `spawn(template, overrides?)` method
 
-### Builder functions (in `src/content/builders.ts`)
+## Builder functions (in `src/content/builders.ts`)
 
 Designer-friendly helpers that accept high-level input and return
 `EntityTemplate`:
@@ -66,7 +53,7 @@ Designer-friendly helpers that accept high-level input and return
 - `consumable(input)` — wraps item effect
 - `weapon(input)` / `armor(input)` — builds equippable data
 
-### Migration
+## Migration
 
 - `spawnItem()` / `spawnEnemy()` simplified to call `world.spawn()`
   with position override

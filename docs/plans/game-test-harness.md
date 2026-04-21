@@ -1,11 +1,3 @@
----
-title: "Game Integration Test Harness"
-created: 2025-07-17
-status: backlog
-priority: medium
-tags: [testing, infrastructure, game]
----
-
 # Game Integration Test Harness
 
 Create a test-friendly way to instantiate `Game` so that orchestration-level
@@ -24,14 +16,14 @@ auto-path, save/load flow) has zero automated coverage.
 
 ## Motivation
 
-### Blocked tests from player-controlled-camera-target plan
+## Blocked tests from player-controlled-camera-target plan
 
 - Turn cycling (`advanceTurn()` + `allControlledEntitiesActed()`)
 - Camera panning during summon turns
 - Hero death → game over with summons alive
 - Full game loop with hero + one summon
 
-### Other high-value test cases
+## Other high-value test cases
 
 - **Save/Load round-trip**: `getSerializableState()` → `loadFromState()`
 - **Auto-path**: step execution, cancellation on enemy/damage/death
@@ -43,7 +35,7 @@ auto-path, save/load flow) has zero automated coverage.
 
 ## Design Options
 
-### Option A: Extract interfaces + inject dependencies
+## Option A: Extract interfaces + inject dependencies
 
 Refactor `Game` constructor to accept interfaces instead of concrete classes:
 
@@ -58,7 +50,7 @@ interface GameDeps {
 **Pros**: Clean, testable, no mocks.
 **Cons**: Larger refactor, changes public API.
 
-### Option B: Factory function with test override
+## Option B: Factory function with test override
 
 ```ts
 // src/game/game.ts
@@ -71,7 +63,7 @@ export function createTestGame(): Game { ... }  // mocked canvas + no listeners
 **Pros**: Minimal production code changes.
 **Cons**: Still needs internal mocking or feature flags.
 
-### Option C: `TestableGame` subclass or wrapper
+## Option C: `TestableGame` subclass or wrapper
 
 ```ts
 class TestableGame extends Game {

@@ -1,11 +1,3 @@
----
-status: draft
-created: 2025-04-11
-last-updated: 2025-04-12
-depends-on: []
-blocks: [race-class, material-system]
----
-
 # Expanded Attributes
 
 Expand the attribute model from 3 stats (STR/DEX/INT) to 8
@@ -69,7 +61,7 @@ Key confirmed decisions:
 
 ## Changes
 
-### 1. `src/config/constants.ts` — Combat constants
+## 1. `src/config/constants.ts` — Combat constants
 
 Add all formula constants in one place:
 
@@ -91,7 +83,7 @@ export const BASE_HIT_CHANCE = 50;
 
 Remove old `FOV_RADIUS = 80` and any prototype combat constants.
 
-### 2. `src/components/fighter.ts` — 8-stat Attributes
+## 2. `src/components/fighter.ts` — 8-stat Attributes
 
 Rewrite `Attributes` interface:
 
@@ -123,7 +115,7 @@ export interface Attributes {
 
 Update `FighterDef` if needed. No save migration — old saves break.
 
-### 3. `src/mechanics/dice.ts` — Modifier formula
+## 3. `src/mechanics/dice.ts` — Modifier formula
 
 Update `attributeModifier()` to `stat - 10` (no halving):
 
@@ -141,7 +133,7 @@ export function clampStat(value: number): number {
 }
 ```
 
-### 4. `src/mechanics/combat.ts` — Full combat redesign
+## 4. `src/mechanics/combat.ts` — Full combat redesign
 
 Rewrite from scratch:
 
@@ -155,7 +147,7 @@ Rewrite from scratch:
 - **Block tracking**: `blocks_remaining` per turn per entity.
 - **Weapon bypass**: `blockBypass` and `armorPen` properties.
 
-### 5. `src/components/item.ts` or weapon component — Weapon properties
+## 5. `src/components/item.ts` or weapon component — Weapon properties
 
 Add to weapon data model:
 
@@ -167,7 +159,7 @@ baseCritChance?: number;   // per weapon type
 critMultiplier?: number;   // per weapon type
 ```
 
-### 6. `src/content/builders.ts` — Adapt builders for 8 stats
+## 6. `src/content/builders.ts` — Adapt builders for 8 stats
 
 - Require all 8 attributes in `EnemyInput` / `PlayerInput`.
 - HP derivation: `max(1, BASE_HP + level × (HP_GROWTH + max(0, CON_mod)))`.
@@ -178,7 +170,7 @@ critMultiplier?: number;   // per weapon type
 - **Keep current builder structure** (`enemy()`, `player()`, etc.) —
   the race/class plan handles the `creature()` unification later.
 
-### 7. `src/content/enemies.ts` — Enemy templates
+## 7. `src/content/enemies.ts` — Enemy templates
 
 Redesign Orc and Troll with all 8 stats. Values should make
 mechanical sense with the new formulas:
@@ -186,17 +178,17 @@ mechanical sense with the new formulas:
 - Orc: STR-focused melee (high STR, decent CON, low INT/WIL)
 - Troll: tank (very high STR/CON, low everything else)
 
-### 8. `src/content/player.ts` — Player template
+## 8. `src/content/player.ts` — Player template
 
 Balanced 8-stat starting values. Human baseline ~10 across the
 board with slight variation.
 
-### 9. `src/systems/fov.ts` — Dynamic FOV
+## 9. `src/systems/fov.ts` — Dynamic FOV
 
 Replace hardcoded `FOV_RADIUS` with `BASE_FOV_RADIUS + PER_mod`.
 FOV computation reads PER from the entity's attributes.
 
-### 10. `src/content/items.ts` — Weapon and shield templates
+## 10. `src/content/items.ts` — Weapon and shield templates
 
 Add `baseCritChance`, `critMultiplier`, and bypass properties to
 existing weapon templates. Add shield templates with `blockChance`,
@@ -206,7 +198,7 @@ existing weapon templates. Add shield templates with `blockChance`,
 material). The material system plan handles the decomposition later.
 This step just adds the new fields to existing items.
 
-### 11. Tests
+## 11. Tests
 
 - `attributeModifier()`: confirms `stat - 10`
 - `clampStat()`: confirms floor at 1
@@ -218,7 +210,7 @@ This step just adds the new fields to existing items.
 - Weapon bypass: armorPen and blockBypass applied correctly
 - Block limits: exhausted blocks skip block check
 
-### 12. UI updates (if stat display exists)
+## 12. UI updates (if stat display exists)
 
 Show all 8 attributes in character panel. Show derived combat
 stats (accuracy, defense, crit chance, etc.).
