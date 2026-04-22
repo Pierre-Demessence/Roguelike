@@ -224,13 +224,26 @@ of `Canvas2DRenderer` under the same `Renderer<TCtx>` interface.
   cloud) — already partially abstracted in
   [src/persistence/storage-provider.ts](../../src/persistence/storage-provider.ts).
 
-## M6. Lifecycle events
+## M6. Lifecycle events ✅ DONE
 
-`EntityCreated`, `EntityDestroyed`, `ComponentAdded`, `ComponentRemoved`.
-Audit item **A3**.
+`EntityCreated`, `EntityDestroyed`, `ComponentAdded`, `ComponentRemoved`
+are emitted on the `EcsWorld.lifecycle` bus (queue-based `EventBus`
+drained by `endOfTick()`). Audit item **A3** is closed. The bus is
+distinct from any game-specific event union — it describes structural
+changes to the entity/component graph, so tooling can subscribe without
+polluting gameplay events.
 
-Prerequisite for plugin architecture (roadmap 4.4), network sync, and the
-dev inspector (roadmap 4.2).
+Set-replace semantics: writing to an already-present component emits
+`ComponentRemoved` then `ComponentAdded`, so consumers treat the pair
+as an update. `clearAll()` is silent by design (no per-entity events on
+reset).
+
+Prerequisite for plugin architecture (roadmap 4.4), network sync, and
+the dev inspector (roadmap 4.2) — all three can now subscribe.
+
+See [packages/ecs/src/lifecycle.ts](../../packages/ecs/src/lifecycle.ts)
+and the `lifecycle events` test block in
+[packages/ecs/src/world.test.ts](../../packages/ecs/src/world.test.ts).
 
 ## M7. Lifetime ✅ DONE (Path B)
 
@@ -279,26 +292,50 @@ of M6 lifecycle events + M5 serialization. Very long-horizon.
 This roadmap is explicitly **incremental**. Each step is independently
 valuable and doesn't force subsequent ones.
 
-## Step 0 — Current state
+## Step 0 — Original state (historical)
 
-- Core is 80% clean (component store, query, scheduler, event bus are
-  domain-neutral).
-- `World` mixes core + game (audit item B1).
-- Spatial is grid-only, hardcoded (audit A7 + this doc's M1).
-- Time is implicit (`turnNumber` in `Game`, audit's "game state outside ECS").
+Snapshot of the starting point, kept here so the rest of the migration
+narrative makes sense:
 
-## Step 1 — Extract generic `World`
+- Core was 80% clean (component store, query, scheduler, event bus
+  were domain-neutral).
+- `World` mixed core + game (audit item **B1**, closed by Step 1).
+- Spatial was grid-only, hardcoded (audit **A7** + this doc's M1,
+  closed by Step 3).
+- Time was implicit (`turnNumber` in `Game` — closed by Step 4's tick
+  source extraction).
 
-Plan: [../plans/ecs-generic-world.md](../plans/ecs-generic-world.md) (**B1**).
+## Step 1 — Extract generic `World` ✅ DONE
 
-No generalization yet — just separates engine from game. After this, adding
-modules is cheap.
+Plan: [../plans/done/ecs-generic-world.md](../plans/done/ecs-generic-world.md) (**B1**).
 
-## Step 2 — Engine polish (from audit Section A)
+`EcsWorld` in [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts)
+owns the engine surface (entity id allocation, component/tag stores,
+queries, template spawn, serialization, opt-in spatial indexing, lifecycle
+bus). The roguelike's `World` in [src/game/world.ts](../../src/game/world.ts)
+extends it with game-specific stores and helpers. No game imports from
+engine code.
 
-A1 (multi-observer hooks), A2 (deferred destroy), A3 (lifecycle events),
-A6 (system init/dispose), A8 (composable templates). Each tiny; together
-they unlock everything else.
+## Step 2 — Engine polish ✅ DONE
+
+All five audit items from Section A that this step tracks have landed:
+
+- **A1** Multi-observer hooks — ✅ `ComponentStore.subscribe(event, fn)`
+  keeps per-event handler arrays; spatial index, DEV validation, dev
+  inspector, and plugins all attach independently.
+  See [component-store.ts](../../packages/ecs/src/component-store.ts).
+- **A2** Deferred destroy — ✅ `EcsWorld.queueDestroy(id)` +
+  `flushDestroys()` + `endOfTick()` (which also flushes the lifecycle
+  bus). Safe to call during system iteration.
+  See [world.ts](../../packages/ecs/src/world.ts).
+- **A3** Lifecycle events — ✅ (see M6 below).
+- **A6** System init/dispose — ✅ Scheduler calls `init(ctx)` on the
+  next `run(ctx)` after `add()`, and `dispose(ctx)` after `remove()`
+  or via `disposeAll(ctx)` at shutdown.
+  See [scheduler.ts](../../packages/ecs/src/scheduler.ts).
+- **A8** Composable templates — ✅ `composeTemplates(...templates)`
+  shallow-merges components (last wins) and unions tags across inputs.
+  See [template.ts](../../packages/ecs/src/template.ts).
 
 ## Step 3 — Abstract the spatial module (M1) ✅ DONE
 
@@ -312,24 +349,34 @@ Introduced `TickInfo` + `TickSource` interfaces and `TickRunner` ceremony in cor
 swapping `HashGrid2D` → `QuadTree` and `ManualTickSource` → `FixedTickSource`,
 keeping the same world / query / scheduler / event bus / template code.
 
-## Step 5 — Preset bundles (P5)
+## Step 5 — Preset bundles (P5) — deferred
 
-Add `createRoguelikeWorld()` factory to formalize the current composition.
-First real proof that the layering works.
+Add a `createRoguelikeWorld()` factory (or equivalent per-genre preset)
+that formalizes the current inline composition in
+[src/game/world.ts](../../src/game/world.ts). Low priority — the
+prototypes shipped without it, so the layering is already validated
+(see Step 6). Revisit if a second roguelike-shaped consumer appears
+and the current `class World extends EcsWorld` boilerplate becomes
+friction.
 
-## Step 6 — Proof-of-concept second game (optional)
+## Step 6 — Proof-of-concept second game ✅ DONE
 
-Fork the engine into a tiny second app (e.g. a 10-minute Snake clone with
-variable-tick rendering but discrete game ticks). If that works without
-touching `src/ecs/`, the layering is validated.
-
-See [prototype-games-roadmap.md](prototype-games-roadmap.md) for the full
-ladder of prototypes (Snake → Asteroids → 3D platformer → …), the rules
-that keep them honest, and the coverage matrix against modules M1–M10.
-
-Snake, asteroids, and platformer all shipped; the 2D engine modules they
-motivated are catalogued in
+Three prototypes have shipped — **snake**, **asteroids**, and
+**platformer** — each consuming `@pierre/ecs` without touching engine
+code. Snake validated tick source abstraction, asteroids validated
+lifetime / collision / render-canvas2d / camera, platformer validated
+kinematics + swept-AABB collision. The 2D engine modules they
+motivated (all Path-A / Path-B promotions from multiple consumers) are
+catalogued in
 [../plans/done/ecs-2d-engine-modules.md](../plans/done/ecs-2d-engine-modules.md).
+
+The layering is validated: adding a prototype is a new folder under
+`examples/` plus game-specific content, with zero changes to
+`packages/ecs/`. See
+[prototype-games-roadmap.md](prototype-games-roadmap.md) for the full
+ladder of prototypes (Snake → Asteroids → Platformer → 3D platformer
+→ …), the rules that keep them honest, and the coverage matrix
+against modules M1–M10.
 
 ## Step 7+ — Real-time modules
 
