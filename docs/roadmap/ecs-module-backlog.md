@@ -22,7 +22,8 @@ considered and rejected".
   - [Deferred 2D modules](#deferred-2d-modules)
     - [`modules/camera` V1 — ✅ shipped 2026-04-21](#modulescamera-v1---shipped-2026-04-21)
     - [`modules/camera` V2 — deferred](#modulescamera-v2--deferred)
-    - [`RenderableDef` extensions — V2 shipped, V3 deferred](#renderabledef-extensions--v2-shipped-2026-04-22-v3-deferred)
+    - [`RenderableDef` extensions V2 — ✅ shipped 2026-04-22](#renderabledef-extensions-v2---shipped-2026-04-22)
+    - [`RenderableDef` extensions V3 — deferred](#renderabledef-extensions-v3--deferred)
     - [`ContinuousHashGrid2D(cellSize)` — deferred](#continuoushashgrid2dcellsize--deferred)
     - [`modules/input` event-mode variant — deferred](#modulesinput-event-mode-variant--deferred)
   - [3D siblings — speculative](#3d-siblings--speculative)
@@ -90,32 +91,10 @@ for the full rule-book including Path-C guardrails.
 
 ### `modules/camera` V1 — ✅ shipped 2026-04-21
 
-**Shape.** `CameraDef { x, y, viewportW, viewportH }` + pure
-`worldToView` / `viewToWorld` helpers + `makeFollowCameraSystem` that
-centers tagged cameras on a tagged target.
-
-<details>
-<summary>Details</summary>
-
-X/y are the camera center (Bevy convention). The follow-camera system
-iterates tagged targets and centers all tagged cameras on the first
-target with a position. Consumed optionally by
-`modules/render-canvas2d` — renderer uses identity transform without
-it. Unit-agnostic (cell sizes stay in the app). See
-[packages/ecs/src/modules/camera/README.md](../../packages/ecs/src/modules/camera/README.md).
-
-**Consumers.**
-
-- `@pierre/ecs` integration tests (in-package).
-- Roguelike (`src/game/world.ts` registers `CameraDef` + `CameraTag`;
-  `src/systems/camera.ts` wires `makeFollowCameraSystem` between FOV
-  and Render; `src/rendering/base-renderer.ts` reads the camera entity
-  via `world.cameraTag`).
-
-**Promotion path taken.** Path-B (one internal consumer + external
-canon: Bevy `Camera2dBundle`, Godot `Camera2D`, Phaser `Cameras`).
-
-</details>
+See
+[packages/ecs/src/modules/camera/README.md](../../packages/ecs/src/modules/camera/README.md)
+and plan
+[../plans/done/ecs-camera-module.md](../plans/done/ecs-camera-module.md).
 
 ### `modules/camera` V2 — deferred
 
@@ -139,48 +118,41 @@ Path-B promotion from a single consumer is how each lands.
 
 </details>
 
-### `RenderableDef` extensions — V2 shipped 2026-04-22, V3 deferred
+### `RenderableDef` extensions V2 — ✅ shipped 2026-04-22
 
-**V2 shipped.** Promoted via Path-C (universal canon):
+See
+[packages/ecs/src/modules/render-canvas2d/README.md](../../packages/ecs/src/modules/render-canvas2d/README.md)
+and plan
+[../plans/done/render-canvas2d-v2.md](../plans/done/render-canvas2d-v2.md).
 
-- `polygon` and `text` shape variants.
-- Per-variant `anchor` (`top-left` | `center`) on `rect`/`circle`.
-- Per-entity `blendMode: GlobalCompositeOperation`.
-- Sibling components `RotationDef`, `ScaleDef`, `OpacityDef`,
-  `RenderOrderDef` read opportunistically by `Canvas2DRenderer`. When
-  none apply to an entity, output is byte-identical to V1 (no
-  per-entity `save`/`restore`, no sort).
+### `RenderableDef` extensions V3 — deferred
 
-Canon basis: Pixi `Graphics` + `Sprite.anchor` + `DisplayObject.alpha`
-/ `rotation` / `scale` / `zIndex` / `blendMode`; Phaser `GameObject`
-origin + `rotation` / `scale` / `alpha` / `depth` / `blendMode`; LÖVE
-`love.graphics.polygon` + `love.graphics.print` + `setBlendMode`.
+**Scope.** Extensions to the `RenderableDef` union and
+`Canvas2DRenderer` not covered by V2: sprite/texture variant,
+tilemap variant, Canvas filters.
 
-Internal consumers: asteroids (polygon ship + thrust flame with
-`RenderOrderDef`), platformer (coin circle with `anchor:'top-left'`
-preserving AABB top-left physics semantics).
+<details>
+<summary>Details</summary>
 
-**V3 deferred** (still waiting on evidence / dependencies):
+**Sprite / texture variant.** Path-C on shape (canon unanimous
+across Pixi `Sprite`, Phaser `Image` / `Sprite`, Unity
+`SpriteRenderer`, Bevy `SpriteBundle`). Blocked on `modules/asset-loader`
+— shipping a sprite primitive before there's a way to load image
+assets is premature.
 
-- **Sprite / texture variant.** Needs an asset-loader module first.
-  Path-C on shape is clear; the blocker is the asset pipeline.
-- **Tilemap variant.** Path-A (no internal consumer yet; snake's cell
-  rendering currently goes through `rect`).
-- **Canvas filters (`ctx.filter`).** Path-A (blur/drop-shadow/etc.
-  are rarely used in practice; wait for a concrete ask).
-- **Snake ↔ `modules/render-canvas2d` migration — deferred.** Snake
-  stores `PositionDef` in cell coordinates and scales by `CELL` at
-  draw time. A clean migration needs `modules/camera` V2 zoom so
-  `Canvas2DRenderer` can apply the `cells → pixels` transform without
-  snake reaching into every renderable to multiply. Tracked under
-  `modules/camera` V2.
+**Tilemap variant.** Path-A. No internal consumer yet; snake's
+cell-based rendering currently goes through `rect`.
 
-### `RenderableDef` extensions — archived trigger note
+**Canvas filters (`ctx.filter`).** Path-A. Blur, drop-shadow and
+similar post-processing effects are rarely used in practice;
+wait for a concrete request.
 
-Pre-V2 audit (2026-04-22) found asteroids drawing its ship as a
-rotated polyline and platformer drawing coins as circles via a bespoke
-overlay pass. These were the Path-C-sufficient consumers that
-unblocked V2 shipment. Archived for provenance.
+**Snake ↔ `modules/render-canvas2d` migration.** Separately tracked
+under `modules/camera` V2 — blocked on V2 zoom so `Canvas2DRenderer`
+can apply the `cells → pixels` transform instead of every
+renderable multiplying by `CELL` by hand.
+
+</details>
 
 ### `ContinuousHashGrid2D(cellSize)` — deferred
 
@@ -534,44 +506,10 @@ editor as the external authoring tool.
 
 ### `modules/pathfinding` V1 — ✅ shipped 2026-04-22
 
-**Shape.** `findPath({ from, to, traversable, neighbors?, cost?,
-heuristic?, maxCost? })` — pure A\* function, grid-agnostic.
-Engine-agnostic defaults: 8-directional neighbors, `2` cardinal /
-`3` diagonal cost, weighted-Chebyshev heuristic.
-
-<details>
-<summary>Details</summary>
-
-**What's pluggable and what isn't.** V1 ships **one** algorithm (A\*)
-with pluggable *parameters*: neighbor generation, edge cost,
-heuristic, and traversability are all caller-supplied (with sensible
-defaults for 8-dir uniform grids). That covers 4-dir Manhattan,
-8-dir Chebyshev, weighted terrain, custom blockers, and bounded
-search via `maxCost`. It does **not** let you swap in a different
-algorithm — JPS, flow fields, bidirectional search, and D\* Lite all
-require their own functions and are deferred to V2. The original
-scope used "pluggable algorithms" loosely; V1's reading is
-"parameter-pluggable A\*".
-
-No ECS touch points — the module is a pure function living at
-`@pierre/ecs/modules/pathfinding`. String keys (`"x,y"`) for the
-internal open-set — unbounded coordinates, no grid-size
-assumptions. See
-[packages/ecs/src/modules/pathfinding/README.md](../../packages/ecs/src/modules/pathfinding/README.md).
-
-**Consumers.**
-
-- Roguelike auto-path (`Game.requestAutoPath` in `src/game/game.ts`)
-  via adapter `findMapPath(..., { requireExplored: true })` in
-  [src/mechanics/map-pathfinding.ts](../../src/mechanics/map-pathfinding.ts).
-- Roguelike `basicAI` chase (`src/systems/ai.ts`) via the same
-  adapter with `requireExplored: false` (monsters are not
-  fog-limited) — replaced the greedy-step corner-stuck chase logic.
-
-**Promotion path taken.** Path-B (two internal consumers + external
-canon: rot.js `Path.AStar`, libtcod `TCODPath`, Godot `AStar2D`).
-
-</details>
+See
+[packages/ecs/src/modules/pathfinding/README.md](../../packages/ecs/src/modules/pathfinding/README.md)
+and plan
+[../plans/done/pathfinding-module.md](../plans/done/pathfinding-module.md).
 
 ### `modules/pathfinding` V2 — deferred
 
