@@ -11,7 +11,8 @@
   "dependencies": {
     "@pierre/ecs-example-asteroids": "*",
     "@pierre/ecs-example-platformer": "*",
-    "@pierre/ecs-example-snake": "*"
+    "@pierre/ecs-example-snake": "*",
+    "@pierre/ecs-example-top-down-shooter": "*"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
