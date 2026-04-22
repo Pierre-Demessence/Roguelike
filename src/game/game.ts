@@ -842,9 +842,6 @@ export class Game {
     if (this.state !== 'playing')
       return false;
 
-    if (this.getVisibleEnemyIds().size > 0)
-      return false;
-
     const activeId = this.getActiveEntityId();
     const pos = this.world.positions.get(activeId);
     if (!pos)
@@ -903,9 +900,6 @@ export class Game {
       return;
     }
 
-    // Snapshot visible enemies before this step
-    const enemiesBefore = this.getVisibleEnemyIds();
-
     // Execute one step
     this.pendingAction = { dx, dy, type: 'move' };
     this.runSystems();
@@ -924,13 +918,12 @@ export class Game {
       return;
     }
 
-    // Check for new enemies in FOV
-    const enemiesAfter = this.getVisibleEnemyIds();
-    for (const id of enemiesAfter) {
-      if (!enemiesBefore.has(id)) {
-        this.cancelAutoPath();
-        return;
-      }
+    // Cancel if any enemy is currently visible. This gives the expected
+    // "click a far tile near an enemy → move exactly one step, then stop"
+    // behavior, and still stops mid-path when an enemy newly enters FOV.
+    if (this.getVisibleEnemyIds().size > 0) {
+      this.cancelAutoPath();
+      return;
     }
 
     // Pop the consumed step and update overlay

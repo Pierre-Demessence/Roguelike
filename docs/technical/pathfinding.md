@@ -84,7 +84,7 @@ path one step per turn with an animated delay.
 
 | Method | Description |
 |--------|-------------|
-| `requestAutoPath(tx, ty)` | Compute path via `findMapPath` (with `requireExplored: true`), store it, start stepping. Returns `false` if refused (enemies visible, no path, dead). |
+| `requestAutoPath(tx, ty)` | Compute path via `findMapPath` (with `requireExplored: true`), store it, start stepping. Returns `false` if no path exists, the game isn't in the playing state, or there's no active entity. |
 | `cancelAutoPath()` | Clear remaining path, cancel pending timeout, reset overlay signal. |
 | `runAutoPathStep()` | Execute one step: validate, move, check interrupts, schedule next. |
 | `scheduleAutoPathStep()` | `setTimeout(runAutoPathStep, AUTO_PATH_STEP_DELAY_MS)` |
@@ -95,7 +95,7 @@ Auto-pathing halts immediately when **any** of these occur:
 
 | Condition | Detection Point |
 |-----------|-----------------|
-| New enemy enters FOV | Compare `getVisibleEnemyIds()` before vs after each step |
+| Any enemy visible after a step | `getVisibleEnemyIds().size > 0` after each step |
 | Player takes damage | `DamageTaken` event listener calls `cancelAutoPath()` |
 | Next tile is blocked | Wall appeared, or entity now blocking the tile |
 | Player dies | `world.dead.has(playerId)` check after systems run |
@@ -103,10 +103,14 @@ Auto-pathing halts immediately when **any** of these occur:
 | User input | Any keyboard input cancels via `handleInput()` |
 | Game state change | Descend / quit / load all cancel the path |
 
-### Entry Guard
+### Near-enemy behaviour
 
-`requestAutoPath` **refuses to start** if enemies are already visible in
-the player's FOV. The click handler falls back to a single adjacent step.
+When the player clicks a far tile while an enemy is already visible,
+`requestAutoPath` plans the path normally and `runAutoPathStep`
+executes exactly one step — the post-step interrupt check sees the
+still-visible enemy and cancels. This gives a predictable "one step
+toward the click, then stop" behaviour without the click handler
+needing a separate fallback path.
 
 ### Path Overlay
 
@@ -123,4 +127,4 @@ tile in the path. The overlay clears when the path completes or is cancelled.
 |----------------|-----------|
 | Same tile | Wait action |
 | Adjacent (Chebyshev ≤ 1) | Single move/attack step |
-| Distant (Chebyshev > 1) | `requestAutoPath`; falls back to single step if refused |
+| Distant (Chebyshev > 1) | `requestAutoPath`; when an enemy is visible the path runs exactly one step then cancels. Falls back to a naive single step only when no path exists. |

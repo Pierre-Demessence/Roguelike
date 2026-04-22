@@ -177,7 +177,10 @@ canvas.addEventListener('click', (e) => {
     return;
   }
 
-  // Distant tile → auto-path (falls back to single-step if enemies visible)
+  // Distant tile → auto-path (plans via A* and steps tick-by-tick; cancels
+  // on any visible enemy after each step, giving "1 step then stop" near
+  // enemies). Falls back to a naive single-step only if no path exists
+  // (e.g. clicked tile is unexplored / unreachable).
   if (!actions.requestAutoPath(tile.x, tile.y)) {
     actions.submitAction(tileToAction(tile.x, tile.y));
   }
