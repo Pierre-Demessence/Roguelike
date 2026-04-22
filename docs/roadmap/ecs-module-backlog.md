@@ -78,8 +78,11 @@ do" signals separate without rewriting history.
 ### Engine extension rule-book
 
 Every entry follows the same rule: a module ships when **Path-A** (rule
-of three — three internal consumers) or **Path-B** (two internal
-consumers + external canon) is satisfied. Nothing ships speculatively.
+of three — three internal consumers), **Path-B** (one internal
+consumer + external canon), or **Path-C** (universal canon, zero
+consumers required) is satisfied. Nothing ships speculatively. See
+[../../packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md)
+for the full rule-book including Path-C guardrails.
 
 ---
 
@@ -699,5 +702,6 @@ When any of the below becomes true, open a plan for the matching module.
 | Second debug-overlay consumer | `modules/debug` |
 
 Every promotion still runs through the engine extension rule-book
-(Path-A or Path-B canon substitution) — this table just catalogs the
+(Path-A, Path-B canon, or Path-C universal canon) — this table just
+catalogs the
 likely first signals.

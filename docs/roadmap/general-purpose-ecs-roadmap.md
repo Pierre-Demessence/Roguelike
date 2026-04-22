@@ -64,9 +64,9 @@ Ship opinionated factory functions:
 `createRealtime3DWorld()`. Each wires the module combo common to that
 genre. Beginners get turnkey setup; power users compose their own.
 
-## P6. Promotion policy — two paths, not one
+## P6. Promotion policy — three paths, not one
 
-Primitives enter the engine via one of two paths:
+Primitives enter the engine via one of three paths:
 
 - **Path A — Shape-validated (Rule of Three):** use when the API shape
   is opinionated or non-obvious. Requires ≥2 real internal consumers
@@ -77,10 +77,16 @@ Primitives enter the engine via one of two paths:
   buffer). Ship when **one** real consumer can exercise it; do not
   demand three internal prototypes to justify existence when the
   external canon already does.
+- **Path C — Universal canon:** use for primitives present in
+  essentially every major engine with the same shape (z-order /
+  opacity / scale / rotation / text / polygon / sprite / AABB /
+  viewport). Ship with **zero** current consumers when canon is
+  unanimous across ≥3 major production engines. Strict guardrails:
+  minimal surface, no speculative knobs, demotable by default, cite
+  three engines.
 
-Guardrails for Path B: minimal surface, one real consumer before
-ship, cite the canon in the promotion rationale, keep the primitive
-demotable. See
+Guardrails for Path B/C: minimal surface, demotable, cite the canon
+in the promotion rationale. See
 [packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md)
 for the full rule-book.
 
@@ -91,6 +97,9 @@ Examples under each path:
 - **B:** `HashGrid2D`, projection helpers (`cellOfPoint`,
   `cellsForAabb`), `FixedIntervalTickSource`, `EventBus`, future
   `QuadTree` / `BVH` / ring buffer.
+- **C:** `RenderOrderDef`, `OpacityDef`, `ScaleDef`,
+  `polygon` primitive, `text` primitive — things the engine must
+  have to be a 2D engine.
 
 ---
 
