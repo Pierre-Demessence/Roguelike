@@ -66,4 +66,15 @@ jobs:
           echo "Split SHA: ${SPLIT_SHA}"
 
           git remote add ecs-public "https://x-access-token:${MIRROR_TOKEN}@github.com/Pierre-Demessence/Entity-Cornponent-System-Engine.git"
-          git push --force-with-lease ecs-public "${SPLIT_SHA}:refs/heads/main"
+
+          # Resolve current remote main explicitly so --force-with-lease has a
+          # deterministic expectation in a fresh CI clone.
+          REMOTE_MAIN_SHA="$(git ls-remote --heads ecs-public refs/heads/main | awk '{print $1}')"
+
+          if [ -n "${REMOTE_MAIN_SHA}" ]; then
+            echo "Remote main SHA: ${REMOTE_MAIN_SHA}"
+            git push --force-with-lease=refs/heads/main:${REMOTE_MAIN_SHA} ecs-public "${SPLIT_SHA}:refs/heads/main"
+          else
+            echo "Remote main does not exist yet; creating it"
+            git push ecs-public "${SPLIT_SHA}:refs/heads/main"
+          fi
