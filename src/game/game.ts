@@ -811,6 +811,10 @@ export class Game {
   private refreshAfterTransition(): void {
     const ctx = this.buildContext();
     fovSystem.run(ctx);
+    // Snap camera to the (new) player before rendering, otherwise the
+    // freshly created camera sits at (0,0) and the first frame after a
+    // floor change is a black screen until the next tick.
+    cameraFollowSystem.run(ctx);
     renderSystem.run(ctx);
   }
 
@@ -864,6 +868,11 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'paused')
       return;
     const ctx = this.buildContext();
+    // Camera follow normally runs in the tick pipeline. Renders that happen
+    // without a preceding tick (floor change, initial level gen, save load)
+    // would otherwise see a stale camera (e.g. left at (0,0) on a fresh
+    // World), producing a black-screen for one frame.
+    cameraFollowSystem.run(ctx);
     renderSystem.run(ctx);
     this.renderMinimap();
   }
