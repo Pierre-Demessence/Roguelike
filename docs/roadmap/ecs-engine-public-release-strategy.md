@@ -165,48 +165,40 @@ path/import churn. Combining them saves a second big refactor.
 Once Phase 0 is done, the `packages/ecs/` folder is a self-contained package.
 Publish it to a public repo via subtree:
 
-- [ ] Create a public GitHub repo — e.g. `pierre/ecs-engine` (empty or with
-  just a README).
-- [ ] Add it as a remote: `git remote add ecs-public git@github.com:pierre/ecs-engine.git`.
-- [ ] First push: `git subtree push --prefix=packages/ecs ecs-public main`.
-- [ ] Verify: the public repo now contains the full `packages/ecs/` subtree
+- [x] Create a public GitHub repo —
+  [`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine).
+- [x] Add it as a remote: `git remote add ecs-public
+  git@github.com:Pierre-Demessence/Entity-Cornponent-System-Engine.git`.
+- [x] First push: `git subtree push --prefix=packages/ecs ecs-public main`.
+- [x] Verify: the public repo now contains the full `packages/ecs/` subtree
   (code + docs), with commit history filtered to commits that touched the
   prefix.
-- [ ] **Add a GitHub Action** in this repo that runs on push to `main` and
-  re-pushes the subtree. Example outline:
+- [x] **Add a GitHub Action** that re-pushes the subtree on every push to
+  `main` that touches `packages/ecs/` (plus manual dispatch). See
+  [`.github/workflows/ecs-subtree-mirror.yml`](../../.github/workflows/ecs-subtree-mirror.yml).
 
-  ```yaml
-  # .github/workflows/ecs-subtree-mirror.yml
-  on:
-    push:
-      branches: [main]
-      paths: [packages/ecs/**]
-  jobs:
-    mirror:
-      runs-on: ubuntu-latest
-      steps:
-        - uses: actions/checkout@v4
-          with: { fetch-depth: 0 }
-        - name: Push subtree
-          env:
-            MIRROR_TOKEN: ${{ secrets.ECS_MIRROR_TOKEN }}
-          run: |
-            git remote add ecs-public https://x:$MIRROR_TOKEN@github.com/pierre/ecs-engine.git
-            git subtree push --prefix=packages/ecs ecs-public main
-  ```
+  One-time setup: create a fine-grained PAT with "Contents: Read and write"
+  scoped to the public engine repo, and add it to this repo's secrets as
+  `ECS_MIRROR_TOKEN`.
 
-- [ ] **Add a notice in the public repo's README**: "This repo is a read-only
+  The action uses `git subtree split` + `git push --force-with-lease`
+  (rather than `git subtree push`) because `push` fails if the mirror has
+  any extra commits — `split` + `force-push` is idempotent and matches the
+  "read-only mirror" intent.
+
+- [x] **Add a notice in the public repo's README**: "This repo is a read-only
   mirror — PRs should be opened against [private-repo-link] or as issues
   here." (Be clear about the one-way nature.)
-- [ ] **Link the public repo** from this repo's README so readers know where
+- [x] **Link the public repo** from this repo's README so readers know where
   the public face lives.
 
 **Handling accidental drift / manual pushes:**
 
-- The subtree command fails if the public repo has commits not in your
-  mainline. If you ever hand-edit the public repo, pull first:
-  `git subtree pull --prefix=packages/ecs ecs-public main --squash`.
-- Normally, just don't push directly to the public repo. The action handles it.
+- The workflow force-pushes, so any direct edits to the public repo are
+  overwritten on the next mirror run. Treat the public repo as read-only.
+- If you ever need to pull an external change back in, cherry-pick it from
+  the public repo into `packages/ecs/` in this repo and let the mirror push
+  it back out.
 
 ## Phase 2 — Option 2: install from git
 
@@ -220,11 +212,13 @@ for real.
 - [ ] **Delete `packages/ecs/` from this repo** (or keep as a submodule — no,
   we rejected that; delete it).
 - [ ] In this repo's `package.json`:
+
   ```json
   "dependencies": {
     "@pierre/ecs": "github:pierre/ecs-engine#<tag>"
   }
   ```
+
 - [ ] Update `tsconfig.json` + `vite.config.ts` to drop the local path alias
   — `@pierre/ecs` now resolves through `node_modules/`.
 - [ ] **For local co-development** (when changing engine + game together):

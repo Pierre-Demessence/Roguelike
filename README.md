@@ -33,3 +33,11 @@ npm run dev
 ## Documentation
 
 See [docs/INDEX.md](docs/INDEX.md) for full documentation.
+
+## ECS engine
+
+The ECS engine lives at [`packages/ecs/`](packages/ecs/) in this repo and is
+mirrored (read-only) to
+[`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine)
+via a GitHub Action. Contributions to the engine should be made here; the
+mirror is a snapshot for public reading.

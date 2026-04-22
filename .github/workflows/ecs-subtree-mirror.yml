@@ -1,0 +1,65 @@
+name: Mirror @pierre/ecs to public repo
+
+# Mirrors `packages/ecs/` to the public engine repo
+# (https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine) as a
+# read-only subtree. Runs on every push to `main` that touches `packages/ecs/`,
+# plus manual dispatch.
+#
+# Prerequisites (one-time setup):
+#   - Create a fine-grained PAT with "Contents: Read and write" on the
+#     public engine repo only.
+#   - Add it to this repo's secrets as `ECS_MIRROR_TOKEN`.
+#
+# Failure modes:
+#   - If the public repo has commits not in this repo, the force-push will
+#     clobber them. Treat the public repo as read-only.
+#   - If `ECS_MIRROR_TOKEN` is missing or unauthorized, the push step fails.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/ecs/**'
+      - .github/workflows/ecs-subtree-mirror.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ecs-subtree-mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Push subtree to public mirror
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Split and force-push subtree
+        env:
+          MIRROR_TOKEN: ${{ secrets.ECS_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MIRROR_TOKEN}" ]; then
+            echo "::error::ECS_MIRROR_TOKEN secret is not set"
+            exit 1
+          fi
+
+          git config user.name "ecs-subtree-mirror[bot]"
+          git config user.email "ecs-subtree-mirror[bot]@users.noreply.github.com"
+
+          # git subtree split produces a commit whose history contains only
+          # the commits that touched the prefix, rewritten as if the prefix
+          # were the repo root. We then force-push that commit as the main
+          # branch of the mirror repo.
+          SPLIT_SHA="$(git subtree split --prefix=packages/ecs HEAD)"
+          echo "Split SHA: ${SPLIT_SHA}"
+
+          git remote add ecs-public "https://x-access-token:${MIRROR_TOKEN}@github.com/Pierre-Demessence/Entity-Cornponent-System-Engine.git"
+          git push --force-with-lease ecs-public "${SPLIT_SHA}:refs/heads/main"
