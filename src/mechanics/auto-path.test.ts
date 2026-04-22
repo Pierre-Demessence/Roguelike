@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestMap } from '@/test/helpers';
 import { TileType } from '@/types/tile';
 
-import { findPath } from './pathfinding';
+import { findMapPath } from './map-pathfinding';
 
 function markAllExplored(map: ReturnType<typeof createTestMap>): void {
   for (let y = 0; y < map.height; y++) {
@@ -16,7 +16,7 @@ describe('auto-path integration scenarios', () => {
   it('produces step-by-step moves that are all adjacent', () => {
     const map = createTestMap(20, 20);
     markAllExplored(map);
-    const path = findPath(map, 1, 1, 15, 10);
+    const path = findMapPath(map, { x: 1, y: 1 }, { x: 15, y: 10 }, { requireExplored: true });
     expect(path).not.toBeNull();
 
     let cx = 1;
@@ -41,7 +41,7 @@ describe('auto-path integration scenarios', () => {
     for (let y = 0; y < 15; y++)
       map.setTile(7, y, TileType.Wall);
 
-    expect(findPath(map, 3, 3, 10, 3)).toBeNull();
+    expect(findMapPath(map, { x: 3, y: 3 }, { x: 10, y: 3 }, { requireExplored: true })).toBeNull();
   });
 
   it('finds path through a narrow corridor', () => {
@@ -57,7 +57,7 @@ describe('auto-path integration scenarios', () => {
     for (let x = 1; x <= 10; x++) map.setTile(x, 10, TileType.Floor);
     markAllExplored(map);
 
-    const path = findPath(map, 1, 1, 10, 10);
+    const path = findMapPath(map, { x: 1, y: 1 }, { x: 10, y: 10 }, { requireExplored: true });
     expect(path).not.toBeNull();
     expect(path!.at(-1)).toEqual({ x: 10, y: 10 });
     expect(path!.every(p => !map.isBlocked(p.x, p.y))).toBe(true);
@@ -66,9 +66,19 @@ describe('auto-path integration scenarios', () => {
   it('prefers shorter diagonal path over long cardinal path', () => {
     const map = createTestMap(10, 10);
     markAllExplored(map);
-    const path = findPath(map, 0, 0, 5, 5);
+    const path = findMapPath(map, { x: 0, y: 0 }, { x: 5, y: 5 }, { requireExplored: true });
     expect(path).not.toBeNull();
-    // Chebyshev optimal distance is 5
     expect(path!.length).toBe(5);
+  });
+
+  it('respects requireExplored gate', () => {
+    const map = createTestMap(10, 10);
+    // Only row 0 explored
+    for (let x = 0; x < 10; x++)
+      map.tiles[0][x].explored = true;
+
+    expect(findMapPath(map, { x: 0, y: 0 }, { x: 5, y: 5 }, { requireExplored: true })).toBeNull();
+    // Without the gate, the path succeeds (monsters ignore fog)
+    expect(findMapPath(map, { x: 0, y: 0 }, { x: 5, y: 5 })).not.toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import type { EntityId, Position } from '@/components';
-import type { PathNode } from '@/mechanics/pathfinding';
+import type { PathNode } from '@/mechanics/map-pathfinding';
 import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
@@ -20,7 +20,7 @@ import { creature, materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
-import { findPath } from '@/mechanics/pathfinding';
+import { findMapPath } from '@/mechanics/map-pathfinding';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -846,7 +846,7 @@ export class Game {
     if (!pos)
       return false;
 
-    const path = findPath(this.map, pos.x, pos.y, tx, ty);
+    const path = findMapPath(this.map, { x: pos.x, y: pos.y }, { x: tx, y: ty }, { requireExplored: true });
     if (!path || path.length === 0) {
       this.log.add('No path to that tile.', { category: 'system', color: '#aaa', importance: 'minor' });
       flushLogSignal(this.log);

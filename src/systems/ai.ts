@@ -11,6 +11,7 @@ import { PositionDef } from '@/components';
 import { AIDef } from '@/components/ai';
 import { FighterDef } from '@/components/fighter';
 import { resetBlocksForTurn } from '@/mechanics/combat';
+import { findMapPath } from '@/mechanics/map-pathfinding';
 import { MessageLog } from '@/ui/message-log';
 
 import { executeWorldAction } from './action-executor';
@@ -95,33 +96,47 @@ function basicAI(
   }
 }
 
+/**
+ * Step one tile toward `(tx, ty)` using {@link findMapPath}. Falls back
+ * to greedy direction stepping when no path is available (target
+ * temporarily boxed in) so the monster at least turns the right way
+ * until the obstruction clears.
+ */
 function chaseTarget(
   ctx: ActionContext,
   tx: number,
   ty: number,
 ): void {
   const pos = ctx.world.positions.get(ctx.entityId)!;
-  const dx = tx - pos.x;
-  const dy = ty - pos.y;
-  const stepX = Math.sign(dx);
-  const stepY = Math.sign(dy);
 
-  if (stepX !== 0 && stepY !== 0) {
-    if (tryMove(ctx, stepX, stepY))
+  const path = findMapPath(ctx.map, { x: pos.x, y: pos.y }, { x: tx, y: ty });
+  if (path && path.length > 0) {
+    const next = path[0];
+    const dx = next.x - pos.x;
+    const dy = next.y - pos.y;
+    if (tryMove(ctx, dx, dy))
       return;
   }
 
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    if (tryMove(ctx, stepX, 0))
+  // Fallback: greedy single-step in case of a blocker (e.g. ally on the
+  // path) so behavior degrades gracefully instead of freezing.
+  const dx = Math.sign(tx - pos.x);
+  const dy = Math.sign(ty - pos.y);
+  if (dx !== 0 && dy !== 0) {
+    if (tryMove(ctx, dx, dy))
       return;
-    if (stepY !== 0)
-      tryMove(ctx, 0, stepY);
+  }
+  if (Math.abs(tx - pos.x) >= Math.abs(ty - pos.y)) {
+    if (tryMove(ctx, dx, 0))
+      return;
+    if (dy !== 0)
+      tryMove(ctx, 0, dy);
   }
   else {
-    if (tryMove(ctx, 0, stepY))
+    if (tryMove(ctx, 0, dy))
       return;
-    if (stepX !== 0)
-      tryMove(ctx, stepX, 0);
+    if (dx !== 0)
+      tryMove(ctx, dx, 0);
   }
 }
 
