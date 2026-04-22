@@ -22,7 +22,7 @@ considered and rejected".
   - [Deferred 2D modules](#deferred-2d-modules)
     - [`modules/camera` V1 — ✅ shipped 2026-04-21](#modulescamera-v1---shipped-2026-04-21)
     - [`modules/camera` V2 — deferred](#modulescamera-v2--deferred)
-    - [`RenderableDef` extensions — deferred](#renderabledef-extensions--deferred)
+    - [`RenderableDef` extensions — V2 shipped, V3 deferred](#renderabledef-extensions--v2-shipped-2026-04-22-v3-deferred)
     - [`ContinuousHashGrid2D(cellSize)` — deferred](#continuoushashgrid2dcellsize--deferred)
     - [`modules/input` event-mode variant — deferred](#modulesinput-event-mode-variant--deferred)
   - [3D siblings — speculative](#3d-siblings--speculative)
@@ -126,7 +126,10 @@ deadzone, clamping, parallax, and pixel/tile helpers.
 <summary>Details</summary>
 
 **Trigger.** Second consumer that needs any of these. Today only the
-roguelike uses the camera and it has none of these requirements.
+roguelike uses the camera and it has none of these requirements. The
+snake ↔ `modules/render-canvas2d` migration is also blocked on V2
+(needs zoom to push the `cells → pixels` scale onto the camera
+instead of baking it into every renderable).
 
 **Rationale for deferral.** Each feature pays a real cost — zoom
 invalidates viewport-space assumptions in the renderer, clamping
@@ -136,24 +139,48 @@ Path-B promotion from a single consumer is how each lands.
 
 </details>
 
-### `RenderableDef` extensions — deferred
+### `RenderableDef` extensions — V2 shipped 2026-04-22, V3 deferred
 
-**Scope.** `rotation`, `scale`, and `opacity` fields on the
-`RenderableDef` discriminated union used by `modules/render-canvas2d`.
+**V2 shipped.** Promoted via Path-C (universal canon):
 
-<details>
-<summary>Details</summary>
+- `polygon` and `text` shape variants.
+- Per-variant `anchor` (`top-left` | `center`) on `rect`/`circle`.
+- Per-entity `blendMode: GlobalCompositeOperation`.
+- Sibling components `RotationDef`, `ScaleDef`, `OpacityDef`,
+  `RenderOrderDef` read opportunistically by `Canvas2DRenderer`. When
+  none apply to an entity, output is byte-identical to V1 (no
+  per-entity `save`/`restore`, no sort).
 
-**Trigger.** Second consumer that needs any of them. Asteroids draws
-rotated triangles today via a custom overlay pass around
-`Canvas2DRenderer`; that pattern holds until a second consumer wants the
-same capability, at which point Path-A promotes the field into the
-component.
+Canon basis: Pixi `Graphics` + `Sprite.anchor` + `DisplayObject.alpha`
+/ `rotation` / `scale` / `zIndex` / `blendMode`; Phaser `GameObject`
+origin + `rotation` / `scale` / `alpha` / `depth` / `blendMode`; LÖVE
+`love.graphics.polygon` + `love.graphics.print` + `setBlendMode`.
 
-**Rationale.** Path-A (rule of three) on component shape — adding fields
-speculatively bloats the hot path of every render query.
+Internal consumers: asteroids (polygon ship + thrust flame with
+`RenderOrderDef`), platformer (coin circle with `anchor:'top-left'`
+preserving AABB top-left physics semantics).
 
-</details>
+**V3 deferred** (still waiting on evidence / dependencies):
+
+- **Sprite / texture variant.** Needs an asset-loader module first.
+  Path-C on shape is clear; the blocker is the asset pipeline.
+- **Tilemap variant.** Path-A (no internal consumer yet; snake's cell
+  rendering currently goes through `rect`).
+- **Canvas filters (`ctx.filter`).** Path-A (blur/drop-shadow/etc.
+  are rarely used in practice; wait for a concrete ask).
+- **Snake ↔ `modules/render-canvas2d` migration — deferred.** Snake
+  stores `PositionDef` in cell coordinates and scales by `CELL` at
+  draw time. A clean migration needs `modules/camera` V2 zoom so
+  `Canvas2DRenderer` can apply the `cells → pixels` transform without
+  snake reaching into every renderable to multiply. Tracked under
+  `modules/camera` V2.
+
+### `RenderableDef` extensions — archived trigger note
+
+Pre-V2 audit (2026-04-22) found asteroids drawing its ship as a
+rotated polyline and platformer drawing coins as circles via a bespoke
+overlay pass. These were the Path-C-sufficient consumers that
+unblocked V2 shipment. Archived for provenance.
 
 ### `ContinuousHashGrid2D(cellSize)` — deferred
 
@@ -687,8 +714,8 @@ When any of the below becomes true, open a plan for the matching module.
 
 | Signal | Unblocks |
 |---|---|
-| Scrolling prototype with zoom / clamping / parallax | `modules/camera` V2 |
-| Rotated / scaled sprite in a 2nd prototype | `RenderableDef` extensions |
+| Scrolling prototype with zoom / clamping / parallax, or snake migration | `modules/camera` V2 (also unblocks snake ↔ render-canvas2d) |
+| Asset-loader lands + sprite-rendering prototype | `RenderableDef` sprite/texture variant (V3) |
 | 3D prototype scoped | All 3D sibling modules |
 | Stacking / ragdoll / vehicle prototype | Rigid-body physics |
 | First prototype with sound | `modules/audio` |
