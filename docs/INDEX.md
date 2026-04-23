@@ -48,6 +48,7 @@
 
 ## Plans
 
+- [Render DOM Module](plans/done/render-dom-module.md) — completed plan for `@pierre/ecs/modules/render-dom` V1 extraction and validation
 - [ECS Bootstrap Wave — Top 6 Modules](plans/done/ecs-bootstrap-top6-modules.md) — phased plan for save, visibility, scene-transition, PointerState viewport coordinates, input ownership split, and registry helper extraction
 - [Local Pong Prototype](plans/done/local-pong-prototype.md) — completed Rung 8 implementation checklist and validation notes
 

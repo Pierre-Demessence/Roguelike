@@ -47,6 +47,7 @@ they already exist in the engine today:
 | `registryComponent(...)` helper | Already shipped | [packages/ecs/src/component-store.ts](../../packages/ecs/src/component-store.ts), [packages/ecs/src/registry-component.test.ts](../../packages/ecs/src/registry-component.test.ts), [packages/ecs/docs/component-store.md](../../packages/ecs/docs/component-store.md) |
 | `modules/lifetime` | Already shipped | [packages/ecs/src/modules/lifetime/lifetime.ts](../../packages/ecs/src/modules/lifetime/lifetime.ts), [packages/ecs/src/modules/lifetime/README.md](../../packages/ecs/src/modules/lifetime/README.md) |
 | Spatial projection helpers (`cellOfPoint`, `cellsForAabb`, `cellsForCircle`) and grid-sync helper (`makeGridSyncOnMove`) | Already shipped | [packages/ecs/src/modules/spatial/projections.ts](../../packages/ecs/src/modules/spatial/projections.ts), [packages/ecs/src/modules/spatial/grid-sync.ts](../../packages/ecs/src/modules/spatial/grid-sync.ts), [packages/ecs/src/modules/spatial/README.md](../../packages/ecs/src/modules/spatial/README.md) |
+| `modules/render-dom` V1 | Already shipped | [packages/ecs/src/modules/render-dom/index.ts](../../packages/ecs/src/modules/render-dom/index.ts), [packages/ecs/src/modules/render-dom/dom-renderer.ts](../../packages/ecs/src/modules/render-dom/dom-renderer.ts), [packages/ecs/src/modules/render-dom/README.md](../../packages/ecs/src/modules/render-dom/README.md) |
 
 The first summary over-called these as future additions because it was
 based on the postmortems alone. The codebase check above is the source of
@@ -57,23 +58,24 @@ truth.
 Everything below was checked against the current engine and is still
 missing.
 
-### `modules/render-dom` — deferred
+### `modules/render-dom` V2 — deferred
 
-**Scope.** A DOM-backed sibling to `modules/render-canvas2d` that owns
-entity-to-node bookkeeping, orphan cleanup, stable `data-entity-id`
-mapping, and per-entity DOM reconciliation.
+**Scope.** V2 follow-ups for DOM rendering that are intentionally not in
+V1: consumer-calibrated lifecycle integration (event-driven DOM updates),
+and higher-level helpers for zone/container reparenting policies.
 
-**Why it is here.** The card battler proved the `Renderer<TCtx>`
-interface is genuinely backend-agnostic, but also showed that most of its
-LOC overrun was DOM-renderer scaffolding rather than game logic.
+**Why it is here.** V1 now ships the shared DOM renderer scaffolding
+(entity-node bookkeeping, orphan cleanup, stable `data-entity-id`
+contract, and reconcile hook), but keeps policy-heavy behavior in
+consumers.
 
-**Verification.** Current engine rendering support is Canvas 2D only:
-[packages/ecs/src/modules/render-canvas2d/index.ts](../../packages/ecs/src/modules/render-canvas2d/index.ts).
-There is no `packages/ecs/src/modules/render-dom/` sibling, and no DOM
-renderer is documented under `packages/ecs/docs/`.
+**Verification.** V1 exists in
+[packages/ecs/src/modules/render-dom/index.ts](../../packages/ecs/src/modules/render-dom/index.ts)
+with implementation/tests in `dom-renderer.ts` / `dom-renderer.test.ts`.
+No lifecycle-event based DOM diffing primitive ships in core today.
 
-**Promotion path.** Path A. Wait for a second DOM-heavy consumer before
-locking the module shape.
+**Promotion path.** Path A. Wait for a second DOM-heavy consumer proving a
+shared event-driven update shape.
 
 ### Local-multiplayer player-slot / input-owner helper — speculative
 
@@ -116,7 +118,7 @@ the shared shapes.
 If these move from backlog to implementation, the evidence from the
 postmortems points at this order:
 
-1. `modules/render-dom`
+1. `modules/render-dom` V2
 2. 3D sibling modules
 3. Local-multiplayer player-slot / input-owner helper
 

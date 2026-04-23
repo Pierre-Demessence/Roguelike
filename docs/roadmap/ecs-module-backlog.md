@@ -33,6 +33,8 @@ considered and rejected".
     - [`modules/animation` — deferred](#modulesanimation--deferred)
     - [`modules/particles` — deferred](#modulesparticles--deferred)
     - [`modules/ui` — speculative](#modulesui--speculative)
+    - [`modules/render-dom` V1 — ✅ shipped 2026-04-23](#modulesrender-dom-v1---shipped-2026-04-23)
+    - [`modules/render-dom` V2 — deferred](#modulesrender-dom-v2--deferred)
     - [`modules/scene-transition` V1 — ✅ shipped 2026-04-23](#modulesscene-transition-v1---shipped-2026-04-23)
     - [`modules/scene` V2 — deferred](#modulesscene-v2--deferred)
     - [`modules/save` V1 — ✅ shipped 2026-04-23](#modulessave-v1---shipped-2026-04-23)
@@ -384,6 +386,36 @@ canvas directly. If a prototype ships world-space HUDs, start planning.
 dedicated scene graph. Picking a side speculatively is waste.
 
 **Canon.** Bevy `bevy_ui`, flecs UI addons.
+
+</details>
+
+### `modules/render-dom` V1 — ✅ shipped 2026-04-23
+
+See
+[packages/ecs/src/modules/render-dom/README.md](../../packages/ecs/src/modules/render-dom/README.md)
+and plan
+[../plans/done/render-dom-module.md](../plans/done/render-dom-module.md).
+
+### `modules/render-dom` V2 — deferred
+
+**Scope.** Follow-ups intentionally excluded from V1: event-driven DOM
+updates via lifecycle hooks and higher-level zone/container reparenting
+helpers.
+
+<details>
+<summary>Details</summary>
+
+**Status.** V1 now ships reusable DOM scaffolding in
+`@pierre/ecs/modules/render-dom`: `DomRenderableDef`, `DomRenderer`,
+stable `data-entity-id` mapping, orphan cleanup, render-order support,
+and per-entity reconcile hooks.
+
+**Trigger.** A second DOM-heavy consumer proving a shared shape for
+event-driven updates or container/zone policies.
+
+**Canon.** React reconcilers, Pixi display-list ownership patterns,
+Phaser container parenting, custom DOM render loops in card/deckbuilder
+web games.
 
 </details>
 
