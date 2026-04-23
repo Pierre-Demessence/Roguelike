@@ -33,7 +33,8 @@ considered and rejected".
     - [`modules/animation` — deferred](#modulesanimation--deferred)
     - [`modules/particles` — deferred](#modulesparticles--deferred)
     - [`modules/ui` — speculative](#modulesui--speculative)
-    - [`modules/scene` — deferred](#modulesscene--deferred)
+    - [`modules/scene-transition` V1 — ✅ shipped 2026-04-23](#modulesscene-transition-v1---shipped-2026-04-23)
+    - [`modules/scene` V2 — deferred](#modulesscene-v2--deferred)
     - [`modules/save` V1 — ✅ shipped 2026-04-23](#modulessave-v1---shipped-2026-04-23)
     - [`modules/save` V2 — deferred](#modulessave-v2--deferred)
     - [`modules/asset-loader` — deferred](#modulesasset-loader--deferred)
@@ -386,40 +387,31 @@ dedicated scene graph. Picking a side speculatively is waste.
 
 </details>
 
-### `modules/scene` — deferred
+### `modules/scene-transition` V1 — ✅ shipped 2026-04-23
 
-**Scope.** Bundle-a-world-with-its-content type, optional scene stack
-(push/pop), and scene transitions; splits into a minimal
-`scene-transition` slice and a full scene-stack variant.
+See
+[packages/ecs/src/modules/scene-transition/README.md](../../packages/ecs/src/modules/scene-transition/README.md)
+and plan
+[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+
+### `modules/scene` V2 — deferred
+
+**Scope.** Full scene-stack orchestration: bundle-a-world-with-content,
+scene push/pop, pause/modal layers, and optional transition effects.
 
 <details>
 <summary>Details</summary>
 
-**Probable shape.** `Scene` type bundling "a world + its content
-registration + its systems". Scene stack (push/pop for pause menus,
-modal states), scene transitions with fade helpers, scene
-serialization (overlaps with `modules/save`).
+**Status.** V1 now ships the minimal scene-transition slice in
+`@pierre/ecs/modules/scene-transition`: tick-boundary transition queue
+(`SceneTransitionQueue`) plus `transferEntities` helper. Roguelike
+consumes this for descend-time world swap scheduling and cross-world
+item transfer while keeping game-specific level generation and event
+semantics in app code.
 
-**Status.** Audit on 2026-04-21 noted that the roguelike already
-implements a *partial* version of this — `Game.pendingTransition`
-(deferred apply on tick boundary), `Game.applyDescend` (level swap +
-map regeneration), and `World.transferPlayer` (cross-world entity
-migration). That subset — queue-and-apply level transitions with
-entity transfer — is engine-worthy and standalone. The full scene
-system (stack / push / pop / pause modals) is not in the roguelike
-and has no consumer.
-
-**Trigger.** Two distinct triggers, mapped to two distinct shippable
-slices:
-
-- `modules/scene-transition` (minimal) — promote when a second
-  multi-level game appears, or as a Path-B precursor based on the
-  roguelike alone. Shape: `pendingTransition` queue + tick-boundary
-  apply hook + `transferEntities(ids, fromWorld, toWorld)` helper.
-- `modules/scene` (full stack) — defer until a game actually needs
-  modal scenes (pause menu rendered as a separate scene, options
-  overlay, etc.). The roguelike's React-based DOM panels cover this
-  today.
+**Trigger.** A second game needing full scene stack semantics (push/pop
+modal scenes, separate pause/options scenes, or authored scene lifecycle
+policies).
 
 **Canon.** Unity `SceneManager`, Godot scenes, Bevy `States`.
 
@@ -655,7 +647,7 @@ When any of the below becomes true, open a plan for the matching module.
 | First prototype with sound | `modules/audio` |
 | Sprite animation or tween in any prototype | `modules/animation` |
 | Second prototype with FX bursts | `modules/particles` |
-| Second app with multiple runtime worlds | `modules/scene` |
+| Second app with multiple runtime worlds and full scene stack needs | `modules/scene` V2 |
 | Second app needing shared slot metadata/policy conventions | `modules/save` V2 |
 | Asset volume exceeds Vite import comfort | `modules/asset-loader` |
 | Authored tile-grid level in any prototype | `modules/tilemap` |

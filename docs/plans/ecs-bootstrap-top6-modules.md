@@ -149,9 +149,9 @@ Contingency:
 - [x] 4. Implement registryComponent helper with serializer and deserializer hooks.
 - [x] 5. Extract modules/grid-based visibility from roguelike LOS and FOV logic.
 - [x] 6. Extract modules/save from roguelike world save-load and migration logic.
-- [ ] 7. Extract modules/scene-transition minimal slice (queue + apply + transfer).
-- [ ] 8. Add or update module READMEs with API examples and migration notes.
-- [ ] 9. Add unit tests per module, including edge cases and compatibility checks.
+- [x] 7. Extract modules/scene-transition minimal slice (queue + apply + transfer).
+- [x] 8. Add or update module READMEs with API examples and migration notes.
+- [x] 9. Add unit tests per module, including edge cases and compatibility checks.
 - [x] 10. Update roadmap docs with shipped status or revised defer reasons.
 
 ## Acceptance Criteria

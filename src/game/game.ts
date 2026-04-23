@@ -8,6 +8,7 @@ import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EventBus } from '@pierre/ecs/event-bus';
+import { SceneTransitionQueue } from '@pierre/ecs/modules/scene-transition';
 import { ManualTickSource } from '@pierre/ecs/modules/tick';
 import { TurnCycler } from '@pierre/ecs/modules/turn-based';
 import { Scheduler } from '@pierre/ecs/scheduler';
@@ -87,8 +88,6 @@ export class Game {
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
-  /** Queued world-transition to apply between ticks (e.g. descend). null when no swap is pending. */
-  private pendingTransition: (() => void) | null = null;
   private playerId: EntityId = -1;
   private renderer: BaseRenderer;
   private state: GameState = 'menu';
@@ -96,6 +95,8 @@ export class Game {
   private readonly tickRunner: TickRunner<TurnContext>;
   private readonly tickSource = new ManualTickSource();
   private tileRenderer: TileRenderer;
+  /** Queued world-transitions applied between ticks (e.g. descend). */
+  private readonly transitionQueue = new SceneTransitionQueue();
 
   private turnNumber = 0;
 
@@ -136,10 +137,7 @@ export class Game {
       onTickComplete: (ctx) => {
         this.pendingAction = ctx.pendingAction;
 
-        if (this.pendingTransition) {
-          const apply = this.pendingTransition;
-          this.pendingTransition = null;
-          apply();
+        if (this.transitionQueue.applyNext()) {
           // The scheduler's render in this tick ran on the OLD world.
           // Refresh FOV + render on the NEW world so the transition feels
           // instant, rather than showing a stale frame until next input.
@@ -478,7 +476,7 @@ export class Game {
     this.cancelAutoPath();
     // Queue the world-swap — the tick is atomic, so the transition runs between ticks.
     // The current tick finishes (and renders) on the old level one last time.
-    this.pendingTransition = () => this.applyDescend();
+    this.transitionQueue.replace(() => this.applyDescend());
   }
 
   private handleEscape(): void {

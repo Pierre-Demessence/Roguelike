@@ -13,6 +13,7 @@ import type { Renderable } from '@/components/renderable';
 import type { SavedWorldData } from '@/persistence/save-load';
 
 import { CameraDef } from '@pierre/ecs/modules/camera';
+import { transferEntities } from '@pierre/ecs/modules/scene-transition';
 import { PositionDef } from '@pierre/ecs/modules/transform';
 import { EcsWorld } from '@pierre/ecs/world';
 
@@ -120,26 +121,28 @@ export class World extends EcsWorld {
     return this.spatial.findFirstAt(x, y, id => !this.dead.has(id)) !== undefined;
   }
 
-  private transferItem(itemId: EntityId, from: World): void {
-    this.transferEntity(itemId, from);
-  }
-
   /** Copy player and their items from another World instance (used during level transitions). */
   transferPlayer(playerId: EntityId, from: World): void {
     this.transferEntity(playerId, from);
+
+    const idsToTransfer = new Set<EntityId>();
     const inv = this.inventories.get(playerId);
     if (inv) {
       for (const itemId of inv.items) {
-        this.transferItem(itemId, from);
+        idsToTransfer.add(itemId);
       }
     }
+
     const equip = this.equipments.get(playerId);
     if (equip) {
       for (const itemId of Object.values(equip.slots)) {
         if (itemId !== null)
-          this.transferItem(itemId, from);
+          idsToTransfer.add(itemId);
       }
     }
+
+    transferEntities(this, from, [...idsToTransfer]);
+
     this.players.add(playerId);
     this.blockers.add(playerId);
     this.playerControlled.add(playerId);
