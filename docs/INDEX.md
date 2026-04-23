@@ -22,17 +22,17 @@
 
 ## Design
 
-- [Combat & Attribute System](design/combat/README.md) — master design doc (overview, risks, flow summary)
-  - [Attributes](design/combat/attributes.md) — 8 stats, modifier formula, HP/MP derivation
-  - [Combat Formulas](design/combat/combat-formulas.md) — hit resolution, damage pipeline, crits, weapons, derived stats
-  - [Decision Log](design/combat/decisions.md) — resolved design questions with rationale
-- [Race & Class System](design/race-class.md) — race/class axes, compatibility, stat derivation
-- [Material × Base Type System](design/material-system.md) — item decomposition, stat computation
-- [AI Behavior System](design/research/ai-behaviors.md) — architecture options, behavior catalog, creature personalities
+- [Combat & Attribute System](gamedesign/combat/README.md) — master design doc (overview, risks, flow summary)
+  - [Attributes](gamedesign/combat/attributes.md) — 8 stats, modifier formula, HP/MP derivation
+  - [Combat Formulas](gamedesign/combat/combat-formulas.md) — hit resolution, damage pipeline, crits, weapons, derived stats
+  - [Decision Log](gamedesign/combat/decisions.md) — resolved design questions with rationale
+- [Race & Class System](gamedesign/race-class.md) — race/class axes, compatibility, stat derivation
+- [Material × Base Type System](gamedesign/material-system.md) — item decomposition, stat computation
+- [AI Behavior System](gamedesign/research/ai-behaviors.md) — architecture options, behavior catalog, creature personalities
 
 ### Research
 
-- [Combat System Comparison](design/research/combat-system-comparison.md) — 6-game reference study
+- [Combat System Comparison](gamedesign/research/combat-system-comparison.md) — 6-game reference study
 - [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
 - [Map Generation](gamedesign/research/map-generation.md) — algorithms (BSP, CA, WFC, graph grammars), game design principles, reference games (Brogue, DCSS, Cogmind, Dead Cells)
 
@@ -41,12 +41,14 @@
 - [Architecture Roadmap](roadmap/architecture-roadmap.md) — engine/ECS improvement tiers
 - [General-Purpose ECS Roadmap](roadmap/general-purpose-ecs-roadmap.md) — long-horizon engine layering
 - [ECS Module Backlog](roadmap/ecs-module-backlog.md) — deferred/speculative/declined modules with triggers
+- [ECS Postmortem Additions Audit](roadmap/ecs-postmortem-additions-audit.md) — verified missing additions from the example postmortems
 - [Prototype Games Roadmap](roadmap/prototype-games-roadmap.md) — ladder of small games validating the engine
 - [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
 
 ## Plans
 
+- [ECS Bootstrap Wave — Top 6 Modules](plans/ecs-bootstrap-top6-modules.md) — phased plan for save, visibility, scene-transition, PointerState viewport coordinates, input ownership split, and registry helper extraction
 - [Local Pong Prototype](plans/done/local-pong-prototype.md) — completed Rung 8 implementation checklist and validation notes
 
 ## Agent

@@ -1,0 +1,125 @@
+# ECS Postmortem Additions Audit
+
+Companion to
+[general-purpose-ecs-roadmap.md](general-purpose-ecs-roadmap.md) and
+[ecs-module-backlog.md](ecs-module-backlog.md).
+
+This document does one narrow job: take the additions suggested by the
+example postmortems, verify them against the current `packages/ecs/`
+engine code, and keep only the items that are still missing.
+
+## Source postmortems
+
+This audit covers the example postmortems currently present under
+`packages/ecs/examples/`:
+
+- [Snake](../../packages/ecs/examples/snake/POSTMORTEM.md)
+- [Asteroids](../../packages/ecs/examples/asteroids/POSTMORTEM.md)
+- [Platformer](../../packages/ecs/examples/platformer/POSTMORTEM.md)
+- [Top-Down Shooter](../../packages/ecs/examples/top-down-shooter/POSTMORTEM.md)
+- [Card Battler](../../packages/ecs/examples/card-battler/POSTMORTEM.md)
+- [Rhythm](../../packages/ecs/examples/rhythm/POSTMORTEM.md)
+- [3D Platformer](../../packages/ecs/examples/platformer-3d/POSTMORTEM.md)
+- [Local Pong](../../packages/ecs/examples/local-pong/POSTMORTEM.md)
+
+## Inclusion rule
+
+- Include only additions that are **not already implemented** in
+  `packages/ecs/src/`.
+- Exclude anti-goals and ideas the postmortems argued **against**.
+- When an item already exists in the engine, record it once in the
+  verification section below and do **not** repeat it in the backlog.
+
+## Verified already shipped and excluded from this backlog
+
+These items came up in the postmortems, but a source check confirmed that
+they already exist in the engine today:
+
+| Suggested addition | Verified status | Evidence |
+|---|---|---|
+| `EcsWorld.clearAll()` | Already shipped | [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts), [packages/ecs/docs/world.md](../../packages/ecs/docs/world.md) |
+| `EcsWorld.endOfTick()` | Already shipped | [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts) |
+| `simpleComponent<T>()` | Already shipped | [packages/ecs/src/component-store.ts](../../packages/ecs/src/component-store.ts), [packages/ecs/docs/component-store.md](../../packages/ecs/docs/component-store.md) |
+| `FixedIntervalTickSource` | Already shipped | [packages/ecs/src/modules/tick/fixed-interval-tick-source.ts](../../packages/ecs/src/modules/tick/fixed-interval-tick-source.ts), [packages/ecs/src/modules/tick/README.md](../../packages/ecs/src/modules/tick/README.md) |
+| Pointer input support (`PointerProvider`) | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](../../packages/ecs/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
+| Raw viewport pointer coordinates on `PointerState` | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](../../packages/ecs/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/pointer-provider.test.ts](../../packages/ecs/src/modules/input/pointer-provider.test.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
+| Shared-provider ownership split in `modules/input` | Already shipped | [packages/ecs/src/modules/input/input-state.ts](../../packages/ecs/src/modules/input/input-state.ts), [packages/ecs/src/modules/input/input.test.ts](../../packages/ecs/src/modules/input/input.test.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
+| `registryComponent(...)` helper | Already shipped | [packages/ecs/src/component-store.ts](../../packages/ecs/src/component-store.ts), [packages/ecs/src/registry-component.test.ts](../../packages/ecs/src/registry-component.test.ts), [packages/ecs/docs/component-store.md](../../packages/ecs/docs/component-store.md) |
+| `modules/lifetime` | Already shipped | [packages/ecs/src/modules/lifetime/lifetime.ts](../../packages/ecs/src/modules/lifetime/lifetime.ts), [packages/ecs/src/modules/lifetime/README.md](../../packages/ecs/src/modules/lifetime/README.md) |
+| Spatial projection helpers (`cellOfPoint`, `cellsForAabb`, `cellsForCircle`) and grid-sync helper (`makeGridSyncOnMove`) | Already shipped | [packages/ecs/src/modules/spatial/projections.ts](../../packages/ecs/src/modules/spatial/projections.ts), [packages/ecs/src/modules/spatial/grid-sync.ts](../../packages/ecs/src/modules/spatial/grid-sync.ts), [packages/ecs/src/modules/spatial/README.md](../../packages/ecs/src/modules/spatial/README.md) |
+
+The first summary over-called these as future additions because it was
+based on the postmortems alone. The codebase check above is the source of
+truth.
+
+## Missing additions to keep on the roadmap
+
+Everything below was checked against the current engine and is still
+missing.
+
+### `modules/render-dom` — deferred
+
+**Scope.** A DOM-backed sibling to `modules/render-canvas2d` that owns
+entity-to-node bookkeeping, orphan cleanup, stable `data-entity-id`
+mapping, and per-entity DOM reconciliation.
+
+**Why it is here.** The card battler proved the `Renderer<TCtx>`
+interface is genuinely backend-agnostic, but also showed that most of its
+LOC overrun was DOM-renderer scaffolding rather than game logic.
+
+**Verification.** Current engine rendering support is Canvas 2D only:
+[packages/ecs/src/modules/render-canvas2d/index.ts](../../packages/ecs/src/modules/render-canvas2d/index.ts).
+There is no `packages/ecs/src/modules/render-dom/` sibling, and no DOM
+renderer is documented under `packages/ecs/docs/`.
+
+**Promotion path.** Path A. Wait for a second DOM-heavy consumer before
+locking the module shape.
+
+### Local-multiplayer player-slot / input-owner helper — speculative
+
+**Scope.** A tiny helper for stable local player identity and routing,
+useful when multiple inputs map to multiple controlled entities.
+
+**Why it is here.** Local Pong kept player identity as the app-level
+union `'left' | 'right'`, which was the right decision for one consumer.
+The postmortem only opens this as a promotion candidate if another
+local-multiplayer example appears.
+
+**Verification.** There is no engine-level player-slot, input-owner, or
+local-multiplayer helper under `packages/ecs/src/` today.
+
+**Promotion path.** Path A. Do not design this from a single Pong-like
+consumer.
+
+### 3D sibling modules — speculative
+
+**Scope.** Parallel 3D modules rather than mutating the 2D contracts:
+
+- `modules/transform-3d`
+- `modules/collision-3d`
+- `modules/kinematics-3d`
+
+**Why it is here.** The 3D platformer proved the core is dimension
+agnostic, but it also had to define 3D-shaped position / collision /
+grounding components locally.
+
+**Verification.** No `*3d*` engine modules exist under `packages/ecs/src/modules/`.
+The existing long-horizon roadmap already captures the broader 3D-sibling
+direction in [ecs-module-backlog.md](ecs-module-backlog.md), but these
+specific module names are still absent from the engine.
+
+**Promotion path.** Path A. Promote once a second 3D consumer confirms
+the shared shapes.
+
+## Priority order
+
+If these move from backlog to implementation, the evidence from the
+postmortems points at this order:
+
+1. `modules/render-dom`
+2. 3D sibling modules
+3. Local-multiplayer player-slot / input-owner helper
+
+That ordering is not "build all of these now". It is only the order in
+which the current postmortem evidence suggests they would pay off once a
+second consumer or an explicit pain report arrives.
