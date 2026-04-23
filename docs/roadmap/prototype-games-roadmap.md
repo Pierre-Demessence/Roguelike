@@ -9,10 +9,11 @@ assumption baked into the current roguelike, used to validate that
 
 ## Status
 
-**Backlog / aspirational.** Nothing here is scheduled. This roadmap exists
-so that when we *do* decide to validate the engine via a second (third,
-fourth) project, the targets are pre-chosen for *maximum coverage per unit
-of effort* rather than picked ad-hoc.
+Rungs 1–6 landed. Remaining rungs (7 three-D platformer, 8 local pong,
+9 networked pong) are backlog — pick from coverage gaps as real needs
+surface rather than working through them linearly. See
+[`packages/ecs/examples/README.md`](../../packages/ecs/examples/README.md)
+for per-example links and postmortems.
 
 ---
 
