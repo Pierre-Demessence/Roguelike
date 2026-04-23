@@ -45,6 +45,10 @@
 - [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
 
+## Plans
+
+- [Local Pong Prototype](plans/done/local-pong-prototype.md) — completed Rung 8 implementation checklist and validation notes
+
 ## Agent
 
 - [Agent Operational Doc](agent/README.md) — scripts, key paths, invariants
