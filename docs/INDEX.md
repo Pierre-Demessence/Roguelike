@@ -48,7 +48,7 @@
 
 ## Plans
 
-- [ECS Bootstrap Wave — Top 6 Modules](plans/ecs-bootstrap-top6-modules.md) — phased plan for save, visibility, scene-transition, PointerState viewport coordinates, input ownership split, and registry helper extraction
+- [ECS Bootstrap Wave — Top 6 Modules](plans/done/ecs-bootstrap-top6-modules.md) — phased plan for save, visibility, scene-transition, PointerState viewport coordinates, input ownership split, and registry helper extraction
 - [Local Pong Prototype](plans/done/local-pong-prototype.md) — completed Rung 8 implementation checklist and validation notes
 
 ## Agent

@@ -392,7 +392,7 @@ dedicated scene graph. Picking a side speculatively is waste.
 See
 [packages/ecs/src/modules/scene-transition/README.md](../../packages/ecs/src/modules/scene-transition/README.md)
 and plan
-[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+[../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 
 ### `modules/scene` V2 — deferred
 
@@ -422,7 +422,7 @@ policies).
 See
 [packages/ecs/src/modules/save/README.md](../../packages/ecs/src/modules/save/README.md)
 and plan
-[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+[../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 
 ### `modules/save` V2 — deferred
 
@@ -526,7 +526,7 @@ millisecond on these maps.
 See
 [packages/ecs/src/modules/grid-based/README.md](../../packages/ecs/src/modules/grid-based/README.md)
 and plan
-[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+[../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 
 ### `modules/grid-based` V2 — deferred
 

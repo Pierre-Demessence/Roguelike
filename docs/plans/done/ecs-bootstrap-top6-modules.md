@@ -141,9 +141,23 @@ Contingency:
 1. If registryComponent exceeds 2 days due shape uncertainty, ship V1 minimal and defer advanced hooks.
 2. If modules/grid-based visibility exceeds 2 days due coupling surprises, ship LOS-only first and defer additional algorithms.
 
+## API Contract Summary
+
+This section satisfies checklist item 1 by capturing the stable, intended API
+surface for each selected item in this wave.
+
+| Item | Contract summary |
+|---|---|
+| modules/save | Exposes `MigrationRegistry`, `SaveStorage`, `SaveEnvelope`, checksum helpers, and browser backends (`IndexedDBBackend`, `LocalStorageBackend`) under `@pierre/ecs/modules/save`. Consumers own blob schema, key naming, and policy. |
+| modules/grid-based (visibility slice) | Exposes `bresenhamLine`, `hasLineOfSight`, `computeFieldOfView`, plus `Point` and `VisibilityGrid` under `@pierre/ecs/modules/grid-based`. The API is predicate-driven and map-agnostic. |
+| modules/scene-transition (minimal slice) | Exposes `SceneTransitionQueue` and `transferEntities` under `@pierre/ecs/modules/scene-transition`. Queue is tick-boundary oriented; tag semantics remain game-owned. |
+| PointerState raw viewport coordinates | `PointerProvider` now includes raw `clientX`/`clientY` alongside projected/world-space pointer coordinates, preserving existing behavior while exposing viewport-space input. |
+| modules/input shared-provider ownership split | `InputState` supports shared-provider lifecycle with explicit ownership-safe unsubscription path (`unsubscribe`) without breaking existing disposal flow. |
+| registryComponent helper | Exposes `registryComponent` for ID-backed component serialization/deserialization, reducing custom glue and standardizing registry-keyed component patterns. |
+
 ## Implementation Checklist
 
-- [ ] 1. Write and approve module-level API contracts for all six items.
+- [x] 1. Write and approve module-level API contracts for all six items.
 - [x] 2. Implement PointerState raw viewport coordinates with backwards-compatible behavior.
 - [x] 3. Implement shared-provider ownership split in modules/input.
 - [x] 4. Implement registryComponent helper with serializer and deserializer hooks.
