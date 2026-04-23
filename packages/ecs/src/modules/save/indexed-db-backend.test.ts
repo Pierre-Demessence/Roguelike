@@ -5,16 +5,18 @@ import { createEnvelope } from './save-storage';
 
 import 'fake-indexeddb/auto';
 
+const TEST_DB_NAME = 'ecs-save-tests';
+
 let backend: IndexedDBBackend;
 
 beforeEach(async () => {
-  backend = new IndexedDBBackend();
+  backend = new IndexedDBBackend({ dbName: TEST_DB_NAME, dbVersion: 1, storeName: 'saves' });
   await backend.open();
 });
 
 afterEach(() => {
   backend.close();
-  indexedDB.deleteDatabase('roguelike');
+  indexedDB.deleteDatabase(TEST_DB_NAME);
 });
 
 describe('indexedDBBackend', () => {
@@ -39,7 +41,7 @@ describe('indexedDBBackend', () => {
       await backend.save('key', 'good-data');
       await backend.save('key', 'newer-data');
 
-      // Corrupt the primary by writing garbage directly
+      // Corrupt the primary by writing garbage directly.
       await corruptKey(backend, 'key');
 
       const loaded = await backend.load('key');
@@ -132,7 +134,7 @@ describe('indexedDBBackend', () => {
 
   describe('lifecycle', () => {
     it('throws when used before open()', async () => {
-      const fresh = new IndexedDBBackend();
+      const fresh = new IndexedDBBackend({ dbName: TEST_DB_NAME, dbVersion: 1, storeName: 'saves' });
       await expect(fresh.save('key', 'data')).rejects.toThrow(/not opened/i);
     });
 
@@ -146,12 +148,8 @@ describe('indexedDBBackend', () => {
   });
 });
 
-// Helpers — write raw data bypassing the envelope layer to simulate corruption
+// Helpers - write raw data bypassing the envelope layer to simulate corruption.
 async function writeRaw(b: IndexedDBBackend, key: string, data: string): Promise<void> {
-  // Access rawWrite via the public-facing save's underlying mechanism
-  // We use the backend's protected rawWrite indirectly through save,
-  // but for corruption tests we need direct access.
-  // Cast to any to access protected method in tests.
   await (b as any).rawWrite(key, data);
 }
 

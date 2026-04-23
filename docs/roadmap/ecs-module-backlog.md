@@ -34,7 +34,8 @@ considered and rejected".
     - [`modules/particles` — deferred](#modulesparticles--deferred)
     - [`modules/ui` — speculative](#modulesui--speculative)
     - [`modules/scene` — deferred](#modulesscene--deferred)
-    - [`modules/save` — deferred](#modulessave--deferred)
+    - [`modules/save` V1 — ✅ shipped 2026-04-23](#modulessave-v1---shipped-2026-04-23)
+    - [`modules/save` V2 — deferred](#modulessave-v2--deferred)
     - [`modules/asset-loader` — deferred](#modulesasset-loader--deferred)
     - [`modules/tilemap` — deferred](#modulestilemap--deferred)
     - [`modules/pathfinding` V1 — ✅ shipped 2026-04-22](#modulespathfinding-v1---shipped-2026-04-22)
@@ -424,35 +425,30 @@ slices:
 
 </details>
 
-### `modules/save` — deferred
+### `modules/save` V1 — ✅ shipped 2026-04-23
 
-**Scope.** ECS-level world serialization (`toJSON` / `fromJSON`)
-traversing every registered component store, plus a versioned
-migration registry.
+See
+[packages/ecs/src/modules/save/README.md](../../packages/ecs/src/modules/save/README.md)
+and plan
+[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+
+### `modules/save` V2 — deferred
+
+**Scope.** Higher-level save orchestration not in V1: shared slot-policy
+conventions, cross-game metadata schemas, and optional app-payload
+composition helpers layered above world serialization.
 
 <details>
-<summary>Details (one consumer present)</summary>
+<summary>Details</summary>
 
-**Probable shape.** `EcsWorld.toJSON()` / `EcsWorld.fromJSON(blob)`
-traversing every registered component store, plus a versioned
-migration registry that chains `migrate(from, to)` transforms across
-save format revisions. App-layer game state (world-specific blobs,
-settings, save slots) composes on top.
+**Status.** V1 now ships migration and storage primitives in
+`@pierre/ecs/modules/save`: `MigrationRegistry`, integrity envelopes,
+backup rotation, orphan recovery, and IndexedDB/localStorage backends.
+Roguelike persistence now consumes these engine primitives while keeping
+its game-specific blob shape and slot/UI semantics in app code.
 
-**Status.** Audit on 2026-04-21 found a full implementation already in
-the roguelike: `World.fromJSON` in `src/game/world.ts`, `SaveBlob` /
-`SavedWorldData` / `parseSaveBlob` in `src/persistence/save-load.ts`,
-and a chain-building `MigrationRegistry` in
-`src/persistence/migrations.ts`. Component stores serialize as
-`Array<[EntityId, ComponentValue]>` — generic shape, no game-specific
-coupling in the serialization layer itself. Roguelike is consumer #1.
-
-**Trigger.** Either Path-A (any second consumer that needs save/load —
-most prototypes will eventually) or Path-B (extract on the roguelike
-alone, since persistence is canon table-stakes for any non-arcade
-engine). The migration registry is the most interesting piece — every
-shipped game eventually needs save-format evolution, and there is no
-idiomatic in-engine answer today.
+**Trigger.** Second consumer that needs a shared slot-policy or metadata
+convention beyond low-level persistence primitives.
 
 **Canon.** Unity `JsonUtility` + custom save systems, Godot
 `ResourceSaver`, Bevy `bevy_save` (community), Phaser scene-data
@@ -660,6 +656,7 @@ When any of the below becomes true, open a plan for the matching module.
 | Sprite animation or tween in any prototype | `modules/animation` |
 | Second prototype with FX bursts | `modules/particles` |
 | Second app with multiple runtime worlds | `modules/scene` |
+| Second app needing shared slot metadata/policy conventions | `modules/save` V2 |
 | Asset volume exceeds Vite import comfort | `modules/asset-loader` |
 | Authored tile-grid level in any prototype | `modules/tilemap` |
 | Flow-field / many-pather prototype | `modules/pathfinding` V2 |

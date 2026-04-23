@@ -1,11 +1,31 @@
 import { SaveStorage } from './save-storage';
 
-const DB_NAME = 'roguelike';
-const DB_VERSION = 1;
-const STORE_NAME = 'saves';
+export interface IndexedDbSaveOptions {
+  dbName?: string;
+  dbVersion?: number;
+  storeName?: string;
+}
 
+const DEFAULT_DB_NAME = 'pierre-ecs-save';
+const DEFAULT_DB_VERSION = 1;
+const DEFAULT_STORE_NAME = 'saves';
+
+/**
+ * IndexedDB-backed SaveStorage implementation.
+ */
 export class IndexedDBBackend extends SaveStorage {
   private db: IDBDatabase | null = null;
+
+  private readonly dbName: string;
+  private readonly dbVersion: number;
+  private readonly storeName: string;
+
+  constructor(options: IndexedDbSaveOptions = {}) {
+    super();
+    this.dbName = options.dbName ?? DEFAULT_DB_NAME;
+    this.dbVersion = options.dbVersion ?? DEFAULT_DB_VERSION;
+    this.storeName = options.storeName ?? DEFAULT_STORE_NAME;
+  }
 
   close(): void {
     this.db?.close();
@@ -17,9 +37,9 @@ export class IndexedDBBackend extends SaveStorage {
       return;
 
     this.db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = indexedDB.open(this.dbName, this.dbVersion);
       request.onupgradeneeded = () => {
-        request.result.createObjectStore(STORE_NAME);
+        request.result.createObjectStore(this.storeName);
       };
       request.onsuccess = () => {
         request.result.onversionchange = () => {
@@ -34,8 +54,8 @@ export class IndexedDBBackend extends SaveStorage {
 
   protected async rawDelete(key: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const tx = this.requireDb().transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(key);
+      const tx = this.requireDb().transaction(this.storeName, 'readwrite');
+      tx.objectStore(this.storeName).delete(key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -43,8 +63,8 @@ export class IndexedDBBackend extends SaveStorage {
 
   protected async rawKeys(): Promise<string[]> {
     return new Promise((resolve, reject) => {
-      const tx = this.requireDb().transaction(STORE_NAME, 'readonly');
-      const request = tx.objectStore(STORE_NAME).getAllKeys();
+      const tx = this.requireDb().transaction(this.storeName, 'readonly');
+      const request = tx.objectStore(this.storeName).getAllKeys();
       request.onsuccess = () => resolve(request.result.filter((k): k is string => typeof k === 'string'));
       request.onerror = () => reject(request.error);
     });
@@ -52,8 +72,8 @@ export class IndexedDBBackend extends SaveStorage {
 
   protected async rawRead(key: string): Promise<string | null> {
     return new Promise((resolve, reject) => {
-      const tx = this.requireDb().transaction(STORE_NAME, 'readonly');
-      const request = tx.objectStore(STORE_NAME).get(key);
+      const tx = this.requireDb().transaction(this.storeName, 'readonly');
+      const request = tx.objectStore(this.storeName).get(key);
       request.onsuccess = () => resolve((request.result as string) ?? null);
       request.onerror = () => reject(request.error);
     });
@@ -61,8 +81,8 @@ export class IndexedDBBackend extends SaveStorage {
 
   protected async rawWrite(key: string, data: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const tx = this.requireDb().transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(data, key);
+      const tx = this.requireDb().transaction(this.storeName, 'readwrite');
+      tx.objectStore(this.storeName).put(data, key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

@@ -1,5 +1,9 @@
 import { SaveStorage } from './save-storage';
 
+/**
+ * localStorage-backed SaveStorage implementation using tmp-write verification
+ * to reduce corruption risk.
+ */
 export class LocalStorageBackend extends SaveStorage {
   protected async rawDelete(key: string): Promise<void> {
     localStorage.removeItem(key);

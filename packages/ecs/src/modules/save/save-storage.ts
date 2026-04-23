@@ -37,10 +37,16 @@ function parseEnvelope(raw: string): SaveEnvelope | null {
       return parsed as SaveEnvelope;
     }
   }
-  catch { /* corrupt or non-envelope data */ }
+  catch {
+    // Corrupt or non-envelope data.
+  }
   return null;
 }
 
+/**
+ * Abstract save store with integrity checks, backup rotation, and orphan
+ * recovery, backed by a key-value implementation.
+ */
 export abstract class SaveStorage {
   async delete(key: string): Promise<void> {
     await this.rawDelete(key);
@@ -74,7 +80,7 @@ export abstract class SaveStorage {
 
     const backup = await this.tryLoadVerified(`${key}_prev`);
     if (backup !== null) {
-      console.warn(`[SaveStorage] Primary save "${key}" corrupt — loaded backup. Minor data loss possible.`);
+      console.warn(`[SaveStorage] Primary save "${key}" corrupt - loaded backup. Minor data loss possible.`);
       return backup;
     }
 
@@ -101,18 +107,17 @@ export abstract class SaveStorage {
 
       const envelope = parseEnvelope(tmpRaw);
       if (!envelope || !(await verifyEnvelope(envelope))) {
-        console.warn(`[SaveStorage] Orphaned key "${tmpKey}" has invalid data — removing.`);
+        console.warn(`[SaveStorage] Orphaned key "${tmpKey}" has invalid data - removing.`);
         await this.rawDelete(tmpKey);
         continue;
       }
 
       const realRaw = await this.rawRead(realKey);
-      const realValid = realRaw !== null
-        && parseEnvelope(realRaw) !== null
-        && await verifyEnvelope(parseEnvelope(realRaw)!);
+      const realEnvelope = realRaw === null ? null : parseEnvelope(realRaw);
+      const realValid = realEnvelope !== null && await verifyEnvelope(realEnvelope);
 
       if (!realValid) {
-        console.warn(`[SaveStorage] Promoting orphaned key "${tmpKey}" → "${realKey}".`);
+        console.warn(`[SaveStorage] Promoting orphaned key "${tmpKey}" -> "${realKey}".`);
         await this.rawWrite(realKey, tmpRaw);
       }
 

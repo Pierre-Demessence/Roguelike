@@ -56,12 +56,12 @@ src/
 ├── systems/                 # ECS systems (turn-loop participants implementing System interface)
 │   ├── player-action.ts     — PlayerActionSystem (move, attack, pickup, use, descend)
 │   ├── ai.ts                — processAI logic + AISystem
-│   ├── fov.ts               — Recursive shadowcasting + FOVSystem
+│   ├── fov.ts               — Grid-based module FOV adapter + FOVSystem
 │   ├── render.ts            — RenderSystem (delegates to renderer)
 │   └── index.ts             — Barrel re-export for all systems
 ├── persistence/             # Save/load serialization and slot management
 │   ├── save-load.ts         — Save format types (SaveBlob, SavedWorldData, etc.) + parse/validate helpers
-│   ├── save-slots.ts        — localStorage slot CRUD (saveToSlot, loadFromSlot, listSlots, deleteSlot)
+│   ├── save-slots.ts        — SaveStorage-backed slot CRUD (saveToSlot, loadFromSlot, listSlots, deleteSlot)
 │   ├── settings.ts          — Consolidated settings: SessionSettings/GlobalPreferences types, collect/apply session, migration, global prefs load/save
 │   └── index.ts             — Barrel re-export
 ├── mechanics/               # Non-system game mechanics (shared helpers)

@@ -43,8 +43,9 @@ roguelike_save_{charId}_1      → manual save blob (with header)
 
 - `src/persistence/character-registry.ts` — CRUD operations, slot key helpers.
 - `src/persistence/name-generator.ts` — Fantasy name list and `generateName()`.
-- `src/persistence/save-storage.ts` — Abstract `SaveStorage` class, envelope types, checksum helpers.
-- `src/persistence/local-storage-backend.ts` — localStorage backend with atomic writes.
+- `packages/ecs/src/modules/save/save-storage.ts` — Abstract `SaveStorage` class, envelope types, checksum helpers.
+- `packages/ecs/src/modules/save/local-storage-backend.ts` — localStorage backend with atomic writes.
+- `src/persistence/storage-provider.ts` — Roguelike-specific backend selection and key cleanup.
 
 ## Player Flow
 
@@ -186,10 +187,10 @@ roguelike_save_{charId}_{slot}_tmp    → temporary (during write only)
 
 ### Key Files
 
-- `src/persistence/save-storage.ts` — `SaveEnvelope`, `computeChecksum`,
+- `packages/ecs/src/modules/save/save-storage.ts` — `SaveEnvelope`, `computeChecksum`,
   abstract `SaveStorage` class.
-- `src/persistence/indexed-db-backend.ts` — `IndexedDBBackend` (default).
-- `src/persistence/local-storage-backend.ts` — `LocalStorageBackend` (fallback).
+- `packages/ecs/src/modules/save/indexed-db-backend.ts` — `IndexedDBBackend` (default).
+- `packages/ecs/src/modules/save/local-storage-backend.ts` — `LocalStorageBackend` (fallback).
 - `src/persistence/storage-provider.ts` — Backend factory, `storage` singleton,
   `recoverOrphanedSaves()`.
 

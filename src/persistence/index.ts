@@ -10,7 +10,7 @@ export type {
 } from './save-load';
 export type { SaveMode } from './save-mode';
 export type { SaveSlotMetadata, SaveSlotSummary } from './save-slots';
-export type { SaveEnvelope } from './save-storage';
+export type { SaveEnvelope } from '@pierre/ecs/modules/save';
 
 export {
   AUTO_SAVE_SLOT,
@@ -21,8 +21,7 @@ export {
   SAVE_KEY_PATTERN,
   SLOTS_PER_CHARACTER,
 } from './character-registry';
-export { IndexedDBBackend } from './indexed-db-backend';
-export { MigrationRegistry, migrations } from './migrations';
+export { migrations } from './migrations';
 export { generateName } from './name-generator';
 export { asArray, asNumber, asObject, parseSaveBlob, SAVE_VERSION } from './save-load';
 export { canManualSave, DEFAULT_SAVE_MODE, saveMode } from './save-mode';
@@ -36,5 +35,6 @@ export {
   MANUAL_SAVE_SLOT,
   saveToSlot,
 } from './save-slots';
-export { computeChecksum, createEnvelope, SaveStorage, verifyEnvelope } from './save-storage';
 export { recoverOrphanedSaves, storage } from './storage-provider';
+export { IndexedDBBackend, MigrationRegistry } from '@pierre/ecs/modules/save';
+export { computeChecksum, createEnvelope, SaveStorage, verifyEnvelope } from '@pierre/ecs/modules/save';

@@ -103,7 +103,7 @@ describe('localStorageBackend', () => {
       await backend.save('key', 'good-data');
       await backend.save('key', 'newer-data');
 
-      // Corrupt the primary
+      // Corrupt the primary.
       store.set('key', 'garbage');
 
       const loaded = await backend.load('key');
@@ -243,7 +243,7 @@ describe('localStorageBackend', () => {
 
       const originalSetItem = mockLocalStorage.setItem;
       mockLocalStorage.setItem = (k: string, v: string) => {
-        // Fail on _prev_tmp (backup rotation's atomic write)
+        // Fail on _prev_tmp (backup rotation's atomic write).
         if (k.includes('_prev_tmp')) {
           throw new DOMException('Quota exceeded', 'QuotaExceededError');
         }

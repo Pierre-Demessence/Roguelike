@@ -1,7 +1,10 @@
-import type { SaveStorage } from './save-storage';
+import type { SaveStorage } from '@pierre/ecs/modules/save';
 
-import { IndexedDBBackend } from './indexed-db-backend';
-import { LocalStorageBackend } from './local-storage-backend';
+import { IndexedDBBackend, LocalStorageBackend } from '@pierre/ecs/modules/save';
+
+const DB_NAME = 'roguelike';
+const DB_VERSION = 1;
+const STORE_NAME = 'saves';
 
 const SAVE_KEY_PATTERN = /^roguelike_save_.+_\d+(_prev)?_tmp$/;
 
@@ -27,7 +30,7 @@ async function isIndexedDBAvailable(): Promise<boolean> {
 
 async function createStorage(): Promise<SaveStorage> {
   if (await isIndexedDBAvailable()) {
-    const backend = new IndexedDBBackend();
+    const backend = new IndexedDBBackend({ dbName: DB_NAME, dbVersion: DB_VERSION, storeName: STORE_NAME });
     await backend.open();
     return backend;
   }
