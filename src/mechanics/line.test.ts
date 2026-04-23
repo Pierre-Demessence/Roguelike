@@ -1,8 +1,7 @@
+import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 import { describe, expect, it } from 'vitest';
 
 import { createTestMap } from '@/test/helpers';
-
-import { bresenhamLine, hasLineOfSight } from './line';
 
 describe('bresenhamLine', () => {
   it('returns a single point for same start and end', () => {

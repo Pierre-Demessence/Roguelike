@@ -70,8 +70,7 @@ src/
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
 │   ├── combat.test.ts       — Combat math tests (attributeModifier, computeCombatStats, meleeAttack)
 │   ├── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
-│   ├── line.ts              — Bresenham line + hasLineOfSight (wall-aware LOS)
-│   └── line.test.ts         — Line/LOS tests (directions, symmetry, wall blocking)
+│   └── line.test.ts         — Integration tests for grid-based module Bresenham/LOS behavior against GameMap
 ├── map/                     # Map layer
 │   ├── game-map.ts          — GameMap class, dungeon generation
 │   └── test-room.ts         — generateTestRoom(): single open room for sandbox mode

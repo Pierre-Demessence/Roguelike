@@ -9,11 +9,12 @@ import type { WorldAction } from '@/types/actions';
 import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 
+import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
+
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
 import { computeCombatStats, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
-import { bresenhamLine, hasLineOfSight } from '@/mechanics/line';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 import { TileType } from '@/types';

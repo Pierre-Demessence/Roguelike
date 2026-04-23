@@ -1,5 +1,6 @@
+import type { Point } from '@pierre/ecs/modules/grid-based';
+
 import type { AoEShape } from '@/mechanics/aoe';
-import type { Point } from '@/mechanics/line';
 
 export interface TargetValidity {
   reason?: string;

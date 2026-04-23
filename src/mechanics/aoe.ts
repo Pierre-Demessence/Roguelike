@@ -1,7 +1,8 @@
-import type { GameMap } from '@/map/game-map';
-import type { Point } from '@/mechanics/line';
+import type { Point } from '@pierre/ecs/modules/grid-based';
 
-import { bresenhamLine } from '@/mechanics/line';
+import type { GameMap } from '@/map/game-map';
+
+import { bresenhamLine } from '@pierre/ecs/modules/grid-based';
 
 export type AoEShape
   = | { type: 'single' }

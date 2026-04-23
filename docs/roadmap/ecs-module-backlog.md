@@ -39,7 +39,8 @@ considered and rejected".
     - [`modules/tilemap` — deferred](#modulestilemap--deferred)
     - [`modules/pathfinding` V1 — ✅ shipped 2026-04-22](#modulespathfinding-v1---shipped-2026-04-22)
     - [`modules/pathfinding` V2 — deferred](#modulespathfinding-v2--deferred)
-    - [`modules/visibility` — deferred](#modulesvisibility--deferred)
+    - [`modules/grid-based` V1 — ✅ shipped 2026-04-23](#modulesgrid-based-v1---shipped-2026-04-23)
+    - [`modules/grid-based` V2 — deferred](#modulesgrid-based-v2--deferred)
     - [`modules/debug` — deferred](#modulesdebug--deferred)
   - [Non-goals (declined)](#non-goals-declined)
   - [Promotion triggers — summary](#promotion-triggers--summary)
@@ -532,30 +533,29 @@ millisecond on these maps.
 
 </details>
 
-### `modules/visibility` — deferred
+### `modules/grid-based` V1 — ✅ shipped 2026-04-23
 
-**Scope.** Spatial visibility primitives (line-of-sight, field-of-view)
-layered on `SpatialStructure`, predicate-driven, sibling to
-`modules/pathfinding`.
+See
+[packages/ecs/src/modules/grid-based/README.md](../../packages/ecs/src/modules/grid-based/README.md)
+and plan
+[../plans/ecs-bootstrap-top6-modules.md](../plans/ecs-bootstrap-top6-modules.md).
+
+### `modules/grid-based` V2 — deferred
+
+**Scope.** Additional visibility algorithms and masks not covered by V1:
+permissive FOV variants, directional cones, and richer visibility-state
+outputs.
 
 <details>
-<summary>Details (one consumer present)</summary>
+<summary>Details</summary>
 
-**Probable shape.** Algorithm-pluggable (Bresenham, recursive
-shadowcasting, permissive FOV, …) + `blocksSight(x,y)` predicate;
-emits a per-tile / per-cell visibility mask. Same shape as
-`modules/pathfinding` (algorithm + predicate), different concern.
+**Status.** V1 ships recursive-shadowcasting field-of-view plus
+Bresenham-based line-of-sight in `@pierre/ecs/modules/grid-based`, and
+the roguelike migrated to it.
 
-**Status.** Audit on 2026-04-21 found a recursive-shadowcasting FOV in
-`src/systems/fov.ts` (8-octant, RogueBasin algorithm) and a Bresenham
-line + `hasLineOfSight` in `src/mechanics/line.ts`. Both are pure
-algorithms with portable shape — the only coupling is to
-`map.blocksSight`. Roguelike is consumer #1; promotion blocked on
-lack of a second consumer (any game with sight cones / line-of-fire /
-stealth mechanics would qualify).
-
-**Trigger.** Second consumer needing FOV or LOS — a stealth prototype,
-a top-down shooter with cover, a tactics game with sight lines.
+**Trigger.** Second consumer needing an algorithm outside V1's shape —
+for example stealth cones, faction-shared sight masks, or permissive FOV
+tradeoffs.
 
 **Canon.** Unity NavMesh `Raycast`, Godot `RayCast2D` + `VisibleOnScreen`,
 broadly: every roguelike framework (libtcod, rot.js) ships FOV as a
@@ -663,7 +663,7 @@ When any of the below becomes true, open a plan for the matching module.
 | Asset volume exceeds Vite import comfort | `modules/asset-loader` |
 | Authored tile-grid level in any prototype | `modules/tilemap` |
 | Flow-field / many-pather prototype | `modules/pathfinding` V2 |
-| Stealth / line-of-sight prototype | `modules/visibility` |
+| Stealth / line-of-sight prototype needing non-V1 algorithms | `modules/grid-based` V2 |
 | Second debug-overlay consumer | `modules/debug` |
 
 Every promotion still runs through the engine extension rule-book

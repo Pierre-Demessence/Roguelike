@@ -1,8 +1,9 @@
 import type { GameMap } from '@/map/game-map';
 import type { TargetingConfig, TargetValidity } from '@/types/targeting';
 
+import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
+
 import { computeAffectedTiles } from '@/mechanics/aoe';
-import { bresenhamLine, hasLineOfSight } from '@/mechanics/line';
 import { autoPathOverlay, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 
 export function enterTargetingMode(config: TargetingConfig): void {

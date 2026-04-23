@@ -1,4 +1,4 @@
-import type { Point } from '@/mechanics/line';
+import type { Point } from '@pierre/ecs/modules/grid-based';
 
 import {
   BASE_THROW_RANGE,

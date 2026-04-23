@@ -1,5 +1,6 @@
+import type { Point } from '@pierre/ecs/modules/grid-based';
+
 import type { GameMap } from '@/map/game-map';
-import type { Point } from '@/mechanics/line';
 import type { ActionType } from '@/types/actions';
 import type { InventoryItemInfo } from '@/ui/store';
 

@@ -1,7 +1,8 @@
+import type { Point } from '@pierre/ecs/modules/grid-based';
+
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item-effect';
 import type { DiceDisplayMode } from '@/mechanics/dice';
-import type { Point } from '@/mechanics/line';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';
 import type { TargetingConfig } from '@/types/targeting';

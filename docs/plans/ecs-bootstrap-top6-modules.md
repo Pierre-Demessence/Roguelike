@@ -17,7 +17,7 @@ This plan is derived from:
 ## Selected Scope (Top 6)
 
 1. modules/save
-2. modules/visibility
+2. modules/grid-based (visibility slice)
 3. modules/scene-transition (minimal slice)
 4. PointerState raw viewport coordinates
 5. modules/input shared-provider ownership split
@@ -32,7 +32,7 @@ external canon instead of waiting for multiple internal consumers.
 | Item | Roadmap default | Bootstrap decision for this wave | Evidence used now | Validation after ship |
 |---|---|---|---|---|
 | modules/save | Path A or Path B | Promote now (Path B) | Full roguelike implementation plus broad engine canon | Roguelike migrates cleanly and API stays minimal |
-| modules/visibility | Path A | Promote now (Path B-style bootstrap) | Existing LOS/FOV implementation plus broad roguelike canon | Reusable predicate API with stable tests and no game-specific imports |
+| modules/grid-based (visibility slice) | Path A | Promote now (Path B-style bootstrap) | Existing LOS/FOV implementation plus broad roguelike canon | Reusable predicate API with stable tests and no game-specific imports |
 | modules/scene-transition | Path B precursor noted | Promote minimal slice now | Existing pendingTransition plus transfer behavior in roguelike | Transition queue and transfer helper migrate without semantic drift |
 | PointerState viewport coordinates | Path A | Promote now (small additive API) | Concrete card-battler pain plus stable browser semantics | Existing x and y behavior remains compatible |
 | Input shared-provider ownership split | Path A | Promote now (ownership correctness) | Known local-multiplayer and hot-swap pressure | Multiple input states can share one provider safely |
@@ -61,9 +61,9 @@ Outcome:
 - Input state lifecycle is decoupled from provider ownership.
 - Registry-backed serialization helpers are standardized.
 
-### Phase 2 — Visibility extraction (medium risk)
+### Phase 2 — Grid-based visibility extraction (medium risk)
 
-- modules/visibility
+- modules/grid-based (visibility slice)
 
 Dependencies:
 
@@ -114,7 +114,7 @@ Hard ordering:
 Soft alignment:
 
 1. PointerState coordinates and input ownership split can ship independently.
-2. modules/visibility can proceed in parallel with Phase 1 once API contract is approved.
+2. modules/grid-based visibility can proceed in parallel with Phase 1 once API contract is approved.
 3. modules/scene-transition does not require modules/save to ship first, but both must share world identity and transfer conventions.
 
 ## Effort Estimates
@@ -124,7 +124,7 @@ Soft alignment:
 | PointerState raw viewport coordinates | S | 0.5 day | Small additive API and tests |
 | Input ownership split | M | 1 day | Behavioral change in disposal semantics |
 | registryComponent helper | M | 1 to 2 days | API shape plus serialization tests |
-| modules/visibility | M | 1 to 2 days | Extract + adapt existing FOV and LOS |
+| modules/grid-based (visibility slice) | M | 1 to 2 days | Extract + adapt existing FOV and LOS |
 | modules/save | L | 3 to 5 days | Serialization API, migrations, docs |
 | modules/scene-transition | M | 1 to 2 days | Queue, apply hook, transfer helper |
 
@@ -133,13 +133,13 @@ Soft alignment:
 Assumptions:
 
 1. registryComponent V1 keeps a narrow API (definition id mapping only).
-2. modules/visibility V1 ships with LOS and one FOV algorithm, no advanced variants.
+2. modules/grid-based V1 ships with LOS and one FOV algorithm, no advanced variants.
 3. modules/save extraction reuses the current migration chain model.
 
 Contingency:
 
 1. If registryComponent exceeds 2 days due shape uncertainty, ship V1 minimal and defer advanced hooks.
-2. If modules/visibility exceeds 2 days due coupling surprises, ship LOS-only first and defer additional algorithms.
+2. If modules/grid-based visibility exceeds 2 days due coupling surprises, ship LOS-only first and defer additional algorithms.
 
 ## Implementation Checklist
 
@@ -147,7 +147,7 @@ Contingency:
 - [x] 2. Implement PointerState raw viewport coordinates with backwards-compatible behavior.
 - [x] 3. Implement shared-provider ownership split in modules/input.
 - [x] 4. Implement registryComponent helper with serializer and deserializer hooks.
-- [ ] 5. Extract modules/visibility from roguelike LOS and FOV logic.
+- [x] 5. Extract modules/grid-based visibility from roguelike LOS and FOV logic.
 - [ ] 6. Extract modules/save from roguelike world save-load and migration logic.
 - [ ] 7. Extract modules/scene-transition minimal slice (queue + apply + transfer).
 - [ ] 8. Add or update module READMEs with API examples and migration notes.
