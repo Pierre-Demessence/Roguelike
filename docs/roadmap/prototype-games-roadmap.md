@@ -9,9 +9,9 @@ assumption baked into the current roguelike, used to validate that
 
 ## Status
 
-Rungs 1–6 landed. Remaining rungs (7 three-D platformer, 8 local pong,
-9 networked pong) are backlog — pick from coverage gaps as real needs
-surface rather than working through them linearly. See
+Rungs 1–7 landed. Remaining rungs (8 local pong, 9 networked pong) are
+backlog — pick from coverage gaps as real needs surface rather than
+working through them linearly. See
 [`packages/ecs/examples/README.md`](../../packages/ecs/examples/README.md)
 for per-example links and postmortems.
 
