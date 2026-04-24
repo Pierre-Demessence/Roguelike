@@ -5,6 +5,12 @@ export interface ClassRestriction {
   mode: 'include' | 'exclude';
 }
 
+export interface WeightedStatGrowth {
+  disparity: number;
+  excludedStats: Array<keyof Attributes>;
+  pointsPerLevel: number;
+}
+
 export interface Race {
   id: string;
   name: string;
@@ -20,6 +26,7 @@ export interface Race {
   mpGrowth: number;
   playable: boolean;
   statGrowth: Partial<Record<keyof Attributes, number>>;
+  weightedStatGrowth?: Partial<WeightedStatGrowth>;
 }
 
 function isClassAllowedByRestriction(restriction: ClassRestriction, classId: string): boolean {

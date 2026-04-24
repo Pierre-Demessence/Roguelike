@@ -1,4 +1,5 @@
 import type { CombatStats } from '@/mechanics/combat';
+import type { GameEvent } from '@/types/events';
 
 import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
@@ -450,7 +451,7 @@ describe('meleeAttack', () => {
     const defender = entity(world)
       .at(1, 0)
       .renderable({ name: 'Defender' })
-      .fighter({ hp: 1, maxHp: 1 })
+      .fighter({ hp: 1, level: 5, maxHp: 1 })
       .tagged('blocker')
       .build();
 
@@ -463,6 +464,49 @@ describe('meleeAttack', () => {
     // strMod=20 + 1d4 unarmed → guaranteed kill on 1 HP
     expect(world.fighters.get(defender)!.hp).toBeLessThanOrEqual(0);
     expect(world.dead.has(defender)).toBe(true);
+    expect(world.fighters.get(attacker)!.xp).toBeGreaterThan(0);
+    vi.restoreAllMocks();
+  });
+
+  it('emits EntityDied before progression events', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({
+        attributes: { agi: 10, con: 10, dex: 30, int: 10, lck: 10, per: 10, str: 30, wil: 10 },
+        hp: 50,
+        maxHp: 50,
+      })
+      .build();
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Defender' })
+      .fighter({ hp: 1, maxHp: 1 })
+      .tagged('blocker')
+      .build();
+
+    const events = new EventBus<GameEvent>();
+    const order: string[] = [];
+    events.on('EntityDied', () => order.push('EntityDied'));
+    events.on('ExperienceGained', () => order.push('ExperienceGained'));
+    events.on('EntityLeveledUp', () => order.push('EntityLeveledUp'));
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    events.flush();
+
+    const deathIndex = order.indexOf('EntityDied');
+    const xpIndex = order.indexOf('ExperienceGained');
+    const levelIndex = order.indexOf('EntityLeveledUp');
+
+    expect(deathIndex).toBe(0);
+    expect(xpIndex).toBeGreaterThan(deathIndex);
+    if (levelIndex !== -1)
+      expect(levelIndex).toBeGreaterThan(xpIndex);
     vi.restoreAllMocks();
   });
 

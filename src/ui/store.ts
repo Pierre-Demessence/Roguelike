@@ -97,6 +97,8 @@ export interface PlayerStatus {
   totalArmor: number;
   turnNumber: number;
   wil: number;
+  xp: number;
+  xpToNextLevel: number;
   equipment: {
     amulet: EquipmentSlotInfo;
     body: EquipmentSlotInfo;
@@ -168,6 +170,8 @@ export interface EntityStatus {
   str: number;
   totalArmor: number;
   wil: number;
+  xp: number;
+  xpToNextLevel: number;
 }
 
 export const inspectedEntities = signal<Map<number, EntityStatus>>(new Map());

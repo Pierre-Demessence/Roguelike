@@ -6,6 +6,24 @@ import type { MessageLog } from '@/ui/message-log';
 type StepKind = 'crit' | 'reduction' | 'start';
 interface PipelineStep { kind: StepKind; note?: string; value: number }
 
+const ATTRIBUTE_LABELS: Record<string, string> = {
+  agi: 'AGI',
+  con: 'CON',
+  dex: 'DEX',
+  int: 'INT',
+  lck: 'LCK',
+  per: 'PER',
+  str: 'STR',
+  wil: 'WIL',
+};
+
+function formatStatGains(gains: Partial<Record<string, number>>): string {
+  const entries = Object.entries(gains)
+    .filter(([, value]) => value != null && value > 0)
+    .map(([key, value]) => `+${value!} ${ATTRIBUTE_LABELS[key] ?? key.toUpperCase()}`);
+  return entries.join(', ');
+}
+
 export function buildDamageDetail(
   hitChance: number,
   preCritDamage: number,
@@ -186,6 +204,34 @@ export function registerCombatLogListeners(bus: EventBus<GameEvent>, log: Messag
     log.add(`Descended to dungeon level ${event.newLevel}.`, {
       category: 'system',
       color: '#8df',
+      importance: 'important',
+    });
+  }));
+
+  offs.push(bus.on('ExperienceGained', (event) => {
+    if (!event.isPlayer)
+      return;
+
+    log.add(`Gained ${event.amount} XP.`, {
+      category: 'system',
+      color: '#7cf',
+      detail: `XP ${event.totalXp}/${event.xpToNextLevel} to next level`,
+      importance: 'normal',
+    });
+  }));
+
+  offs.push(bus.on('EntityLeveledUp', (event) => {
+    if (!event.isPlayer)
+      return;
+
+    const gains = formatStatGains(event.gainedStats);
+    const text = gains.length > 0
+      ? `You reached level ${event.newLevel}! ${gains}`
+      : `You reached level ${event.newLevel}!`;
+
+    log.add(text, {
+      category: 'system',
+      color: '#6f6',
       importance: 'important',
     });
   }));

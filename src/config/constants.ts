@@ -1,3 +1,5 @@
+import type { Attributes } from '@/components/fighter';
+
 export const MAP_WIDTH = 80;
 export const MAP_HEIGHT = 60;
 export const MAX_ROOMS = 20;
@@ -45,3 +47,14 @@ export const MIN_THROW_ACCURACY = 5;
 export const MAX_THROW_ACCURACY = 99;
 export const DEFAULT_THROW_DICE = 1;
 export const DEFAULT_THROW_SIDES = 2;
+
+// --- Character progression constants ---
+
+export const XP_TO_LEVEL_BASE = 100;
+export const XP_TO_LEVEL_GROWTH = 50;
+export const XP_REWARD_BASE = 25;
+export const XP_REWARD_PER_TARGET_LEVEL = 25;
+
+export const LEVEL_UP_ATTRIBUTE_POINTS = 6;
+export const LEVEL_UP_WEIGHT_DISPARITY = 1;
+export const LEVEL_UP_EXCLUDED_STATS = ['lck', 'per'] satisfies readonly (keyof Attributes)[];

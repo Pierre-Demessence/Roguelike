@@ -71,6 +71,8 @@ export function creature(input: CreatureInput): EntityTemplate {
       mp: maxMp,
       mpRegenAccum: 0,
       raceId: input.raceId,
+      statGrowthCarry: {},
+      xp: 0,
     },
     renderables: {
       name: input.name,

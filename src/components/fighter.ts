@@ -26,6 +26,8 @@ export interface Fighter {
   mp: number;
   mpRegenAccum: number;
   raceId: string;
+  statGrowthCarry: Partial<Record<keyof Attributes, number>>;
+  xp: number;
 }
 
 const ATTRIBUTE_KEYS: (keyof Attributes)[] = ['str', 'dex', 'int', 'con', 'agi', 'wil', 'per', 'lck'];
@@ -37,6 +39,18 @@ function parseAttributes(raw: unknown, label: string): Attributes {
     attrs[key] = asNumber(p[key], `${label}.${key}`);
   }
   return attrs as unknown as Attributes;
+}
+
+function parseGrowthCarry(raw: unknown, label: string): Partial<Record<keyof Attributes, number>> {
+  if (raw == null)
+    return {};
+  const p = asObject(raw, label);
+  const carry: Partial<Record<keyof Attributes, number>> = {};
+  for (const key of ATTRIBUTE_KEYS) {
+    if (p[key] != null)
+      carry[key] = asNumber(p[key], `${label}.${key}`);
+  }
+  return carry;
 }
 
 export const FighterDef: ComponentDef<Fighter> = {
@@ -58,6 +72,8 @@ export const FighterDef: ComponentDef<Fighter> = {
       mp: asNumber(p.mp, `${label}.mp`),
       mpRegenAccum: p.mpRegenAccum == null ? 0 : asNumber(p.mpRegenAccum, `${label}.mpRegenAccum`),
       raceId: asString(p.raceId, `${label}.raceId`),
+      statGrowthCarry: parseGrowthCarry(p.statGrowthCarry, `${label}.statGrowthCarry`),
+      xp: p.xp == null ? 0 : asNumber(p.xp, `${label}.xp`),
     };
   },
 };

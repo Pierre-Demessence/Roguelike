@@ -1,4 +1,5 @@
 import type { EntityId } from '@/components';
+import type { Attributes } from '@/components/fighter';
 
 export interface EntityMovedEvent {
   entityId: EntityId;
@@ -72,6 +73,26 @@ export interface LevelChangedEvent {
   type: 'LevelChanged';
 }
 
+export interface ExperienceGainedEvent {
+  amount: number;
+  entityId: EntityId;
+  entityName: string;
+  isPlayer: boolean;
+  totalXp: number;
+  type: 'ExperienceGained';
+  xpToNextLevel: number;
+}
+
+export interface EntityLeveledUpEvent {
+  entityId: EntityId;
+  entityName: string;
+  gainedStats: Partial<Record<keyof Attributes, number>>;
+  isPlayer: boolean;
+  newLevel: number;
+  previousLevel: number;
+  type: 'EntityLeveledUp';
+}
+
 export interface GoldPickedUpEvent {
   amount: number;
   entityId: EntityId;
@@ -102,6 +123,8 @@ export type GameEvent
     | DamageTakenEvent
     | AttackMissedEvent
     | EntityDiedEvent
+    | EntityLeveledUpEvent
+    | ExperienceGainedEvent
     | GoldPickedUpEvent
     | ItemPickedUpEvent
     | ItemThrownEvent

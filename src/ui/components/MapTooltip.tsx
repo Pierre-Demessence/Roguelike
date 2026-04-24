@@ -50,8 +50,8 @@ function TargetingTooltip({ mouse, tile }: { tile: { x: number; y: number }; mou
       {info.lines.length > 0 && (
         <>
           <hr class={tt.separator} />
-          {info.lines.map((line, i) => (
-            <div key={i} style={{ color: '#ccc', fontSize: '0.85em' }}>{line}</div>
+          {info.lines.map(line => (
+            <div key={line} style={{ color: '#ccc', fontSize: '0.85em' }}>{line}</div>
           ))}
         </>
       )}

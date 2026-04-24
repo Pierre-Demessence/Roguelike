@@ -67,7 +67,7 @@ describe('buildPlayerStatus', () => {
     const world = new World();
     const id = entity(world)
       .renderable({ name: 'Hero' })
-      .fighter({ gold: 42, hp: 20, maxHp: 20 })
+      .fighter({ gold: 42, hp: 20, level: 2, maxHp: 20, xp: 35 })
       .build();
 
     const status = buildPlayerStatus(world, id, {
@@ -81,6 +81,8 @@ describe('buildPlayerStatus', () => {
     expect(status!.characterName).toBe('Test Hero');
     expect(status!.dungeonLevel).toBe(3);
     expect(status!.gold).toBe(42);
+    expect(status!.xp).toBe(35);
+    expect(status!.xpToNextLevel).toBe(150);
     expect(status!.gameTime).toBeTruthy();
     expect(status!.turnNumber).toBe(7);
     expect(status!.inventoryItems).toEqual([]);

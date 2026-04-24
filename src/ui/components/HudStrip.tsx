@@ -42,6 +42,16 @@ export function HudStrip() {
         D:
         {status.dungeonLevel}
       </span>
+      <span class={styles.level}>
+        Lv:
+        {status.level}
+      </span>
+      <span class={styles.xp}>
+        XP:
+        {status.xp}
+        /
+        {status.xpToNextLevel}
+      </span>
       <span class={styles.gold}>
         $
         {status.gold}

@@ -12,6 +12,7 @@ export function CharacterPanel() {
 
   const subtitle = [
     `Lvl ${status.level}`,
+    `XP ${status.xp}/${status.xpToNextLevel}`,
     status.raceName,
     status.className,
   ].filter(Boolean).join('  ');

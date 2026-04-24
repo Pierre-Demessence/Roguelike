@@ -48,6 +48,7 @@
 
 ## Plans
 
+- [Character XP and Leveling](plans/done/character-xp-leveling.md) — completed implementation checklist for XP rewards, level-up growth, UI projection, and tests
 - [Audio Module](plans/done/audio-module.md) — completed plan for `@pierre/ecs/modules/audio` V1
 - [Top-Down Shooter Audio Demo](plans/done/top-down-shooter-audio-demo.md) — completed plan for integrating audio provider demo clips into the shooter example
 - [Render DOM Module](plans/done/render-dom-module.md) — completed plan for `@pierre/ecs/modules/render-dom` V1 extraction and validation

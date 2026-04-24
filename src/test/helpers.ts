@@ -68,6 +68,8 @@ const DEFAULT_FIGHTER: Fighter = {
   mp: 0,
   mpRegenAccum: 0,
   raceId: 'human',
+  statGrowthCarry: {},
+  xp: 0,
 };
 
 export class EntityBuilder {

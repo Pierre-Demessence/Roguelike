@@ -265,4 +265,61 @@ describe('registerCombatLogListeners', () => {
 
     finalDetach();
   });
+
+  it('logs player XP gain and level-up messages', () => {
+    const bus = new EventBus<GameEvent>();
+    const log = new MessageLog();
+
+    registerCombatLogListeners(bus, log);
+    bus.emit({
+      amount: 25,
+      entityId: 1,
+      entityName: 'Hero',
+      isPlayer: true,
+      totalXp: 25,
+      type: 'ExperienceGained',
+      xpToNextLevel: 100,
+    });
+    bus.emit({
+      entityId: 1,
+      entityName: 'Hero',
+      gainedStats: { str: 1, wil: 2 },
+      isPlayer: true,
+      newLevel: 2,
+      previousLevel: 1,
+      type: 'EntityLeveledUp',
+    });
+    bus.flush();
+
+    expect(log.messages.map(m => m.text)).toContain('Gained 25 XP.');
+    expect(log.messages.map(m => m.text)).toContain('You reached level 2! +1 STR, +2 WIL');
+  });
+
+  it('does not log non-player progression messages', () => {
+    const bus = new EventBus<GameEvent>();
+    const log = new MessageLog();
+
+    registerCombatLogListeners(bus, log);
+    bus.emit({
+      amount: 25,
+      entityId: 2,
+      entityName: 'Orc',
+      isPlayer: false,
+      totalXp: 25,
+      type: 'ExperienceGained',
+      xpToNextLevel: 100,
+    });
+    bus.emit({
+      entityId: 2,
+      entityName: 'Orc',
+      gainedStats: { str: 1 },
+      isPlayer: false,
+      newLevel: 2,
+      previousLevel: 1,
+      type: 'EntityLeveledUp',
+    });
+    bus.flush();
+
+    expect(log.messages).toHaveLength(0);
+  });
 });

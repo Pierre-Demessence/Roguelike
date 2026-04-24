@@ -621,7 +621,7 @@ describe('executeWorldAction', () => {
     it('returns missing-component without position', () => {
       const world = new World();
       const actor = world.createEntity();
-      world.fighters.set(actor, { attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 }, blocksRemaining: 0, gold: 0, hp: 10, hpRegenAccum: 0, level: 1, maxHp: 10, maxMp: 0, mp: 0, mpRegenAccum: 0, raceId: 'human' });
+      world.fighters.set(actor, { attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 }, blocksRemaining: 0, gold: 0, hp: 10, hpRegenAccum: 0, level: 1, maxHp: 10, maxMp: 0, mp: 0, mpRegenAccum: 0, raceId: 'human', statGrowthCarry: {}, xp: 0 });
       world.inventories.set(actor, { items: [] });
       addItem(world, actor);
       const ctx = makeCtx(world, actor);
@@ -837,6 +837,7 @@ describe('executeWorldAction', () => {
       const damageEvt = events.find(e => e.type === 'DamageTaken');
       expect(damageEvt).toBeDefined();
       expect(world.dead.has(target)).toBe(true);
+      expect(world.fighters.get(actor)!.xp).toBeGreaterThan(0);
       vi.restoreAllMocks();
     });
   });

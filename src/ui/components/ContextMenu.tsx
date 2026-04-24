@@ -1,6 +1,6 @@
 import type preact from 'preact';
 
-import type { ContextMenuEntry } from '@/ui/store';
+import type { ContextMenuEntry, ContextMenuState } from '@/ui/store';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
@@ -20,7 +20,6 @@ function SubmenuPanel({ children, onMouseEnter, onMouseLeave, parentRef, rowTop 
   rowTop: number;
 }) {
   const ref = useRef<HTMLUListElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
     if (!ref.current || !parentRef.current)
@@ -39,7 +38,9 @@ function SubmenuPanel({ children, onMouseEnter, onMouseLeave, parentRef, rowTop 
     if (top + rect.height > vh)
       top = Math.max(0, vh - rect.height);
 
-    setPos({ left, top });
+    ref.current.style.left = `${left}px`;
+    ref.current.style.top = `${top}px`;
+    ref.current.style.visibility = 'visible';
   }, [parentRef, rowTop]);
 
   return (
@@ -49,11 +50,7 @@ function SubmenuPanel({ children, onMouseEnter, onMouseLeave, parentRef, rowTop 
       data-context-menu
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      style={{
-        left: pos ? `${pos.left}px` : '0px',
-        top: pos ? `${pos.top}px` : '0px',
-        visibility: pos ? 'visible' : 'hidden',
-      }}
+      style={{ left: '0px', top: '0px', visibility: 'hidden' }}
     >
       {children.map(child => (
         <li key={child.label}>
@@ -72,8 +69,7 @@ function SubmenuPanel({ children, onMouseEnter, onMouseLeave, parentRef, rowTop 
   );
 }
 
-export function ContextMenu() {
-  const state = contextMenu.value;
+function ContextMenuPanel({ state }: { state: ContextMenuState }) {
   const ref = useRef<HTMLUListElement>(null);
   const [activeGroup, setActiveGroup] = useState<number | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,7 +88,7 @@ export function ContextMenu() {
   }, [cancelClose]);
 
   useLayoutEffect(() => {
-    if (!ref.current || !state)
+    if (!ref.current)
       return;
     const rect = ref.current.getBoundingClientRect();
     const pos = computeTooltipPosition(state.clientX, state.clientY, rect.width, rect.height);
@@ -102,11 +98,6 @@ export function ContextMenu() {
   });
 
   useEffect(() => {
-    if (!state) {
-      setActiveGroup(null);
-      return;
-    }
-
     function onMouseDown(e: MouseEvent) {
       if (ref.current?.contains(e.target as Node))
         return;
@@ -129,9 +120,6 @@ export function ContextMenu() {
   }, [state]);
 
   useEffect(() => () => cancelClose(), [cancelClose]);
-
-  if (!state)
-    return null;
 
   return (
     <ul
@@ -204,4 +192,12 @@ export function ContextMenu() {
       })}
     </ul>
   );
+}
+
+export function ContextMenu() {
+  const state = contextMenu.value;
+  if (!state)
+    return null;
+
+  return <ContextMenuPanel state={state} />;
 }

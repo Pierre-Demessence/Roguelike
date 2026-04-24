@@ -14,6 +14,7 @@
 | Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), dual wield, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping |
 | Material × Base Type system | ✅ | 22 base types × 6 materials (wood, cloth, bone, leather, iron, steel); compatibility matrix; procedural item generation; stats computed from base type + material modifiers; shields are block-only |
 | Attributes | ✅ | 8 stats (STR/DEX/INT/CON/AGI/WIL/PER/LCK) with modifier = stat - 10 |
+| Character XP & leveling | ✅ | All fighters gain XP from kills, level up with threshold scaling, and gain per-level stats via explicit `statGrowth` or weighted `baseStats` fallback with disparity + excluded stats |
 | HP & MP bars | ✅ | Visual HP + MP display in HUD |
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |

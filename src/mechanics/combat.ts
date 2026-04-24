@@ -26,6 +26,7 @@ import { spawnGoldDrop } from '@/game/entity';
 import { getCarryCapacity, getEncumbranceInfo, getTotalWeight } from '@/mechanics/weight';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
+import { awardKillExperience } from './progression';
 
 export function computeRegenRates(
   raceId: string,
@@ -331,7 +332,7 @@ function performSingleAttack(
   });
 
   if (defFighter.hp <= 0) {
-    kill(world, events, defenderId, attackerId);
+    killEntity(world, events, defenderId, attackerId);
   }
 }
 
@@ -347,7 +348,10 @@ function getWeaponName(world: World, entityId: EntityId): string | undefined {
   return undefined;
 }
 
-function kill(world: World, events: EventBus<GameEvent>, entityId: EntityId, killerId: EntityId): void {
+export function killEntity(world: World, events: EventBus<GameEvent>, entityId: EntityId, killerId: EntityId): void {
+  if (world.dead.has(entityId))
+    return;
+
   const isPlayer = world.players.has(entityId);
   const renderable = world.renderables.get(entityId)!;
   const name = renderable.name;
@@ -370,6 +374,7 @@ function kill(world: World, events: EventBus<GameEvent>, entityId: EntityId, kil
   }
 
   events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
+  awardKillExperience(world, events, killerId, entityId);
 }
 
 export function resetBlocksForTurn(world: World, entityId: EntityId): void {

@@ -33,7 +33,7 @@ src/
 ├── components/              # ECS component types (1 file = 1 component + ComponentDef + serialization)
 │   ├── ai.ts                — AI component (basic, confused; canMove/canAttack behavior flags) + AIDef
 │   ├── equipment.ts         — EquipmentSlot, WeaponStats, ArmorStats, Equippable + EquippableDef
-│   ├── fighter.ts           — Attributes (STR/DEX/INT/CON/AGI/WIL/PER/LCK), Fighter component + FighterDef
+│   ├── fighter.ts           — Attributes (STR/DEX/INT/CON/AGI/WIL/PER/LCK), Fighter component (level/xp/stat-growth carry) + FighterDef
 │   ├── inventory.ts         — Inventory (items list) + InventoryDef, Equipment (slot map) + EquipmentDef
 │   ├── item-info.ts         — ItemInfo (category, description) + ItemInfoDef — universal item marker
 │   ├── item-effect.ts       — UsableItem, ItemEffect + UsableItemDef — consumable use-effects
@@ -44,7 +44,7 @@ src/
 ├── types/                   # Non-component shared types
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
 │   ├── class.ts             — GameClass interface
-│   ├── events.ts            — GameEvent discriminated union (7 event interfaces)
+│   ├── events.ts            — GameEvent discriminated union (combat, loot, dungeon-level, XP, and level-up event interfaces)
 │   ├── material.ts          — BaseType, Material, ItemCategory interfaces; isMaterialCompatible, computeDisplayName
 │   ├── race.ts              — Race, ClassRestriction interfaces; isClassAllowed, requiresClass, getValidClassIds
 │   ├── system.ts            — System interface, TurnContext, GameState type
@@ -70,6 +70,8 @@ src/
 │   ├── combat.ts            — Dice-based melee attack resolution, combat stats
 │   ├── combat.test.ts       — Combat math tests (attributeModifier, computeCombatStats, meleeAttack)
 │   ├── dice.ts              — Dice utilities (rollDice, roll1d20, attributeModifier)
+│   ├── progression.ts       — XP rewards, thresholds, level-up stat growth (explicit + weighted fallback)
+│   ├── progression.test.ts  — Progression tests (XP math, weighted/exact growth, kill XP flow)
 │   └── line.test.ts         — Integration tests for grid-based module Bresenham/LOS behavior against GameMap
 ├── map/                     # Map layer
 │   ├── game-map.ts          — GameMap class, dungeon generation

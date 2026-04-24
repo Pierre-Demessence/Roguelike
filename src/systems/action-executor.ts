@@ -13,7 +13,7 @@ import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 
 import { EquipmentSlot as ES } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
-import { computeCombatStats, meleeAttack, resolveAttack } from '@/mechanics/combat';
+import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
@@ -495,14 +495,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
 
       // Check death BEFORE potion — impact damage can kill even if potion would heal
       if (defFighter.hp <= 0 && !ctx.world.dead.has(targetEntityId)) {
-        ctx.world.dead.add(targetEntityId);
-        ctx.events.emit({
-          name: defName,
-          entityId: targetEntityId,
-          isPlayer: ctx.world.players.has(targetEntityId),
-          killerId: ctx.entityId,
-          type: 'EntityDied',
-        });
+        killEntity(ctx.world, ctx.events, targetEntityId, ctx.entityId);
       }
 
       // Apply potion effect on hit (only if target survived impact)

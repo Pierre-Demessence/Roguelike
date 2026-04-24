@@ -11,6 +11,7 @@ import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
+import { xpRequiredForNextLevel } from '@/mechanics/progression';
 import { getCarryCapacity, getEncumbranceTier, getTotalWeight } from '@/mechanics/weight';
 import { logMessages, playerStatus } from '@/ui/store';
 
@@ -105,6 +106,8 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
     str: fighter.attributes.str,
     totalArmor: stats.totalArmor,
     wil: fighter.attributes.wil,
+    xp: fighter.xp,
+    xpToNextLevel: xpRequiredForNextLevel(fighter.level),
   };
 }
 

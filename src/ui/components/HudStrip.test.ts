@@ -62,6 +62,8 @@ function makeStatus(overrides: Partial<PlayerStatus> = {}): PlayerStatus {
     totalArmor: 0,
     turnNumber: 42,
     wil: 10,
+    xp: 25,
+    xpToNextLevel: 100,
     equipment: {
       amulet: { name: null, entityId: null, fgColor: null, glyph: null },
       body: { name: null, entityId: null, fgColor: null, glyph: null },
@@ -95,5 +97,6 @@ describe('hudStrip', () => {
     expect(vnode).not.toBeNull();
     const text = extractText(vnode);
     expect(text).toContain('T:42');
+    expect(text).toContain('XP:25/100');
   });
 });
