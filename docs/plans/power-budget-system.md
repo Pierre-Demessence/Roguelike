@@ -81,23 +81,48 @@ in-game.
 
 ### Step 2: Calibration & dev overlay
 
-- [ ] Add `D_0` and `growth(floor)` in
-      `src/mechanics/power/difficulty.ts`. `growth` linear with small
-      super-linear bend.
-- [ ] Implement `pStartingPlayerForCombo(raceId, classId)` — computes
-      `P` for a fresh level-1 character of that combo.
-- [ ] Compute `D_0 = α · avg(P_starting_player_combos)` at boot;
-      surface the per-combo values as a debug log so equipower
-      regressions are visible.
-- [ ] Add a dev overlay panel (gated behind a debug flag) showing:
-      `P(player)`, `P(floor enemies)`, `P(floor loot)`,
-      `P(floor hazards)`, `D(floor)`, sub-budget shares.
-- [ ] Unit tests for `D(floor)` monotonicity and `D_0` calibration.
-- [ ] Document the dev overlay flag in `docs/agent/README.md`.
+**Step 2a — calibration math (shipped)**
 
-**Gate:** overlay shows sensible values for floor 1; per-combo
-starting `P` values are within ±10 % of each other (or balance
-issue is flagged loudly).
+- [x] Add `growth(floor)`, `D(floor, D_0)`, and `subBudgets(D)` in
+      `src/mechanics/power/difficulty.ts`. `growth` linear with a small
+      super-linear bend; `growth(1) === 0` so floor 1 anchors exactly
+      on `D_0`.
+- [x] Implement `pStartingPlayerForCombo(race, gameClass)` — pure,
+      no entity spawn; sums `pBaseRace` + `pAttrsDelta` (zero for
+      unmodified starts) + `Σ pBaseTypeMaterial(loadout)`.
+- [x] Implement `enumerateStartingCombos()` (playable races × allowed
+      classes) and `calibrateD0(alpha)` returning `{ D_0, mean, min,
+      max, spread, combos }`. The `spread` field is the equipower-at-
+      level-1 diagnostic.
+- [x] Unit tests: `growth(1) === 0`, `D` strictly monotonic on
+      `[1, 50]`, `BUDGET_SHARES` sum to 1, `subBudgets` partitions,
+      `D_0 = alpha * mean`, `D_0` scales linearly with alpha,
+      every loaded combo yields finite positive `P`,
+      `enumerateStartingCombos` honors `playable` flag and
+      `classRestriction`. (18 tests, all passing.)
+
+**Calibration finding (loud):** initial spread across 9 starting
+combos is **46 %** (warrior 34.4, rogue 25.0, mage 22.5 — same shape
+across all three races). Mages start ~35 % below warriors. Gate
+("≤ 20 %") fails as designed; closing this is step 6's job (tune
+starting equipment, or accept and rebalance via class power).
+
+**Step 2b — dev overlay (pending)**
+
+- [ ] Add a dev overlay panel (closed by default, `import.meta.env.DEV`
+      gated) showing: `P(player)`, `P(floor enemies)`, `P(floor loot)`,
+      `P(floor hazards)`, `D(floor)`, sub-budget shares, starting-
+      combo spread.
+- [ ] Add `pFighterFromEntity(world, eid)` helper so live entity `P`
+      can be summed without re-deriving stats.
+- [ ] Hook calibration into game boot (compute `D_0` once after
+      content loader runs; expose via store signal).
+- [ ] Document the dev overlay key binding in `docs/agent/README.md`.
+
+**Gate (2a):** all calibration tests pass; spread is surfaced as a
+test warning when > 20 % so regressions are visible.
+
+**Gate (2b):** overlay shows sensible values for floor 1.
 
 ### Step 3: Range gating
 
