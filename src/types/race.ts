@@ -25,6 +25,13 @@ export interface Race {
   hpGrowth: number;
   mpGrowth: number;
   playable: boolean;
+  /**
+   * Optional power adjustment for racial traits that can't be priced via
+   * stat arithmetic (e.g. Troll regen beyond baseHpRegen, Elf darkvision,
+   * innate resistances). Defaults to 0.
+   * See docs/gamedesign/power-budget.md §1.4.
+   */
+  powerModifier?: number;
   statGrowth: Partial<Record<keyof Attributes, number>>;
   weightedStatGrowth?: Partial<WeightedStatGrowth>;
 }

@@ -78,6 +78,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | **Enemy item pickup** | **Enemies can spend a turn picking up items from the floor, same action economy as the player. AI decides when picking up is worthwhile vs. continuing to fight or chase.** | **Short** |
 | **Enemy inventory & equipping** | **Enemies maintain a live inventory and can spend a turn equipping a picked-up item (same rules as player). AI evaluates whether a found item is an upgrade. Complements the spawn-time "Enemy equipment system" with runtime gear management.** | **Short** |
 | **Faction system** | **Entities belong to factions (e.g. undead, goblinoid, beast, demon, player). Factions have a hostility matrix defining relationships (hostile, neutral, allied). Not all enemies ally against the player — rival factions fight each other. Neutral creatures (animals, golems) only attack if provoked. Player faction interactions TBD (reputation, disguises, ally NPCs). Enables emergent multi-sided combat encounters.** | **Mid** |
+| **Group / pack spawning** | **Author group templates ("pack of wolves", "goblin raid", "wolf pack + alpha") with a roster, relative level/power ratios between members, and optional group-discount. Engine picks individual and group templates from the same pool against the enemy budget. Sibling system to the power-budget generator — see `docs/gamedesign/power-budget.md` §5.4.** | **Mid** |
 
 ## Content & Worldbuilding
 

@@ -1,0 +1,211 @@
+# Plan: Power Budget & Difficulty-Driven Generation
+
+## Summary
+
+Implement the systems described in [docs/gamedesign/power-budget.md](../gamedesign/power-budget.md):
+a single stat-derived power scalar `P` used to score every entity, item,
+ability, and trap; a depth-based difficulty `D(floor)` that is itself a
+budget; range-gated content (`minD/maxD/weight`); and budget-driven
+generation for items and equipped enemies.
+
+This plan tracks the 6-step build order from the design doc. Each step
+is independently shippable and produces a small, reviewable commit.
+
+## Requirements (EARS)
+
+- THE SYSTEM SHALL compute `P` for any entity, item, ability, or trap
+  as a pure function of its stat vector and optional `powerModifier`.
+- WHEN content data is loaded, THE SYSTEM SHALL accept a per-stat
+  weight table as the single source of truth for `P`.
+- WHEN computing `P` for an entity, THE SYSTEM SHALL subtract the
+  entity's race baseline from its attributes to avoid double-counting.
+- THE SYSTEM SHALL derive `D(floor)` from a depth growth function
+  with `D_0 = α · P(starting_player)` calibrated from character
+  creation, not from a hand-set constant.
+- THE SYSTEM SHALL split each floor's `D` into enemy / loot / hazard
+  sub-budgets with designer-tunable shares.
+- WHEN populating a floor, THE SYSTEM SHALL filter content by its
+  declared `[minD, maxD]` range and pick weighted by `weight` and
+  fit-to-remaining-budget.
+- WHEN spawning an enemy, THE SYSTEM SHALL cap its individual `P`
+  relative to the floor's expected player power band (encounter-shape
+  cap §5.2), unless the entity carries an `eliteOrBoss` flag.
+- WHEN equipping an enemy, THE SYSTEM SHALL allocate equipment slots
+  from a per-enemy slice of the enemy budget, reusing the same item
+  generator as floor loot.
+- WHEN an equipped enemy dies, THE SYSTEM SHALL drop all equipped
+  items (inventory dropping is already covered for the player).
+- THE SYSTEM SHALL expose `P(player)`, `P(floor contents)`, and
+  `D(floor)` in a dev overlay for tuning.
+
+## Build Order
+
+### Step 1: Stat-weight scaffolding & pure `P` functions
+
+- [x] Add a `STAT_WEIGHTS` table in a new `src/mechanics/power/weights.ts`
+      with entries for combat attributes (equal weight), PER/LCK
+      (separate), and combat-derived stats (armor, evasion, accuracy,
+      damage, block). `weight_weight = 0`.
+- [x] Add optional `powerModifier?: number` field to relevant content
+      data shapes (base types, materials, races). Enchantments,
+      abilities, and traps don't have authored data yet — their
+      `powerModifier` field will be added when those features land.
+- [x] Implement per-shape stat-weighted sums (`pWeapon`, `pArmor`,
+      `pShield`) in `src/mechanics/power/p.ts`. Generic `pStats` is
+      realized as the union of these — `Equippable` has typed
+      sub-shapes, not a flat stat vector.
+- [x] Implement `pEquippable(eq, powerModifier?, enchantPowers?)` —
+      sums per-shape stat power + `powerModifier` + enchant
+      contributions. `enchantPowers` is the forward-compat hook for
+      step 4 (no Enchantment data structure yet).
+- [x] Implement `pBaseTypeMaterial(baseType, material)` — scores a
+      candidate `(BaseType, Material)` pair without instantiating an
+      Equippable. Used by step 4 item generation.
+- [x] Implement `pFighter(inputs)` — race base + attribute delta +
+      class (currently 0, marked TODO) + equipped items + abilities.
+      Stays pure: caller resolves equipment/race lookups.
+- [x] Implement `pBaseRace(race, level)` over racial HP/MP/regen and
+      growth. Baseline attributes are NOT counted here — they're
+      priced via `pAttrsDelta` against the race baseline.
+- [x] Add `pAttrsDelta(attrs, race)` helper that subtracts race
+      baselines from attributes.
+- [x] Unit tests in `src/mechanics/power/p.test.ts` covering: a
+      "default" goblin pays 0 attribute delta; a min-maxed goblin
+      pays > 0; Flaming Iron Long Sword +3 composes stats +
+      powerModifier + enchants correctly; cursed enchant produces
+      negative contribution; player–enemy `P` symmetry.
+- [x] No call sites yet — system is dormant.
+
+**Gate:** all tests pass, `npm run build` clean, no behavior change
+in-game.
+
+### Step 2: Calibration & dev overlay
+
+- [ ] Add `D_0` and `growth(floor)` in
+      `src/mechanics/power/difficulty.ts`. `growth` linear with small
+      super-linear bend.
+- [ ] Implement `pStartingPlayerForCombo(raceId, classId)` — computes
+      `P` for a fresh level-1 character of that combo.
+- [ ] Compute `D_0 = α · avg(P_starting_player_combos)` at boot;
+      surface the per-combo values as a debug log so equipower
+      regressions are visible.
+- [ ] Add a dev overlay panel (gated behind a debug flag) showing:
+      `P(player)`, `P(floor enemies)`, `P(floor loot)`,
+      `P(floor hazards)`, `D(floor)`, sub-budget shares.
+- [ ] Unit tests for `D(floor)` monotonicity and `D_0` calibration.
+- [ ] Document the dev overlay flag in `docs/agent/README.md`.
+
+**Gate:** overlay shows sensible values for floor 1; per-combo
+starting `P` values are within ±10 % of each other (or balance
+issue is flagged loudly).
+
+### Step 3: Range gating
+
+- [ ] Add `minD`, `maxD`, `weight`, optional `themes` fields to:
+      base types, materials, enchantments, races (used for enemy
+      templates), enemy templates, traps, unique items.
+- [ ] Backfill values on existing content so the current spawn
+      behavior is approximately preserved (calibrate to current
+      floor values).
+- [ ] Implement `poolForFloor(allContent, D, theme?)` filtering helper.
+- [ ] Unit tests: poolForFloor honors min/max/theme, weights are
+      positive, expired content disappears.
+- [ ] Switch the existing enemy/loot spawn tables to call
+      `poolForFloor` (still using the old picker, just with a
+      filtered pool).
+
+**Gate:** existing playthroughs feel ~unchanged; goblin templates
+disappear when `D > maxD(goblin)`.
+
+### Step 4: Smart item generation
+
+- [ ] Implement `generateItem(slotOrCategory, targetP, floorD)` in
+      `src/mechanics/power/item-gen.ts` per design §4.3:
+      pick base type fitting target; pick compatible material; spend
+      slack across enhancement and named enchants; cursed branch
+      uses negative-power enchants.
+- [ ] Unit tests: generated items match target ±caps; cursed branch
+      produces negative-`P` enchants while keeping net `P` near
+      target; high-target rolls bias toward higher base types and
+      stronger enchants; low-target rolls produce simple gear.
+- [ ] Switch loot rolls (chests, floor drops) to call
+      `generateItem(slot, slice_of_loot_budget, D)`.
+- [ ] Authored loot tables (boss guaranteed drops, quest rewards)
+      remain — they're charged against the loot budget without
+      generation.
+
+**Gate:** loot quality scales smoothly with depth in a fresh run;
+no obvious power cliffs at floor boundaries.
+
+### Step 5: Enemy equipment + budget-driven spawns
+
+- [ ] Implement the enemy spawn bin-packer per design §4.1:
+      `spawnEnemiesForFloor(D_enemy, pool, playerBand)`.
+- [ ] Enforce the §5.2 per-entity cap
+      `P_entity_max = k_hard · playerBand`, with `eliteOrBoss`
+      escape flag on templates.
+- [ ] Implement `equipEnemy(enemy, equipBudget, floorD)` per §4.2:
+      allocate slots, call `generateItem` per slot, drop on death.
+- [ ] Allocate per-enemy equipment slice proportional to template
+      base `P` (stronger templates get bigger gear slices).
+- [ ] Switch the floor populator to use the bin-packer; remove the
+      old hard-coded enemy spawn lists (or keep them as a fallback
+      behind a debug flag for comparison).
+- [ ] Drop-on-death already exists for player; verify enemy drop
+      path includes all equipped slots.
+- [ ] Tests: encounter cap is honored; equipment fits target ±caps;
+      bin-packer terminates with budget remainder ≤ minimum
+      affordable template; elite flag bypasses the cap.
+
+**Gate:** floor-1 plays similarly to current; floor-10 shows
+equipped enemies (an iron-helm orc drops the iron helm); a deep
+floor mixes gear-laden mooks with rare elites.
+
+### Step 6: Tuning pass
+
+- [ ] Playtest floor 1 → 5 → 10 → 20.
+- [ ] Adjust `STAT_WEIGHTS` entries against playtest feedback.
+- [ ] Adjust `powerModifier` values for outliers.
+- [ ] Adjust enemy/loot/hazard share splits.
+- [ ] Adjust `α` (floor 1 vs starting player) and `growth` curve.
+- [ ] Document final tuning rationale as a brief retrospective in
+      this plan file before moving it to `done/`.
+
+**Gate:** difficulty curve feels right per playtest; no single
+floor is trivially easy or impossibly hard relative to its
+neighbors.
+
+## Out of Scope (this plan)
+
+- **Group spawning** (§5.4 of the design doc) — sibling follow-up,
+  separate plan.
+- **Negative-P floor decision** (§5.3) — defer until cursed items
+  are implemented.
+- **Per-room budget granularity** — design says per-floor for now.
+- **Per-stat non-linear curves** — added only if linearity proves
+  insufficient during step 6 tuning.
+- **Player auto-scaling** — explicitly rejected by design (§5.1).
+- **Faction system** — orthogonal feature, separate plan.
+
+## Risk & Mitigation
+
+- **Risk:** stat weights are hard to calibrate and bad weights
+  produce nonsense everywhere.
+  **Mitigation:** the dev overlay (step 2) makes mispricing visible
+  before it ships; step 3 backfills values to preserve current
+  behavior so we don't ship a broken first commit.
+
+- **Risk:** generated loot/enemies feel samey because `P` only
+  prices outcomes, not flavor.
+  **Mitigation:** themes (§3.1), `minD/maxD` ranges, and unique
+  items (§4.4) provide flavor variation orthogonal to `P`.
+
+- **Risk:** the bin-packer overshoots in degenerate cases.
+  **Mitigation:** ±15 % overshoot tolerance + per-entity cap; tests
+  cover degenerate budgets (very low D, very high D).
+
+- **Risk:** dropping all enemy gear floods the player with loot.
+  **Mitigation:** the loot budget is *separate* from enemy gear;
+  enemy gear is balanced to be the same total `P` whether it drops
+  off the enemy or appears in a chest. The volume of items rises
+  but their average `P` is controlled.

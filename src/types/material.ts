@@ -23,6 +23,12 @@ export interface BaseType {
   glyph: string;
   materials: string[];
   maxBlocksPerTurn?: number;
+  /**
+   * Optional power adjustment for properties that can't be priced via
+   * stat arithmetic (e.g. unique base-type traits). Defaults to 0.
+   * See docs/gamedesign/power-budget.md §1.2.
+   */
+  powerModifier?: number;
   slot: EquipmentSlot;
   twoHanded?: boolean;
   weight: number;
@@ -37,6 +43,12 @@ export interface Material {
   damageMod?: number;
   evMod?: number;
   fgColor: string;
+  /**
+   * Optional power adjustment for material properties that can't be
+   * priced via stat arithmetic (e.g. silver → +vs undead, mithril →
+   * lightweight). Defaults to 0. See docs/gamedesign/power-budget.md §1.2.
+   */
+  powerModifier?: number;
   weightMod: number;
 }
 
