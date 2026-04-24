@@ -29,7 +29,8 @@ considered and rejected".
   - [3D siblings — speculative](#3d-siblings--speculative)
   - [Rigid-body physics — speculative](#rigid-body-physics--speculative)
   - [Standard engine modules](#standard-engine-modules)
-    - [`modules/audio` — deferred](#modulesaudio--deferred)
+    - [`modules/audio` V1 — ✅ shipped 2026-04-23](#modulesaudio-v1---shipped-2026-04-23)
+    - [`modules/audio` V2 — deferred](#modulesaudio-v2--deferred)
     - [`modules/animation` — deferred](#modulesanimation--deferred)
     - [`modules/particles` — deferred](#modulesparticles--deferred)
     - [`modules/ui` — speculative](#modulesui--speculative)
@@ -294,25 +295,29 @@ Every mature engine eventually ships these. Listed with scope sketches
 so "what would this even look like" is not a greenfield question when
 the time comes.
 
-### `modules/audio` — deferred
+### `modules/audio` V1 — ✅ shipped 2026-04-23
 
-**Scope.** `AudioProvider` interface with `WebAudioProvider` default,
-`AudioSourceDef` / `AudioListenerDef` components, and a one-shot
-playback system tied to events.
+See
+[packages/ecs/src/modules/audio/README.md](../../packages/ecs/src/modules/audio/README.md)
+and plan
+[../plans/done/audio-module.md](../plans/done/audio-module.md).
+
+### `modules/audio` V2 — deferred
+
+**Scope.** Audio features deliberately excluded from V1: spatial
+listener modeling, event adapters for bus-driven one-shots, and clip
+loading orchestration with `modules/asset-loader`.
 
 <details>
 <summary>Details</summary>
 
-**Probable shape.** Interface `AudioProvider` with `play(id, opts?)`,
-`stop(handle)`, `setVolume(channel, v)`. Components:
-`AudioSourceDef { clipId, volume?, loop? }`, `AudioListenerDef { }`
-(for spatial audio — optional). Systems: `makeAudioSystem` fires
-one-shots in response to events, ties `AudioSourceDef` entities to
-handles. Tick-agnostic — uses raw timestamps, not logic ticks.
+**Status.** V1 now ships reusable primitives in
+`@pierre/ecs/modules/audio`: `AudioSourceDef`, `AudioQueue`,
+`makeAudioSystem`, and `WebAudioProvider` with channel volume control.
 
-**Trigger.** First prototype or roguelike feature that ships with sound.
-All three current prototypes are silent; the roguelike has no audio
-pipeline.
+**Trigger.** A second consumer needs listener-aware playback or shared
+event wiring conventions, OR asset loading lands and two apps need the
+same clip-binding flow.
 
 **Canon.** Unity `AudioSource` / `AudioListener`, Godot `AudioStream*`,
 Phaser `SoundManager`, Bevy `bevy_audio`.
@@ -676,7 +681,7 @@ When any of the below becomes true, open a plan for the matching module.
 | Asset-loader lands + sprite-rendering prototype | `RenderableDef` sprite/texture variant (V3) |
 | 3D prototype scoped | All 3D sibling modules |
 | Stacking / ragdoll / vehicle prototype | Rigid-body physics |
-| First prototype with sound | `modules/audio` |
+| Spatialized playback or shared bus-driven audio events in a second consumer | `modules/audio` V2 |
 | Sprite animation or tween in any prototype | `modules/animation` |
 | Second prototype with FX bursts | `modules/particles` |
 | Second app with multiple runtime worlds and full scene stack needs | `modules/scene` V2 |
