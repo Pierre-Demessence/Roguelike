@@ -40,7 +40,8 @@ considered and rejected".
     - [`modules/scene` V2 — deferred](#modulesscene-v2--deferred)
     - [`modules/save` V1 — ✅ shipped 2026-04-23](#modulessave-v1---shipped-2026-04-23)
     - [`modules/save` V2 — deferred](#modulessave-v2--deferred)
-    - [`modules/asset-loader` — deferred](#modulesasset-loader--deferred)
+    - [`modules/asset-loader` V1 — ✅ shipped 2026-04-24](#modulesasset-loader-v1---shipped-2026-04-24)
+    - [`modules/asset-loader` V2 — deferred](#modulesasset-loader-v2--deferred)
     - [`modules/tilemap` — deferred](#modulestilemap--deferred)
     - [`modules/pathfinding` V1 — ✅ shipped 2026-04-22](#modulespathfinding-v1---shipped-2026-04-22)
     - [`modules/pathfinding` V2 — deferred](#modulespathfinding-v2--deferred)
@@ -485,24 +486,32 @@ serialization.
 
 </details>
 
-### `modules/asset-loader` — deferred
+### `modules/asset-loader` V1 — ✅ shipped 2026-04-24
 
-**Scope.** Async loader for textures / audio / JSON / fonts with
-progress tracking, typed handles, and a URL-keyed cache.
+See
+[packages/ecs/src/modules/asset-loader/README.md](../../packages/ecs/src/modules/asset-loader/README.md)
+and plan
+[../plans/done/asset-loader-module.md](../plans/done/asset-loader-module.md).
+
+### `modules/asset-loader` V2 — deferred
+
+**Scope.** Higher-level workflows intentionally excluded from V1:
+manifest grouping, weighted per-byte progress, and optional dev-time
+hot reload hooks.
 
 <details>
 <summary>Details</summary>
 
-**Probable shape.** Async loader with progress tracking
-(`onProgress(loaded, total)`), handles (`AssetHandle<T>`), a cache
-keyed by URL. Optional: hot reload in dev.
+**Status.** V1 now ships `AssetLoader` with typed handles for image,
+audio-buffer, json, text, array-buffer, and font-face loading, plus
+URL-keyed cache, in-flight dedupe, and batch progress callbacks.
+Top-down-shooter migrated from ad-hoc audio fetch/decode caching to
+this module.
 
-**Trigger.** A game that ships more than a handful of assets — today
-everything is bundled via Vite imports which is fine for small
-prototypes. A game with variable-content levels (downloadable packs,
-mod support) flips this urgent.
+**Trigger.** A second consumer needing grouped manifests, byte-level
+progress semantics, or automatic dev-time asset refresh.
 
-**Canon.** Unity `AddressableAssets`, Godot `ResourceLoader`, Phaser
+**Canon.** Unity `Addressables`, Godot `ResourceLoader`, Phaser
 `LoaderPlugin`, Bevy `AssetServer`.
 
 </details>
