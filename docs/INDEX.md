@@ -28,6 +28,8 @@
   - [Decision Log](gamedesign/combat/decisions.md) — resolved design questions with rationale
 - [Race & Class System](gamedesign/race-class.md) — race/class axes, compatibility, stat derivation
 - [Material × Base Type System](gamedesign/material-system.md) — item decomposition, stat computation
+- [Power Budget & Difficulty Scaling](gamedesign/power-budget.md) — unified `P` scoring, floor budgets, range-gated generation
+- [Enhancement and Enchantment System](gamedesign/enhancement-enchantment-system.md) — `+N` item refinement and named magical modifiers
 - [AI Behavior System](gamedesign/research/ai-behaviors.md) — architecture options, behavior catalog, creature personalities
 
 ### Research
@@ -48,6 +50,7 @@
 
 ## Plans
 
+- [Enhancement and Enchantment System](plans/done/enhancement-enchantment-system.md) — completed plan for `+N` equipment refinement, named enchantments, and budget-aware generation
 - [Character XP and Leveling](plans/done/character-xp-leveling.md) — completed implementation checklist for XP rewards, level-up growth, UI projection, and tests
 - [Audio Module](plans/done/audio-module.md) — completed plan for `@pierre/ecs/modules/audio` V1
 - [Top-Down Shooter Audio Demo](plans/done/top-down-shooter-audio-demo.md) — completed plan for integrating audio provider demo clips into the shooter example

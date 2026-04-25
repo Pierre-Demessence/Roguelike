@@ -5,7 +5,7 @@ import { getAllBaseTypes, getAllMaterials } from '@/content/registry';
 import { pBaseTypeMaterial } from '@/mechanics/power/p';
 import { isMaterialCompatible } from '@/types/material';
 
-import { generateItemBase } from './item-gen';
+import { generateItem, generateItemBase, maxEnhancementForFloor } from './item-gen';
 
 import '@/content/loader';
 
@@ -171,5 +171,70 @@ describe('generateitembase', () => {
       return xs.reduce((s, x) => s + (x - m) ** 2, 0) / xs.length;
     };
     expect(variance(tightPs)).toBeLessThan(variance(loosePs));
+  });
+});
+
+describe('generateitem', () => {
+  it('depth-caps generated enhancement levels', () => {
+    expect(maxEnhancementForFloor(1)).toBe(1);
+    expect(maxEnhancementForFloor(5)).toBe(3);
+    expect(maxEnhancementForFloor(18)).toBe(9);
+  });
+
+  it('is deterministic given a seeded rng', () => {
+    const a = generateItem({ floorD: 1, rng: rngFromSeed(321), slot: EquipmentSlot.MainHand, targetP: 40 });
+    const b = generateItem({ floorD: 1, rng: rngFromSeed(321), slot: EquipmentSlot.MainHand, targetP: 40 });
+    expect(a).toEqual(b);
+  });
+
+  it('can produce enhancement candidates when target power is high', () => {
+    let sawEnhancement = false;
+    for (let seed = 1; seed <= 100; seed++) {
+      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 70 });
+      expect(pick?.enhancement ?? 0).toBeLessThanOrEqual(maxEnhancementForFloor(1));
+      if ((pick?.enhancement ?? 0) > 0) {
+        sawEnhancement = true;
+        break;
+      }
+    }
+    expect(sawEnhancement).toBe(true);
+  });
+
+  it('can produce named enchantments from the gated pool', () => {
+    let sawEnchantment = false;
+    for (let seed = 1; seed <= 100; seed++) {
+      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Ring1, targetP: 1 });
+      if ((pick?.enchantmentIds.length ?? 0) > 0) {
+        sawEnchantment = true;
+        break;
+      }
+    }
+    expect(sawEnchantment).toBe(true);
+  });
+
+  it('keeps generated mid-floor enhancements under the depth cap', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const pick = generateItem({ floorD: 5, rng: rngFromSeed(seed), targetP: 100 });
+      expect(pick?.enhancement ?? 0).toBeLessThanOrEqual(maxEnhancementForFloor(5));
+    }
+  });
+
+  it('can produce Bulky as a curse tradeoff for equipment with stats', () => {
+    let sawBulky = false;
+    for (let seed = 1; seed <= 300; seed++) {
+      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 20 });
+      if (pick?.enchantmentIds.includes('bulky')) {
+        sawBulky = true;
+        break;
+      }
+    }
+    expect(sawBulky).toBe(true);
+  });
+
+  it('does not generate enhancements for accessories', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Ring1, targetP: 50 });
+      expect(pick?.enhancement).toBeUndefined();
+    }
   });
 });

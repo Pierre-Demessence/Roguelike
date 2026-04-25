@@ -1,28 +1,20 @@
 import type { EquipmentSlot } from '@/components/equipment';
+import type { Enchantment } from '@/types/enchantment';
 import type { BaseType, BaseTypeCategory, Material } from '@/types/material';
 
-import { getAllBaseTypes, getAllMaterials } from '@/content/registry';
+import { getAllBaseTypes, getAllEnchantments, getAllMaterials } from '@/content/registry';
+import { canApplyEnhancement, isEnchantmentAllowed } from '@/mechanics/item-modifiers';
 import { isMaterialCompatible } from '@/types/material';
 
-import { pBaseTypeMaterial } from './p';
+import { pBaseTypeMaterial, pModifiedBaseTypeMaterial } from './p';
 import { poolForFloor, resolvedWeight } from './range-gating';
 
 /**
- * Smart item generation — step 4a (base-pair only).
+ * Smart item generation for power-budgeted material items.
  *
- * Picks a `(BaseType, Material)` pair whose realized power `P` is
- * close to a caller-supplied `targetP`, drawn from the depth- and
- * theme-gated pool. Honors `spawnWeight` on both axes. Does **not**
- * yet handle:
- *   - enchantments (no enchantment registry exists yet)
- *   - `+N` enhancement (no enhancement axis on Equippable yet)
- *   - cursed/legendary branches
- *
- * Slack (the gap between `targetP` and the realized `P`) is reported
- * back to the caller so future steps (4b/4c) can consume it.
- *
- * See docs/gamedesign/power-budget.md §4.3 and
- * docs/plans/power-budget-system.md step 4.
+ * `generateItemBase` preserves the lower-level base/material picker.
+ * `generateItem` fits base type, material, enhancement, and at most one
+ * named enchantment against the same target `P` axis.
  */
 
 export interface GenerateItemOptions {
@@ -75,6 +67,11 @@ export interface ItemPick {
    * P via enchants/+N once those exist); negative = over target.
    */
   readonly slack: number;
+}
+
+export interface ModifiedItemPick extends ItemPick {
+  readonly enchantmentIds: string[];
+  readonly enhancement?: number;
 }
 
 const DEFAULT_SOFTNESS = 0.20;
@@ -161,6 +158,89 @@ export function generateItemBase(options: GenerateItemOptions): ItemPick | null 
     return null;
   return {
     baseTypeId: picked.base.id,
+    materialId: picked.material.id,
+    P: picked.P,
+    slack: targetP - picked.P,
+  };
+}
+
+function enchantmentChoices(base: BaseType, floorD: number, theme?: string): readonly (Enchantment | null)[] {
+  const allowed = poolForFloor(getAllEnchantments(), floorD, theme)
+    .filter(enchantment => isEnchantmentAllowed(enchantment, base));
+  return [null, ...allowed];
+}
+
+export function maxEnhancementForFloor(floorD: number): number {
+  return Math.min(9, Math.max(1, Math.ceil(Math.max(1, Math.floor(floorD)) / 2)));
+}
+
+function enhancementChoices(base: BaseType, material: Material, floorD: number): readonly (number | undefined)[] {
+  const choices: (number | undefined)[] = [undefined];
+  const maxEnhancement = maxEnhancementForFloor(floorD);
+  for (let enhancement = 1; enhancement <= maxEnhancement; enhancement++) {
+    if (canApplyEnhancement(base, material, enhancement))
+      choices.push(enhancement);
+  }
+  return choices;
+}
+
+export function generateItem(options: GenerateItemOptions): ModifiedItemPick | null {
+  const { category, floorD, rng = Math.random, slot, softness = DEFAULT_SOFTNESS, targetP, theme } = options;
+
+  const baseTypes = poolForFloor(getAllBaseTypes(), floorD, theme).filter((bt) => {
+    if (category !== undefined && bt.category !== category)
+      return false;
+    if (slot !== undefined && bt.slot !== slot)
+      return false;
+    return true;
+  });
+  if (baseTypes.length === 0)
+    return null;
+
+  const materials = poolForFloor(getAllMaterials(), floorD, theme);
+  if (materials.length === 0)
+    return null;
+
+  const candidates: { base: BaseType; enchantment: Enchantment | null; enhancement?: number; material: Material; P: number; weight: number }[] = [];
+  for (const base of baseTypes) {
+    const baseWeight = resolvedWeight(base);
+    if (baseWeight <= 0)
+      continue;
+    for (const material of materials) {
+      if (!isMaterialCompatible(base, material))
+        continue;
+      const matWeight = resolvedWeight(material);
+      if (matWeight <= 0)
+        continue;
+      for (const enhancement of enhancementChoices(base, material, floorD)) {
+        for (const enchantment of enchantmentChoices(base, floorD, theme)) {
+          const enchantments = enchantment ? [enchantment] : [];
+          const P = pModifiedBaseTypeMaterial(base, material, enhancement, enchantments);
+          const fitScore = fit(targetP, P, softness);
+          const enchantmentWeight = enchantment ? resolvedWeight(enchantment) : 1;
+          candidates.push({
+            base,
+            enchantment,
+            enhancement,
+            material,
+            P,
+            weight: baseWeight * matWeight * enchantmentWeight * fitScore,
+          });
+        }
+      }
+    }
+  }
+  if (candidates.length === 0)
+    return null;
+
+  const picked = weightedPick(candidates, candidates.map(candidate => candidate.weight), rng);
+  if (picked === null)
+    return null;
+
+  return {
+    baseTypeId: picked.base.id,
+    enchantmentIds: picked.enchantment ? [picked.enchantment.id] : [],
+    enhancement: picked.enhancement,
     materialId: picked.material.id,
     P: picked.P,
     slack: targetP - picked.P,

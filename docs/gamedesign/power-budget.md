@@ -36,7 +36,7 @@ every race, etc., we author a single small table of **per-stat
 weights**. `P` of any thing is then computed from that thing's stat
 contributions.
 
-```
+```text
 P_stats(stat_vector) = Σ stat_weight[s] · stat_vector[s]
 ```
 
@@ -44,7 +44,7 @@ The weight table is the only place power values are tuned. Adding a new
 material that grants `+3 armor / -1 evasion` automatically gets a
 correct `P` — no separate bookkeeping.
 
-**Initial weight policy**
+#### Initial Weight Policy
 
 - All combat attributes (STR / DEX / CON / INT / WIL / AGI) share the
   **same** weight. Asymmetric weights would permanently privilege one
@@ -69,7 +69,7 @@ Troll regen, "always crit when target weakened". These add an explicit
 **`powerModifier: number`** that's summed alongside the stat-derived
 total.
 
-```
+```text
 P(thing) = P_stats(thing.stats) + thing.powerModifier
 ```
 
@@ -79,7 +79,7 @@ under-specified and should grow a new stat instead.
 
 ### 1.3 Items
 
-```
+```text
 P(item) = P_stats(item.stat_modifiers) + item.powerModifier
         + Σ P(enchant) for enchant in named_enchants
 ```
@@ -91,6 +91,13 @@ P(item) = P_stats(item.stat_modifiers) + item.powerModifier
 - Enhancement (`+N`) is just a flat boost to the same stat vector
   (`+N` accuracy and/or damage, etc.), so it's already priced by
   `P_stats`. No separate `P_enhancement` formula needed.
+- Current v1 enhancement effects are stat-specific: weapons add damage
+  and accuracy, shields add block value, and armor only improves AC or
+  EV when the final base-plus-material value for that stat is already
+  positive.
+- Random generation depth-caps enhancement levels with
+  `ceil(floor / 2)` clamped to `1..9`, then still scores the selected
+  `+N` through the exact stats it adds.
 - Named enchantments (Flaming, Vampiric, Frost, Cursed) plug in with
   their own `P_stats + powerModifier`. Cursed/negative enchants have
   **negative** total `P`, which is how cursed-but-powerful items still
@@ -101,7 +108,7 @@ Sword + +3 enhancement) plus the Flaming enchant's `P`.
 
 ### 1.4 Entities
 
-```
+```text
 P(entity) = P_base(race, level)
           + P_attrs_delta(entity, race)
           + P_class(classId, level)
@@ -155,7 +162,7 @@ sums are additive by construction.
 D" means "the generator is allowed to spend approximately D power on
 contents."
 
-```
+```text
 D(floor) = D_0 + growth(floor)
 ```
 
@@ -170,7 +177,7 @@ is orthogonal to `D` and only filters the content pool (see §3.1).
 
 `D_0` is **not** a designer-magic-number. It's derived:
 
-```
+```text
 D_0 = α · P(starting_player)
 ```
 
@@ -286,7 +293,7 @@ drawn from the pool of templates in range for this floor.
 This is bin-packing. An exact solver is overkill; we use a greedy
 budgeted sampler:
 
-```
+```text
 pool = templates where minD ≤ D(floor) ≤ maxD
        and theme matches (if floor has theme)
 remaining = enemy_budget
@@ -317,7 +324,7 @@ Key properties:
 
 Given an enemy's equipment budget `E`, we fill slots until spent:
 
-```
+```text
 remaining = E
 slots = allowed_slots(enemy.race, enemy.class)
 shuffle(slots)
@@ -341,7 +348,7 @@ enemy budget.
 
 Given `(slot_or_category, target_power, floor)`:
 
-```
+```text
 1. Pick a base type from the range-filtered pool, weighted by fit to target.
 2. Pick a compatible material from the range-filtered pool.
 3. Let slack = target - (P_baseType + P_material).
@@ -395,7 +402,7 @@ The spawner therefore constrains **per-entity power relative to the
 floor's expected player power band**, independently of the total
 budget:
 
-```
+```text
 P_entity_max = k_hard * P_player_band(floor)
 ```
 

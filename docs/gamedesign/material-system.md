@@ -13,7 +13,7 @@ Items are decomposed into two orthogonal axes:
 
 ## Stat Computation
 
-```
+```text
 weapon.damageBonus = material.damageMod
 armor.acBonus      = baseType.acBonus + material.acMod
 armor.evBonus      = baseType.evBonus + material.evMod
@@ -33,6 +33,17 @@ The material defines broad categories; the base type lists specific allowed mate
 compatibility, computes final stats, and returns an `EntityTemplate`.
 Display name = `{Material} {BaseType}` (e.g. "Iron Long Sword").
 Glyph color from material, glyph char from base type.
+
+`materialItem(baseTypeId, materialId, modifiers)` can also apply the two
+post-material modifier axes from
+[Enhancement and Enchantment System](enhancement-enchantment-system.md):
+
+- **Enhancement** (`+N`) refines existing positive base-plus-material stats.
+- **Enchantment** adds named prefix/suffix modifiers such as `Vicious`,
+  `Bulky`, or `of Strength`.
+
+The final display grammar is `{Prefix?} {Material} {Base Type} {+N?}
+{Suffix?}`.
 
 Consumables (potions) bypass the material system and stay in `src/content/items.ts`.
 

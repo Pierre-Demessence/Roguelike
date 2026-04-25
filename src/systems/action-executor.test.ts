@@ -233,6 +233,44 @@ describe('executeWorldAction', () => {
       expect(world.inventories.get(actor)!.items).toHaveLength(0);
     });
 
+    it('preserves missing HP when equipping and unequipping max-HP attribute gear', () => {
+      const world = new World();
+      const actor = entity(world)
+        .at(5, 5)
+        .fighter({
+          attributes: { agi: 10, con: 11, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 },
+          hp: 5,
+          maxHp: 10,
+        })
+        .renderable()
+        .build();
+      const hat = world.createEntity();
+      world.renderables.set(hat, { name: 'Hat of Constitution', fgColor: '#ccc', glyph: '[', renderOrder: 2 });
+      world.equippables.set(hat, { enchantmentIds: ['ofConstitution'], slot: EquipmentSlot.Head });
+      world.inventories.set(actor, { items: [hat] });
+      world.equipments.set(actor, {
+        slots: {
+          [EquipmentSlot.Amulet]: null,
+          [EquipmentSlot.Body]: null,
+          [EquipmentSlot.Cloak]: null,
+          [EquipmentSlot.Feet]: null,
+          [EquipmentSlot.Hands]: null,
+          [EquipmentSlot.Head]: null,
+          [EquipmentSlot.MainHand]: null,
+          [EquipmentSlot.OffHand]: null,
+          [EquipmentSlot.Ring1]: null,
+          [EquipmentSlot.Ring2]: null,
+        },
+      });
+
+      const ctx = makeCtx(world, actor);
+      expect(executeWorldAction(ctx, { itemIndex: 0, slot: EquipmentSlot.Head, type: 'equipToSlot' })).toBe('ok');
+      expect(world.fighters.get(actor)!.hp).toBe(6);
+
+      expect(executeWorldAction(ctx, { slot: EquipmentSlot.Head, type: 'unequip' })).toBe('ok');
+      expect(world.fighters.get(actor)!.hp).toBe(5);
+    });
+
     it('returns missing-component without Equipment', () => {
       const world = new World();
       const actor = entity(world).at(5, 5).fighter().renderable().build();

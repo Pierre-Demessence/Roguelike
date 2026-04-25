@@ -1,16 +1,20 @@
 import type { EntityTemplate } from '@pierre/ecs/template';
 
-import type { EquipRequirements } from '@/components/equipment';
+import type { Equippable, EquipRequirements } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
 import type { ItemEffect } from '@/components/item-effect';
+import type { ItemInfo } from '@/components/item-info';
+import type { Renderable } from '@/components/renderable';
+import type { MaterialItemModifiers } from '@/mechanics/item-modifiers';
 import type { BaseType, Material } from '@/types/material';
 
 import { composeTemplates } from '@pierre/ecs/template';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
-import { getBaseType, getMaterial, getRace } from '@/content/registry';
+import { getBaseType, getEnchantment, getMaterial, getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
+import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
 import { computeDisplayName, isMaterialCompatible } from '@/types/material';
 import { isClassAllowed } from '@/types/race';
 
@@ -367,7 +371,31 @@ function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string
   };
 }
 
-export function materialItem(baseTypeId: string, materialId: string): EntityTemplate {
+function applyMaterialItemModifiers(template: EntityTemplate, bt: BaseType, mat: Material, baseDisplayName: string, modifiers: MaterialItemModifiers | undefined): EntityTemplate {
+  const enhancement = normalizeEnhancement(modifiers?.enhancement);
+  const enchantments = (modifiers?.enchantmentIds ?? []).map(id => getEnchantment(id));
+  for (const enchantment of enchantments) {
+    assertEnchantmentAllowed(enchantment, bt);
+  }
+
+  const components = template.components!;
+  const equippable = components.equippables as Equippable;
+  const itemInfo = components.itemInfos as ItemInfo;
+
+  if (enhancement !== undefined)
+    applyEnhancement(equippable, bt, mat, enhancement);
+  for (const enchantment of enchantments) {
+    applyEnchantment(equippable, itemInfo, enchantment);
+  }
+  if (enchantments.length > 0)
+    equippable.enchantmentIds = enchantments.map(enchantment => enchantment.id);
+
+  const renderable = components.renderables as Renderable;
+  renderable.name = modifiedItemName(baseDisplayName, enhancement, enchantments);
+  return template;
+}
+
+export function materialItem(baseTypeId: string, materialId: string, modifiers?: MaterialItemModifiers): EntityTemplate {
   const bt = getBaseType(baseTypeId);
   const mat = getMaterial(materialId);
   if (!isMaterialCompatible(bt, mat)) {
@@ -375,10 +403,13 @@ export function materialItem(baseTypeId: string, materialId: string): EntityTemp
   }
   const displayName = computeDisplayName(bt, mat);
 
-  switch (bt.category) {
-    case 'weapon': return buildWeaponTemplate(bt, mat, displayName);
-    case 'shield': return buildShieldTemplate(bt, mat, displayName);
-    case 'armor': return buildArmorTemplate(bt, mat, displayName);
-    case 'accessory': return buildAccessoryTemplate(bt, mat, displayName);
-  }
+  const template = (() => {
+    switch (bt.category) {
+      case 'weapon': return buildWeaponTemplate(bt, mat, displayName);
+      case 'shield': return buildShieldTemplate(bt, mat, displayName);
+      case 'armor': return buildArmorTemplate(bt, mat, displayName);
+      case 'accessory': return buildAccessoryTemplate(bt, mat, displayName);
+    }
+  })();
+  return applyMaterialItemModifiers(template, bt, mat, displayName, modifiers);
 }

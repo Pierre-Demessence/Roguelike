@@ -26,8 +26,9 @@ import { findMapPath } from '@/mechanics/map-pathfinding';
 import { D as Dfloor, subBudgets } from '@/mechanics/power/difficulty';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
 import { equipEnemy } from '@/mechanics/power/equip-enemy';
+import { generateItem } from '@/mechanics/power/item-gen';
 import { pBaseRace } from '@/mechanics/power/p';
-import { pickWeighted, poolForFloor } from '@/mechanics/power/range-gating';
+import { poolForFloor } from '@/mechanics/power/range-gating';
 import { spawnEnemiesForFloor } from '@/mechanics/power/spawn-planner';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
@@ -310,8 +311,8 @@ export class Game {
   /**
    * Allocate `equipBudget` of gear to an already-spawned enemy.
    * Calls `equipEnemy` (pure pick) then instantiates each picked
-   * `(baseTypeId, materialId)` via `materialItem(...)` and slots it
-   * into the enemy's `Equipment` component.
+   * modified material item via `materialItem(...)` and slots it into
+   * the enemy's `Equipment` component.
    *
    * The freshly spawned item entity is created by `spawnItem` at
    * the enemy's position, then its `Position` is removed (worn
@@ -331,7 +332,10 @@ export class Game {
     for (const picked of result.items) {
       if (equip.slots[picked.slot] !== null)
         continue;
-      const itemTemplate = materialItem(picked.baseTypeId, picked.materialId);
+      const itemTemplate = materialItem(picked.baseTypeId, picked.materialId, {
+        enchantmentIds: picked.enchantmentIds,
+        enhancement: picked.enhancement,
+      });
       const itemId = spawnItem(this.world, itemTemplate, enemyPos);
       this.world.positions.delete(itemId);
       equip.slots[picked.slot] = itemId;
@@ -368,6 +372,8 @@ export class Game {
       const status: ItemStatus = {
         name: r.name,
         armorStats: eq?.armorStats,
+        enchantmentIds: eq?.enchantmentIds,
+        enhancement: eq?.enhancement,
         fgColor: r.fgColor,
         glyph: r.glyph,
         itemEffect: item?.effect,
@@ -895,20 +901,16 @@ export class Game {
 
   private randomMaterialItem() {
     const D = this.dungeonLevel;
-    const baseTypes = poolForFloor(getAllBaseTypes(), D);
-    const materials = poolForFloor(getAllMaterials(), D);
-    if (baseTypes.length === 0 || materials.length === 0)
+    const D0 = getCalibratedD0().D_0;
+    const Dthis = Dfloor(D, D0);
+    const targetP = subBudgets(Dthis).loot / Math.max(1, MAX_ITEMS_PER_ROOM);
+    const pick = generateItem({ floorD: D, targetP });
+    if (!pick)
       return null;
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const bt = pickWeighted(baseTypes);
-      if (!bt)
-        return null;
-      const validMats = materials.filter(m => isMaterialCompatible(bt, m));
-      const mat = pickWeighted(validMats);
-      if (mat)
-        return materialItem(bt.id, mat.id);
-    }
-    return null;
+    return materialItem(pick.baseTypeId, pick.materialId, {
+      enchantmentIds: pick.enchantmentIds,
+      enhancement: pick.enhancement,
+    });
   }
 
   /**

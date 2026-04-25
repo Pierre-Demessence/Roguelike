@@ -10,8 +10,11 @@ import {
   pAttrsDelta,
   pBaseRace,
   pBaseTypeMaterial,
+  pEnchantment,
+  pEnhancement,
   pEquippable,
   pFighter,
+  pModifiedBaseTypeMaterial,
   pShield,
   pWeapon,
 } from './p';
@@ -74,6 +77,26 @@ const silver: Material = {
   name: 'Silver',
   damageMod: 0,
   powerModifier: 5,
+};
+
+const leather: Material = {
+  id: 'leather',
+  name: 'Leather',
+  categories: ['armor'],
+  fgColor: '#a62',
+  weightMod: 0.5,
+};
+
+const boots: BaseType = {
+  id: 'boots',
+  name: 'Boots',
+  acBonus: 0,
+  category: 'armor',
+  evBonus: 1,
+  glyph: '"',
+  materials: ['leather'],
+  slot: 'feet' as never,
+  weight: 2,
 };
 
 describe('sTAT_WEIGHTS policy', () => {
@@ -191,6 +214,32 @@ describe('pEquippable', () => {
     // Should equal direct weapon-stat sum + flaming enchant.
     expect(total).toBeCloseTo(pWeapon(ironLongSwordEq.weaponStats!) + flamingEnchantP);
     expect(total).toBeGreaterThan(pBaseTypeMaterial(ironLongSword, iron));
+  });
+});
+
+describe('pEnhancement / pEnchantment', () => {
+  it('prices weapon enhancement through added damage and accuracy', () => {
+    const w = STAT_WEIGHTS.equippable;
+    expect(pEnhancement(ironLongSword, iron, 3)).toBeCloseTo(3 * w.damageBonus + 3 * w.accuracyBonus);
+  });
+
+  it('prices armor enhancement only for positive base-plus-material stats', () => {
+    const w = STAT_WEIGHTS.equippable;
+    expect(pEnhancement(boots, leather, 2)).toBeCloseTo(2 * w.evBonus);
+  });
+
+  it('prices attribute and negative enchantments', () => {
+    expect(pEnchantment({ id: 'ofStrength', name: 'of Strength', attributeBonuses: { str: 1 }, kind: 'boon', placement: 'suffix' })).toBeCloseTo(STAT_WEIGHTS.combatAttributes.str);
+    expect(pEnchantment({ id: 'bulky', name: 'Bulky', kind: 'curse', placement: 'prefix', powerModifier: -1 })).toBe(-1);
+  });
+
+  it('combines base pair, enhancement, and enchantment power', () => {
+    const enchantment = { id: 'vicious', name: 'Vicious', kind: 'boon' as const, placement: 'prefix' as const, weaponStatBonuses: { critMultiplier: 0.25 } };
+    expect(pModifiedBaseTypeMaterial(ironLongSword, iron, 1, [enchantment])).toBeCloseTo(
+      pBaseTypeMaterial(ironLongSword, iron)
+      + pEnhancement(ironLongSword, iron, 1)
+      + pEnchantment(enchantment),
+    );
   });
 });
 

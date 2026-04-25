@@ -27,6 +27,8 @@ type ScreenWithoutData = Exclude<ScreenId, ScreenWithData>;
 export interface EquipmentSlotInfo {
   name: string | null;
   armorStats?: ArmorStats;
+  enchantmentIds?: string[];
+  enhancement?: number;
   entityId: number | null;
   fgColor: string | null;
   glyph: string | null;
@@ -42,6 +44,8 @@ export interface EquipmentSlotInfo {
 export interface InventoryItemInfo {
   name: string;
   armorStats?: ArmorStats;
+  enchantmentIds?: string[];
+  enhancement?: number;
   entityId: number;
   equippableSlot: EquipmentSlot | null;
   fgColor: string;
@@ -179,6 +183,8 @@ export const inspectedEntities = signal<Map<number, EntityStatus>>(new Map());
 export interface ItemStatus {
   name: string;
   armorStats?: ArmorStats;
+  enchantmentIds?: string[];
+  enhancement?: number;
   fgColor: string;
   glyph?: string;
   itemEffect?: ItemEffect;
@@ -230,6 +236,8 @@ export const powerBudget = signal<PowerBudgetSnapshot | null>(null);
 export interface HoveredItemData {
   name: string;
   armorStats?: ArmorStats;
+  enchantmentIds?: string[];
+  enhancement?: number;
   fgColor: string;
   isEmpty?: boolean;
   itemEffect?: ItemEffect;

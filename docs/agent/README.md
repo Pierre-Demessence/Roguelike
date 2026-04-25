@@ -48,6 +48,8 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/mechanics/` — Non-system game mechanics (combat, dice)
 - `src/test/helpers.ts` — Test utilities: EntityBuilder, createTestMap, createMockRenderer, createTestContext
 - `src/content/` — Data-driven content definitions (templates via builders)
+- `src/content/enchantments.ts` — Pure data for named equipment enchantments
+- `src/mechanics/item-modifiers.ts` — Enhancement/enchantment stat, weight, targeting, and name helpers
 - `src/map/game-map.ts` — Dungeon generation
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
 
@@ -63,6 +65,13 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - ECS: `World extends EcsWorld` owns `Map<EntityId, Component>` stores + `Set<EntityId>` tags
 - Game constants in `config/constants.ts`
 - Content files contain only pure arrays; spawn logic in `core/entity.ts`
+- Enchantments follow the same pure-content pattern: `src/content/enchantments.ts` exports data only, registration happens in `src/content/loader.ts`.
+- Randomly generated equipment enhancement levels are capped by floor:
+  `ceil(floor / 2)`, clamped to `1..9`. Hand-authored items can still
+  use any valid `+1..+9`.
+- Equipment changes that alter effective max HP/MP preserve missing
+  HP/MP, so max-resource enchantments cannot be toggled for permanent
+  healing.
 - Import components from `@/components` (barrel), not individual files
 - **ECS engine lives at `packages/ecs/`** as a separate package (`@pierre/ecs`). Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/world'`. ESLint blocks any `@/` import inside `packages/ecs/` — the engine must stay project-agnostic.
 - **`packages/ecs/docs/` is strictly engine-agnostic**: documents only code in `packages/ecs/src/`. Never reference game-specific code (builders, content, game entities, etc.). Game-specific usage belongs in `docs/technical/architecture.md`.

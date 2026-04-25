@@ -1,7 +1,10 @@
 import type { ArmorStats, Equippable, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { Attributes } from '@/components/fighter';
+import type { Enchantment } from '@/types/enchantment';
 import type { BaseType, Material } from '@/types/material';
 import type { Race } from '@/types/race';
+
+import { enhancementStatBonuses } from '@/mechanics/item-modifiers';
 
 import { attributeWeight, STAT_WEIGHTS } from './weights';
 
@@ -44,17 +47,90 @@ export function pShield(stats: ShieldStats): number {
   );
 }
 
+export function pEnchantment(enchantment: Enchantment): number {
+  let p = enchantment.powerModifier ?? 0;
+  if (enchantment.attributeBonuses) {
+    for (const key of Object.keys(enchantment.attributeBonuses) as (keyof Attributes)[]) {
+      p += (enchantment.attributeBonuses[key] ?? 0) * attributeWeight(key);
+    }
+  }
+
+  const w = W.equippable;
+  const weapon = enchantment.weaponStatBonuses;
+  if (weapon) {
+    p += (weapon.accuracyBonus ?? 0) * w.accuracyBonus;
+    p += (weapon.armorPenFlat ?? 0) * w.armorPenFlat;
+    p += (weapon.armorPenPercent ?? 0) * w.armorPenPercent;
+    p += (weapon.baseCritChance ?? 0) * w.baseCritChance;
+    p += (weapon.blockBypass ?? 0) * w.blockBypass;
+    p += (weapon.critMultiplier ?? 0) * w.critMultiplier;
+    p += (weapon.damageBonus ?? 0) * w.damageBonus;
+    p += (weapon.damageDice ?? 0) * w.damageDice;
+    p += (weapon.damageSides ?? 0) * w.damageSides;
+  }
+
+  const armor = enchantment.armorStatBonuses;
+  if (armor) {
+    p += (armor.acBonus ?? 0) * w.acBonus;
+    p += (armor.evBonus ?? 0) * w.evBonus;
+  }
+
+  const shield = enchantment.shieldStatBonuses;
+  if (shield) {
+    p += (shield.blockChance ?? 0) * w.blockChance;
+    p += (shield.blockValue ?? 0) * w.blockValue;
+    p += (shield.maxBlocksPerTurn ?? 0) * w.maxBlocksPerTurn;
+  }
+  return p;
+}
+
+export function pStoredEnchantmentExtras(enchantment: Enchantment): number {
+  let p = enchantment.powerModifier ?? 0;
+  if (enchantment.attributeBonuses) {
+    for (const key of Object.keys(enchantment.attributeBonuses) as (keyof Attributes)[]) {
+      p += (enchantment.attributeBonuses[key] ?? 0) * attributeWeight(key);
+    }
+  }
+  return p;
+}
+
+export function pEnhancement(baseType: BaseType, material: Material, enhancement: number | undefined): number {
+  const bonuses = enhancementStatBonuses(baseType, material, enhancement);
+  const w = W.equippable;
+  let p = 0;
+  if (bonuses.weaponStats) {
+    p += (bonuses.weaponStats.accuracyBonus ?? 0) * w.accuracyBonus;
+    p += (bonuses.weaponStats.damageBonus ?? 0) * w.damageBonus;
+  }
+  if (bonuses.armorStats) {
+    p += (bonuses.armorStats.acBonus ?? 0) * w.acBonus;
+    p += (bonuses.armorStats.evBonus ?? 0) * w.evBonus;
+  }
+  if (bonuses.shieldStats) {
+    p += (bonuses.shieldStats.blockValue ?? 0) * w.blockValue;
+  }
+  return p;
+}
+
+export function pModifiedBaseTypeMaterial(
+  baseType: BaseType,
+  material: Material,
+  enhancement: number | undefined = undefined,
+  enchantments: readonly Enchantment[] = [],
+): number {
+  return pBaseTypeMaterial(baseType, material)
+    + pEnhancement(baseType, material, enhancement)
+    + enchantments.reduce((sum, enchantment) => sum + pEnchantment(enchantment), 0);
+}
+
 /**
  * Power of an Equippable component (one piece of gear).
  *
  * `powerModifier` is the escape hatch for properties that don't reduce
  * to stat arithmetic (silver vs undead, Flaming, etc.).
  *
- * `enchantPowers` lets the caller pass already-resolved per-enchantment
- * power values. Items have no Enchantment data structure yet
- * (see plan step 4 — smart item generation); this parameter is the
- * forward-compatible hook so step 4 doesn't have to change this
- * function's signature.
+ * `enchantPowers` keeps this function pure: callers resolve enchantment
+ * ids and pass already-computed power values.
  */
 export function pEquippable(
   eq: Equippable,

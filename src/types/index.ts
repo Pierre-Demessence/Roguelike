@@ -1,5 +1,6 @@
 export type { ActionType, UIAction, WorldAction } from './actions';
 export type { GameClass } from './class';
+export type { Enchantment, EnchantmentKind, EnchantmentPlacement } from './enchantment';
 export type {
   AttackMissedEvent,
   DamageTakenEvent,

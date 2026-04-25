@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EquipmentSlot } from '@/components/equipment';
 import { getRace } from '@/content/registry';
 import { World } from '@/game/world';
-import { pBaseRace } from '@/mechanics/power/p';
+import { pBaseRace, pEquippable } from '@/mechanics/power/p';
 import { entity } from '@/test/helpers';
 
 import {
@@ -65,6 +65,29 @@ describe('pequippablefromentity', () => {
       },
     });
     expect(pEquippableFromEntity(world, eid)).toBeGreaterThan(0);
+  });
+
+  it('does not double-count stat enchantments already applied to item stats', () => {
+    const world = new World();
+    const eid = world.createEntity();
+    const equippable = {
+      enchantmentIds: ['vicious'],
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 0,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 5,
+        blockBypass: 0,
+        critMultiplier: 2.25,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 6,
+        twoHanded: false,
+      },
+    };
+    world.equippables.set(eid, equippable);
+    expect(pEquippableFromEntity(world, eid)).toBeCloseTo(pEquippable(equippable), 6);
   });
 });
 

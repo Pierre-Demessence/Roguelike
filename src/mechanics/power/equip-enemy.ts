@@ -2,25 +2,25 @@ import type { EquipmentSlot } from '@/components/equipment';
 
 import { EquipmentSlot as Slot } from '@/components/equipment';
 
-import { generateItemBase } from './item-gen';
+import { generateItem } from './item-gen';
 
 /**
  * Per-enemy equipment allocator — step 5b.
  *
  * Pure function. Given an enemy's equipment budget, fills its
- * allowed slots one at a time, calling `generateItemBase` per slot
+ * allowed slots one at a time, calling `generateItem` per slot
  * with a target = `remaining / slots_left`. Returns the picked
- * `(baseTypeId, materialId, slot)` triples plus any leftover slack.
+ * modified item picks plus any leftover slack.
  *
  * Per design §4.2 — `equipEnemy(enemy, equipBudget, floorD)`. The
  * caller is responsible for instantiating each `EquippedItem` via
- * `materialItem(...)` and attaching it to the enemy entity.
+ * `materialItem(..., modifiers)` and attaching it to the enemy entity.
  *
  * Slot selection follows the design pseudocode:
  *   shuffle(slots)
  *   for slot in slots:
  *       target = remaining / slots_left
- *       item = generateItemBase(slot, target, floorD)
+ *       item = generateItem(slot, target, floorD)
  *       remaining -= P(item)
  *
  * If a slot has no compatible base type in the gated pool (e.g.
@@ -33,6 +33,8 @@ import { generateItemBase } from './item-gen';
 
 export interface EquippedItem {
   readonly baseTypeId: string;
+  readonly enchantmentIds: string[];
+  readonly enhancement?: number;
   readonly materialId: string;
   readonly slot: EquipmentSlot;
 }
@@ -53,7 +55,7 @@ export interface EquipEnemyOptions {
   readonly allowedSlots?: readonly EquipmentSlot[];
   /** Equipment slice from the bin-packer (step 5a). */
   readonly equipBudget: number;
-  /** Floor difficulty `D`, forwarded to `generateItemBase`. */
+  /** Floor difficulty `D`, forwarded to `generateItem`. */
   readonly floorD: number;
   /** Lorentzian softness for the per-slot pick. Forwarded. */
   readonly softness?: number;
@@ -100,7 +102,7 @@ export function equipEnemy(options: EquipEnemyOptions): EquipEnemyResult {
       break;
     const slotsLeft = slots.length - i;
     const target = Math.max(0, remaining / slotsLeft);
-    const pick = generateItemBase({
+    const pick = generateItem({
       floorD,
       rng,
       slot: slots[i],
@@ -110,7 +112,13 @@ export function equipEnemy(options: EquipEnemyOptions): EquipEnemyResult {
     });
     if (pick === null)
       continue;
-    items.push({ baseTypeId: pick.baseTypeId, materialId: pick.materialId, slot: slots[i] });
+    items.push({
+      baseTypeId: pick.baseTypeId,
+      enchantmentIds: pick.enchantmentIds,
+      enhancement: pick.enhancement,
+      materialId: pick.materialId,
+      slot: slots[i],
+    });
     remaining -= pick.P;
   }
 

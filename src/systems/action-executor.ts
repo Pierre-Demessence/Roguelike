@@ -15,6 +15,7 @@ import { EquipmentSlot as ES } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
 import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
+import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 import { TileType } from '@/types';
@@ -157,7 +158,7 @@ function meetsRequirements(ctx: ActionContext, reqs: EquipRequirements | undefin
   const fighter = ctx.world.fighters.get(ctx.entityId);
   if (!fighter)
     return false;
-  const attrs = fighter.attributes;
+  const attrs = getEffectiveAttributes(ctx.world, ctx.entityId);
   if (reqs.str != null && attrs.str < reqs.str)
     return false;
   if (reqs.dex != null && attrs.dex < reqs.dex)
@@ -169,7 +170,31 @@ function meetsRequirements(ctx: ActionContext, reqs: EquipRequirements | undefin
   return true;
 }
 
-function unequipSlotToInventory(ctx: ActionContext, slot: EquipmentSlot): ActionResult {
+function preserveMissingResource(current: number, oldMax: number, newMax: number): number {
+  if (newMax <= 0)
+    return 0;
+  const missing = Math.max(0, oldMax - current);
+  return Math.min(newMax, Math.max(0, newMax - missing));
+}
+
+function currentMaxima(ctx: ActionContext): { maxHp: number; maxMp: number } | null {
+  if (!ctx.world.fighters.has(ctx.entityId))
+    return null;
+  return getEffectiveMaxima(ctx.world, ctx.entityId);
+}
+
+function preserveMissingPools(ctx: ActionContext, before: { maxHp: number; maxMp: number } | null): void {
+  if (!before)
+    return;
+  const fighter = ctx.world.fighters.get(ctx.entityId);
+  if (!fighter)
+    return;
+  const after = getEffectiveMaxima(ctx.world, ctx.entityId);
+  fighter.hp = preserveMissingResource(fighter.hp, before.maxHp, after.maxHp);
+  fighter.mp = preserveMissingResource(fighter.mp, before.maxMp, after.maxMp);
+}
+
+function unequipSlotToInventory(ctx: ActionContext, slot: EquipmentSlot, adjustPools = true): ActionResult {
   const equip = ctx.world.equipments.get(ctx.entityId);
   if (!equip)
     return 'missing-component';
@@ -181,8 +206,10 @@ function unequipSlotToInventory(ctx: ActionContext, slot: EquipmentSlot): Action
   if (currentId === null)
     return 'ok';
 
+  const before = adjustPools ? currentMaxima(ctx) : null;
   equip.slots[slot] = null;
   inv.items.push(currentId);
+  preserveMissingPools(ctx, before);
   const currentName = ctx.world.renderables.get(currentId)?.name ?? '?';
   ctx.log.add(`${actorName(ctx)} unequips ${currentName}.`, { category: 'loot', color: '#aaa' });
   return 'ok';
@@ -199,9 +226,10 @@ interface EquipSlotArgs {
 }
 
 function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot }: EquipSlotArgs): ActionResult {
+  const before = currentMaxima(ctx);
   // 2H conflict: equipping a 2H weapon clears offhand
   if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
-    unequipSlotToInventory(ctx, ES.OffHand);
+    unequipSlotToInventory(ctx, ES.OffHand, false);
   }
   // 2H conflict: equipping offhand clears a 2H mainhand
   if (slot === ES.OffHand) {
@@ -209,7 +237,7 @@ function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot
     if (mainId !== null) {
       const mainEq = ctx.world.equippables.get(mainId);
       if (mainEq?.weaponStats?.twoHanded) {
-        unequipSlotToInventory(ctx, ES.MainHand);
+        unequipSlotToInventory(ctx, ES.MainHand, false);
       }
     }
   }
@@ -224,6 +252,7 @@ function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot
     inv.items.splice(itemIndex, 1);
   }
   equip.slots[slot] = itemId;
+  preserveMissingPools(ctx, before);
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
   ctx.log.add(`${actorName(ctx)} equips ${itemName}.`, { category: 'loot', color: '#0ff' });
   return 'ok';

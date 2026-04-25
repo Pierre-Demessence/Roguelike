@@ -2,10 +2,10 @@ import type { CalibrationResult } from './difficulty';
 import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 
-import { getRace } from '@/content/registry';
+import { getEnchantment, getRace } from '@/content/registry';
 
 import { ALPHA, calibrateD0 } from './difficulty';
-import { pEquippable, pFighter } from './p';
+import { pEquippable, pFighter, pStoredEnchantmentExtras } from './p';
 
 /**
  * Live-entity power computation — the bridge between pure `P` math and the
@@ -24,7 +24,8 @@ export function pEquippableFromEntity(world: World, eid: EntityId): number {
   const equippable = world.equippables.get(eid);
   if (!equippable)
     return 0;
-  return pEquippable(equippable);
+  const enchantPowers = (equippable.enchantmentIds ?? []).map(id => pStoredEnchantmentExtras(getEnchantment(id)));
+  return pEquippable(equippable, 0, enchantPowers);
 }
 
 /**

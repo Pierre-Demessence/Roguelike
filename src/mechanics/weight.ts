@@ -2,6 +2,7 @@ import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 
 import { attributeModifier, clampStat } from '@/mechanics/dice';
+import { getEffectiveAttributes } from '@/mechanics/effective-attributes';
 
 const BASE_CARRY = 60;
 const CARRY_PER_STR = 5;
@@ -34,7 +35,7 @@ export function getCarryCapacity(world: World, entityId: EntityId): number {
   const fighter = world.fighters.get(entityId);
   if (!fighter)
     return BASE_CARRY;
-  const strMod = attributeModifier(clampStat(fighter.attributes.str));
+  const strMod = attributeModifier(clampStat(getEffectiveAttributes(world, entityId).str));
   return BASE_CARRY + strMod * CARRY_PER_STR;
 }
 

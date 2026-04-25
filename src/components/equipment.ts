@@ -1,6 +1,6 @@
 import type { ComponentDef } from '@pierre/ecs/component-store';
 
-import { asNumber, asObject } from '@pierre/ecs/validation';
+import { asArray, asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 export const EquipmentSlot = {
   Amulet: 'amulet',
@@ -49,10 +49,29 @@ export interface EquipRequirements {
 
 export interface Equippable {
   armorStats?: ArmorStats;
+  enchantmentIds?: string[];
+  enhancement?: number;
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   slot: EquipmentSlot;
   weaponStats?: WeaponStats;
+}
+
+function parseEnhancement(raw: unknown, label: string): number | undefined {
+  if (raw == null)
+    return undefined;
+  const value = asNumber(raw, label);
+  if (!Number.isInteger(value) || value < 0 || value > 9) {
+    throw new Error(`${label} must be an integer from 0 to 9.`);
+  }
+  return value === 0 ? undefined : value;
+}
+
+function parseEnchantmentIds(raw: unknown, label: string): string[] | undefined {
+  if (raw == null)
+    return undefined;
+  const ids = asArray(raw, label).map((value, index) => asString(value, `${label}[${index}]`));
+  return ids.length > 0 ? ids : undefined;
 }
 
 function parseWeaponStats(raw: unknown, label: string): WeaponStats {
@@ -113,6 +132,8 @@ export const EquippableDef: ComponentDef<Equippable> = {
     }
     return {
       armorStats: p.armorStats ? parseArmorStats(p.armorStats, `${label}.armorStats`) : undefined,
+      enchantmentIds: parseEnchantmentIds(p.enchantmentIds, `${label}.enchantmentIds`),
+      enhancement: parseEnhancement(p.enhancement, `${label}.enhancement`),
       requirements: p.requirements ? parseRequirements(p.requirements, `${label}.requirements`) : undefined,
       shieldStats: p.shieldStats ? parseShieldStats(p.shieldStats, `${label}.shieldStats`) : undefined,
       slot: slot as EquipmentSlot,

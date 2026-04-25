@@ -23,6 +23,7 @@ import {
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getRace } from '@/content/registry';
 import { spawnGoldDrop } from '@/game/entity';
+import { getEffectiveAttributes } from '@/mechanics/effective-attributes';
 import { getCarryCapacity, getEncumbranceInfo, getTotalWeight } from '@/mechanics/weight';
 
 import { attributeModifier, clampStat, rollDice } from './dice';
@@ -82,7 +83,7 @@ export interface CombatStats {
 
 export function computeCombatStats(world: World, entityId: EntityId): CombatStats {
   const fighter = world.fighters.get(entityId)!;
-  const attrs = fighter.attributes;
+  const attrs = getEffectiveAttributes(world, entityId);
 
   const strMod = attributeModifier(clampStat(attrs.str));
   const dexMod = attributeModifier(clampStat(attrs.dex));

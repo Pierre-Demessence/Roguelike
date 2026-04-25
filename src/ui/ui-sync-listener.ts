@@ -11,6 +11,7 @@ import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
+import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { D, subBudgets } from '@/mechanics/power/difficulty';
 import { computeFloorRealizedPower, getCalibratedD0, pFighterFromEntity } from '@/mechanics/power/entity-p';
 import { xpRequiredForNextLevel } from '@/mechanics/progression';
@@ -24,6 +25,8 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
     return null;
 
   const stats = computeCombatStats(world, entityId);
+  const attrs = getEffectiveAttributes(world, entityId);
+  const maxima = getEffectiveMaxima(world, entityId);
   const weapon = stats.weapon;
   const strMod = stats.strMod;
   const totalDmgBonus = strMod + weapon.damageBonus;
@@ -44,6 +47,8 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
       return {
         name: ir?.name ?? null,
         armorStats: eqp?.armorStats,
+        enchantmentIds: eqp?.enchantmentIds,
+        enhancement: eqp?.enhancement,
         entityId: itemId,
         fgColor: ir?.fgColor ?? null,
         glyph: ir?.glyph ?? null,
@@ -73,41 +78,41 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
   return {
     name: r.name,
     accuracy: stats.accuracy,
-    agi: fighter.attributes.agi,
+    agi: attrs.agi,
     armorPenFlat: weapon.armorPenFlat,
     armorPenPercent: weapon.armorPenPercent,
     blockBypass: weapon.blockBypass,
     blockChance: stats.shield?.blockChance ?? 0,
     blockValue: stats.shield?.blockValue ?? 0,
     className,
-    con: fighter.attributes.con,
+    con: attrs.con,
     critChance: stats.critChance,
     critMultiplier: weapon.critMultiplier,
     damageBonus: totalDmgBonus,
     damageDice: weapon.damageDice,
     damageSides: weapon.damageSides,
-    dex: fighter.attributes.dex,
+    dex: attrs.dex,
     equipment,
     evasion: stats.evasion,
     fgColor: r.fgColor,
     glyph: r.glyph,
     hp: fighter.hp,
     hpRegen: stats.hpRegen,
-    int: fighter.attributes.int,
-    lck: fighter.attributes.lck,
+    int: attrs.int,
+    lck: attrs.lck,
     level: fighter.level,
     materialId: r.materialId,
     maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
-    maxHp: fighter.maxHp,
-    maxMp: fighter.maxMp,
+    maxHp: maxima.maxHp,
+    maxMp: maxima.maxMp,
     mp: fighter.mp,
     mpRegen: stats.mpRegen,
-    per: fighter.attributes.per,
+    per: attrs.per,
     raceName,
     spriteKey: r.spriteKey,
-    str: fighter.attributes.str,
+    str: attrs.str,
     totalArmor: stats.totalArmor,
-    wil: fighter.attributes.wil,
+    wil: attrs.wil,
     xp: fighter.xp,
     xpToNextLevel: xpRequiredForNextLevel(fighter.level),
   };
@@ -136,6 +141,8 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
     return {
       name: r?.name ?? '?',
       armorStats: eq?.armorStats,
+      enchantmentIds: eq?.enchantmentIds,
+      enhancement: eq?.enhancement,
       entityId: itemId,
       equippableSlot: eq?.slot ?? null,
       fgColor: r?.fgColor ?? '#fff',

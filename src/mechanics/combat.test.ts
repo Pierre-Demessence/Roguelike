@@ -5,6 +5,7 @@ import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RenderOrder } from '@/components';
+import { EquipmentSlot } from '@/components/equipment';
 import { World } from '@/game/world';
 import {
   computeCombatStats,
@@ -14,6 +15,7 @@ import {
   resolveAttack,
 } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
+import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { entity } from '@/test/helpers';
 
 // ---------------------------------------------------------------------------
@@ -151,6 +153,107 @@ describe('computeCombatStats', () => {
     const stats = computeCombatStats(world, id);
     // con=6 → conMod=-4 → max(0,-4)=0 → maxHp = 20 + 5*(3+0) = 35
     expect(stats.maxHp).toBe(35);
+  });
+
+  it('uses equipped attribute enchantments as effective attributes', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter()
+      .build();
+    world.equipments.set(id, {
+      slots: {
+        amulet: null,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: null,
+        offHand: null,
+        ring1: world.createEntity(),
+        ring2: null,
+      },
+    });
+    const ringId = world.equipments.get(id)!.slots.ring1!;
+    world.equippables.set(ringId, { enchantmentIds: ['ofStrength'], slot: EquipmentSlot.Ring1 });
+
+    expect(getEffectiveAttributes(world, id).str).toBe(11);
+    expect(computeCombatStats(world, id).strMod).toBe(1);
+  });
+
+  it('uses equipped DEX, AGI, and LCK enchantments in derived combat behavior', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter()
+      .build();
+    const dexRingId = world.createEntity();
+    const agiRingId = world.createEntity();
+    const luckAmuletId = world.createEntity();
+    const unequippedStrengthId = world.createEntity();
+    world.equipments.set(id, {
+      slots: {
+        amulet: luckAmuletId,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: null,
+        offHand: null,
+        ring1: dexRingId,
+        ring2: agiRingId,
+      },
+    });
+    world.equippables.set(dexRingId, { enchantmentIds: ['ofDexterity'], slot: EquipmentSlot.Ring1 });
+    world.equippables.set(agiRingId, { enchantmentIds: ['ofAgility'], slot: EquipmentSlot.Ring2 });
+    world.equippables.set(luckAmuletId, { enchantmentIds: ['ofLuck'], slot: EquipmentSlot.Amulet });
+    world.equippables.set(unequippedStrengthId, { enchantmentIds: ['ofStrength'], slot: EquipmentSlot.Ring1 });
+
+    const attrs = getEffectiveAttributes(world, id);
+    const stats = computeCombatStats(world, id);
+    expect(attrs.str).toBe(10);
+    expect(attrs.dex).toBe(11);
+    expect(attrs.agi).toBe(11);
+    expect(attrs.lck).toBe(11);
+    expect(stats.accuracy).toBe(1);
+    expect(stats.evasion).toBe(1);
+    expect(stats.critChance).toBe(0.75);
+  });
+
+  it('applies max HP deltas from effective attributes without overwriting explicit max HP', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({
+        attributes: { agi: 10, con: 11, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 },
+        maxHp: 10,
+      })
+      .build();
+    world.equipments.set(id, {
+      slots: {
+        amulet: null,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: null,
+        offHand: null,
+        ring1: world.createEntity(),
+        ring2: null,
+      },
+    });
+    const ringId = world.equipments.get(id)!.slots.ring1!;
+    world.equippables.set(ringId, { enchantmentIds: ['ofConstitution'], slot: EquipmentSlot.Ring1 });
+
+    expect(getEffectiveMaxima(world, id).maxHp).toBe(11);
+    expect(computeCombatStats(world, id).maxHp).toBe(25);
+    expect(world.fighters.get(id)!.maxHp).toBe(10);
   });
 });
 

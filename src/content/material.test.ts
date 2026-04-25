@@ -159,5 +159,57 @@ describe('material system', () => {
       const eq = components(template).equippables as { weaponStats: { twoHanded: boolean } };
       expect(eq.weaponStats.twoHanded).toBe(true);
     });
+
+    it('applies weapon enhancement to damage and accuracy', () => {
+      const template = materialItem('longSword', 'iron', { enhancement: 3 });
+      const r = components(template).renderables as { name: string };
+      const eq = components(template).equippables as { enhancement?: number; weaponStats: { accuracyBonus: number; damageBonus: number } };
+      expect(r.name).toBe('Iron Long Sword +3');
+      expect(eq.enhancement).toBe(3);
+      expect(eq.weaponStats.accuracyBonus).toBe(3);
+      expect(eq.weaponStats.damageBonus).toBe(3);
+    });
+
+    it('applies armor enhancement only to positive base-plus-material stats', () => {
+      const boots = materialItem('boots', 'leather', { enhancement: 2 });
+      const bootsEq = components(boots).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(bootsEq.armorStats.acBonus).toBe(0);
+      expect(bootsEq.armorStats.evBonus).toBe(3);
+
+      const helmet = materialItem('helmet', 'iron', { enhancement: 2 });
+      const helmetEq = components(helmet).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(helmetEq.armorStats.acBonus).toBe(4);
+      expect(helmetEq.armorStats.evBonus).toBe(-1);
+    });
+
+    it('rejects enhancement when an item has no positive enhancement target', () => {
+      expect(() => materialItem('hat', 'cloth', { enhancement: 1 })).toThrow('has no effect');
+      expect(() => materialItem('ring', 'iron', { enhancement: 1 })).toThrow('has no effect');
+    });
+
+    it('applies attribute suffix enchantments to any equipment', () => {
+      const template = materialItem('ring', 'iron', { enchantmentIds: ['ofStrength'] });
+      const r = components(template).renderables as { name: string };
+      const eq = components(template).equippables as { enchantmentIds?: string[] };
+      expect(r.name).toBe('Iron Ring of Strength');
+      expect(eq.enchantmentIds).toEqual(['ofStrength']);
+    });
+
+    it('applies Vicious as a weapon-only prefix enchantment', () => {
+      const template = materialItem('longSword', 'iron', { enchantmentIds: ['vicious'] });
+      const r = components(template).renderables as { name: string };
+      const eq = components(template).equippables as { weaponStats: { critMultiplier: number } };
+      expect(r.name).toBe('Vicious Iron Long Sword');
+      expect(eq.weaponStats.critMultiplier).toBe(2.25);
+      expect(() => materialItem('helmet', 'iron', { enchantmentIds: ['vicious'] })).toThrow('cannot be applied');
+    });
+
+    it('applies Bulky weight penalty as a negative prefix enchantment', () => {
+      const template = materialItem('kiteShield', 'iron', { enchantmentIds: ['bulky'] });
+      const r = components(template).renderables as { name: string };
+      const info = components(template).itemInfos as { weight: number };
+      expect(r.name).toBe('Bulky Iron Kite Shield');
+      expect(info.weight).toBe(9);
+    });
   });
 });

@@ -1,6 +1,7 @@
 import type { EntityTemplate } from '@pierre/ecs/template';
 
 import type { GameClass } from '@/types/class';
+import type { Enchantment } from '@/types/enchantment';
 import type { BaseType, Material } from '@/types/material';
 import type { Race } from '@/types/race';
 
@@ -16,6 +17,8 @@ let baseTypeMap = new Map<string, BaseType>();
 let baseTypeList: BaseType[] = [];
 let materialMap = new Map<string, Material>();
 let materialList: Material[] = [];
+let enchantmentMap = new Map<string, Enchantment>();
+let enchantmentList: Enchantment[] = [];
 
 export const content = {
   get consumables() { return itemTemplates.filter(t => t.components?.itemEffects); },
@@ -42,6 +45,11 @@ export const content = {
   registerClasses(classes: GameClass[]) {
     classList = classes;
     classMap = new Map(classes.map(c => [c.id, c]));
+  },
+
+  registerEnchantments(enchantments: Enchantment[]) {
+    enchantmentList = enchantments;
+    enchantmentMap = new Map(enchantments.map(enchantment => [enchantment.id, enchantment]));
   },
 
   registerMaterials(mats: Material[]) {
@@ -79,6 +87,17 @@ export function getAllClassIds(): string[] {
 
 export function getAllClasses(): readonly GameClass[] {
   return classList;
+}
+
+export function getEnchantment(id: string): Enchantment {
+  const enchantment = enchantmentMap.get(id);
+  if (!enchantment)
+    throw new Error(`Unknown enchantment: ${id}`);
+  return enchantment;
+}
+
+export function getAllEnchantments(): readonly Enchantment[] {
+  return enchantmentList;
 }
 
 export function getBaseType(id: string): BaseType {
