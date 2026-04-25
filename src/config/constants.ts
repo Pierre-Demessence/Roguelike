@@ -33,8 +33,8 @@ export const DUAL_WIELD_OFF_PENALTY = -4;
 
 // --- Regeneration constants ---
 
-export const HP_REGEN_PER_CON = 0.15;
-export const MP_REGEN_PER_INT = 0.15;
+export const HP_REGEN_PER_CON = 0.015;
+export const MP_REGEN_PER_INT = 0.015;
 
 // --- Throw constants ---
 
