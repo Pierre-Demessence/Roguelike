@@ -247,27 +247,63 @@ fresh run; no obvious power cliffs at floor boundaries.
 
 ### Step 5: Enemy equipment + budget-driven spawns
 
-- [ ] Implement the enemy spawn bin-packer per design §4.1:
-      `spawnEnemiesForFloor(D_enemy, pool, playerBand)`.
-- [ ] Enforce the §5.2 per-entity cap
-      `P_entity_max = k_hard · playerBand`, with `eliteOrBoss`
-      escape flag on templates.
-- [ ] Implement `equipEnemy(enemy, equipBudget, floorD)` per §4.2:
-      allocate slots, call `generateItem` per slot, drop on death.
-- [ ] Allocate per-enemy equipment slice proportional to template
-      base `P` (stronger templates get bigger gear slices).
-- [ ] Switch the floor populator to use the bin-packer; remove the
-      old hard-coded enemy spawn lists (or keep them as a fallback
-      behind a debug flag for comparison).
-- [ ] Drop-on-death already exists for player; verify enemy drop
-      path includes all equipped slots.
-- [ ] Tests: encounter cap is honored; equipment fits target ±caps;
-      bin-packer terminates with budget remainder ≤ minimum
-      affordable template; elite flag bypasses the cap.
+**Step 5a — bin-packer (shipped, pure module)**
 
-**Gate:** floor-1 plays similarly to current; floor-10 shows
-equipped enemies (an iron-helm orc drops the iron helm); a deep
-floor mixes gear-laden mooks with rare elites.
+- [x] Implemented `spawnEnemiesForFloor({ pool, D, enemyBudget,
+      playerBand, equipFraction?, kHard?, maxOvershoot?, softness?,
+      theme?, rng? })` in `src/mechanics/power/spawn-planner.ts`.
+      Pure function; returns `{ template, equipBudget }[]`. No
+      world / entity coupling — step 5c will hook it into
+      `populateRoom`.
+- [x] Honors §4.1 weighted bin-packing: pool filtered by
+      `poolForFloor`, weighted by `spawnWeight * fit(targetSpend,
+      cost, softness)` where `targetSpend = min(remaining,
+      kHard * playerBand)` and `cost = template.P * (1 +
+      equipFraction)`. Lorentzian fit (same family as item-gen).
+- [x] Enforces §5.2 per-entity cap: a template whose cost exceeds
+      `kHard * playerBand` is excluded **unless** it carries
+      `eliteOrBoss: true`. Default `kHard = 2.0`.
+- [x] Honors §4.1 ±15 % overshoot tolerance: a candidate is
+      excluded only if accepting it would push total spend past
+      `enemyBudget * (1 + maxOvershoot)`. Default `maxOvershoot =
+      0.15`. Loop terminates when no candidate fits.
+- [x] Per-enemy equipment slice: `equipBudget = template.P *
+      equipFraction` (default `0.5` — equipment can be roughly
+      half the enemy's total spend). Step 5b will turn this slice
+      into actual gear.
+- [x] Defensive iteration cap (`pool.length * 100`) so a degenerate
+      pool can't loop forever.
+- [x] Deterministic given a seeded `rng`.
+- [x] 13 tests covering: zero/negative budget → empty, empty
+      gated pool → empty, total cost within overshoot, per-entity
+      cap enforced for non-elites, elite/boss bypasses cap, depth
+      gating filters pool by D, zero-weight skipped, spawnWeight
+      ratios honored, non-empty output for reasonable budgets,
+      determinism, termination when no template fits, equipBudget
+      formula, first-pick biases toward fitting remaining budget.
+
+**Step 5b — `equipEnemy` (deferred)**
+
+- [ ] Implement `equipEnemy(template, equipBudget, floorD)` per
+      §4.2: shuffle slots, target-per-slot = `remaining /
+      slots_left`, call `generateItemBase` per slot, attach
+      equipment to the entity at spawn time.
+
+**Step 5c — populateRoom hookup + drop on death (deferred)**
+
+- [ ] Wire `spawnEnemiesForFloor` into `populateRoom` (or its
+      successor). Pass `enemyBudget = subBudgets(D).enemy` and
+      `playerBand = D(floor, D0)`.
+- [ ] Verify enemy gear drops on death across all equipped slots.
+- [ ] Optionally keep the old random spawn behind a debug flag
+      for A/B comparison.
+
+**Gate (5a):** pure bin-packer matches §4.1 / §5.2 contract;
+honors caps, overshoot, and weights. **MET**.
+
+**Gate (5b/5c):** floor-1 plays similarly to current; floor-10
+shows equipped enemies; deep floors mix gear-laden mooks with
+rare elites. *(deferred)*
 
 ### Step 6: Tuning pass
 
