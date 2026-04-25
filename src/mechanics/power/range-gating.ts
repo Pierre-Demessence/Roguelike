@@ -94,3 +94,31 @@ export function poolForFloor<T extends Gated>(
   }
   return out;
 }
+
+/**
+ * Pick one entry from a pool, weighted by `spawnWeight`. Returns
+ * `null` if the pool is empty or its total weight is non-positive.
+ *
+ * Callers that have already filtered through `poolForFloor` can pass
+ * the result directly. Entries with no `spawnWeight` count as 1
+ * (uniform), so this is a drop-in replacement for plain uniform
+ * picking once any non-uniform values are authored.
+ */
+export function pickWeighted<T extends Gated>(
+  pool: readonly T[],
+  rng: () => number = Math.random,
+): null | T {
+  if (pool.length === 0)
+    return null;
+  let total = 0;
+  for (const item of pool) total += resolvedWeight(item);
+  if (total <= 0)
+    return null;
+  let r = rng() * total;
+  for (const item of pool) {
+    r -= resolvedWeight(item);
+    if (r < 0)
+      return item;
+  }
+  return pool.at(-1)!;
+}

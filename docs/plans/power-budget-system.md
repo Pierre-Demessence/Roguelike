@@ -169,7 +169,7 @@ verification deferred to manual playtest.
       negative / NaN weight clamping, empty pool, new-array
       semantics.
 
-**Step 3b — backfill + spawn hookup (pending)**
+**Step 3b — partial: spawn hookup shipped, backfill deferred**
 
 - [ ] Add `Gated` to `EntityTemplate` (or the game-specific enemy
       template wrapper introduced in step 5) and to a future
@@ -177,18 +177,22 @@ verification deferred to manual playtest.
 - [ ] Backfill realistic `minD`/`maxD` ranges across base types,
       materials, races, and item templates so the canary club is
       no longer the only gated entry.
-- [ ] Switch `populateRoom` (and `randomMaterialItem`) to filter
-      pools through `poolForFloor` before picking. The current
-      flat-random pickers stay; only the input pool changes.
-- [ ] Add a weighted-pick helper (or fold it into the existing
-      pickers) to honor `spawnWeight` once any non-uniform values
-      are authored.
+- [x] Switched `populateRoom` (and `randomMaterialItem`) to filter
+      pools through `poolForFloor` before picking. The flat-random
+      pickers were replaced with `pickWeighted` so any future
+      non-uniform `spawnWeight` is honored automatically.
+- [x] Added `pickWeighted<T extends Gated>(pool, rng?)` to
+      `src/mechanics/power/range-gating.ts`. Defaults
+      `spawnWeight` to 1 (uniform), so it's a drop-in replacement
+      for the previous uniform pickers and stays a no-op behavior
+      change until non-uniform values land. 7 new tests.
 
 **Gate (3a):** type-level gating opts in for free, helpers tested,
 no runtime regressions. **MET**.
 
 **Gate (3b):** existing playthroughs feel ~unchanged; goblin
-templates disappear when `D > maxD(goblin)`. *(deferred)*
+templates disappear when `D > maxD(goblin)`. *(spawn hookup shipped;
+content backfill still deferred)*
 
 ### Step 4: Smart item generation
 

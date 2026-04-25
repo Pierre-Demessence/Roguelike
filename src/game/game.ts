@@ -22,6 +22,7 @@ import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces,
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
+import { pickWeighted, poolForFloor } from '@/mechanics/power/range-gating';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -716,18 +717,26 @@ export class Game {
     const monsterCount = randomInt(0, MAX_MONSTERS_PER_ROOM);
     const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
 
+    const D = this.dungeonLevel;
     const allClassIds = getAllClassIds();
-    const spawnableRaces = getAllRaces().filter(r => r.id !== 'construct');
-    const combos: { raceId: string; classId?: string; name: string }[] = [];
+    const spawnableRaces = poolForFloor(getAllRaces(), D).filter(r => r.id !== 'construct');
+    interface Combo {
+      readonly name: string;
+      readonly classId?: string;
+      readonly raceId: string;
+      readonly spawnWeight: number;
+    }
+    const combos: Combo[] = [];
 
     for (const race of spawnableRaces) {
+      const raceWeight = race.spawnWeight ?? 1;
       if (!requiresClass(race)) {
-        combos.push({ name: race.name, raceId: race.id });
+        combos.push({ name: race.name, raceId: race.id, spawnWeight: raceWeight });
       }
       const validClasses = getValidClassIds(race, allClassIds);
       for (const cid of validClasses) {
         const cls = getGameClass(cid);
-        combos.push({ name: `${race.name} ${cls.name}`, classId: cid, raceId: race.id });
+        combos.push({ name: `${race.name} ${cls.name}`, classId: cid, raceId: race.id, spawnWeight: raceWeight });
       }
     }
 
@@ -735,7 +744,9 @@ export class Game {
       const pos = this.randomInRoom(room);
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
-      const combo = combos[Math.floor(Math.random() * combos.length)];
+      const combo = pickWeighted(combos);
+      if (!combo)
+        continue;
       const template = creature({
         id: `${combo.raceId}${combo.classId ? `-${combo.classId}` : ''}`,
         name: combo.name,
@@ -753,7 +764,8 @@ export class Game {
         continue;
       if (Math.random() < 0.4) {
         const template = this.randomMaterialItem();
-        spawnItem(this.world, template, pos);
+        if (template)
+          spawnItem(this.world, template, pos);
       }
       else {
         const potion = content.items.find(t => t.name === 'healPotion')!;
@@ -789,16 +801,21 @@ export class Game {
   }
 
   private randomMaterialItem() {
-    const baseTypes = getAllBaseTypes();
-    const materials = getAllMaterials();
-    let validMats: typeof materials = [];
-    let bt: typeof baseTypes[number];
-    do {
-      bt = baseTypes[Math.floor(Math.random() * baseTypes.length)];
-      validMats = materials.filter(m => isMaterialCompatible(bt, m));
-    } while (validMats.length === 0);
-    const mat = validMats[Math.floor(Math.random() * validMats.length)];
-    return materialItem(bt.id, mat.id);
+    const D = this.dungeonLevel;
+    const baseTypes = poolForFloor(getAllBaseTypes(), D);
+    const materials = poolForFloor(getAllMaterials(), D);
+    if (baseTypes.length === 0 || materials.length === 0)
+      return null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const bt = pickWeighted(baseTypes);
+      if (!bt)
+        return null;
+      const validMats = materials.filter(m => isMaterialCompatible(bt, m));
+      const mat = pickWeighted(validMats);
+      if (mat)
+        return materialItem(bt.id, mat.id);
+    }
+    return null;
   }
 
   /**
