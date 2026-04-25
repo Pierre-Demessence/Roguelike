@@ -1,4 +1,5 @@
 import type { Attributes } from '@/components/fighter';
+import type { Gated } from '@/mechanics/power/range-gating';
 
 export interface ClassRestriction {
   classIds: string[];
@@ -11,7 +12,7 @@ export interface WeightedStatGrowth {
   pointsPerLevel: number;
 }
 
-export interface Race {
+export interface Race extends Gated {
   id: string;
   name: string;
   baseHp: number;

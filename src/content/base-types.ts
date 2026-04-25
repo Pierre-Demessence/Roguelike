@@ -7,7 +7,7 @@ export const BASE_TYPES: BaseType[] = [
   { id: 'dagger', name: 'Dagger', accuracyBonus: 2, baseCritChance: 8, blockBypass: 30, category: 'weapon', critMultiplier: 1.5, damageDice: 1, damageSides: 4, glyph: '/', materials: ['iron', 'steel', 'bone'], slot: EquipmentSlot.MainHand, weight: 2 },
   { id: 'longSword', name: 'Long Sword', accuracyBonus: 0, baseCritChance: 5, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materials: ['iron', 'steel'], slot: EquipmentSlot.MainHand, weight: 4 },
   { id: 'warAxe', name: 'War Axe', accuracyBonus: 0, baseCritChance: 3, category: 'weapon', critMultiplier: 2.5, damageDice: 1, damageSides: 8, glyph: '/', materials: ['iron', 'steel'], slot: EquipmentSlot.MainHand, weight: 5 },
-  { id: 'club', name: 'Club', accuracyBonus: 0, baseCritChance: 3, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materials: ['wood', 'bone'], slot: EquipmentSlot.MainHand, weight: 3 },
+  { id: 'club', name: 'Club', accuracyBonus: 0, baseCritChance: 3, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materials: ['wood', 'bone'], maxD: 5, minD: 0, slot: EquipmentSlot.MainHand, weight: 3 },
   { id: 'mace', name: 'Mace', accuracyBonus: 0, armorPenFlat: 2, baseCritChance: 3, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materials: ['iron', 'steel'], slot: EquipmentSlot.MainHand, weight: 5 },
 
   // --- Weapons (2H) ---

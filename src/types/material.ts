@@ -1,8 +1,9 @@
 import type { EquipmentSlot } from '@/components/equipment';
+import type { Gated } from '@/mechanics/power/range-gating';
 
 export type BaseTypeCategory = 'weapon' | 'armor' | 'shield' | 'accessory';
 
-export interface BaseType {
+export interface BaseType extends Gated {
   id: string;
   name: string;
   // Armor stats
@@ -34,7 +35,7 @@ export interface BaseType {
   weight: number;
 }
 
-export interface Material {
+export interface Material extends Gated {
   id: string;
   name: string;
   acMod?: number;

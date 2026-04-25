@@ -146,21 +146,49 @@ verification deferred to manual playtest.
 
 ### Step 3: Range gating
 
-- [ ] Add `minD`, `maxD`, `weight`, optional `themes` fields to:
-      base types, materials, enchantments, races (used for enemy
-      templates), enemy templates, traps, unique items.
-- [ ] Backfill values on existing content so the current spawn
-      behavior is approximately preserved (calibrate to current
-      floor values).
-- [ ] Implement `poolForFloor(allContent, D, theme?)` filtering helper.
-- [ ] Unit tests: poolForFloor honors min/max/theme, weights are
-      positive, expired content disappears.
-- [ ] Switch the existing enemy/loot spawn tables to call
-      `poolForFloor` (still using the old picker, just with a
-      filtered pool).
+**Step 3a — scaffolding (shipped)**
 
-**Gate:** existing playthroughs feel ~unchanged; goblin templates
-disappear when `D > maxD(goblin)`.
+- [x] Defined a single shared `Gated` interface in
+      `src/mechanics/power/range-gating.ts` with optional fields
+      `minD`, `maxD`, `themes`, `spawnWeight` (renamed from `weight`
+      to avoid colliding with `BaseType.weight` / item carry-mass).
+- [x] Made `BaseType`, `Material`, and `Race` extend `Gated` so
+      every existing piece of content opts in for free (all four
+      fields optional → no behavior change).
+- [x] Implemented `poolForFloor`, `isAvailable`, `resolvedWeight`
+      helpers. `poolForFloor` filters by `[minD, maxD]` (inclusive
+      both ends), by theme (if requested), and excludes
+      zero/negative/NaN-weight entries.
+- [x] One canary annotation: the wooden `club` base type is gated
+      to `minD: 0, maxD: 5` to exercise the schema. No runtime
+      impact yet (`randomMaterialItem` still uses `getAllBaseTypes`
+      directly; switching it over is part of 3b).
+- [x] 14 range-gating tests covering: unbounded passthrough, mind /
+      maxd inclusive bounds, theme filtering when requested vs
+      ignored, theme-agnostic entries, weight defaults, zero /
+      negative / NaN weight clamping, empty pool, new-array
+      semantics.
+
+**Step 3b — backfill + spawn hookup (pending)**
+
+- [ ] Add `Gated` to `EntityTemplate` (or the game-specific enemy
+      template wrapper introduced in step 5) and to a future
+      `Enchantment` / `Trap` registry as those land.
+- [ ] Backfill realistic `minD`/`maxD` ranges across base types,
+      materials, races, and item templates so the canary club is
+      no longer the only gated entry.
+- [ ] Switch `populateRoom` (and `randomMaterialItem`) to filter
+      pools through `poolForFloor` before picking. The current
+      flat-random pickers stay; only the input pool changes.
+- [ ] Add a weighted-pick helper (or fold it into the existing
+      pickers) to honor `spawnWeight` once any non-uniform values
+      are authored.
+
+**Gate (3a):** type-level gating opts in for free, helpers tested,
+no runtime regressions. **MET**.
+
+**Gate (3b):** existing playthroughs feel ~unchanged; goblin
+templates disappear when `D > maxD(goblin)`. *(deferred)*
 
 ### Step 4: Smart item generation
 
