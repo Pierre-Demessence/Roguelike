@@ -192,23 +192,54 @@ templates disappear when `D > maxD(goblin)`. *(deferred)*
 
 ### Step 4: Smart item generation
 
-- [ ] Implement `generateItem(slotOrCategory, targetP, floorD)` in
-      `src/mechanics/power/item-gen.ts` per design §4.3:
-      pick base type fitting target; pick compatible material; spend
-      slack across enhancement and named enchants; cursed branch
-      uses negative-power enchants.
-- [ ] Unit tests: generated items match target ±caps; cursed branch
-      produces negative-`P` enchants while keeping net `P` near
-      target; high-target rolls bias toward higher base types and
-      stronger enchants; low-target rolls produce simple gear.
-- [ ] Switch loot rolls (chests, floor drops) to call
-      `generateItem(slot, slice_of_loot_budget, D)`.
-- [ ] Authored loot tables (boss guaranteed drops, quest rewards)
-      remain — they're charged against the loot budget without
-      generation.
+**Step 4a — base-pair generator (shipped)**
 
-**Gate:** loot quality scales smoothly with depth in a fresh run;
-no obvious power cliffs at floor boundaries.
+- [x] Implemented `generateItemBase({ category?, slot?, floorD,
+      targetP, theme?, softness?, rng? })` in
+      `src/mechanics/power/item-gen.ts`. Uses `poolForFloor` on
+      both axes, soft fit-weighting (Lorentzian
+      `1 / (1 + (delta/scale)²)`), and `spawnWeight` on both
+      `BaseType` and `Material`. Returns `{ baseTypeId, materialId,
+      P, slack }` or `null` when the filtered pool is empty.
+- [x] Designer-tunable `softness` knob (default `0.20` —
+      half-fit-score at ±20 % of target). Lower = pickier / less
+      variety; higher = looser / more variance from target.
+- [x] Deterministic given a seeded `rng` (Math.random by default).
+- [x] 10 tests covering: null-on-empty-pool, target near pool max
+      biases toward strongest pair, target near pool min biases
+      toward weakest pair, slack accuracy, category filter,
+      depth-gating excludes the canary club at `D=10`, club still
+      reachable at `D=1`, deterministic with seeded rng,
+      `softness` controls variance.
+
+**Step 4b — enchantments (deferred)**
+
+- [ ] Author an `Enchantment` data structure (id, name, P,
+      themes, slot/category constraints, optional cursed flag).
+- [ ] Extend `Equippable` with a `readonly enchantmentIds: string[]`
+      (or similar) field; store ids on instances; resolve to
+      power numbers at `pEquippable` time.
+- [ ] Spend leftover slack from `generateItemBase` on a weighted
+      enchant pick. Cursed branch overshoots positive axes then
+      adds a negative-`P` curse to rebalance.
+
+**Step 4c — `+N` enhancement & loot-roll switchover (deferred)**
+
+- [ ] Add a `+N` enhancement axis on `Equippable` (or a
+      `Equippable.enhancement: number`).
+- [ ] Switch `populateRoom` floor drops, chest drops, and any
+      future loot tables to call `generateItemBase` (or its 4b
+      successor).
+- [ ] Authored loot tables (boss guaranteed drops, quest rewards)
+      stay flat-authored — they're charged against the loot budget
+      without going through generation.
+
+**Gate (4a):** generator returns sensible pairs around target,
+honors gating + spawn weights + theme. **MET**.
+
+**Gate (4b/4c):** loot quality scales smoothly with depth in a
+fresh run; no obvious power cliffs at floor boundaries.
+*(deferred)*
 
 ### Step 5: Enemy equipment + budget-driven spawns
 
