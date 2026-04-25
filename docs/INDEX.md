@@ -48,17 +48,6 @@
 - [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
 
-## Plans
-
-- [Enhancement and Enchantment System](plans/done/enhancement-enchantment-system.md) — completed plan for `+N` equipment refinement, named enchantments, and budget-aware generation
-- [Character XP and Leveling](plans/done/character-xp-leveling.md) — completed implementation checklist for XP rewards, level-up growth, UI projection, and tests
-- [Audio Module](plans/done/audio-module.md) — completed plan for `@pierre/ecs/modules/audio` V1
-- [Top-Down Shooter Audio Demo](plans/done/top-down-shooter-audio-demo.md) — completed plan for integrating audio provider demo clips into the shooter example
-- [Render DOM Module](plans/done/render-dom-module.md) — completed plan for `@pierre/ecs/modules/render-dom` V1 extraction and validation
-- [ECS Bootstrap Wave — Top 6 Modules](plans/done/ecs-bootstrap-top6-modules.md) — phased plan for save, visibility, scene-transition, PointerState viewport coordinates, input ownership split, and registry helper extraction
-- [Asset Loader Module](plans/done/asset-loader-module.md) — completed plan for `@pierre/ecs/modules/asset-loader` V1 extraction and top-down-shooter migration
-- [Local Pong Prototype](plans/done/local-pong-prototype.md) — completed Rung 8 implementation checklist and validation notes
-
 ## Agent
 
 - [Agent Operational Doc](agent/README.md) — scripts, key paths, invariants
