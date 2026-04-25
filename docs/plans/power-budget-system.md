@@ -282,12 +282,33 @@ fresh run; no obvious power cliffs at floor boundaries.
       determinism, termination when no template fits, equipBudget
       formula, first-pick biases toward fitting remaining budget.
 
-**Step 5b — `equipEnemy` (deferred)**
+**Step 5b — `equipEnemy` (shipped, pure module)**
 
-- [ ] Implement `equipEnemy(template, equipBudget, floorD)` per
-      §4.2: shuffle slots, target-per-slot = `remaining /
-      slots_left`, call `generateItemBase` per slot, attach
-      equipment to the entity at spawn time.
+- [x] Implemented `equipEnemy({ allowedSlots?, equipBudget, floorD,
+      softness?, theme?, rng? })` in
+      `src/mechanics/power/equip-enemy.ts`. Pure function; returns
+      `{ items: { baseTypeId, materialId, slot }[], slack }`. No
+      world / entity coupling — step 5c will instantiate each
+      `EquippedItem` via `materialItem(...)` and attach it.
+- [x] Per §4.2: shuffles `allowedSlots` (Fisher-Yates with the
+      injected rng), then for each slot in order
+      `target = max(0, remaining / slots_left)` and calls
+      `generateItemBase` from step 4a with the slot, target, and
+      depth. Subtracts picked `P` from `remaining`.
+- [x] Slots that have no compatible base type in the gated pool
+      (e.g. exotic slots at low depth, or rings/amulets when no
+      such base types exist) roll their budget into the next
+      slot's `target` via the `remaining / slots_left` math.
+- [x] `allowedSlots` defaults to all 10 `EquipmentSlot` values.
+      Caller (step 5c) will narrow it per race/class once a
+      schema for that lands.
+- [x] Deterministic given a seeded `rng`.
+- [x] 10 tests covering: empty allowedSlots → empty + full slack;
+      zero/negative budget → empty + zero slack; one item per
+      slot at most; non-empty for reasonable budgets;
+      determinism; seeded distributions vary; slack within
+      reasonable bounds; floor gating excludes the canary club at
+      `D=50`; rollover behavior; only `allowedSlots` are used.
 
 **Step 5c — populateRoom hookup + drop on death (deferred)**
 
@@ -301,7 +322,11 @@ fresh run; no obvious power cliffs at floor boundaries.
 **Gate (5a):** pure bin-packer matches §4.1 / §5.2 contract;
 honors caps, overshoot, and weights. **MET**.
 
-**Gate (5b/5c):** floor-1 plays similarly to current; floor-10
+**Gate (5b):** pure per-slot equipper fills slots from a fixed
+budget per §4.2; rolls leftover budget into subsequent slots;
+honors floor gating; deterministic. **MET**.
+
+**Gate (5c):** floor-1 plays similarly to current; floor-10
 shows equipped enemies; deep floors mix gear-laden mooks with
 rare elites. *(deferred)*
 
