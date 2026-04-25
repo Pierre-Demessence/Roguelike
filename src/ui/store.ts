@@ -30,6 +30,7 @@ export interface EquipmentSlotInfo {
   enchantmentIds?: string[];
   enhancement?: number;
   entityId: number | null;
+  equippableSlots?: EquipmentSlot[];
   fgColor: string | null;
   glyph: string | null;
   itemEffect?: ItemEffect;
@@ -48,6 +49,7 @@ export interface InventoryItemInfo {
   enhancement?: number;
   entityId: number;
   equippableSlot: EquipmentSlot | null;
+  equippableSlots: EquipmentSlot[];
   fgColor: string;
   glyph: string;
   itemEffect?: ItemEffect;

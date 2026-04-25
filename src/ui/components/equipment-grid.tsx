@@ -10,7 +10,7 @@ import { buildEquipmentMenuEntries } from '@/ui/inventory-menu-entries';
 import { contextMenu, hoveredItemTooltip, playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
-export const activeDragSlot = signal<EquipmentSlot | null>(null);
+export const activeDragSlot = signal<EquipmentSlot[] | null>(null);
 
 export interface DragData {
   index?: number;
@@ -40,7 +40,22 @@ export function ItemIcon({ fgColor, glyph, materialId, spriteKey }: { glyph: str
   return <span class="item-slot__glyph" style={{ color: fgColor }}>{glyph}</span>;
 }
 
+export interface EquipmentSlotDisplay {
+  ghost: boolean;
+  info: EquipmentSlotInfo;
+}
+
+export function getEquipmentSlotDisplay(equipment: PlayerStatus['equipment'], slot: EquipmentSlot): EquipmentSlotDisplay {
+  const isTwoHandedGhost = slot === ES.OffHand
+    && equipment.offHand.entityId === null
+    && equipment.mainHand.weaponStats?.twoHanded === true;
+  if (isTwoHandedGhost)
+    return { ghost: true, info: equipment.mainHand };
+  return { ghost: false, info: equipment[slot] };
+}
+
 function EquipCell({
+  ghost,
   gridArea,
   info,
   label,
@@ -52,14 +67,17 @@ function EquipCell({
   info: EquipmentSlotInfo;
   gridArea: string;
   readOnly?: boolean;
+  ghost?: boolean;
 }) {
   const { submitAction } = useEngine();
   const occupied = info.entityId !== null;
+  const visible = occupied || ghost === true;
+  const interactive = !readOnly && occupied && ghost !== true;
   const [dragOver, setDragOver] = useState(false);
-  const compatible = !readOnly && activeDragSlot.value === slot;
+  const compatible = !readOnly && ghost !== true && activeDragSlot.value?.includes(slot) === true;
 
   const onMouseEnter = useCallback(() => {
-    if (occupied && info.name) {
+    if (visible && info.name) {
       hoveredItemTooltip.value = {
         name: info.name,
         armorStats: info.armorStats,
@@ -75,38 +93,39 @@ function EquipCell({
     else {
       hoveredItemTooltip.value = { name: '', fgColor: '', isEmpty: true, slotKey: slot };
     }
-  }, [occupied, info, slot]);
+  }, [visible, info, slot]);
 
   const onMouseLeave = useCallback(() => {
     hoveredItemTooltip.value = null;
   }, []);
 
   const onDragStart = useCallback((e: DragEvent) => {
-    if (readOnly || !occupied) {
+    if (!interactive) {
       e.preventDefault();
       return;
     }
     e.dataTransfer!.setData('text/plain', encodeDrag({ slot, source: 'equipment' }));
     e.dataTransfer!.effectAllowed = 'move';
+    activeDragSlot.value = info.equippableSlots ?? [slot];
     hoveredItemTooltip.value = null;
-  }, [readOnly, occupied, slot]);
+  }, [info.equippableSlots, interactive, slot]);
 
   const onDragOver = useCallback((e: DragEvent) => {
-    if (readOnly || activeDragSlot.value !== slot)
+    if (readOnly || ghost === true || activeDragSlot.value?.includes(slot) !== true)
       return;
     const raw = e.dataTransfer!.types.includes('text/plain');
     if (!raw)
       return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'move';
-  }, [readOnly, slot]);
+  }, [ghost, readOnly, slot]);
 
   const onDragEnter = useCallback((e: DragEvent) => {
-    if (readOnly || activeDragSlot.value !== slot)
+    if (readOnly || ghost === true || activeDragSlot.value?.includes(slot) !== true)
       return;
     e.preventDefault();
     setDragOver(true);
-  }, [readOnly, slot]);
+  }, [ghost, readOnly, slot]);
 
   const onDragLeave = useCallback(() => {
     setDragOver(false);
@@ -115,37 +134,47 @@ function EquipCell({
   const onDrop = useCallback((e: DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    if (readOnly)
+    if (readOnly || ghost === true)
       return;
     const data = decodeDrag(e.dataTransfer!.getData('text/plain'));
-    if (!data || data.source !== 'inventory' || data.index === undefined)
+    if (!data)
       return;
 
-    const items = playerStatus.value?.inventoryItems;
-    const item = items?.[data.index];
-    if (!item || item.equippableSlot !== slot)
-      return;
+    if (data.source === 'inventory' && data.index !== undefined) {
+      const items = playerStatus.value?.inventoryItems;
+      const item = items?.[data.index];
+      if (!item || !item.equippableSlots.includes(slot))
+        return;
 
-    submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
-  }, [readOnly, slot, submitAction]);
+      submitAction({ itemIndex: data.index, slot, type: 'equipToSlot' });
+    }
+    else if (data.source === 'equipment' && data.slot) {
+      submitAction({ fromSlot: data.slot, toSlot: slot, type: 'moveEquipment' });
+    }
+  }, [ghost, readOnly, slot, submitAction]);
+
+  const onDragEnd = useCallback(() => {
+    activeDragSlot.value = null;
+  }, []);
 
   const onDblClick = useCallback(() => {
-    if (!readOnly && occupied)
+    if (interactive)
       submitAction({ slot, type: 'unequip' });
-  }, [readOnly, occupied, slot, submitAction]);
+  }, [interactive, slot, submitAction]);
 
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
-    if (readOnly)
+    if (readOnly || ghost === true)
       return;
     const entries = buildEquipmentMenuEntries(slot, info, submitAction);
     if (entries.length > 0)
       contextMenu.value = { clientX: e.clientX, clientY: e.clientY, entries };
-  }, [readOnly, slot, info, submitAction]);
+  }, [ghost, readOnly, slot, info, submitAction]);
 
   const cls = [
     'item-slot item-slot--equip',
-    occupied ? '' : 'item-slot--empty',
+    visible ? '' : 'item-slot--empty',
+    ghost === true ? 'item-slot--ghost' : '',
     dragOver ? 'drag-over' : '',
     compatible ? 'drag-compatible' : '',
   ].filter(Boolean).join(' ');
@@ -154,7 +183,7 @@ function EquipCell({
     <div
       class={cls}
       style={{ gridArea }}
-      draggable={!readOnly && occupied}
+      draggable={interactive}
       onDblClick={onDblClick}
       onContextMenu={onContextMenu}
       onDragStart={onDragStart}
@@ -162,10 +191,11 @@ function EquipCell({
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
+      onDragEnd={onDragEnd}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {occupied && info.glyph && info.fgColor
+      {visible && info.glyph && info.fgColor
         ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} />
         : <span class="item-slot__label">{label}</span>}
     </div>
@@ -179,16 +209,16 @@ export function EquipmentGrid({ equipment, readOnly }: { equipment?: PlayerStatu
 
   return (
     <div class="equip-grid">
-      <EquipCell slot={ES.Head} label="He" info={eq.head} gridArea="head" readOnly={readOnly} />
-      <EquipCell slot={ES.Cloak} label="Cl" info={eq.cloak} gridArea="cloak" readOnly={readOnly} />
-      <EquipCell slot={ES.Ring1} label="R1" info={eq.ring1} gridArea="r1" readOnly={readOnly} />
-      <EquipCell slot={ES.Amulet} label="Am" info={eq.amulet} gridArea="am" readOnly={readOnly} />
-      <EquipCell slot={ES.Ring2} label="R2" info={eq.ring2} gridArea="r2" readOnly={readOnly} />
-      <EquipCell slot={ES.MainHand} label="MH" info={eq.mainHand} gridArea="mh" readOnly={readOnly} />
-      <EquipCell slot={ES.Body} label="Bo" info={eq.body} gridArea="body" readOnly={readOnly} />
-      <EquipCell slot={ES.OffHand} label="OH" info={eq.offHand} gridArea="oh" readOnly={readOnly} />
-      <EquipCell slot={ES.Hands} label="Ha" info={eq.hands} gridArea="hands" readOnly={readOnly} />
-      <EquipCell slot={ES.Feet} label="Fe" info={eq.feet} gridArea="feet" readOnly={readOnly} />
+      <EquipCell slot={ES.Head} label="He" {...getEquipmentSlotDisplay(eq, ES.Head)} gridArea="head" readOnly={readOnly} />
+      <EquipCell slot={ES.Cloak} label="Cl" {...getEquipmentSlotDisplay(eq, ES.Cloak)} gridArea="cloak" readOnly={readOnly} />
+      <EquipCell slot={ES.Ring1} label="R1" {...getEquipmentSlotDisplay(eq, ES.Ring1)} gridArea="r1" readOnly={readOnly} />
+      <EquipCell slot={ES.Amulet} label="Am" {...getEquipmentSlotDisplay(eq, ES.Amulet)} gridArea="am" readOnly={readOnly} />
+      <EquipCell slot={ES.Ring2} label="R2" {...getEquipmentSlotDisplay(eq, ES.Ring2)} gridArea="r2" readOnly={readOnly} />
+      <EquipCell slot={ES.MainHand} label="MH" {...getEquipmentSlotDisplay(eq, ES.MainHand)} gridArea="mh" readOnly={readOnly} />
+      <EquipCell slot={ES.Body} label="Bo" {...getEquipmentSlotDisplay(eq, ES.Body)} gridArea="body" readOnly={readOnly} />
+      <EquipCell slot={ES.OffHand} label="OH" {...getEquipmentSlotDisplay(eq, ES.OffHand)} gridArea="oh" readOnly={readOnly} />
+      <EquipCell slot={ES.Hands} label="Ha" {...getEquipmentSlotDisplay(eq, ES.Hands)} gridArea="hands" readOnly={readOnly} />
+      <EquipCell slot={ES.Feet} label="Fe" {...getEquipmentSlotDisplay(eq, ES.Feet)} gridArea="feet" readOnly={readOnly} />
     </div>
   );
 }

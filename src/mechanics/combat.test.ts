@@ -99,8 +99,8 @@ describe('computeCombatStats', () => {
     expect(stats.weapon.damageDice).toBe(1); // unarmed
     expect(stats.weapon.damageSides).toBe(4);
     expect(stats.shield).toBeNull();
-    expect(stats.hpRegen).toBeCloseTo(0.5);
-    expect(stats.mpRegen).toBeCloseTo(0.3);
+    expect(stats.hpRegen).toBeCloseTo(0.05);
+    expect(stats.mpRegen).toBeCloseTo(0.03);
   });
 
   it('uses attribute modifiers correctly', () => {
@@ -133,9 +133,9 @@ describe('computeCombatStats', () => {
     // maxMp: max(1, 10 + 1*(2 + max(0, -2))) = 12  (intMod floored at 0)
     expect(stats.maxMp).toBe(12);
     expect(stats.fovRadius).toBe(12); // 10 + 2
-    // hpRegen: 0.50 + 6*0.15 = 1.40
-    expect(stats.hpRegen).toBeCloseTo(1.4);
-    // mpRegen: max(0, 0.30 + (-2)*0.15) = 0
+    // hpRegen: 0.050 + 6*0.015 = 0.140
+    expect(stats.hpRegen).toBeCloseTo(0.14);
+    // mpRegen: max(0, 0.030 + (-2)*0.015) = 0
     expect(stats.mpRegen).toBe(0);
   });
 
@@ -224,6 +224,79 @@ describe('computeCombatStats', () => {
     expect(stats.critChance).toBe(0.75);
   });
 
+  it('uses an off-hand-only weapon as the primary attack weapon', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter()
+      .build();
+    const daggerId = world.createEntity();
+    world.renderables.set(daggerId, { name: 'Left Dagger', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.equippables.set(daggerId, {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 2,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 8,
+        blockBypass: 30,
+        critMultiplier: 1.5,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 4,
+        twoHanded: false,
+      },
+    });
+    world.equipments.set(id, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: null, offHand: daggerId, ring1: null, ring2: null },
+    });
+
+    const stats = computeCombatStats(world, id);
+
+    expect(stats.weapon.damageSides).toBe(4);
+    expect(stats.weaponName).toBe('Left Dagger');
+    expect(stats.isDualWielding).toBe(false);
+    expect(stats.offHandWeapon).toBeNull();
+  });
+
+  it('marks dual wielding only when both hands hold weapons', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter()
+      .build();
+    const swordId = world.createEntity();
+    const daggerId = world.createEntity();
+    const weaponStats = {
+      accuracyBonus: 0,
+      armorPenFlat: 0,
+      armorPenPercent: 0,
+      baseCritChance: 5,
+      blockBypass: 0,
+      critMultiplier: 2,
+      damageBonus: 0,
+      damageDice: 1,
+      damageSides: 6,
+      twoHanded: false,
+    };
+    world.renderables.set(swordId, { name: 'Right Sword', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.renderables.set(daggerId, { name: 'Left Dagger', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.equippables.set(swordId, { slot: EquipmentSlot.MainHand, weaponStats });
+    world.equippables.set(daggerId, { slot: EquipmentSlot.MainHand, weaponStats: { ...weaponStats, damageSides: 4 } });
+    world.equipments.set(id, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: swordId, offHand: daggerId, ring1: null, ring2: null },
+    });
+
+    const stats = computeCombatStats(world, id);
+
+    expect(stats.isDualWielding).toBe(true);
+    expect(stats.weaponName).toBe('Right Sword');
+    expect(stats.offHandWeaponName).toBe('Left Dagger');
+    expect(stats.offHandWeapon?.damageSides).toBe(4);
+  });
+
   it('applies max HP deltas from effective attributes without overwriting explicit max HP', () => {
     const world = new World();
     const id = entity(world)
@@ -279,10 +352,13 @@ describe('resolveAttack', () => {
       maxMp: 10,
       mpRegen: 0,
       offHandWeapon: null,
+      offHandWeaponName: undefined,
       perMod: 0,
       shield: null,
+      shields: [],
       strMod: 0,
       totalArmor: 0,
+      weaponName: undefined,
       wilMod: 0,
       weapon: {
         accuracyBonus: 0,
@@ -433,6 +509,31 @@ describe('resolveAttack', () => {
     vi.restoreAllMocks();
   });
 
+  it('tries a second shield when the first shield fails to block', () => {
+    let callIndex = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      const values = [0.01, 0.5, 0.99, 0.99, 0.01];
+      return values[callIndex++] ?? 0.5;
+    });
+
+    const result = resolveAttack(
+      makeStats({ accuracy: 20, strMod: 5 }),
+      makeStats({
+        shield: { blockChance: 0, blockValue: 1, maxBlocksPerTurn: 1 },
+        shields: [
+          { blockChance: 0, blockValue: 1, maxBlocksPerTurn: 1 },
+          { blockChance: 100, blockValue: 7, maxBlocksPerTurn: 1 },
+        ],
+      }),
+      2,
+    );
+
+    expect(result.hit).toBe(true);
+    expect(result.blocked).toBe(true);
+    expect(result.blockReduction).toBe(7);
+    vi.restoreAllMocks();
+  });
+
   it('crit multiplies damage before armor', () => {
     let callIndex = 0;
     vi.spyOn(Math, 'random').mockImplementation(() => {
@@ -480,6 +581,32 @@ describe('resetBlocksForTurn', () => {
     expect(world.fighters.get(id)!.blocksRemaining).toBe(3);
   });
 
+  it('sums blocksRemaining from shields in both hands', () => {
+    const world = new World();
+    const id = entity(world)
+      .at(0, 0)
+      .renderable()
+      .fighter({ blocksRemaining: 0 })
+      .build();
+
+    const rightShieldId = world.createEntity();
+    const leftShieldId = world.createEntity();
+    world.equippables.set(rightShieldId, {
+      shieldStats: { blockChance: 40, blockValue: 2, maxBlocksPerTurn: 1 },
+      slot: 'offHand',
+    });
+    world.equippables.set(leftShieldId, {
+      shieldStats: { blockChance: 20, blockValue: 8, maxBlocksPerTurn: 3 },
+      slot: 'offHand',
+    });
+    world.equipments.set(id, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: rightShieldId, offHand: leftShieldId, ring1: null, ring2: null },
+    });
+
+    resetBlocksForTurn(world, id);
+    expect(world.fighters.get(id)!.blocksRemaining).toBe(4);
+  });
+
   it('sets blocksRemaining to 0 when no shield equipped', () => {
     const world = new World();
     const id = entity(world)
@@ -517,6 +644,105 @@ describe('meleeAttack', () => {
     meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
 
     expect(world.fighters.get(defender)!.hp).toBeLessThan(20);
+    vi.restoreAllMocks();
+  });
+
+  it('attacks once with each weapon when dual wielding', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({ hp: 20, maxHp: 20 })
+      .build();
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Defender' })
+      .fighter({ hp: 100, maxHp: 100 })
+      .build();
+    const swordId = world.createEntity();
+    const daggerId = world.createEntity();
+    const baseWeapon = {
+      accuracyBonus: 30,
+      armorPenFlat: 0,
+      armorPenPercent: 0,
+      baseCritChance: 0,
+      blockBypass: 0,
+      critMultiplier: 2,
+      damageBonus: 0,
+      damageDice: 1,
+      damageSides: 4,
+      twoHanded: false,
+    };
+    world.renderables.set(swordId, { name: 'Right Sword', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.renderables.set(daggerId, { name: 'Left Dagger', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.equippables.set(swordId, { slot: EquipmentSlot.MainHand, weaponStats: baseWeapon });
+    world.equippables.set(daggerId, { slot: EquipmentSlot.MainHand, weaponStats: { ...baseWeapon, damageSides: 3 } });
+    world.equipments.set(attacker, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: swordId, offHand: daggerId, ring1: null, ring2: null },
+    });
+
+    const events = new EventBus<GameEvent>();
+    const damageEvents: GameEvent[] = [];
+    events.on('DamageTaken', event => damageEvents.push(event));
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    events.flush();
+
+    expect(damageEvents).toHaveLength(2);
+    expect(damageEvents.map(event => event.type === 'DamageTaken' ? event.weaponName : '')).toEqual(['Right Sword', 'Left Dagger']);
+    vi.restoreAllMocks();
+  });
+
+  it('applies main-hand and off-hand dual-wield accuracy penalties', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({ hp: 20, maxHp: 20 })
+      .build();
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Defender' })
+      .fighter({ hp: 100, maxHp: 100 })
+      .build();
+    const swordId = world.createEntity();
+    const daggerId = world.createEntity();
+    const mainWeapon = {
+      accuracyBonus: 10,
+      armorPenFlat: 0,
+      armorPenPercent: 0,
+      baseCritChance: 0,
+      blockBypass: 0,
+      critMultiplier: 2,
+      damageBonus: 0,
+      damageDice: 1,
+      damageSides: 4,
+      twoHanded: false,
+    };
+    const offWeapon = { ...mainWeapon, accuracyBonus: 0 };
+    world.renderables.set(swordId, { name: 'Right Sword', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.renderables.set(daggerId, { name: 'Left Dagger', fgColor: '#ccc', glyph: '/', renderOrder: RenderOrder.Item });
+    world.equippables.set(swordId, { slot: EquipmentSlot.MainHand, weaponStats: mainWeapon });
+    world.equippables.set(daggerId, { slot: EquipmentSlot.MainHand, weaponStats: offWeapon });
+    world.equipments.set(attacker, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: swordId, offHand: daggerId, ring1: null, ring2: null },
+    });
+
+    const events = new EventBus<GameEvent>();
+    const misses: GameEvent[] = [];
+    events.on('AttackMissed', event => misses.push(event));
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    events.flush();
+
+    expect(misses).toHaveLength(2);
+    expect(misses.map(event => event.type === 'AttackMissed' ? event.hitChance : 0)).toEqual([70, 40]);
     vi.restoreAllMocks();
   });
 

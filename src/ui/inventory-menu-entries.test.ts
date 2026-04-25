@@ -11,6 +11,7 @@ function makeItem(overrides: Partial<InventoryItemInfo> = {}): InventoryItemInfo
     name: 'Potion',
     entityId: 10,
     equippableSlot: null,
+    equippableSlots: [],
     fgColor: '#fff',
     glyph: '!',
     weight: 0,
@@ -49,6 +50,46 @@ describe('buildInventoryMenuEntries', () => {
     expect(equipEntry).toBeDefined();
     equipEntry!.action();
     expect(submit).toHaveBeenCalledWith({ itemIndex: 2, slot: EquipmentSlot.MainHand, type: 'equipToSlot' });
+  });
+
+  it('shows explicit hand choices for one-handed equipment', () => {
+    const submit = vi.fn<(a: ActionType) => void>();
+    const item = makeItem({
+      name: 'Dagger',
+      equippableSlot: EquipmentSlot.MainHand,
+      equippableSlots: [EquipmentSlot.MainHand, EquipmentSlot.OffHand],
+    });
+    const entries = buildInventoryMenuEntries(1, item, { submitAction: submit });
+
+    const rightHand = entries.find(e => e.label.includes('Right Hand'));
+    const leftHand = entries.find(e => e.label.includes('Left Hand'));
+    expect(rightHand).toBeDefined();
+    expect(leftHand).toBeDefined();
+
+    rightHand!.action();
+    expect(submit).toHaveBeenCalledWith({ itemIndex: 1, slot: EquipmentSlot.MainHand, type: 'equipToSlot' });
+    submit.mockClear();
+
+    leftHand!.action();
+    expect(submit).toHaveBeenCalledWith({ itemIndex: 1, slot: EquipmentSlot.OffHand, type: 'equipToSlot' });
+  });
+
+  it('shows explicit ring choices for rings', () => {
+    const submit = vi.fn<(a: ActionType) => void>();
+    const item = makeItem({
+      name: 'Ruby Ring',
+      equippableSlot: EquipmentSlot.Ring1,
+      equippableSlots: [EquipmentSlot.Ring1, EquipmentSlot.Ring2],
+    });
+    const entries = buildInventoryMenuEntries(3, item, { submitAction: submit });
+
+    const ring1 = entries.find(e => e.label.includes('Ring 1'));
+    const ring2 = entries.find(e => e.label.includes('Ring 2'));
+    expect(ring1).toBeDefined();
+    expect(ring2).toBeDefined();
+
+    ring2!.action();
+    expect(submit).toHaveBeenCalledWith({ itemIndex: 3, slot: EquipmentSlot.Ring2, type: 'equipToSlot' });
   });
 
   it('always shows Drop', () => {

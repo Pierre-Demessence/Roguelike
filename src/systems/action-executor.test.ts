@@ -1,3 +1,4 @@
+import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ActionContext } from '@/systems/action-executor';
 import type { GameEvent } from '@/types/events';
 
@@ -10,6 +11,46 @@ import { executeWorldAction } from '@/systems/action-executor';
 import { createTestMap, entity } from '@/test/helpers';
 import { TileType } from '@/types/tile';
 import { MessageLog } from '@/ui/message-log';
+
+function emptyEquipmentSlots() {
+  return {
+    [EquipmentSlot.Amulet]: null,
+    [EquipmentSlot.Body]: null,
+    [EquipmentSlot.Cloak]: null,
+    [EquipmentSlot.Feet]: null,
+    [EquipmentSlot.Hands]: null,
+    [EquipmentSlot.Head]: null,
+    [EquipmentSlot.MainHand]: null,
+    [EquipmentSlot.OffHand]: null,
+    [EquipmentSlot.Ring1]: null,
+    [EquipmentSlot.Ring2]: null,
+  };
+}
+
+function weaponStats(overrides: Partial<WeaponStats> = {}): WeaponStats {
+  return {
+    accuracyBonus: 0,
+    armorPenFlat: 0,
+    armorPenPercent: 0,
+    baseCritChance: 5,
+    blockBypass: 0,
+    critMultiplier: 2,
+    damageBonus: 0,
+    damageDice: 1,
+    damageSides: 6,
+    twoHanded: false,
+    ...overrides,
+  };
+}
+
+function shieldStats(overrides: Partial<ShieldStats> = {}): ShieldStats {
+  return {
+    blockChance: 30,
+    blockValue: 2,
+    maxBlocksPerTurn: 1,
+    ...overrides,
+  };
+}
 
 function makeCtx(world: World, entityId: number, extras: Partial<ActionContext> = {}): ActionContext {
   return {
@@ -233,6 +274,77 @@ describe('executeWorldAction', () => {
       expect(world.inventories.get(actor)!.items).toHaveLength(0);
     });
 
+    it('equips a one-handed weapon to the off hand', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const dagger = world.createEntity();
+      world.renderables.set(dagger, { name: 'Iron Dagger', fgColor: '#ccc', glyph: '/', renderOrder: 2 });
+      world.equippables.set(dagger, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats({ damageSides: 4 }) });
+      world.inventories.set(actor, { items: [dagger] });
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { itemIndex: 0, slot: EquipmentSlot.OffHand, type: 'equipToSlot' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.OffHand]).toBe(dagger);
+      expect(world.inventories.get(actor)!.items).toHaveLength(0);
+    });
+
+    it('equips a shield to the main hand', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const shield = world.createEntity();
+      world.renderables.set(shield, { name: 'Buckler', fgColor: '#ccc', glyph: ')', renderOrder: 2 });
+      world.equippables.set(shield, { shieldStats: shieldStats(), slot: EquipmentSlot.OffHand });
+      world.inventories.set(actor, { items: [shield] });
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { itemIndex: 0, slot: EquipmentSlot.MainHand, type: 'equipToSlot' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.MainHand]).toBe(shield);
+    });
+
+    it('rejects equipping a two-handed weapon directly to off hand', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const greatsword = world.createEntity();
+      world.renderables.set(greatsword, { name: 'Greatsword', fgColor: '#ccc', glyph: '/', renderOrder: 2 });
+      world.equippables.set(greatsword, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats({ damageDice: 2, twoHanded: true }) });
+      world.inventories.set(actor, { items: [greatsword] });
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { itemIndex: 0, slot: EquipmentSlot.OffHand, type: 'equipToSlot' });
+
+      expect(result).toBe('invalid');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.OffHand]).toBeNull();
+      expect(world.inventories.get(actor)!.items).toContain(greatsword);
+    });
+
+    it('equipping an off-hand item unequips a two-handed main-hand weapon', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const greatsword = world.createEntity();
+      const buckler = world.createEntity();
+      world.renderables.set(greatsword, { name: 'Greatsword', fgColor: '#ccc', glyph: '/', renderOrder: 2 });
+      world.renderables.set(buckler, { name: 'Buckler', fgColor: '#ccc', glyph: ')', renderOrder: 2 });
+      world.equippables.set(greatsword, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats({ damageDice: 2, twoHanded: true }) });
+      world.equippables.set(buckler, { shieldStats: shieldStats(), slot: EquipmentSlot.OffHand });
+      world.inventories.set(actor, { items: [buckler] });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.MainHand]: greatsword } });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { itemIndex: 0, slot: EquipmentSlot.OffHand, type: 'equipToSlot' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.MainHand]).toBeNull();
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.OffHand]).toBe(buckler);
+      expect(world.inventories.get(actor)!.items).toEqual([greatsword]);
+    });
+
     it('preserves missing HP when equipping and unequipping max-HP attribute gear', () => {
       const world = new World();
       const actor = entity(world)
@@ -269,6 +381,66 @@ describe('executeWorldAction', () => {
 
       expect(executeWorldAction(ctx, { slot: EquipmentSlot.Head, type: 'unequip' })).toBe('ok');
       expect(world.fighters.get(actor)!.hp).toBe(5);
+    });
+
+    it('moves an equipped hand item directly to the other hand', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const axe = world.createEntity();
+      world.renderables.set(axe, { name: 'Axe', fgColor: '#ccc', glyph: '/', renderOrder: 2 });
+      world.equippables.set(axe, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats() });
+      world.inventories.set(actor, { items: [] });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.MainHand]: axe } });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { fromSlot: EquipmentSlot.MainHand, toSlot: EquipmentSlot.OffHand, type: 'moveEquipment' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.MainHand]).toBeNull();
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.OffHand]).toBe(axe);
+      expect(world.inventories.get(actor)!.items).toEqual([]);
+    });
+
+    it('swaps compatible equipped hand items directly', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const axe = world.createEntity();
+      const buckler = world.createEntity();
+      world.renderables.set(axe, { name: 'Axe', fgColor: '#ccc', glyph: '/', renderOrder: 2 });
+      world.renderables.set(buckler, { name: 'Buckler', fgColor: '#ccc', glyph: ')', renderOrder: 2 });
+      world.equippables.set(axe, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats() });
+      world.equippables.set(buckler, { shieldStats: shieldStats(), slot: EquipmentSlot.OffHand });
+      world.inventories.set(actor, { items: [] });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.MainHand]: axe, [EquipmentSlot.OffHand]: buckler } });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { fromSlot: EquipmentSlot.MainHand, toSlot: EquipmentSlot.OffHand, type: 'moveEquipment' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.MainHand]).toBe(buckler);
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.OffHand]).toBe(axe);
+      expect(world.inventories.get(actor)!.items).toEqual([]);
+    });
+
+    it('swaps compatible equipped rings directly', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      const rubyRing = world.createEntity();
+      const silverRing = world.createEntity();
+      world.renderables.set(rubyRing, { name: 'Ruby Ring', fgColor: '#f44', glyph: '=', renderOrder: 2 });
+      world.renderables.set(silverRing, { name: 'Silver Ring', fgColor: '#ccc', glyph: '=', renderOrder: 2 });
+      world.equippables.set(rubyRing, { slot: EquipmentSlot.Ring1 });
+      world.equippables.set(silverRing, { slot: EquipmentSlot.Ring1 });
+      world.inventories.set(actor, { items: [] });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.Ring1]: rubyRing, [EquipmentSlot.Ring2]: silverRing } });
+
+      const ctx = makeCtx(world, actor);
+      const result = executeWorldAction(ctx, { fromSlot: EquipmentSlot.Ring1, toSlot: EquipmentSlot.Ring2, type: 'moveEquipment' });
+
+      expect(result).toBe('ok');
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.Ring1]).toBe(silverRing);
+      expect(world.equipments.get(actor)!.slots[EquipmentSlot.Ring2]).toBe(rubyRing);
+      expect(world.inventories.get(actor)!.items).toEqual([]);
     });
 
     it('returns missing-component without Equipment', () => {

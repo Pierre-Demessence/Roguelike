@@ -19,7 +19,7 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | Shield bash / knockback | Off-hand attacks that push enemies back a tile | Short |
 | ✅ ~~Block & parry~~ | ~~DEX roll to negate damage entirely; tied to shield/weapon type~~ | ~~Short~~ |
 | Combo system | Consecutive hits chain for +damage multiplier; resets on miss | Short |
-| Dual wielding | Two one-handed weapons for two attacks per turn with accuracy penalty | Short |
+| ✅ ~~Dual wielding~~ | ~~Two one-handed weapons for two attacks per turn with accuracy penalty. One-handed weapons and shields can occupy either hand; two shields make independent block attempts; compatible hand/ring slots support direct drag moves and swaps; two-handed weapons reserve both hands visually.~~ | ~~Short~~ |
 | Multi-hit weapons | Daggers/flails attack twice with lower per-hit damage | Short |
 | Critical hit threshold | Nat 20 always hits for 2× damage | Short |
 | ✅ ~~**Expanded attributes**~~ | ~~**Offensive: STR/DEX/INT (existing). Defensive: CON (health/resilience), AGI (dodge/speed), WIL (magic resist/willpower). Optional: PER (spot traps, see hidden enemies, wider FOV) and LCK (hidden stat — improves crit odds, loot quality, generation luck; can be negative).**~~ | ~~**Mid**~~ |
@@ -47,7 +47,8 @@ Status: brainstorm — nothing here is committed to. Pick what sounds fun.
 | **Unique / legendary items** | **Hand-authored named items that bypass the material × type formula. Fixed stats, potentially unique abilities (e.g. "Moonblade" — a specific longsword with special powers). Serve as memorable loot punctuation (~5% of drops). Tie into holy relics and artifact armor sets. Whether uniques can be further enchanted or enhanced (+N) is TBD — design space is open.** | **Mid** |
 | Cursed items | Bonus stats but inflict DoT or stat drain until uncursed | Short |
 | **Unidentified potions & scrolls** | **Classic roguelike identity randomization. "Purple potion", "Red potion" — color-to-effect mapping randomized per run. Drinking/reading reveals identity for the rest of the run. Scrolls have random names ("A scroll named Akzab") until used. Adds mystery and risk.** | **Mid** |
-| **Equipment identification** | **Enchanted items start unidentified. INT-gated: high INT identifies on pickup (inspect); low INT requires equipping to learn effects — or never learns if INT too low. Cursed items have negative enchantments that can't be unequipped. You know it's cursed (stuck), but without enough INT you don't know what the curse does. Design still open — capture the space.** | **Mid** || Artifact armor sets | 3–5 piece sets that grant synergy bonus when all equipped | Mid |
+| **Equipment identification** | **Enchanted items start unidentified. INT-gated: high INT identifies on pickup (inspect); low INT requires equipping to learn effects — or never learns if INT too low. Cursed items have negative enchantments that can't be unequipped. You know it's cursed (stuck), but without enough INT you don't know what the curse does. Design still open — capture the space.** | **Mid** |
+| Artifact armor sets | 3–5 piece sets that grant synergy bonus when all equipped | Mid |
 | ✅ ~~Amulets & rings~~ | ~~New equipment slots with passive bonuses~~ | ~~Short~~ |
 | Loot tables by enemy | Harder enemies drop better gear; rarity tiers (common → unique) | Mid |
 | Money & shops | Gold currency ✅; NPC merchant every N floors | Mid |

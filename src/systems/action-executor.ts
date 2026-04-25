@@ -11,7 +11,7 @@ import type { MessageLog } from '@/ui/message-log';
 
 import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 
-import { EquipmentSlot as ES } from '@/components/equipment';
+import { canEquipToSlot, EquipmentSlot as ES, getEquippableSlots, isHandSlot } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
 import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
@@ -225,22 +225,45 @@ interface EquipSlotArgs {
   slot: EquipmentSlot;
 }
 
+function chooseDefaultEquipSlot(equip: Equipment, equippable: Equippable): EquipmentSlot {
+  const slots = getEquippableSlots(equippable);
+  const preferredSlot = slots.includes(equippable.slot) ? equippable.slot : slots[0]!;
+  if (slots.length === 1)
+    return preferredSlot;
+  if (equip.slots[preferredSlot] === null)
+    return preferredSlot;
+  return slots.find(slot => equip.slots[slot] === null) ?? preferredSlot;
+}
+
+function unequipTwoHandedMainHandForHandEquip(ctx: ActionContext, equip: Equipment, slot: EquipmentSlot): void {
+  if (!isHandSlot(slot))
+    return;
+  const mainId = equip.slots[ES.MainHand];
+  if (mainId === null)
+    return;
+  const mainEq = ctx.world.equippables.get(mainId);
+  if (mainEq?.weaponStats?.twoHanded)
+    unequipSlotToInventory(ctx, ES.MainHand, false);
+}
+
+function clearDuplicateHandReference(equip: Equipment, itemId: EntityId, targetSlot: EquipmentSlot): void {
+  if (!isHandSlot(targetSlot))
+    return;
+  // Corrupt or legacy states can point both hand slots at one item.
+  // Clear the stale reference so equipment remains single-owner.
+  for (const slot of [ES.MainHand, ES.OffHand]) {
+    if (slot !== targetSlot && equip.slots[slot] === itemId)
+      equip.slots[slot] = null;
+  }
+}
+
 function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot }: EquipSlotArgs): ActionResult {
   const before = currentMaxima(ctx);
-  // 2H conflict: equipping a 2H weapon clears offhand
+  unequipTwoHandedMainHandForHandEquip(ctx, equip, slot);
   if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
     unequipSlotToInventory(ctx, ES.OffHand, false);
   }
-  // 2H conflict: equipping offhand clears a 2H mainhand
-  if (slot === ES.OffHand) {
-    const mainId = equip.slots[ES.MainHand];
-    if (mainId !== null) {
-      const mainEq = ctx.world.equippables.get(mainId);
-      if (mainEq?.weaponStats?.twoHanded) {
-        unequipSlotToInventory(ctx, ES.MainHand, false);
-      }
-    }
-  }
+  clearDuplicateHandReference(equip, itemId as EntityId, slot);
 
   const currentId = equip.slots[slot];
   if (currentId !== null) {
@@ -279,7 +302,7 @@ function activateItem(ctx: ActionContext, index: number): ActionResult {
       return 'invalid';
     }
 
-    return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex: index, slot: equippable.slot });
+    return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex: index, slot: chooseDefaultEquipSlot(equip, equippable) });
   }
 
   const item = ctx.world.itemEffects.get(itemId);
@@ -327,7 +350,7 @@ function equipToSlot(ctx: ActionContext, itemIndex: number, slot: EquipmentSlot)
 
   const itemId = inv.items[itemIndex];
   const equippable = ctx.world.equippables.get(itemId);
-  if (!equippable || equippable.slot !== slot) {
+  if (!equippable || !canEquipToSlot(equippable, slot)) {
     ctx.log.add('That item cannot go in that slot.', { category: 'loot', color: '#aaa', importance: 'minor' });
     return 'invalid';
   }
@@ -339,6 +362,47 @@ function equipToSlot(ctx: ActionContext, itemIndex: number, slot: EquipmentSlot)
   }
 
   return performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot });
+}
+
+function moveEquipment(ctx: ActionContext, fromSlot: EquipmentSlot, toSlot: EquipmentSlot): ActionResult {
+  if (fromSlot === toSlot)
+    return 'ok';
+
+  const equip = ctx.world.equipments.get(ctx.entityId);
+  if (!equip)
+    return 'missing-component';
+
+  const sourceId = equip.slots[fromSlot];
+  if (sourceId === null)
+    return 'invalid';
+  const sourceEquippable = ctx.world.equippables.get(sourceId);
+  if (!sourceEquippable || !canEquipToSlot(sourceEquippable, toSlot)) {
+    ctx.log.add('That item cannot go in that slot.', { category: 'loot', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  const targetId = equip.slots[toSlot];
+  if (targetId !== null) {
+    const targetEquippable = ctx.world.equippables.get(targetId);
+    if (!targetEquippable || !canEquipToSlot(targetEquippable, fromSlot)) {
+      ctx.log.add('Those items cannot be swapped.', { category: 'loot', color: '#aaa', importance: 'minor' });
+      return 'invalid';
+    }
+  }
+
+  equip.slots[fromSlot] = targetId;
+  equip.slots[toSlot] = sourceId;
+
+  const sourceName = ctx.world.renderables.get(sourceId)?.name ?? '?';
+  if (targetId !== null) {
+    const targetName = ctx.world.renderables.get(targetId)?.name ?? '?';
+    ctx.log.add(`${actorName(ctx)} swaps ${sourceName} with ${targetName}.`, { category: 'loot', color: '#0ff' });
+  }
+  else {
+    ctx.log.add(`${actorName(ctx)} moves ${sourceName}.`, { category: 'loot', color: '#0ff' });
+  }
+
+  return 'ok';
 }
 
 function dropItem(ctx: ActionContext, itemIndex: number): ActionResult {
@@ -569,6 +633,8 @@ export function executeWorldAction(ctx: ActionContext, action: WorldAction): Act
       return descend(ctx);
     case 'equipToSlot':
       return equipToSlot(ctx, action.itemIndex, action.slot);
+    case 'moveEquipment':
+      return moveEquipment(ctx, action.fromSlot, action.toSlot);
     case 'unequip':
       return unequipSlotToInventory(ctx, action.slot);
     case 'dropItem':

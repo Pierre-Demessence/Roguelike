@@ -11,18 +11,18 @@ import '@/content/loader';
 describe('computeRegenRates', () => {
   it('returns base regen for a human with neutral stats', () => {
     const { hpRegen, mpRegen } = computeRegenRates('human', 0, 0);
-    expect(hpRegen).toBeCloseTo(0.5);
-    expect(mpRegen).toBeCloseTo(0.3);
+    expect(hpRegen).toBeCloseTo(0.05);
+    expect(mpRegen).toBeCloseTo(0.03);
   });
 
   it('scales HP regen with positive CON modifier', () => {
     const { hpRegen } = computeRegenRates('human', 4, 0);
-    expect(hpRegen).toBeCloseTo(0.5 + 4 * HP_REGEN_PER_CON);
+    expect(hpRegen).toBeCloseTo(0.05 + 4 * HP_REGEN_PER_CON);
   });
 
   it('scales MP regen with positive INT modifier', () => {
     const { mpRegen } = computeRegenRates('human', 0, 4);
-    expect(mpRegen).toBeCloseTo(0.3 + 4 * MP_REGEN_PER_INT);
+    expect(mpRegen).toBeCloseTo(0.03 + 4 * MP_REGEN_PER_INT);
   });
 
   it('floors regen at 0 for very negative modifiers', () => {
@@ -33,7 +33,7 @@ describe('computeRegenRates', () => {
 
   it('partially reduces regen with mild negative modifier', () => {
     const { hpRegen } = computeRegenRates('human', -1, 0);
-    expect(hpRegen).toBeCloseTo(0.35);
+    expect(hpRegen).toBeCloseTo(0.035);
   });
 
   it('returns extreme HP regen for construct (training dummies)', () => {
@@ -44,8 +44,8 @@ describe('computeRegenRates', () => {
 
   it('returns high regen for troll', () => {
     const { hpRegen } = computeRegenRates('troll', 6, 0);
-    expect(hpRegen).toBeCloseTo(0.8 + 6 * HP_REGEN_PER_CON);
-    expect(hpRegen).toBeGreaterThan(1);
+    expect(hpRegen).toBeCloseTo(0.08 + 6 * HP_REGEN_PER_CON);
+    expect(hpRegen).toBeGreaterThan(0.1);
   });
 });
 
@@ -79,7 +79,7 @@ describe('regenSystem', () => {
   });
 
   it('heals 1 HP when accumulator reaches 1.0', () => {
-    const { ctx, fighter } = setup({ hp: 5, hpRegenAccum: 0.9, maxHp: 20 });
+    const { ctx, fighter } = setup({ hp: 5, hpRegenAccum: 0.96, maxHp: 20 });
     regenSystem.run(ctx);
     expect(fighter.hp).toBe(6);
     expect(fighter.hpRegenAccum).toBeLessThan(1);
@@ -106,13 +106,13 @@ describe('regenSystem', () => {
   });
 
   it('regenerates multiple points when accumulator is high', () => {
-    const { ctx, fighter } = setup({ hp: 5, hpRegenAccum: 1.8, maxHp: 20 });
+    const { ctx, fighter } = setup({ hp: 5, hpRegenAccum: 1.98, maxHp: 20 });
     regenSystem.run(ctx);
     expect(fighter.hp).toBeGreaterThanOrEqual(7);
   });
 
   it('regenerates MP for entities with MP pool', () => {
-    const { ctx, fighter } = setup({ maxMp: 10, mp: 2, mpRegenAccum: 0.9 });
+    const { ctx, fighter } = setup({ maxMp: 10, mp: 2, mpRegenAccum: 0.98 });
     regenSystem.run(ctx);
     expect(fighter.mp).toBe(3);
   });

@@ -240,6 +240,12 @@ body {
   cursor: default;
 }
 
+.item-slot--ghost {
+  opacity: 0.48;
+  border-color: #3a3a4a;
+  cursor: default;
+}
+
 .item-slot__label {
   font-size: 0.9rem;
   color: #444;

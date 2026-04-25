@@ -5,7 +5,7 @@ import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { World } from '@/game/world';
 import type { GameEvent } from '@/types/events';
 
-import { RenderOrder } from '@/components';
+import { EquipmentSlot, RenderOrder } from '@/components';
 import {
   BASE_FOV_RADIUS,
   BASE_HIT_CHANCE,
@@ -72,13 +72,29 @@ export interface CombatStats {
   maxMp: number;
   mpRegen: number;
   offHandWeapon: WeaponStats | null;
+  offHandWeaponName?: string;
   perMod: number;
   shield: ShieldStats | null;
+  shields: ShieldStats[];
   strMod: number;
   totalArmor: number;
 
   weapon: WeaponStats;
+  weaponName?: string;
   wilMod: number;
+}
+
+function shieldScore(shield: ShieldStats): number {
+  return shield.blockChance * Math.max(1, shield.blockValue) * Math.max(1, shield.maxBlocksPerTurn);
+}
+
+function summarizeShield(shields: readonly ShieldStats[]): ShieldStats | null {
+  let bestShield: ShieldStats | null = null;
+  for (const shield of shields) {
+    if (!bestShield || shieldScore(shield) > shieldScore(bestShield))
+      bestShield = shield;
+  }
+  return bestShield;
 }
 
 export function computeCombatStats(world: World, entityId: EntityId): CombatStats {
@@ -94,9 +110,11 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   const perMod = attributeModifier(clampStat(attrs.per));
   const lckMod = attributeModifier(clampStat(attrs.lck));
 
-  let weapon: WeaponStats = UNARMED_WEAPON;
-  let offHandWeapon: WeaponStats | null = null;
-  let shield: ShieldStats | null = null;
+  let mainHandWeapon: WeaponStats | null = null;
+  let mainHandWeaponName: string | undefined;
+  let offHandWeaponCandidate: WeaponStats | null = null;
+  let offHandWeaponCandidateName: string | undefined;
+  const shields: ShieldStats[] = [];
   let totalArmor = 0;
   let totalEvBonus = 0;
 
@@ -110,21 +128,34 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
         continue;
 
       if (eq.weaponStats && slotKey === 'mainHand') {
-        weapon = eq.weaponStats;
+        mainHandWeapon = eq.weaponStats;
+        mainHandWeaponName = world.renderables.get(itemId)?.name;
       }
       if (eq.weaponStats && slotKey === 'offHand') {
-        offHandWeapon = eq.weaponStats;
-      }
-      if (eq.shieldStats) {
-        shield = eq.shieldStats;
+        offHandWeaponCandidate = eq.weaponStats;
+        offHandWeaponCandidateName = world.renderables.get(itemId)?.name;
       }
       if (eq.armorStats) {
         totalArmor += eq.armorStats.acBonus;
         totalEvBonus += eq.armorStats.evBonus;
       }
     }
+
+    for (const slot of [EquipmentSlot.MainHand, EquipmentSlot.OffHand]) {
+      const itemId = equip.slots[slot];
+      if (itemId === null)
+        continue;
+      const shield = world.equippables.get(itemId)?.shieldStats;
+      if (shield)
+        shields.push(shield);
+    }
   }
 
+  const weapon = mainHandWeapon ?? offHandWeaponCandidate ?? UNARMED_WEAPON;
+  const weaponName = mainHandWeapon ? mainHandWeaponName : offHandWeaponCandidateName;
+  const offHandWeapon = mainHandWeapon && offHandWeaponCandidate ? offHandWeaponCandidate : null;
+  const offHandWeaponName = offHandWeapon ? offHandWeaponCandidateName : undefined;
+  const shield = summarizeShield(shields);
   const isDualWielding = offHandWeapon !== null;
   const dualWieldReduction = isDualWielding ? Math.floor(dexMod / 2) : 0;
 
@@ -159,11 +190,14 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
     maxMp,
     mpRegen,
     offHandWeapon,
+    offHandWeaponName,
     perMod,
     shield,
+    shields,
     strMod,
     totalArmor,
     weapon,
+    weaponName,
     wilMod,
   };
 }
@@ -215,20 +249,26 @@ export function resolveAttack(
   let blockBypassed = false;
   let blockReduction = 0;
 
-  // Block check
-  if (defenderStats.shield && defenderBlocksRemaining > 0) {
+  const shields = defenderStats.shields.length > 0
+    ? defenderStats.shields
+    : defenderStats.shield ? [defenderStats.shield] : [];
+
+  if (shields.length > 0 && defenderBlocksRemaining > 0) {
     const bypassed = weapon.blockBypass > 0 && Math.random() * 100 < weapon.blockBypass;
     if (bypassed) {
       blockBypassed = true;
     }
     else {
-      const blockRoll = Math.random() * 100;
-      if (blockRoll < defenderStats.shield.blockChance) {
-        blocked = true;
-        blockReduction = defenderStats.shield.blockValue;
-        damage = Math.max(0, damage - blockReduction);
-        if (damage <= 0) {
-          return { blockBypassed, blocked, blockReduction, critMultiplier: critMult, damage: 0, effectiveArmor: 0, hit: true, hitChance, isCrit, negatedBy: 'block', preCritDamage, rawDamage, totalArmor: defenderStats.totalArmor };
+      for (const shield of shields) {
+        const blockRoll = Math.random() * 100;
+        if (blockRoll < shield.blockChance) {
+          blocked = true;
+          blockReduction = shield.blockValue;
+          damage = Math.max(0, damage - blockReduction);
+          if (damage <= 0) {
+            return { blockBypassed, blocked, blockReduction, critMultiplier: critMult, damage: 0, effectiveArmor: 0, hit: true, hitChance, isCrit, negatedBy: 'block', preCritDamage, rawDamage, totalArmor: defenderStats.totalArmor };
+          }
+          break;
         }
       }
     }
@@ -255,10 +295,10 @@ export function meleeAttack(
   if (!atkFighter || !defFighter || world.dead.has(defenderId))
     return;
 
-  performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, DUAL_WIELD_MAIN_PENALTY);
+  performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, attackerStats.weaponName ?? 'fists', DUAL_WIELD_MAIN_PENALTY);
 
   if (attackerStats.isDualWielding && attackerStats.offHandWeapon && !world.dead.has(defenderId)) {
-    performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, DUAL_WIELD_OFF_PENALTY);
+    performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, attackerStats.offHandWeaponName ?? 'off-hand weapon', DUAL_WIELD_OFF_PENALTY);
   }
 }
 
@@ -270,6 +310,7 @@ function performSingleAttack(
   attackerStats: CombatStats,
   defenderStats: CombatStats,
   weapon: WeaponStats,
+  weaponName: string,
   dualPenalty: number,
 ): void {
   const defFighter = world.fighters.get(defenderId);
@@ -279,14 +320,16 @@ function performSingleAttack(
   const atkName = world.renderables.get(attackerId)?.name ?? '?';
   const defName = world.renderables.get(defenderId)?.name ?? '?';
   const isPlayer = world.players.has(attackerId);
-  const weaponName = getWeaponName(world, attackerId) ?? 'fists';
 
   const accPenalty = attackerStats.isDualWielding
     ? Math.min(0, dualPenalty + attackerStats.dualWieldReduction)
     : 0;
-  const adjustedStats: CombatStats = attackerStats.isDualWielding
-    ? { ...attackerStats, accuracy: attackerStats.accuracy + weapon.accuracyBonus - attackerStats.weapon.accuracyBonus + accPenalty, weapon }
-    : attackerStats;
+  const adjustedStats: CombatStats = {
+    ...attackerStats,
+    accuracy: attackerStats.accuracy + weapon.accuracyBonus - attackerStats.weapon.accuracyBonus + accPenalty,
+    critChance: weapon.baseCritChance + attackerStats.dexMod * CRIT_PER_DEX + attackerStats.lckMod * CRIT_PER_LCK,
+    weapon,
+  };
 
   const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining);
 
@@ -335,18 +378,6 @@ function performSingleAttack(
   if (defFighter.hp <= 0) {
     killEntity(world, events, defenderId, attackerId);
   }
-}
-
-function getWeaponName(world: World, entityId: EntityId): string | undefined {
-  const equip = world.equipments.get(entityId);
-  const mainHandId = equip?.slots.mainHand ?? null;
-  if (mainHandId !== null) {
-    const weaponEq = world.equippables.get(mainHandId);
-    if (weaponEq?.weaponStats) {
-      return world.renderables.get(mainHandId)?.name;
-    }
-  }
-  return undefined;
 }
 
 export function killEntity(world: World, events: EventBus<GameEvent>, entityId: EntityId, killerId: EntityId): void {
@@ -419,14 +450,13 @@ export function resetBlocksForTurn(world: World, entityId: EntityId): void {
     return;
   }
 
+  let blocksRemaining = 0;
   for (const itemId of Object.values(equip.slots)) {
     if (itemId === null)
       continue;
     const shield = world.equippables.get(itemId)?.shieldStats;
-    if (shield) {
-      fighter.blocksRemaining = shield.maxBlocksPerTurn;
-      return;
-    }
+    if (shield)
+      blocksRemaining += shield.maxBlocksPerTurn;
   }
-  fighter.blocksRemaining = 0;
+  fighter.blocksRemaining = blocksRemaining;
 }

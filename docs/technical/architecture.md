@@ -78,8 +78,6 @@ interface ShieldStats {
   blockChance: number;         // percentage per attack
   blockValue: number;          // flat damage absorbed
   maxBlocksPerTurn: number;    // buckler:1, kite:2, tower:3
-  acBonus: number;             // minor passive AC (optional, 0 default)
-  evBonus: number;             // EV penalty for heavy shields
 }
 
 interface EquipRequirements {
@@ -90,13 +88,11 @@ interface EquipRequirements {
 }
 
 interface Equippable {
-  slot: EquipmentSlot;
+  slot: EquipmentSlot;         // preferred/default slot
   weaponStats?: WeaponStats;
   armorStats?: ArmorStats;
   shieldStats?: ShieldStats;
   requirements?: EquipRequirements;
-  material?: string;           // material ID (from material system)
-  baseType?: string;           // base type ID (from material system)
 }
 
 interface CombatStats {
@@ -110,7 +106,11 @@ interface CombatStats {
   critChance: number;          // weapon.baseCrit + DEX_mod × K + LCK_mod × J
   fovRadius: number;           // BASE_FOV + PER_mod
   weapon: WeaponStats;
+  weaponName?: string;
+  offHandWeapon: WeaponStats | null;
+  offHandWeaponName?: string;
   shield: ShieldStats | null;
+  shields: ShieldStats[];
 }
 ```
 
@@ -121,7 +121,25 @@ interface CombatStats {
 - `baseEv` and `baseAc` do NOT exist on Fighter — all evasion comes
   from attributes and equipment.
 - `level` is a field on Fighter (default 1, stub until leveling system).
-- `blocksRemaining` is a transient field on Fighter, reset each turn.
+- One-handed weapons, shields, and rings derive valid paired slots at runtime
+  via `getEquippableSlots()`: either hand is valid for one-handed
+  weapons/shields, and either ring slot is valid for rings. Two-handed weapons
+  remain canonical to `MainHand` and reserve `OffHand` through equip conflict
+  logic and UI ghosting.
+- Equipped items can move or swap directly between compatible paired slots via
+  `moveEquipment`; incompatible swaps are rejected before equipment state is
+  mutated.
+- `weapon` is the main-hand weapon, else the off-hand weapon, else unarmed.
+  `offHandWeapon` is populated only when both hands hold weapons, which
+  triggers the second dual-wield attack and its accuracy penalty.
+- `shield` is a display summary; `shields` is the full equipped shield list
+  used for independent block attempts. Shield attempts are evaluated in hand
+  slot order: `MainHand` then `OffHand`. UI scalar `blockChance` and
+  `blockValue` show the strongest shield summary; UI `maxBlocksPerTurn` shows
+  the pooled block budget.
+- `blocksRemaining` is a transient field on Fighter, reset each turn to the
+  sum of equipped shields' `maxBlocksPerTurn` values. The counter is a pooled
+  per-turn block budget rather than a per-shield counter.
 
 ## Material × Base Type System
 

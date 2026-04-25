@@ -26,6 +26,7 @@ const WORLD_ACTION_TYPES = new Set<string>([
   'useItem',
   'descend',
   'equipToSlot',
+  'moveEquipment',
   'unequip',
   'dropItem',
   'throwItem',

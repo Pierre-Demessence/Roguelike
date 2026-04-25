@@ -6,7 +6,7 @@ import type { GameEvent } from '@/types/events';
 import type { MessageLog } from '@/ui/message-log';
 import type { EntityStatus, EquipmentSlotInfo, InventoryItemInfo, PlayerStatus } from '@/ui/store';
 
-import { EquipmentSlot } from '@/components';
+import { EquipmentSlot, getEquippableSlots } from '@/components';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
@@ -30,6 +30,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
   const weapon = stats.weapon;
   const strMod = stats.strMod;
   const totalDmgBonus = strMod + weapon.damageBonus;
+  const maxBlocksPerTurn = stats.shields.reduce((total, shield) => total + shield.maxBlocksPerTurn, 0);
 
   const raceName = getRace(fighter.raceId).name;
   const className = fighter.classId ? getGameClass(fighter.classId).name : '';
@@ -50,6 +51,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
         enchantmentIds: eqp?.enchantmentIds,
         enhancement: eqp?.enhancement,
         entityId: itemId,
+        equippableSlots: eqp ? getEquippableSlots(eqp) : [],
         fgColor: ir?.fgColor ?? null,
         glyph: ir?.glyph ?? null,
         itemEffect: item?.effect,
@@ -102,7 +104,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
     lck: attrs.lck,
     level: fighter.level,
     materialId: r.materialId,
-    maxBlocksPerTurn: stats.shield?.maxBlocksPerTurn ?? 0,
+    maxBlocksPerTurn,
     maxHp: maxima.maxHp,
     maxMp: maxima.maxMp,
     mp: fighter.mp,
@@ -145,6 +147,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
       enhancement: eq?.enhancement,
       entityId: itemId,
       equippableSlot: eq?.slot ?? null,
+      equippableSlots: eq ? getEquippableSlots(eq) : [],
       fgColor: r?.fgColor ?? '#fff',
       glyph: r?.glyph ?? '?',
       itemEffect: item?.effect,

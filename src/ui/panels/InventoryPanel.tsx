@@ -1,4 +1,5 @@
-import type { InventoryItemInfo } from '@/ui/store';
+import type { EquipmentSlot } from '@/components/equipment';
+import type { InventoryItemInfo, PlayerStatus } from '@/ui/store';
 
 import { useCallback, useState } from 'preact/hooks';
 
@@ -8,6 +9,23 @@ import { buildInventoryMenuEntries } from '@/ui/inventory-menu-entries';
 import { contextMenu, hoveredItemTooltip, playerStatus } from '@/ui/store';
 import { enterThrowTargeting } from '@/ui/throw-targeting';
 import { useEngine } from '@/ui/UIContext';
+
+function quickEquipSlot(item: InventoryItemInfo, equipment: PlayerStatus['equipment']): EquipmentSlot | null {
+  const slots = item.equippableSlots.length > 0
+    ? item.equippableSlots
+    : item.equippableSlot ? [item.equippableSlot] : [];
+  if (slots.length === 0)
+    return null;
+
+  const preferredSlot = item.equippableSlot && slots.includes(item.equippableSlot)
+    ? item.equippableSlot
+    : slots[0]!;
+  if (slots.length === 1)
+    return preferredSlot;
+  if (equipment[preferredSlot].entityId === null)
+    return preferredSlot;
+  return slots.find(slot => equipment[slot].entityId === null) ?? preferredSlot;
+}
 
 function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
   const { getMap, getPlayerPosition, submitAction } = useEngine();
@@ -34,9 +52,11 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
   const onDragStart = useCallback((e: DragEvent) => {
     e.dataTransfer!.setData('text/plain', encodeDrag({ index, source: 'inventory' }));
     e.dataTransfer!.effectAllowed = 'move';
-    activeDragSlot.value = item.equippableSlot;
+    activeDragSlot.value = item.equippableSlots.length > 0
+      ? item.equippableSlots
+      : item.equippableSlot ? [item.equippableSlot] : null;
     hoveredItemTooltip.value = null;
-  }, [index, item.equippableSlot]);
+  }, [index, item.equippableSlot, item.equippableSlots]);
 
   const onDragOver = useCallback((e: DragEvent) => {
     e.preventDefault();
@@ -72,10 +92,14 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
   }, []);
 
   const onDblClick = useCallback(() => {
-    if (item.itemEffect)
+    if (item.itemEffect) {
       submitAction({ itemIndex: index, type: 'useItem' });
-    else if (item.equippableSlot)
-      submitAction({ itemIndex: index, slot: item.equippableSlot, type: 'equipToSlot' });
+    }
+    else {
+      const slot = quickEquipSlot(item, playerStatus.value!.equipment);
+      if (slot)
+        submitAction({ itemIndex: index, slot, type: 'equipToSlot' });
+    }
   }, [index, item, submitAction]);
 
   const onContextMenu = useCallback((e: MouseEvent) => {

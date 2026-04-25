@@ -1,6 +1,24 @@
-import type { EquipmentSlot } from '@/components/equipment';
 import type { ActionType } from '@/types/actions';
 import type { ContextMenuEntry, EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
+
+import { EquipmentSlot } from '@/components/equipment';
+
+const EQUIPMENT_SLOT_LABEL: Partial<Record<EquipmentSlot, string>> = {
+  [EquipmentSlot.MainHand]: 'Right Hand',
+  [EquipmentSlot.OffHand]: 'Left Hand',
+  [EquipmentSlot.Ring1]: 'Ring 1',
+  [EquipmentSlot.Ring2]: 'Ring 2',
+};
+
+function slotLabel(slot: EquipmentSlot): string {
+  return EQUIPMENT_SLOT_LABEL[slot] ?? slot;
+}
+
+function equipSlotsForItem(item: InventoryItemInfo): EquipmentSlot[] {
+  if (item.equippableSlots.length > 0)
+    return item.equippableSlots;
+  return item.equippableSlot ? [item.equippableSlot] : [];
+}
 
 export interface InventoryMenuCallbacks {
   onThrow?: (index: number, item: InventoryItemInfo) => void;
@@ -22,10 +40,20 @@ export function buildInventoryMenuEntries(
     });
   }
 
-  if (item.equippableSlot) {
+  const equippableSlots = equipSlotsForItem(item);
+  if (equippableSlots.length > 1) {
+    for (const slot of equippableSlots) {
+      entries.push({
+        label: `🛡️ Equip ${item.name} (${slotLabel(slot)})`,
+        action: () => submitAction({ itemIndex: index, slot, type: 'equipToSlot' }),
+      });
+    }
+  }
+  else if (equippableSlots.length > 0) {
+    const slot = equippableSlots[0]!;
     entries.push({
       label: `🛡️ Equip ${item.name}`,
-      action: () => submitAction({ itemIndex: index, slot: item.equippableSlot!, type: 'equipToSlot' }),
+      action: () => submitAction({ itemIndex: index, slot, type: 'equipToSlot' }),
     });
   }
 

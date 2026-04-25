@@ -57,6 +57,35 @@ export interface Equippable {
   weaponStats?: WeaponStats;
 }
 
+export const HandEquipmentSlots = [EquipmentSlot.MainHand, EquipmentSlot.OffHand] as const;
+export const RingEquipmentSlots = [EquipmentSlot.Ring1, EquipmentSlot.Ring2] as const;
+
+export function isHandSlot(slot: EquipmentSlot): boolean {
+  return slot === EquipmentSlot.MainHand || slot === EquipmentSlot.OffHand;
+}
+
+export function isRingSlot(slot: EquipmentSlot): boolean {
+  return slot === EquipmentSlot.Ring1 || slot === EquipmentSlot.Ring2;
+}
+
+export function isHandEquippable(equippable: Pick<Equippable, 'shieldStats' | 'weaponStats'>): boolean {
+  return !!equippable.shieldStats || !!equippable.weaponStats;
+}
+
+export function getEquippableSlots(equippable: Equippable): EquipmentSlot[] {
+  if (equippable.weaponStats?.twoHanded)
+    return [EquipmentSlot.MainHand];
+  if (isHandEquippable(equippable))
+    return [...HandEquipmentSlots];
+  if (isRingSlot(equippable.slot))
+    return [...RingEquipmentSlots];
+  return [equippable.slot];
+}
+
+export function canEquipToSlot(equippable: Equippable, slot: EquipmentSlot): boolean {
+  return getEquippableSlots(equippable).includes(slot);
+}
+
 function parseEnhancement(raw: unknown, label: string): number | undefined {
   if (raw == null)
     return undefined;

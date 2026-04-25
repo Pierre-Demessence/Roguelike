@@ -72,6 +72,13 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Equipment changes that alter effective max HP/MP preserve missing
   HP/MP, so max-resource enchantments cannot be toggled for permanent
   healing.
+- `Equippable.slot` is a preferred/default slot, not the only valid slot for
+  hand items. Use `getEquippableSlots()` / `canEquipToSlot()` from
+  `@/components` for equip validation and UI affordances. One-handed weapons
+  and shields can use either hand; rings can use either ring slot; two-handed
+  weapons are canonical to `MainHand` and reserve `OffHand` visually. Use the
+  `moveEquipment` action for direct equipped-item moves/swaps between paired
+  compatible slots.
 - Import components from `@/components` (barrel), not individual files
 - **ECS engine lives at `packages/ecs/`** as a separate package (`@pierre/ecs`). Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/world'`. ESLint blocks any `@/` import inside `packages/ecs/` — the engine must stay project-agnostic.
 - **`packages/ecs/docs/` is strictly engine-agnostic**: documents only code in `packages/ecs/src/`. Never reference game-specific code (builders, content, game entities, etc.). Game-specific usage belongs in `docs/technical/architecture.md`.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EquipmentSlot, EquippableDef } from './equipment';
+import { canEquipToSlot, EquipmentSlot, EquippableDef, getEquippableSlots } from './equipment';
 
 describe('equippableDef modifier fields', () => {
   it('defaults missing enhancement and enchantment ids for old saves', () => {
@@ -18,5 +18,71 @@ describe('equippableDef modifier fields', () => {
   it('rejects enhancement values outside 0..9', () => {
     expect(() => EquippableDef.deserialize({ enhancement: 10, slot: EquipmentSlot.Body }, 'equippables[0]')).toThrow('0 to 9');
     expect(() => EquippableDef.deserialize({ enhancement: 1.5, slot: EquipmentSlot.Body }, 'equippables[0]')).toThrow('0 to 9');
+  });
+});
+
+describe('hand-slot compatibility helpers', () => {
+  it('allows one-handed weapons in either hand', () => {
+    const equippable = {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 0,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 0,
+        blockBypass: 0,
+        critMultiplier: 2,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 6,
+        twoHanded: false,
+      },
+    };
+
+    expect(getEquippableSlots(equippable)).toEqual([EquipmentSlot.MainHand, EquipmentSlot.OffHand]);
+    expect(canEquipToSlot(equippable, EquipmentSlot.MainHand)).toBe(true);
+    expect(canEquipToSlot(equippable, EquipmentSlot.OffHand)).toBe(true);
+  });
+
+  it('allows shields in either hand', () => {
+    const equippable = {
+      shieldStats: { blockChance: 30, blockValue: 2, maxBlocksPerTurn: 1 },
+      slot: EquipmentSlot.OffHand,
+    };
+
+    expect(getEquippableSlots(equippable)).toEqual([EquipmentSlot.MainHand, EquipmentSlot.OffHand]);
+    expect(canEquipToSlot(equippable, EquipmentSlot.MainHand)).toBe(true);
+    expect(canEquipToSlot(equippable, EquipmentSlot.OffHand)).toBe(true);
+  });
+
+  it('keeps two-handed weapons canonical to main hand', () => {
+    const equippable = {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 0,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 0,
+        blockBypass: 0,
+        critMultiplier: 2,
+        damageBonus: 0,
+        damageDice: 2,
+        damageSides: 6,
+        twoHanded: true,
+      },
+    };
+
+    expect(getEquippableSlots(equippable)).toEqual([EquipmentSlot.MainHand]);
+    expect(canEquipToSlot(equippable, EquipmentSlot.MainHand)).toBe(true);
+    expect(canEquipToSlot(equippable, EquipmentSlot.OffHand)).toBe(false);
+  });
+
+  it('allows rings in either ring slot', () => {
+    const equippable = { slot: EquipmentSlot.Ring1 };
+
+    expect(getEquippableSlots(equippable)).toEqual([EquipmentSlot.Ring1, EquipmentSlot.Ring2]);
+    expect(canEquipToSlot(equippable, EquipmentSlot.Ring1)).toBe(true);
+    expect(canEquipToSlot(equippable, EquipmentSlot.Ring2)).toBe(true);
+    expect(canEquipToSlot(equippable, EquipmentSlot.Amulet)).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ export type WorldAction
     | { type: 'useItem'; itemIndex: number }
     | { type: 'descend' }
     | { type: 'equipToSlot'; itemIndex: number; slot: EquipmentSlot }
+    | { type: 'moveEquipment'; fromSlot: EquipmentSlot; toSlot: EquipmentSlot }
     | { type: 'unequip'; slot: EquipmentSlot }
     | { type: 'dropItem'; itemIndex: number }
     | { type: 'throwItem'; itemIndex: number; targetX: number; targetY: number };

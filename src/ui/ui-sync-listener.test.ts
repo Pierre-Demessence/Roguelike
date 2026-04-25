@@ -3,6 +3,7 @@ import type { GameEvent } from '@/types/events';
 import { EventBus } from '@pierre/ecs/event-bus';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { EquipmentSlot } from '@/components/equipment';
 import { World } from '@/game/world';
 import { entity } from '@/test/helpers';
 import { MessageLog } from '@/ui/message-log';
@@ -117,6 +118,82 @@ describe('buildPlayerStatus', () => {
     expect(status!.inventoryItems).toHaveLength(1);
     expect(status!.inventoryItems[0].name).toBe('Potion');
     expect(status!.inventoryItems[0].glyph).toBe('!');
+  });
+
+  it('includes all valid equip slots for one-handed inventory items', () => {
+    const world = new World();
+    const playerId = entity(world)
+      .renderable({ name: 'Hero' })
+      .fighter()
+      .build();
+
+    const daggerId = world.createEntity();
+    world.renderables.set(daggerId, {
+      name: 'Dagger',
+      fgColor: '#ccc',
+      glyph: '/',
+      renderOrder: 0,
+    });
+    world.equippables.set(daggerId, {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 2,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 8,
+        blockBypass: 30,
+        critMultiplier: 1.5,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 4,
+        twoHanded: false,
+      },
+    });
+    world.inventories.set(playerId, { items: [daggerId] });
+
+    const status = buildPlayerStatus(world, playerId, {
+      characterName: 'Hero',
+      dungeonLevel: 1,
+      gameSeconds: 0,
+      turnNumber: 0,
+    });
+
+    expect(status!.inventoryItems[0].equippableSlot).toBe(EquipmentSlot.MainHand);
+    expect(status!.inventoryItems[0].equippableSlots).toEqual([EquipmentSlot.MainHand, EquipmentSlot.OffHand]);
+  });
+
+  it('reports pooled block capacity for two equipped shields', () => {
+    const world = new World();
+    const playerId = entity(world)
+      .renderable({ name: 'Hero' })
+      .fighter()
+      .build();
+    const bucklerId = world.createEntity();
+    const towerShieldId = world.createEntity();
+    world.renderables.set(bucklerId, { name: 'Buckler', fgColor: '#ccc', glyph: ')', renderOrder: 0 });
+    world.renderables.set(towerShieldId, { name: 'Tower Shield', fgColor: '#ccc', glyph: ')', renderOrder: 0 });
+    world.equippables.set(bucklerId, {
+      shieldStats: { blockChance: 40, blockValue: 2, maxBlocksPerTurn: 1 },
+      slot: EquipmentSlot.OffHand,
+    });
+    world.equippables.set(towerShieldId, {
+      shieldStats: { blockChance: 20, blockValue: 8, maxBlocksPerTurn: 3 },
+      slot: EquipmentSlot.OffHand,
+    });
+    world.equipments.set(playerId, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: bucklerId, offHand: towerShieldId, ring1: null, ring2: null },
+    });
+
+    const status = buildPlayerStatus(world, playerId, {
+      characterName: 'Hero',
+      dungeonLevel: 1,
+      gameSeconds: 0,
+      turnNumber: 0,
+    });
+
+    expect(status!.maxBlocksPerTurn).toBe(4);
+    expect(status!.blockChance).toBe(20);
+    expect(status!.blockValue).toBe(8);
   });
 });
 

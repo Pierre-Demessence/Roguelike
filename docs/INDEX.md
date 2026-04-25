@@ -48,6 +48,10 @@
 - [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
 
+## Plans
+
+- [Dual Wielding Hand Slots](plans/done/dual-wielding-hand-slots.md) — completed implementation plan for symmetrical hand slots, dual wielding, dual shields, and two-handed slot ghosting
+
 ## Agent
 
 - [Agent Operational Doc](agent/README.md) — scripts, key paths, invariants

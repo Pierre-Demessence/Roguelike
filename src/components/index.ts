@@ -10,7 +10,7 @@ export type { EntityId } from '@pierre/ecs/entity-id';
 export type { Position } from '@pierre/ecs/modules/transform';
 
 export { AIDef } from './ai';
-export { EquipmentSlot } from './equipment';
+export { canEquipToSlot, EquipmentSlot, getEquippableSlots, HandEquipmentSlots, isHandEquippable, isHandSlot, isRingSlot, RingEquipmentSlots } from './equipment';
 export { EquippableDef } from './equipment';
 export { FighterDef } from './fighter';
 export { GoldDropDef } from './gold-drop';
