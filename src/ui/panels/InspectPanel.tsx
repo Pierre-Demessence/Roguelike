@@ -39,7 +39,7 @@ export function InspectPanel({ entityId }: InspectPanelProps) {
         <div class={styles.header}>
           {status.glyph && (
             <div class={styles.icon}>
-              <ItemIcon glyph={status.glyph} fgColor={status.fgColor ?? '#fff'} spriteKey={status.spriteKey} materialId={status.materialId} />
+              <ItemIcon glyph={status.glyph} fgColor={status.fgColor ?? '#fff'} spriteKey={status.spriteKey} materialId={status.materialId} spriteTags={status.spriteTags} />
             </div>
           )}
           {subtitle && <div class={styles.subtitle}>{subtitle}</div>}

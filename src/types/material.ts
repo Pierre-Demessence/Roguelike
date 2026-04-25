@@ -1,5 +1,6 @@
 import type { EquipmentSlot } from '@/components/equipment';
 import type { Gated } from '@/mechanics/power/range-gating';
+import type { BaseTypeTag, MaterialCompatibilityTag } from '@/types/item-tags';
 
 export type BaseTypeCategory = 'weapon' | 'armor' | 'shield' | 'accessory';
 
@@ -9,11 +10,13 @@ export interface BaseType extends Gated {
   // Armor stats
   acBonus?: number;
   accuracyBonus?: number;
+  allowedMaterialIds?: string[];
   armorPenFlat?: number;
   baseCritChance?: number;
   blockBypass?: number;
   // Shield stats
   blockChance?: number;
+  blockedMaterialIds?: string[];
   blockValue?: number;
   category: BaseTypeCategory;
   critMultiplier?: number;
@@ -22,7 +25,7 @@ export interface BaseType extends Gated {
   damageSides?: number;
   evBonus?: number;
   glyph: string;
-  materials: string[];
+  materialTags: MaterialCompatibilityTag[];
   maxBlocksPerTurn?: number;
   /**
    * Optional power adjustment for properties that can't be priced via
@@ -31,6 +34,7 @@ export interface BaseType extends Gated {
    */
   powerModifier?: number;
   slot: EquipmentSlot;
+  tags: BaseTypeTag[];
   twoHanded?: boolean;
   weight: number;
 }
@@ -40,7 +44,7 @@ export interface Material extends Gated {
   name: string;
   acMod?: number;
   blockValueMod?: number;
-  categories: BaseTypeCategory[];
+  compatibleBaseTags: MaterialCompatibilityTag[];
   damageMod?: number;
   evMod?: number;
   fgColor: string;
@@ -50,12 +54,20 @@ export interface Material extends Gated {
    * lightweight). Defaults to 0. See docs/gamedesign/power-budget.md §1.2.
    */
   powerModifier?: number;
+  tags: BaseTypeTag[];
   weightMod: number;
 }
 
 export function isMaterialCompatible(baseType: BaseType, material: Material): boolean {
-  return material.categories.includes(baseType.category)
-    && baseType.materials.includes(material.id);
+  if (baseType.blockedMaterialIds?.includes(material.id))
+    return false;
+  if (baseType.allowedMaterialIds?.includes(material.id))
+    return true;
+  return baseType.materialTags.some(tag => material.compatibleBaseTags.includes(tag));
+}
+
+export function effectiveItemTags(baseType: BaseType, material: Material): readonly BaseTypeTag[] {
+  return [...baseType.tags, ...material.tags];
 }
 
 export function computeDisplayName(baseType: BaseType, material: Material): string {

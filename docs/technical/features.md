@@ -12,7 +12,7 @@
 | Permadeath | ✅ | Permadeath mode (default): auto-save only, character and saves deleted on death. Adventure mode: auto + manual saves, no deletion on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
 | Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), symmetrical hand slots for one-handed weapons/shields, paired ring slots, direct paired-slot drag moves/swaps, dual wield with accuracy penalties, independent dual-shield blocks, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping |
-| Material × Base Type system | ✅ | 22 base types × 6 materials (wood, cloth, bone, leather, iron, steel); compatibility matrix; procedural item generation; stats computed from base type + material modifiers; shields are block-only |
+| Material × Base Type system | ✅ | 22 base types × 24 materials; tag-based material compatibility (`materialTags` × `compatibleBaseTags`) with explicit allow/block overrides; procedural item generation; stats computed from base type + material modifiers; shields are block-only |
 | Attributes | ✅ | 8 stats (STR/DEX/INT/CON/AGI/WIL/PER/LCK) with modifier = stat - 10 |
 | Character XP & leveling | ✅ | All fighters gain XP from kills, level up with threshold scaling, and gain per-level stats via explicit `statGrowth` or weighted `baseStats` fallback with disparity + excluded stats |
 | HP & MP bars | ✅ | Visual HP + MP display in HUD |

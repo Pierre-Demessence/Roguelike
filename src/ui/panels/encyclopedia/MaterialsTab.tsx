@@ -1,10 +1,15 @@
 import { useState } from 'preact/hooks';
 
 import { getAllBaseTypes, getAllMaterials } from '@/content/registry';
+import { formatItemTag } from '@/types/item-tags';
 import { isMaterialCompatible } from '@/types/material';
 
 import styles from './EncyclopediaPanel.module.css';
 import { CombinedItemStats, EntitySprite, navigateTo, StatRow, Swatch } from './shared';
+
+function materialTagSummary(mat: import('@/types/material').Material): string {
+  return mat.tags.map(formatItemTag).join(', ');
+}
 
 // ── Detail card ──
 
@@ -19,7 +24,7 @@ function MaterialDetail({ mat }: { mat: import('@/types/material').Material }) {
       <div class={styles.detailHeader}>
         <Swatch color={mat.fgColor} />
         <span class={styles.detailName}>{mat.name}</span>
-        <span class={styles.detailSubtitle}>{mat.categories.join(', ')}</span>
+        <span class={styles.detailSubtitle}>{materialTagSummary(mat)}</span>
       </div>
 
       <div class={styles.section}>
@@ -93,7 +98,7 @@ export function MaterialsTab({ onSelect, selectedId }: { selectedId: string; onS
           >
             <Swatch color={m.fgColor} />
             <span class={styles.listName}>{m.name}</span>
-            <span class={styles.listTag}>{m.categories.join(', ')}</span>
+            <span class={styles.listTag}>{materialTagSummary(m)}</span>
           </div>
         ))}
       </div>

@@ -5,7 +5,7 @@ import { materialItemWeight } from '@/content/builders';
 import { getBaseType, getMaterial } from '@/content/registry';
 import { formatDice } from '@/mechanics/dice';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
-import { computeDisplayName } from '@/types/material';
+import { computeDisplayName, effectiveItemTags } from '@/types/material';
 import { diceDisplayMode, rendererType } from '@/ui/store';
 
 import styles from './EncyclopediaPanel.module.css';
@@ -51,15 +51,16 @@ export const SLOT_LABELS: Record<string, string> = {
 };
 
 // Renders a sprite <img> when tiles are active, otherwise a colored ASCII glyph
-export function EntitySprite({ fgColor, glyph, large, materialId, spriteKey }: {
+export function EntitySprite({ fgColor, glyph, large, materialId, spriteKey, spriteTags }: {
   glyph: string;
   fgColor?: string;
   spriteKey?: string;
   materialId?: string;
+  spriteTags?: readonly string[];
   large?: boolean;
 }) {
   if (rendererType.value === 'tiles') {
-    const url = resolveSpriteUrl(glyph, spriteKey, materialId);
+    const url = resolveSpriteUrl(glyph, spriteKey, materialId, spriteTags);
     if (url) {
       return (
         <img
@@ -140,7 +141,7 @@ export function EquipmentEntry({ baseTypeId, materialId }: { baseTypeId: string;
         class={`${styles.statValue} ${styles.statClickable}`}
         onClick={() => navigateTo('items', bt.id)}
       >
-        <EntitySprite glyph={bt.glyph} fgColor={mat.fgColor} spriteKey={bt.id} materialId={mat.id} />
+        <EntitySprite glyph={bt.glyph} fgColor={mat.fgColor} spriteKey={bt.id} materialId={mat.id} spriteTags={effectiveItemTags(bt, mat)} />
         {' '}
         {computeDisplayName(bt, mat)}
       </span>
@@ -233,7 +234,7 @@ export function CombinedItemStats({ bt, mat }: { bt: BaseType; mat: Material }) 
   return (
     <div class={styles.comboResult}>
       <div class={styles.detailHeader}>
-        <EntitySprite glyph={bt.glyph} fgColor={mat.fgColor} spriteKey={bt.id} materialId={mat.id} large />
+        <EntitySprite glyph={bt.glyph} fgColor={mat.fgColor} spriteKey={bt.id} materialId={mat.id} spriteTags={effectiveItemTags(bt, mat)} large />
         <span class={styles.detailName}>{name}</span>
       </div>
       {bt.category === 'weapon' && <WeaponStatsBlock bt={bt} mat={mat} />}

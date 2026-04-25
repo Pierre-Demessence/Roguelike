@@ -38,6 +38,7 @@ export interface EquipmentSlotInfo {
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   spriteKey?: string;
+  spriteTags?: string[];
   weaponStats?: WeaponStats;
   weight?: number;
 }
@@ -57,6 +58,7 @@ export interface InventoryItemInfo {
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   spriteKey?: string;
+  spriteTags?: string[];
   weaponStats?: WeaponStats;
   weight: number;
 }
@@ -173,6 +175,7 @@ export interface EntityStatus {
   per: number;
   raceName: string;
   spriteKey?: string;
+  spriteTags?: string[];
   str: number;
   totalArmor: number;
   wil: number;
@@ -195,6 +198,7 @@ export interface ItemStatus {
   shieldStats?: ShieldStats;
   slot?: EquipmentSlot;
   spriteKey?: string;
+  spriteTags?: string[];
   weaponStats?: WeaponStats;
   weight?: number;
 }
@@ -257,6 +261,7 @@ export interface ContextMenuIcon {
   glyph: string;
   materialId?: string;
   spriteKey?: string;
+  spriteTags?: string[];
 }
 
 export interface ContextMenuEntry {

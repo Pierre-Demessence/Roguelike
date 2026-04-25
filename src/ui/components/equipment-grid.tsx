@@ -31,9 +31,9 @@ export function decodeDrag(raw: string): DragData | null {
   }
 }
 
-export function ItemIcon({ fgColor, glyph, materialId, spriteKey }: { glyph: string; fgColor: string; spriteKey?: string; materialId?: string }) {
+export function ItemIcon({ fgColor, glyph, materialId, spriteKey, spriteTags }: { glyph: string; fgColor: string; spriteKey?: string; materialId?: string; spriteTags?: readonly string[] }) {
   if (rendererType.value === 'tiles') {
-    const url = resolveSpriteUrl(glyph, spriteKey, materialId);
+    const url = resolveSpriteUrl(glyph, spriteKey, materialId, spriteTags);
     if (url)
       return <img class="item-slot__icon" src={url} alt={glyph} draggable={false} />;
   }
@@ -196,7 +196,7 @@ function EquipCell({
       onMouseLeave={onMouseLeave}
     >
       {visible && info.glyph && info.fgColor
-        ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} />
+        ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} spriteTags={info.spriteTags} />
         : <span class="item-slot__label">{label}</span>}
     </div>
   );

@@ -44,6 +44,7 @@ export function buildTileTooltipData(world: World, map: GameMap, x: number, y: n
         glyph: r.glyph,
         materialId: r.materialId,
         spriteKey: r.spriteKey,
+        spriteTags: r.spriteTags,
       };
 
       if (world.players.has(id))

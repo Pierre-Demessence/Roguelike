@@ -112,7 +112,7 @@ export function MapTooltip() {
           <hr class={tt.separator} />
           {data.entities.map(e => (
             <div key={e.entityId} class={tt.entity}>
-              <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} />
+              <ItemIcon glyph={e.glyph} fgColor={e.fgColor} spriteKey={e.spriteKey} materialId={e.materialId} spriteTags={e.spriteTags} />
               <span class={tt.entityName} style={{ color: e.fgColor }}>
                 {e.isPlayer
                   ? `${playerStatus.value?.characterName || 'You'} (You)`

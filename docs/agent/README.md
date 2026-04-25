@@ -39,10 +39,12 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/game/entity.ts` — Entity factory functions (delegates to world.spawn())
 - `src/config/constants.ts` — Game constants (map dims, FOV radius, tile size)
 - `src/types/system.ts` — System interface, TurnContext, GameState type
+- `src/types/item-tags.ts` — Canonical item gameplay tags and material compatibility tags (`as const`, no enums)
 - `src/systems/player-action.ts` — PlayerActionSystem
 - `src/systems/ai.ts` — processAI logic + AISystem
 - `src/systems/fov.ts` — Shadowcasting + FOVSystem
 - `src/systems/render.ts` — RenderSystem
+- `src/rendering/sprite-resolver.ts` — Shared sprite lookup order for tile renderer and UI icon URLs
 - `src/components/` — ECS component types (1 file = 1 component + ComponentDef), barrel via `index.ts`
 - `src/types/` — Non-component shared types (tile, actions, templates), barrel via `index.ts`
 - `src/mechanics/` — Non-system game mechanics (combat, dice)
@@ -66,6 +68,14 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - Game constants in `config/constants.ts`
 - Content files contain only pure arrays; spawn logic in `core/entity.ts`
 - Enchantments follow the same pure-content pattern: `src/content/enchantments.ts` exports data only, registration happens in `src/content/loader.ts`.
+- Material compatibility is tag-based: base types expose `materialTags`,
+  materials expose `compatibleBaseTags`, and all callers use
+  `isMaterialCompatible()` from `src/types/material.ts`. Use
+  `effectiveItemTags(baseType, material)` for class, skill, enchantment, UI,
+  or generation filters that care about final item semantics.
+- Sprite pack item fallback rules are ordered `spriteRules` entries. They match
+  renderable `spriteKey` plus effective item `spriteTags`, and use the lookup
+  order exact `base-material` key → first matching rule → base key → glyph.
 - Randomly generated equipment enhancement levels are capped by floor:
   `ceil(floor / 2)`, clamped to `1..9`. Hand-authored items can still
   use any valid `+1..+9`.

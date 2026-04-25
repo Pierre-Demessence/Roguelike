@@ -132,7 +132,7 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <ItemIcon glyph={item.glyph} fgColor={item.fgColor} spriteKey={item.spriteKey} materialId={item.materialId} />
+      <ItemIcon glyph={item.glyph} fgColor={item.fgColor} spriteKey={item.spriteKey} materialId={item.materialId} spriteTags={item.spriteTags} />
     </div>
   );
 }

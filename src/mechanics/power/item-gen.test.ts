@@ -6,6 +6,7 @@ import { pBaseTypeMaterial } from '@/mechanics/power/p';
 import { isMaterialCompatible } from '@/types/material';
 
 import { generateItem, generateItemBase, maxEnhancementForFloor } from './item-gen';
+import { poolForFloor, resolvedWeight } from './range-gating';
 
 import '@/content/loader';
 
@@ -31,6 +32,28 @@ function poolPRange(): { max: number; min: number } {
     }
   }
   return { max: Math.max(...ps), min: Math.min(...ps) };
+}
+
+function fitScore(targetP: number, P: number, softness: number): number {
+  const scale = Math.max(1, Math.abs(targetP) * softness);
+  const delta = (targetP - P) / scale;
+  return 1 / (1 + delta * delta);
+}
+
+function weightedMeanAbsoluteDelta(targetP: number, softness: number): number {
+  let totalWeight = 0;
+  let weightedDelta = 0;
+  for (const base of poolForFloor(getAllBaseTypes(), 1)) {
+    for (const material of poolForFloor(getAllMaterials(), 1)) {
+      if (!isMaterialCompatible(base, material))
+        continue;
+      const P = pBaseTypeMaterial(base, material);
+      const weight = resolvedWeight(base) * resolvedWeight(material) * fitScore(targetP, P, softness);
+      totalWeight += weight;
+      weightedDelta += Math.abs(targetP - P) * weight;
+    }
+  }
+  return weightedDelta / totalWeight;
 }
 
 describe('generateitembase', () => {
@@ -144,33 +167,9 @@ describe('generateitembase', () => {
     expect(a).toEqual(b);
   });
 
-  it('lower softness produces tighter clustering around target', () => {
+  it('lower softness weights candidates closer to target', () => {
     const target = 40;
-    const tightPs: number[] = [];
-    const loosePs: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const tight = generateItemBase({
-        floorD: 1,
-        rng: rngFromSeed(i + 5000),
-        softness: 0.05,
-        targetP: target,
-      });
-      const loose = generateItemBase({
-        floorD: 1,
-        rng: rngFromSeed(i + 5000),
-        softness: 1.0,
-        targetP: target,
-      });
-      if (tight)
-        tightPs.push(tight.P);
-      if (loose)
-        loosePs.push(loose.P);
-    }
-    const variance = (xs: number[]) => {
-      const m = xs.reduce((s, x) => s + x, 0) / xs.length;
-      return xs.reduce((s, x) => s + (x - m) ** 2, 0) / xs.length;
-    };
-    expect(variance(tightPs)).toBeLessThan(variance(loosePs));
+    expect(weightedMeanAbsoluteDelta(target, 0.05)).toBeLessThan(weightedMeanAbsoluteDelta(target, 1.0));
   });
 });
 

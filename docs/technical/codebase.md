@@ -2,7 +2,7 @@
 
 ## Structure
 
-```
+```text
 packages/
 └── ecs/                     # @pierre/ecs — project-agnostic ECS primitives (no game imports; ESLint-enforced)
     ├── package.json         — exports: barrel + per-primitive subpaths
@@ -45,7 +45,8 @@ src/
 │   ├── actions.ts           — ActionType union (move, wait, pickup, etc.)
 │   ├── class.ts             — GameClass interface
 │   ├── events.ts            — GameEvent discriminated union (combat, loot, dungeon-level, XP, and level-up event interfaces)
-│   ├── material.ts          — BaseType, Material, ItemCategory interfaces; isMaterialCompatible, computeDisplayName
+│   ├── item-tags.ts         — canonical item/material compatibility tags and display labels
+│   ├── material.ts          — BaseType, Material, ItemCategory interfaces; isMaterialCompatible, effectiveItemTags, computeDisplayName
 │   ├── race.ts              — Race, ClassRestriction interfaces; isClassAllowed, requiresClass, getValidClassIds
 │   ├── system.ts            — System interface, TurnContext, GameState type
 │   ├── targeting.ts         — TargetingConfig, TargetValidity, AoE shape re-exports
@@ -125,7 +126,7 @@ src/
 │   ├── items.ts             — ITEM_TEMPLATES (consumables only; equipment generated via materialItem())
 │   ├── loader.ts            — Centralized content registration: imports all data, registers with registry, HMR
 │   ├── material.test.ts     — Material system tests (registry, compatibility, materialItem builder)
-│   ├── materials.ts         — MATERIALS: 6 material definitions (wood, cloth, bone, leather, iron, steel)
+│   ├── materials.ts         — MATERIALS: 24 tag-compatible material definitions
 │   ├── player.ts            — PLAYER_TEMPLATE (human warrior via player builder)
 │   ├── races.ts             — Race data only (Human, Dwarf, Elf, Orc, Troll, Construct)
 │   ├── races.test.ts        — Race data, compatibility matrix, and class restriction tests

@@ -144,13 +144,39 @@ auto-generated variants.
 
 For material items, the full sprite lookup chain is:
 
+```text
+${baseType}-${material} → first matching spriteRules entry → ${baseType} → ${glyph} → procedural
 ```
-${baseType}-${material} → ${baseType} → ${glyph} → procedural
+
+`spriteRules` is an optional ordered array. Each rule matches a base sprite key
+and requires every listed final item tag to be present on the renderable. The
+first matching rule wins, so authors can choose priority directly in the file:
+
+```jsonc
+{
+  "spriteRules": [
+    {
+      "base": "armor",
+      "tags": ["material.metal"],
+      "sprite": { "type": "atlas", "atlas": "items", "index": 116 }
+    },
+    {
+      "base": "armor",
+      "tags": ["armor.heavy"],
+      "sprite": { "type": "atlas", "atlas": "items", "index": 117 }
+    }
+  ]
+}
 ```
+
+Rule `sprite` values accept the same shapes as normal `sprites` entries:
+shorthand strings, image descriptors, atlas index descriptors, and atlas region
+descriptors. Exact `${baseType}-${material}` entries still take priority over
+all tag rules.
 
 For non-material entities (creatures, consumables, tiles):
 
-```
+```text
 ${spriteKey} → ${glyph} → procedural
 ```
 

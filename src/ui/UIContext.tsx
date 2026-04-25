@@ -21,6 +21,7 @@ export interface TileTooltipEntity {
   level?: number;
   materialId?: string;
   spriteKey?: string;
+  spriteTags?: string[];
 }
 
 export interface TileTooltipData {

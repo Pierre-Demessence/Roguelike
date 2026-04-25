@@ -1,10 +1,31 @@
-import type { SpriteMap } from './sprite-config';
+import type { LoadedSpriteSource, SpriteMap } from './sprite-config';
+
+import { resolveSpriteKey } from './sprite-resolver';
 
 let urlCache: Record<string, string> | null = null;
-let customSprites: SpriteMap | null = null;
+let customSpriteSource: LoadedSpriteSource | null = null;
+
+function emptySource(): LoadedSpriteSource {
+  return { spriteRules: [], sprites: {} };
+}
+
+function isLoadedSpriteSource(source: LoadedSpriteSource | SpriteMap): source is LoadedSpriteSource {
+  const candidate = source as Partial<LoadedSpriteSource>;
+  return !!candidate.sprites && Array.isArray(candidate.spriteRules);
+}
+
+function normalizeSpriteSource(source: LoadedSpriteSource | SpriteMap): LoadedSpriteSource {
+  if (isLoadedSpriteSource(source))
+    return source;
+  return { spriteRules: [], sprites: source };
+}
+
+function currentSource(): LoadedSpriteSource {
+  return customSpriteSource ?? emptySource();
+}
 
 function buildCache(): Record<string, string> {
-  const sprites = customSprites ?? {};
+  const { sprites } = currentSource();
   const urls: Record<string, string> = {};
   for (const [key, canvas] of Object.entries(sprites)) {
     urls[key] = canvas.toDataURL('image/png');
@@ -27,26 +48,18 @@ export function resolveSpriteUrl(
   glyph: string,
   spriteKey?: string,
   materialId?: string,
+  spriteTags?: readonly string[],
 ): string | null {
   if (!urlCache)
     urlCache = buildCache();
 
-  if (spriteKey && materialId) {
-    const composite = urlCache[`${spriteKey}-${materialId}`];
-    if (composite)
-      return composite;
-  }
-  if (spriteKey) {
-    const keyed = urlCache[spriteKey];
-    if (keyed)
-      return keyed;
-  }
-  return urlCache[glyph] ?? null;
+  const key = resolveSpriteKey(currentSource(), { glyph, materialId, spriteKey, spriteTags });
+  return key ? urlCache[key] ?? null : null;
 }
 
 /** Replace the sprite source used for URL generation and clear the cache. */
-export function setSpriteSource(sprites: SpriteMap): void {
-  customSprites = sprites;
+export function setSpriteSource(source: LoadedSpriteSource | SpriteMap): void {
+  customSpriteSource = normalizeSpriteSource(source);
   urlCache = null;
 }
 

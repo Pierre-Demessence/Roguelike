@@ -155,6 +155,7 @@ function ContextMenuPanel({ state }: { state: ContextMenuState }) {
                     fgColor={entry.icon.fgColor}
                     spriteKey={entry.icon.spriteKey}
                     materialId={entry.icon.materialId}
+                    spriteTags={entry.icon.spriteTags}
                   />
                 )}
                 <span class={css.groupLabel}>{entry.label}</span>

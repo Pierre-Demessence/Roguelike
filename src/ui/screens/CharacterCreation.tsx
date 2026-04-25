@@ -92,6 +92,7 @@ function buildEquipmentPreview(classId: string | undefined): PlayerStatus['equip
       requirements: e.requirements,
       shieldStats: e.shieldStats,
       spriteKey: r.spriteKey,
+      spriteTags: r.spriteTags,
       weaponStats: e.weaponStats,
     };
   }

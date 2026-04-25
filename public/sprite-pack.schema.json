@@ -153,6 +153,36 @@
           }
         ]
       }
+    },
+    "spriteRules": {
+      "type": "array",
+      "description": "Ordered fallback rules for item sprites. First matching rule wins after exact base-material lookup and before base/glyph fallback.",
+      "items": {
+        "type": "object",
+        "required": ["base", "tags", "sprite"],
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Base sprite key to match, such as 'helmet' or 'armor'."
+          },
+          "tags": {
+            "type": "array",
+            "description": "Effective item tags that must all be present for the rule to match.",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "sprite": {
+            "description": "Sprite descriptor to use for this rule; same shape as entries in the 'sprites' map.",
+            "$ref": "#/properties/sprites/additionalProperties"
+          }
+        }
+      }
     }
   }
 }

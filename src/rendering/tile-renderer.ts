@@ -1,4 +1,4 @@
-import type { SpriteMap, SpritePackConfig } from './sprite-config';
+import type { LoadedSpriteSource, SpriteMap, SpritePackConfig } from './sprite-config';
 import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
@@ -9,6 +9,7 @@ import { TileType } from '@/types';
 
 import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 import { loadSpritePack } from './sprite-loader';
+import { resolveSpriteKey } from './sprite-resolver';
 
 const TILE_SPRITE_KEYS: Record<TileType, string> = {
   [TileType.Floor]: 'floor',
@@ -25,11 +26,11 @@ const TILE_COLORS: Record<TileType, string> = {
 export class TileRenderer extends BaseRenderer {
   private memoryCanvas: HTMLCanvasElement;
   private memoryCtx: CanvasRenderingContext2D;
-  private sprites: SpriteMap;
+  private spriteSource: LoadedSpriteSource;
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.sprites = {};
+    this.spriteSource = { spriteRules: [], sprites: {} };
     this.memoryCanvas = document.createElement('canvas');
     const ctx = this.memoryCanvas.getContext('2d');
     if (!ctx)
@@ -41,7 +42,7 @@ export class TileRenderer extends BaseRenderer {
     config: SpritePackConfig,
     materials: { id: string; fgColor: string }[],
   ): Promise<void> {
-    this.sprites = await loadSpritePack(config, materials, this.sprites);
+    this.spriteSource = await loadSpritePack(config, materials, this.spriteSource);
   }
 
   protected clear(): void {
@@ -75,7 +76,7 @@ export class TileRenderer extends BaseRenderer {
   }
 
   private drawEntitySprite(ctx: CanvasRenderingContext2D, x: number, y: number, r: Renderable): void {
-    const key = this.resolveSpriteKey(r);
+    const key = resolveSpriteKey(this.spriteSource, r);
     if (key) {
       ctx.drawImage(this.sprites[key], x, y, this.cellW, this.cellH);
     }
@@ -119,6 +120,10 @@ export class TileRenderer extends BaseRenderer {
 
   getSprites(): SpriteMap {
     return this.sprites;
+  }
+
+  getSpriteSource(): LoadedSpriteSource {
+    return this.spriteSource;
   }
 
   protected renderEntities(world: World, map: GameMap, camX: number, camY: number): void {
@@ -199,16 +204,7 @@ export class TileRenderer extends BaseRenderer {
     }
   }
 
-  private resolveSpriteKey(r: Renderable): string | undefined {
-    if (r.spriteKey && r.materialId) {
-      const compositeKey = `${r.spriteKey}-${r.materialId}`;
-      if (this.sprites[compositeKey])
-        return compositeKey;
-    }
-    if (r.spriteKey && this.sprites[r.spriteKey])
-      return r.spriteKey;
-    if (this.sprites[r.glyph])
-      return r.glyph;
-    return undefined;
+  private get sprites(): SpriteMap {
+    return this.spriteSource.sprites;
   }
 }

@@ -382,6 +382,7 @@ export class Game {
         shieldStats: eq?.shieldStats,
         slot: eq?.slot,
         spriteKey: r.spriteKey,
+        spriteTags: r.spriteTags,
         weaponStats: eq?.weaponStats,
         weight: this.world.itemInfos.get(entityId)?.weight,
       };
@@ -706,7 +707,7 @@ export class Game {
   private async loadSpritePack(config: SpritePackConfig): Promise<void> {
     const materials = getAllMaterials().map(m => ({ id: m.id, fgColor: m.fgColor }));
     await this.tileRenderer.applySpritePack(config, materials);
-    setSpriteSource(this.tileRenderer.getSprites());
+    setSpriteSource(this.tileRenderer.getSpriteSource());
     if (this.renderer === this.tileRenderer) {
       this.requestRender();
     }

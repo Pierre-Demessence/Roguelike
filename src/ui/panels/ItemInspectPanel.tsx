@@ -44,7 +44,7 @@ export function ItemInspectPanel({ entityId }: ItemInspectPanelProps) {
         <div class={styles.header}>
           {status.glyph && (
             <div class={styles.icon}>
-              <ItemIcon glyph={status.glyph} fgColor={status.fgColor} spriteKey={status.spriteKey} materialId={status.materialId} />
+              <ItemIcon glyph={status.glyph} fgColor={status.fgColor} spriteKey={status.spriteKey} materialId={status.materialId} spriteTags={status.spriteTags} />
             </div>
           )}
           <div class={styles.name} style={{ color: status.fgColor }}>{status.name}</div>

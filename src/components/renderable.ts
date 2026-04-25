@@ -1,6 +1,6 @@
 import type { ComponentDef } from '@pierre/ecs/component-store';
 
-import { asNumber, asObject } from '@pierre/ecs/validation';
+import { asArray, asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 /** Z-order for rendering: lower values draw first (corpses under items under actors). */
 export const RenderOrder = {
@@ -18,6 +18,14 @@ export interface Renderable {
   materialId?: string;
   renderOrder: RenderOrder;
   spriteKey?: string;
+  spriteTags?: string[];
+}
+
+function parseSpriteTags(raw: unknown, label: string): string[] | undefined {
+  if (raw == null)
+    return undefined;
+  const tags = asArray(raw, label).map((value, index) => asString(value, `${label}[${index}]`));
+  return tags.length > 0 ? tags : undefined;
 }
 
 export const RenderableDef: ComponentDef<Renderable> = {
@@ -33,6 +41,7 @@ export const RenderableDef: ComponentDef<Renderable> = {
       materialId: typeof p.materialId === 'string' ? p.materialId : undefined,
       renderOrder: asNumber(p.renderOrder, `${label}.renderOrder`) as RenderOrder,
       spriteKey: typeof p.spriteKey === 'string' ? p.spriteKey : undefined,
+      spriteTags: parseSpriteTags(p.spriteTags, `${label}.spriteTags`),
     };
   },
 };

@@ -37,6 +37,7 @@
 - [Combat System Comparison](gamedesign/research/combat-system-comparison.md) — 6-game reference study
 - [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
 - [Map Generation](gamedesign/research/map-generation.md) — algorithms (BSP, CA, WFC, graph grammars), game design principles, reference games (Brogue, DCSS, Cogmind, Dead Cells)
+- [Material Compatibility Taxonomy](gamedesign/research/material-compatibility-taxonomy.md) — selected tag-based material compatibility rationale
 
 ## Roadmap
 
@@ -50,6 +51,8 @@
 
 ## Plans
 
+- [Material Tag Compatibility](plans/done/material-tag-compatibility.md) — completed implementation plan for tag-based material/base-type compatibility
+- [Sprite Tag Fallback Rules](plans/done/sprite-tag-fallback-rules.md) — completed implementation plan for ordered sprite-pack tag fallback rules
 - [Dual Wielding Hand Slots](plans/done/dual-wielding-hand-slots.md) — completed implementation plan for symmetrical hand slots, dual wielding, dual shields, and two-handed slot ghosting
 
 ## Agent

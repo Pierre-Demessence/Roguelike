@@ -1,4 +1,4 @@
-import type { AtlasConfig, SpriteEntry, SpriteMap, SpritePackConfig } from './sprite-config';
+import type { AtlasConfig, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig } from './sprite-config';
 
 import { TILE_SIZE } from '@/config/constants';
 
@@ -154,6 +154,77 @@ function colorizeChromakey(
   return c;
 }
 
+interface LoadedSpriteEntry {
+  baseCanvas: HTMLCanvasElement;
+  chromakeyColor: string;
+  hasMaterialChromakey: boolean;
+  key: string;
+}
+
+async function loadSpriteEntry(
+  key: string,
+  raw: SpriteEntry | string,
+  atlasImages: ReadonlyMap<string, HTMLImageElement>,
+  atlasConfigs: ReadonlyMap<string, AtlasConfig>,
+): Promise<LoadedSpriteEntry> {
+  const entry = normalizeEntry(raw);
+
+  let baseCanvas: HTMLCanvasElement;
+
+  if (entry.type === 'image') {
+    const img = await loadImage(entry.url);
+    baseCanvas = drawToCanvas(img, 0, 0, img.width, img.height);
+  }
+  else if (isAtlasIndex(entry)) {
+    const atlasImg = atlasImages.get(entry.atlas);
+    if (!atlasImg)
+      throw new Error(`Atlas "${entry.atlas}" not found for sprite "${key}"`);
+    const cfg = atlasConfigs.get(entry.atlas)!;
+    const tw = cfg.tileWidth ?? TILE_SIZE;
+    const th = cfg.tileHeight ?? TILE_SIZE;
+    const cols = Math.floor(atlasImg.width / tw);
+    const x = (entry.index % cols) * tw;
+    const y = Math.floor(entry.index / cols) * th;
+    baseCanvas = drawToCanvas(atlasImg, x, y, tw, th);
+    if (cfg.transparencyColor)
+      applyTransparencyColor(baseCanvas, cfg.transparencyColor);
+  }
+  else {
+    const atlasImg = atlasImages.get(entry.atlas);
+    if (!atlasImg)
+      throw new Error(`Atlas "${entry.atlas}" not found for sprite "${key}"`);
+    const cfg = atlasConfigs.get(entry.atlas)!;
+    const w = entry.w ?? cfg.tileWidth ?? TILE_SIZE;
+    const h = entry.h ?? cfg.tileHeight ?? TILE_SIZE;
+    if (entry.x + w > atlasImg.width || entry.y + h > atlasImg.height) {
+      throw new Error(
+        `Atlas region out of bounds for "${key}": x=${entry.x} y=${entry.y} w=${w} h=${h}, atlas=${atlasImg.width}x=${atlasImg.height}`,
+      );
+    }
+    baseCanvas = drawToCanvas(atlasImg, entry.x, entry.y, w, h);
+    if (cfg.transparencyColor)
+      applyTransparencyColor(baseCanvas, cfg.transparencyColor);
+  }
+
+  const hasMaterialChromakey = 'materialChromakey' in entry && entry.materialChromakey === true;
+  const chromakeyColor = ('chromakeyColor' in entry && entry.chromakeyColor) || DEFAULT_CHROMAKEY;
+
+  return { baseCanvas, chromakeyColor, hasMaterialChromakey, key };
+}
+
+function addLoadedSpriteEntry(
+  sprites: SpriteMap,
+  chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[],
+  entry: LoadedSpriteEntry,
+): void {
+  const { baseCanvas, chromakeyColor, hasMaterialChromakey, key } = entry;
+  sprites[key] = baseCanvas;
+
+  if (hasMaterialChromakey) {
+    chromakeySprites.push({ canvas: baseCanvas, chromakeyColor, key });
+  }
+}
+
 /**
  * Load a sprite pack configuration into a SpriteMap.
  * Missing or failed sprites are omitted — merge with procedural fallbacks after.
@@ -161,8 +232,8 @@ function colorizeChromakey(
 export async function loadSpritePack(
   config: SpritePackConfig,
   materials: MaterialInfo[],
-  fallback?: SpriteMap,
-): Promise<SpriteMap> {
+  fallback?: LoadedSpriteSource,
+): Promise<LoadedSpriteSource> {
   const atlasImages = new Map<string, HTMLImageElement>();
   const atlasConfigs = new Map<string, AtlasConfig>();
 
@@ -189,68 +260,43 @@ export async function loadSpritePack(
   }
 
   const sprites: SpriteMap = {};
+  const spriteRules: LoadedSpriteRule[] = [];
   const chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[] = [];
 
   const spriteEntries = Object.entries(config.sprites);
   const imageResults = await Promise.allSettled(
-    spriteEntries.map(async ([key, raw]) => {
-      const entry = normalizeEntry(raw);
-
-      let baseCanvas: HTMLCanvasElement;
-
-      if (entry.type === 'image') {
-        const img = await loadImage(entry.url);
-        baseCanvas = drawToCanvas(img, 0, 0, img.width, img.height);
-      }
-      else if (isAtlasIndex(entry)) {
-        const atlasImg = atlasImages.get(entry.atlas);
-        if (!atlasImg)
-          throw new Error(`Atlas "${entry.atlas}" not found for sprite "${key}"`);
-        const cfg = atlasConfigs.get(entry.atlas)!;
-        const tw = cfg.tileWidth ?? TILE_SIZE;
-        const th = cfg.tileHeight ?? TILE_SIZE;
-        const cols = Math.floor(atlasImg.width / tw);
-        const x = (entry.index % cols) * tw;
-        const y = Math.floor(entry.index / cols) * th;
-        baseCanvas = drawToCanvas(atlasImg, x, y, tw, th);
-        if (cfg.transparencyColor)
-          applyTransparencyColor(baseCanvas, cfg.transparencyColor);
-      }
-      else {
-        const atlasImg = atlasImages.get(entry.atlas);
-        if (!atlasImg)
-          throw new Error(`Atlas "${entry.atlas}" not found for sprite "${key}"`);
-        const cfg = atlasConfigs.get(entry.atlas)!;
-        const w = entry.w ?? cfg.tileWidth ?? TILE_SIZE;
-        const h = entry.h ?? cfg.tileHeight ?? TILE_SIZE;
-        if (entry.x + w > atlasImg.width || entry.y + h > atlasImg.height) {
-          throw new Error(
-            `Atlas region out of bounds for "${key}": x=${entry.x} y=${entry.y} w=${w} h=${h}, atlas=${atlasImg.width}x=${atlasImg.height}`,
-          );
-        }
-        baseCanvas = drawToCanvas(atlasImg, entry.x, entry.y, w, h);
-        if (cfg.transparencyColor)
-          applyTransparencyColor(baseCanvas, cfg.transparencyColor);
-      }
-
-      const hasMaterialChromakey = 'materialChromakey' in entry && entry.materialChromakey;
-      const chromakeyColor = ('chromakeyColor' in entry && entry.chromakeyColor) || DEFAULT_CHROMAKEY;
-
-      return { baseCanvas, chromakeyColor, hasMaterialChromakey, key } as const;
-    }),
+    spriteEntries.map(async ([key, raw]) => loadSpriteEntry(key, raw, atlasImages, atlasConfigs)),
   );
 
   for (const result of imageResults) {
     if (result.status === 'fulfilled') {
-      const { baseCanvas, chromakeyColor, hasMaterialChromakey, key } = result.value;
-      sprites[key] = baseCanvas;
-
-      if (hasMaterialChromakey) {
-        chromakeySprites.push({ canvas: baseCanvas, chromakeyColor, key });
-      }
+      addLoadedSpriteEntry(sprites, chromakeySprites, result.value);
     }
     else {
       console.warn(`[sprite-loader] Sprite load failed:`, result.reason);
+    }
+  }
+
+  const ruleEntries = (config.spriteRules ?? []).map((rule, index) => ({
+    rule,
+    spriteKey: `__spriteRule:${index}`,
+  }));
+  const ruleResults = await Promise.allSettled(
+    ruleEntries.map(async ({ rule, spriteKey }) => ({
+      entry: await loadSpriteEntry(spriteKey, rule.sprite, atlasImages, atlasConfigs),
+      rule,
+      spriteKey,
+    })),
+  );
+
+  for (const result of ruleResults) {
+    if (result.status === 'fulfilled') {
+      const { entry, rule, spriteKey } = result.value;
+      addLoadedSpriteEntry(sprites, chromakeySprites, entry);
+      spriteRules.push({ base: rule.base, spriteKey, tags: [...rule.tags] });
+    }
+    else {
+      console.warn(`[sprite-loader] Sprite rule load failed:`, result.reason);
     }
   }
 
@@ -264,12 +310,12 @@ export async function loadSpritePack(
   }
 
   if (fallback) {
-    for (const [key, canvas] of Object.entries(fallback)) {
+    for (const [key, canvas] of Object.entries(fallback.sprites)) {
       if (!sprites[key]) {
         sprites[key] = canvas;
       }
     }
   }
 
-  return sprites;
+  return { spriteRules, sprites };
 }

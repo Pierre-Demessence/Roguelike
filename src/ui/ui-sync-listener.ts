@@ -59,6 +59,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
         requirements: eqp?.requirements,
         shieldStats: eqp?.shieldStats,
         spriteKey: ir?.spriteKey,
+        spriteTags: ir?.spriteTags,
         weaponStats: eqp?.weaponStats,
         weight: world.itemInfos.get(itemId)?.weight,
       };
@@ -112,6 +113,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
     per: attrs.per,
     raceName,
     spriteKey: r.spriteKey,
+    spriteTags: r.spriteTags,
     str: attrs.str,
     totalArmor: stats.totalArmor,
     wil: attrs.wil,
@@ -155,6 +157,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
       requirements: eq?.requirements,
       shieldStats: eq?.shieldStats,
       spriteKey: r?.spriteKey,
+      spriteTags: r?.spriteTags,
       weaponStats: eq?.weaponStats,
       weight: info?.weight ?? 0,
     };

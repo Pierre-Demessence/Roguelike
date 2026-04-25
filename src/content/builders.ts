@@ -15,7 +15,7 @@ import { RenderOrder } from '@/components/renderable';
 import { getBaseType, getEnchantment, getMaterial, getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
 import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
-import { computeDisplayName, isMaterialCompatible } from '@/types/material';
+import { computeDisplayName, effectiveItemTags, isMaterialCompatible } from '@/types/material';
 import { isClassAllowed } from '@/types/race';
 
 export function deriveMaxHp(raceId: string, attributes: Attributes, level: number): number {
@@ -294,12 +294,24 @@ export function materialItemWeight(bt: BaseType, mat: Material): number {
   return Math.max(1, Math.round(bt.weight * mat.weightMod));
 }
 
+function materialRenderable(bt: BaseType, mat: Material, displayName: string): Renderable {
+  return {
+    name: displayName,
+    fgColor: mat.fgColor,
+    glyph: bt.glyph,
+    materialId: mat.id,
+    renderOrder: RenderOrder.Item,
+    spriteKey: bt.id,
+    spriteTags: [...effectiveItemTags(bt, mat)],
+  };
+}
+
 function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
       itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
+      renderables: materialRenderable(bt, mat, displayName),
       equippables: {
         slot: bt.slot,
         weaponStats: {
@@ -324,7 +336,7 @@ function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): 
     name: `${mat.id}-${bt.id}`,
     components: {
       itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
+      renderables: materialRenderable(bt, mat, displayName),
       equippables: {
         slot: bt.slot,
         shieldStats: {
@@ -342,7 +354,7 @@ function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): E
     name: `${mat.id}-${bt.id}`,
     components: {
       itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
+      renderables: materialRenderable(bt, mat, displayName),
       equippables: {
         slot: bt.slot,
         armorStats: {
@@ -359,7 +371,7 @@ function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string
     name: `${mat.id}-${bt.id}`,
     components: {
       itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: { name: displayName, fgColor: mat.fgColor, glyph: bt.glyph, materialId: mat.id, renderOrder: RenderOrder.Item, spriteKey: bt.id },
+      renderables: materialRenderable(bt, mat, displayName),
       equippables: {
         slot: bt.slot,
         armorStats: {

@@ -93,5 +93,17 @@
     "gold-19": { "type": "atlas", "atlas": "utumno", "index": 2604 },
     "gold-23": { "type": "atlas", "atlas": "utumno", "index": 2606 },
     "gold-25": { "type": "atlas", "atlas": "utumno", "index": 2607 }
-  }
+  },
+  "spriteRules": [
+    {
+      "base": "helmet",
+      "tags": ["material.metal"],
+      "sprite": { "type": "atlas", "atlas": "utumno", "index": 2357 }
+    },
+    {
+      "base": "helmet",
+      "tags": ["material.leather"],
+      "sprite": { "type": "atlas", "atlas": "utumno", "index": 2345 }
+    }
+  ]
 }

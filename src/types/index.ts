@@ -21,6 +21,7 @@ export type { CharacterCreationOptions, GameState, System, TurnContext } from '.
 export type { TargetingConfig, TargetValidity } from './targeting';
 export type { Tile } from './tile';
 
-export { computeDisplayName, isMaterialCompatible } from './material';
+export { BaseTypeTag, formatItemTag, MaterialCompatibilityTag } from './item-tags';
+export { computeDisplayName, effectiveItemTags, isMaterialCompatible } from './material';
 export { getValidClassIds, isClassAllowed, requiresClass } from './race';
 export { TileType } from './tile';

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { materialItem } from '@/content/builders';
 import { getAllBaseTypes, getAllMaterials, getBaseType, getMaterial } from '@/content/registry';
-import { isMaterialCompatible } from '@/types/material';
+import { BaseTypeTag, formatItemTag, MaterialCompatibilityTag } from '@/types/item-tags';
+import { effectiveItemTags, isMaterialCompatible } from '@/types/material';
 
 function components(template: ReturnType<typeof materialItem>) {
   return template.components!;
@@ -17,7 +18,7 @@ describe('material system', () => {
 
     it('loads all materials', () => {
       const materials = getAllMaterials();
-      expect(materials.length).toBe(6);
+      expect(materials.length).toBe(24);
     });
 
     it('getBaseType returns by id', () => {
@@ -50,8 +51,14 @@ describe('material system', () => {
       expect(isMaterialCompatible(getBaseType('dagger'), getMaterial('cloth'))).toBe(false);
     });
 
-    it('leather is compatible with armor (armor category)', () => {
+    it('leather is compatible with armor via medium armor tags', () => {
       expect(isMaterialCompatible(getBaseType('armor'), getMaterial('leather'))).toBe(true);
+    });
+
+    it('silk is compatible with light armor without base-type material ids', () => {
+      expect(isMaterialCompatible(getBaseType('robe'), getMaterial('silk'))).toBe(true);
+      expect(isMaterialCompatible(getBaseType('hat'), getMaterial('silk'))).toBe(true);
+      expect(isMaterialCompatible(getBaseType('cloak'), getMaterial('silk'))).toBe(true);
     });
 
     it('bone is compatible with dagger but not long sword', () => {
@@ -63,9 +70,21 @@ describe('material system', () => {
       expect(isMaterialCompatible(getBaseType('buckler'), getMaterial('wood'))).toBe(true);
     });
 
-    it('rejects when material category matches but ID not in base type list', () => {
-      // Greaves only allow iron/steel; leather has 'armor' category but isn't listed
+    it('rejects when no fabrication tags overlap', () => {
       expect(isMaterialCompatible(getBaseType('greaves'), getMaterial('leather'))).toBe(false);
+    });
+
+    it('honors blocked material overrides before tag compatibility', () => {
+      const baseType = { ...getBaseType('dagger'), blockedMaterialIds: ['iron'] };
+      expect(isMaterialCompatible(baseType, getMaterial('iron'))).toBe(false);
+    });
+
+    it('honors allowed material overrides after blocked materials', () => {
+      const baseType = { ...getBaseType('dagger'), allowedMaterialIds: ['cloth'], blockedMaterialIds: ['cloth'] };
+      expect(isMaterialCompatible(baseType, getMaterial('cloth'))).toBe(false);
+
+      const allowedBaseType = { ...getBaseType('dagger'), allowedMaterialIds: ['cloth'] };
+      expect(isMaterialCompatible(allowedBaseType, getMaterial('cloth'))).toBe(true);
     });
 
     it('every base type has at least one valid material', () => {
@@ -75,6 +94,57 @@ describe('material system', () => {
         const valid = materials.filter(m => isMaterialCompatible(bt, m));
         expect(valid.length, `${bt.id} has no valid materials`).toBeGreaterThan(0);
       }
+    });
+
+    it('every spawning material has at least one valid base type', () => {
+      const baseTypes = getAllBaseTypes();
+      const materials = getAllMaterials();
+      for (const material of materials) {
+        const valid = baseTypes.filter(bt => isMaterialCompatible(bt, material));
+        expect(valid.length, `${material.id} has no valid base types`).toBeGreaterThan(0);
+      }
+    });
+
+    it('does not author orphaned compatibility tags', () => {
+      const baseTags = new Set(getAllBaseTypes().flatMap(bt => bt.materialTags));
+      const materialTags = new Set(getAllMaterials().flatMap(material => material.compatibleBaseTags));
+      for (const tag of baseTags) {
+        expect(materialTags.has(tag), `${tag} has no compatible material`).toBe(true);
+      }
+      for (const tag of materialTags) {
+        expect(baseTags.has(tag), `${tag} has no compatible base type`).toBe(true);
+      }
+    });
+
+    it('uses only canonical compatibility tags', () => {
+      const canonical = new Set(Object.values(MaterialCompatibilityTag));
+      for (const baseType of getAllBaseTypes()) {
+        for (const tag of baseType.materialTags) {
+          expect(canonical.has(tag), `${baseType.id} has unknown material tag ${tag}`).toBe(true);
+        }
+      }
+      for (const material of getAllMaterials()) {
+        for (const tag of material.compatibleBaseTags) {
+          expect(canonical.has(tag), `${material.id} has unknown compatible tag ${tag}`).toBe(true);
+        }
+      }
+    });
+
+    it('formats every gameplay and compatibility tag', () => {
+      const tags = new Set([...Object.values(BaseTypeTag), ...Object.values(MaterialCompatibilityTag)]);
+      for (const tag of tags) {
+        expect(formatItemTag(tag), `${tag} has no display label`).toBeTruthy();
+      }
+    });
+
+    it('derives effective item tags from the base type and material', () => {
+      expect(effectiveItemTags(getBaseType('armor'), getMaterial('leather'))).toEqual(
+        expect.arrayContaining([BaseTypeTag.ArmorBody, BaseTypeTag.ArmorMedium, BaseTypeTag.MaterialLeather]),
+      );
+      expect(effectiveItemTags(getBaseType('armor'), getMaterial('leather'))).not.toContain(BaseTypeTag.ArmorHeavy);
+      expect(effectiveItemTags(getBaseType('armor'), getMaterial('iron'))).toEqual(
+        expect.arrayContaining([BaseTypeTag.ArmorBody, BaseTypeTag.ArmorHeavy, BaseTypeTag.MaterialMetal]),
+      );
     });
   });
 
@@ -118,7 +188,7 @@ describe('material system', () => {
       const template = materialItem('armor', 'steel');
       const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
       expect(eq.armorStats.acBonus).toBe(5);
-      expect(eq.armorStats.evBonus).toBe(-1);
+      expect(eq.armorStats.evBonus).toBe(-2);
     });
 
     it('wood armor gets -1 EV from wood material', () => {
@@ -133,6 +203,21 @@ describe('material system', () => {
       const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
       expect(eq.armorStats.acBonus).toBe(1);
       expect(eq.armorStats.evBonus).toBe(0);
+    });
+
+    it('silk robe receives light material modifiers', () => {
+      const template = materialItem('robe', 'silk');
+      const eq = components(template).equippables as { armorStats: { acBonus: number; evBonus: number } };
+      expect(eq.armorStats.acBonus).toBe(2);
+      expect(eq.armorStats.evBonus).toBe(2);
+    });
+
+    it('adds effective item tags to generated material renderables', () => {
+      const template = materialItem('armor', 'iron');
+      const renderable = components(template).renderables as { spriteTags?: string[] };
+      expect(renderable.spriteTags).toEqual(
+        expect.arrayContaining([BaseTypeTag.ArmorBody, BaseTypeTag.ArmorHeavy, BaseTypeTag.MaterialMetal]),
+      );
     });
 
     it('throws on incompatible material', () => {

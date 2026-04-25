@@ -26,6 +26,12 @@ export interface AtlasRegionSpriteEntry {
 
 export type SpriteEntry = AtlasIndexSpriteEntry | AtlasRegionSpriteEntry | ImageSpriteEntry;
 
+export interface SpriteRuleConfig {
+  base: string;
+  sprite: SpriteEntry | string;
+  tags: string[];
+}
+
 export interface AtlasConfig {
   tileHeight?: number;
   tileWidth?: number;
@@ -37,6 +43,11 @@ export interface AtlasConfig {
 export interface SpritePackConfig {
   name: string;
   atlases?: Record<string, AtlasConfig | string>;
+  /**
+   * Ordered fallback rules for item sprites. First matching rule wins.
+   * Rules match a renderable's base sprite key and effective item tags.
+   */
+  spriteRules?: SpriteRuleConfig[];
   /**
    * Sprite key → source mapping.
    * Shorthand string values are treated as `{ type: 'image', url: value }`.
@@ -51,3 +62,14 @@ export interface SpritePackConfig {
 }
 
 export type SpriteMap = Record<string, HTMLCanvasElement>;
+
+export interface LoadedSpriteRule {
+  base: string;
+  spriteKey: string;
+  tags: readonly string[];
+}
+
+export interface LoadedSpriteSource {
+  spriteRules: LoadedSpriteRule[];
+  sprites: SpriteMap;
+}

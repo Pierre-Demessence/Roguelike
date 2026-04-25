@@ -5,6 +5,8 @@ import type { Race } from '@/types/race';
 
 import { describe, expect, it } from 'vitest';
 
+import { MaterialCompatibilityTag as MaterialTag, BaseTypeTag as Tag } from '@/types/item-tags';
+
 import {
   pArmor,
   pAttrsDelta,
@@ -58,16 +60,18 @@ const ironLongSword: BaseType = {
   damageDice: 1,
   damageSides: 6,
   glyph: '/',
-  materials: ['iron', 'steel'],
+  materialTags: [MaterialTag.WeaponLongBlade],
   slot: 'mainHand' as never,
+  tags: [Tag.WeaponBlade, Tag.WeaponSword, Tag.WeaponLongBlade, Tag.WeaponOneHanded],
   weight: 4,
 };
 
 const iron: Material = {
   id: 'iron',
   name: 'Iron',
-  categories: ['weapon', 'armor', 'shield'],
+  compatibleBaseTags: [MaterialTag.WeaponLongBlade, MaterialTag.ArmorHeavy, MaterialTag.ShieldRigid],
   fgColor: '#888',
+  tags: [Tag.ArmorHeavy, Tag.MaterialMetal],
   weightMod: 1.0,
 };
 
@@ -82,8 +86,9 @@ const silver: Material = {
 const leather: Material = {
   id: 'leather',
   name: 'Leather',
-  categories: ['armor'],
+  compatibleBaseTags: [MaterialTag.ArmorMedium],
   fgColor: '#a62',
+  tags: [Tag.ArmorMedium, Tag.MaterialLeather],
   weightMod: 0.5,
 };
 
@@ -94,8 +99,9 @@ const boots: BaseType = {
   category: 'armor',
   evBonus: 1,
   glyph: '"',
-  materials: ['leather'],
+  materialTags: [MaterialTag.ArmorMedium],
   slot: 'feet' as never,
+  tags: [Tag.ArmorFeet],
   weight: 2,
 };
 

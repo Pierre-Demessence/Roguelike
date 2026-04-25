@@ -131,6 +131,7 @@ export function buildContextMenuEntries(
           glyph: group.entity.glyph,
           materialId: group.entity.materialId,
           spriteKey: group.entity.spriteKey,
+          spriteTags: group.entity.spriteTags,
         },
         action: () => {},
       });
