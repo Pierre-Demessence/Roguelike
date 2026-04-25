@@ -12,6 +12,7 @@ import { ItemInspectPanel } from './panels/ItemInspectPanel';
 import { MessageLogPanel } from './panels/MessageLogPanel';
 import { MinimapPanel } from './panels/MinimapPanel';
 import { PanelLauncher } from './panels/PanelLauncher';
+import { PowerBudgetPanel } from './panels/PowerBudgetPanel';
 import { CharacterCreation } from './screens/CharacterCreation';
 import { DeathScreen } from './screens/DeathScreen';
 import { LoadScreen } from './screens/LoadScreen';
@@ -43,6 +44,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <MessageLogPanel />}
       {showPanels && <MinimapPanel />}
       {showPanels && <PanelLauncher />}
+      {showPanels && import.meta.env.DEV && <PowerBudgetPanel />}
       {showPanels && <HudStrip />}
       {showPanels && <MapTooltip />}
       {showPanels && <ContextMenu />}

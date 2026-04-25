@@ -199,6 +199,34 @@ export const autoPathOverlay = signal<{ x: number; y: number }[]>([]);
 export const loadScreenCharacterOnly = signal(false);
 export const saveIndex = signal<SaveSlotSummary[]>([]);
 
+/**
+ * Reactive snapshot of the current power-budget calibration & realized
+ * power on the active floor. Populated each turn while the dev overlay
+ * is enabled (see `PowerBudgetPanel`). `null` when the panel is closed
+ * or before the first turn has been processed.
+ *
+ * See docs/gamedesign/power-budget.md and docs/agent/README.md.
+ */
+export interface PowerBudgetSnapshot {
+  budgetEnemy: number;
+  budgetHazard: number;
+  budgetLoot: number;
+  D_0: number;
+  D_floor: number;
+  dungeonLevel: number;
+  pPlayer: number;
+  realizedEnemies: number;
+  realizedEnemyCount: number;
+  realizedHazards: number;
+  realizedLoot: number;
+  realizedLootCount: number;
+  spread: number;
+  startingComboMax: number;
+  startingComboMean: number;
+  startingComboMin: number;
+}
+export const powerBudget = signal<PowerBudgetSnapshot | null>(null);
+
 export interface HoveredItemData {
   name: string;
   armorStats?: ArmorStats;

@@ -1,0 +1,74 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 4px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+}
+
+.empty {
+  padding: 16px;
+  color: #888;
+  font-style: italic;
+  text-align: center;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sectionTitle {
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #aaa;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #333;
+  margin-bottom: 4px;
+  cursor: help;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  cursor: help;
+}
+
+.row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.label {
+  color: #c0c0c0;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  font-weight: 500;
+}
+
+.hint {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  color: #888;
+  font-style: italic;
+  padding-left: 4px;
+}
+
+.alert .label,
+.alert .value {
+  color: #f5a623;
+}
+
+.alert .hint {
+  color: #f5a623;
+}

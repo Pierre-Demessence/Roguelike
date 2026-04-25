@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-07-15
+last-updated: 2026-08-04
 applicable: ["src/**"]
 owner: agent
 ---
@@ -67,3 +67,17 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - **ECS engine lives at `packages/ecs/`** as a separate package (`@pierre/ecs`). Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/world'`. ESLint blocks any `@/` import inside `packages/ecs/` — the engine must stay project-agnostic.
 - **`packages/ecs/docs/` is strictly engine-agnostic**: documents only code in `packages/ecs/src/`. Never reference game-specific code (builders, content, game entities, etc.). Game-specific usage belongs in `docs/technical/architecture.md`.
 - **Extending the engine**: when adding new engine code, follow [`packages/ecs/docs/extending-the-engine.md`](../../packages/ecs/docs/extending-the-engine.md). Default is **leave in consumer**; promote only with ≥2 real consumers. Core vs `modules/<domain>/` vs consumer is a three-layer triage.
+
+## Dev-only tools
+
+- **Power-budget overlay** (`b` key): toggles the floating `power-budget`
+  panel showing `D₀` calibration, per-floor `D`, `P(player)`, and the
+  realized-vs-budget enemy/loot/hazard `P` sums. DEV builds only —
+  tree-shaken from production via `import.meta.env.DEV`. The panel is
+  closed by default; open it during playtesting to spot mispriced
+  content (large `Δ` between realized and budget) or starting-balance
+  drift (spread > 20 % is highlighted). Computation lives in
+  [src/mechanics/power/entity-p.ts](../../src/mechanics/power/entity-p.ts);
+  per-turn snapshot is built in
+  [src/ui/ui-sync-listener.ts](../../src/ui/ui-sync-listener.ts).
+  See [docs/gamedesign/power-budget.md](../gamedesign/power-budget.md).

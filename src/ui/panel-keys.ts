@@ -9,6 +9,7 @@ const PANEL_KEYS: Record<string, StaticPanelId> = {
   i: 'inventory',
   l: 'message-log',
   m: 'minimap',
+  ...(import.meta.env.DEV ? { b: 'power-budget' as const } : {}),
 };
 
 function handlePanelKey(e: KeyboardEvent): void {

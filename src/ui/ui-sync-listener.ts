@@ -11,9 +11,11 @@ import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
+import { D, subBudgets } from '@/mechanics/power/difficulty';
+import { computeFloorRealizedPower, getCalibratedD0, pFighterFromEntity } from '@/mechanics/power/entity-p';
 import { xpRequiredForNextLevel } from '@/mechanics/progression';
 import { getCarryCapacity, getEncumbranceTier, getTotalWeight } from '@/mechanics/weight';
-import { logMessages, playerStatus } from '@/ui/store';
+import { logMessages, playerStatus, powerBudget } from '@/ui/store';
 
 export function computeEntityStatus(world: World, entityId: EntityId): EntityStatus | null {
   const r = world.renderables.get(entityId);
@@ -219,5 +221,37 @@ export function registerUiSyncListeners(events: EventBus<GameEvent>, getContext:
     if (status)
       playerStatus.value = status;
     flushLogSignal(ctx.log);
+    if (import.meta.env.DEV)
+      updatePowerBudgetSignal(ctx);
   });
+}
+
+/**
+ * Per-turn dev-overlay snapshot. Computes `D(floor)`, sub-budgets, and
+ * realized `P` across player + floor entities. Cheap (one pass over
+ * fighters and equippables); only runs in DEV builds.
+ */
+function updatePowerBudgetSignal(ctx: UiSyncContext): void {
+  const calibration = getCalibratedD0();
+  const Dfloor = D(ctx.dungeonLevel, calibration.D_0);
+  const sub = subBudgets(Dfloor);
+  const realized = computeFloorRealizedPower(ctx.world, ctx.playerId);
+  powerBudget.value = {
+    budgetEnemy: sub.enemy,
+    budgetHazard: sub.hazard,
+    budgetLoot: sub.loot,
+    D_0: calibration.D_0,
+    D_floor: Dfloor,
+    dungeonLevel: ctx.dungeonLevel,
+    pPlayer: pFighterFromEntity(ctx.world, ctx.playerId),
+    realizedEnemies: realized.enemies,
+    realizedEnemyCount: realized.enemyCount,
+    realizedHazards: realized.hazards,
+    realizedLoot: realized.loot,
+    realizedLootCount: realized.lootCount,
+    spread: calibration.spread,
+    startingComboMax: calibration.max,
+    startingComboMean: calibration.mean,
+    startingComboMin: calibration.min,
+  };
 }

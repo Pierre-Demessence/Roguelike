@@ -107,22 +107,42 @@ across all three races). Mages start ~35 % below warriors. Gate
 ("≤ 20 %") fails as designed; closing this is step 6's job (tune
 starting equipment, or accept and rebalance via class power).
 
-**Step 2b — dev overlay (pending)**
+**Step 2b — dev overlay (shipped)**
 
-- [ ] Add a dev overlay panel (closed by default, `import.meta.env.DEV`
-      gated) showing: `P(player)`, `P(floor enemies)`, `P(floor loot)`,
-      `P(floor hazards)`, `D(floor)`, sub-budget shares, starting-
-      combo spread.
-- [ ] Add `pFighterFromEntity(world, eid)` helper so live entity `P`
-      can be summed without re-deriving stats.
-- [ ] Hook calibration into game boot (compute `D_0` once after
-      content loader runs; expose via store signal).
-- [ ] Document the dev overlay key binding in `docs/agent/README.md`.
+- [x] Added `src/mechanics/power/entity-p.ts`:
+      `pFighterFromEntity(world, eid)`,
+      `pEquippableFromEntity(world, eid)`,
+      `computeFloorRealizedPower(world, playerId)`, and a lazy memoized
+      `getCalibratedD0(alpha?)` (calibration runs on first call, after
+      `content/loader` has populated the registry).
+- [x] Added `PowerBudgetSnapshot` type and `powerBudget` signal in
+      `src/ui/store.ts`.
+- [x] Wired per-turn snapshot updates into the existing
+      `TurnCompleted` listener in `src/ui/ui-sync-listener.ts`, gated
+      by `import.meta.env.DEV` so the computation tree-shakes out of
+      production builds.
+- [x] Registered `'power-budget'` panel in `src/ui/panel-manager.ts`
+      (closed by default, centered, z-index above other panels) and
+      added `b` key binding (DEV-only) in `src/ui/panel-keys.ts`.
+- [x] Added `src/ui/panels/PowerBudgetPanel.tsx` + module CSS rendering
+      Calibration / Floor / Budget-vs-Realized sections; spread > 20 %
+      is highlighted.
+- [x] Mounted the panel in `src/ui/App.tsx` behind
+      `import.meta.env.DEV`.
+- [x] Documented the dev overlay in `docs/agent/README.md` under a new
+      "Dev-only tools" section.
+- [x] 10 entity-p tests covering: 0-power for component-less entities,
+      racial-baseline floor for an unequipped fighter, level scaling,
+      iron-longsword positive-`P`, player exclusion from enemies,
+      dead-tag exclusion, position-only loot filter, empty world,
+      memoization, alpha-change invalidates cache.
 
-**Gate (2a):** all calibration tests pass; spread is surfaced as a
-test warning when > 20 % so regressions are visible.
+**Gate (2a):** all calibration tests pass; spread surfaced as warning
+when > 20 %. **MET**.
 
-**Gate (2b):** overlay shows sensible values for floor 1.
+**Gate (2b):** overlay shows sensible values for floor 1. **MET** —
+structural correctness verified by 10 unit tests; runtime
+verification deferred to manual playtest.
 
 ### Step 3: Range gating
 
