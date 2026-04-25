@@ -415,6 +415,21 @@ from "total budget" alone.
 - **Negative-power floor** on cursed items (can `P` go negative
   overall, or only on the enchant axis?). Not urgent; decide when
   implementing cursed items.
+- **Encounter locality vs budget globality.** The budget prices a
+  floor as one number, but combat is local: spreading a `D=30`
+  floor across three scattered `P=10` enemies produces three
+  trivial 1v1 fights, not one `D=30` challenge. §5.2 makes this
+  worse (cap prevents "all budget on one enemy"). The design
+  philosophy should shift from per-floor to per-encounter budgets,
+  where an encounter is any coherent combat context (pack, single,
+  enemy + hazard, choke-point ambush). Full problem statement,
+  candidate solutions (encounter-first generation, per-room
+  pinning, AI alerting, patrol + set-piece split, higher α,
+  deliberate difficulty variance), and recommended direction in
+  [research/encounter-locality.md](research/encounter-locality.md).
+  **Not blocking v1** — the per-floor bin-packer still ships; this
+  guides step 6 tuning and the post-v1 follow-ups (group spawning,
+  AI alerting, dungeon gen v2).
 
 ### 5.4 Group spawning — sibling system, not inside this doc
 

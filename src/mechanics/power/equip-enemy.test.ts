@@ -108,6 +108,19 @@ describe('equipenemy', () => {
     expect(result.items.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('stops filling slots once the budget is exhausted (§4.2 "until spent")', () => {
+    // Small budget shouldn't fill all 10 slots — the design says
+    // "fill slots until spent", not "fill every slot regardless".
+    const result = equipEnemy({
+      equipBudget: 5,
+      floorD: 1,
+      rng: rngFromSeed(1),
+    });
+    // With a budget of 5 and most floor-1 items priced ≥ 3, we
+    // should see at most ~2 items, never all 10.
+    expect(result.items.length).toBeLessThanOrEqual(3);
+  });
+
   it('items only occupy slots from allowedSlots', () => {
     const allowedSlots = [EquipmentSlot.MainHand];
     const result = equipEnemy({

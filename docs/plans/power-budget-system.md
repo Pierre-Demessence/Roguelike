@@ -310,15 +310,6 @@ fresh run; no obvious power cliffs at floor boundaries.
       reasonable bounds; floor gating excludes the canary club at
       `D=50`; rollover behavior; only `allowedSlots` are used.
 
-**Step 5c — populateRoom hookup + drop on death (deferred)**
-
-- [ ] Wire `spawnEnemiesForFloor` into `populateRoom` (or its
-      successor). Pass `enemyBudget = subBudgets(D).enemy` and
-      `playerBand = D(floor, D0)`.
-- [ ] Verify enemy gear drops on death across all equipped slots.
-- [ ] Optionally keep the old random spawn behind a debug flag
-      for A/B comparison.
-
 **Gate (5a):** pure bin-packer matches §4.1 / §5.2 contract;
 honors caps, overshoot, and weights. **MET**.
 
@@ -326,9 +317,55 @@ honors caps, overshoot, and weights. **MET**.
 budget per §4.2; rolls leftover budget into subsequent slots;
 honors floor gating; deterministic. **MET**.
 
+**Step 5c — populateRoom hookup + drop on death**
+
+- [x] Wire `spawnEnemiesForFloor` into a new `populateEnemies()`
+      pass that runs **once per floor** (not per room). Pass
+      `enemyBudget = subBudgets(D(floor, D0)).enemy` and
+      `playerBand = D(floor, D0)` (designer's static assumption
+      per §5.1). Picks are distributed round-robin across rooms
+      (skipping the player-spawn room). Slicing the budget
+      per-room shrunk the overshoot tolerance below a single
+      enemy's cost — at floor 1 the per-room budget was ~2.4 vs a
+      naked orc's cost of ~11, so every candidate was rejected
+      and zero enemies spawned.
+- [x] Drop equipped + carried items on enemy death. Player
+      deaths skip this — player loot stays on the player entity
+      so save-restore continuity is preserved.
+- [x] Each picked spawn template is instantiated with
+      `hasInventory: true, hasEquipment: true` and outfitted via
+      `equipFromBudget` — a thin wrapper that calls `equipEnemy`,
+      then for each `(baseTypeId, materialId, slot)` triple
+      `spawnItem(materialItem(...))` at the enemy's position,
+      strips the item's `Position` (worn items are off-map), and
+      writes the slot reference. Mirrors `equipStartingItems`.
+- [x] `MAX_MONSTERS_PER_ROOM` removed from `populateRoom` — the
+      bin-packer self-limits via the floor's enemy sub-budget and
+      the per-entity cap.
+- [x] Fix: `equipEnemy` now stops when `remaining <= 0`. The
+      design says "fill slots until spent" (§4.2) — the initial
+      implementation iterated through every slot, so a dwarf
+      with `equipBudget = 4.3` would roll nearly-full gear (9
+      items). Stopping on exhaustion makes the realized enemy `P`
+      track the budget.
+- [x] 2 new combat tests: enemy death drops both equipped and
+      inventory items at the corpse position; player death does
+      NOT drop equipped items.
+- [x] 1 new equipEnemy test: stops filling slots once budget is
+      exhausted — small budget never fills all 10 slots.
+
+**Known limitation (documented for step 6 / follow-up):** the
+per-floor budget aggregates "total floor challenge", but combat
+is local. Scattered enemies produce trivial 1v1 fights well
+below `playerBand`. The fix is an encounter-first generation
+model (not a per-floor one) — full problem statement and
+candidate solutions in
+[docs/gamedesign/research/encounter-locality.md](../gamedesign/research/encounter-locality.md).
+
 **Gate (5c):** floor-1 plays similarly to current; floor-10
 shows equipped enemies; deep floors mix gear-laden mooks with
-rare elites. *(deferred)*
+rare elites. **MET** (mechanically; floor balance is the step 6
+tuning concern).
 
 ### Step 6: Tuning pass
 

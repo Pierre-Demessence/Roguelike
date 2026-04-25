@@ -4,6 +4,7 @@ import type { GameEvent } from '@/types/events';
 import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
 
+import { RenderOrder } from '@/components';
 import { World } from '@/game/world';
 import {
   computeCombatStats,
@@ -564,6 +565,105 @@ describe('meleeAttack', () => {
 
     expect(world.dead.has(defender)).toBe(true);
     expect(world.getGoldAt(1, 0)).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+
+  it('drops equipped and inventory items on enemy death (step 5c)', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Attacker' })
+      .fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 50, wil: 10 }, hp: 999, maxHp: 999 })
+      .tagged('blocker')
+      .build();
+
+    const defender = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Goblin' })
+      .fighter({ hp: 1, maxHp: 1 })
+      .tagged('blocker')
+      .build();
+
+    // Equipped item: has no Position (worn).
+    const wornId = world.createEntity();
+    world.renderables.set(wornId, { name: 'sword', fgColor: '#fff', glyph: '/', renderOrder: RenderOrder.Item });
+    // Inventory item: also no Position (carried).
+    const carriedId = world.createEntity();
+    world.renderables.set(carriedId, { name: 'potion', fgColor: '#fff', glyph: '!', renderOrder: RenderOrder.Item });
+
+    world.equipments.set(defender, {
+      slots: {
+        amulet: null,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: wornId,
+        offHand: null,
+        ring1: null,
+        ring2: null,
+      },
+    });
+    world.inventories.set(defender, { items: [carriedId] });
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, defender);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+
+    expect(world.dead.has(defender)).toBe(true);
+    expect(world.positions.get(wornId)).toEqual({ x: 1, y: 0 });
+    expect(world.positions.get(carriedId)).toEqual({ x: 1, y: 0 });
+    expect(world.equipments.get(defender)!.slots.mainHand).toBeNull();
+    expect(world.inventories.get(defender)!.items).toHaveLength(0);
+    vi.restoreAllMocks();
+  });
+
+  it('does not drop player items on player death (step 5c)', () => {
+    const world = new World();
+    const attacker = entity(world)
+      .at(0, 0)
+      .renderable({ name: 'Monster' })
+      .fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 50, wil: 10 }, hp: 999, maxHp: 999 })
+      .tagged('blocker')
+      .build();
+
+    const player = entity(world)
+      .at(1, 0)
+      .renderable({ name: 'Hero' })
+      .fighter({ hp: 1, maxHp: 1 })
+      .tagged('blocker', 'player')
+      .build();
+
+    const wornId = world.createEntity();
+    world.renderables.set(wornId, { name: 'sword', fgColor: '#fff', glyph: '/', renderOrder: RenderOrder.Item });
+    world.equipments.set(player, {
+      slots: {
+        amulet: null,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: wornId,
+        offHand: null,
+        ring1: null,
+        ring2: null,
+      },
+    });
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+
+    const atkStats = computeCombatStats(world, attacker);
+    const defStats = computeCombatStats(world, player);
+    meleeAttack(world, new EventBus(), attacker, player, atkStats, defStats);
+
+    expect(world.dead.has(player)).toBe(true);
+    // Worn item still equipped, no Position added.
+    expect(world.positions.get(wornId)).toBeUndefined();
+    expect(world.equipments.get(player)!.slots.mainHand).toBe(wornId);
     vi.restoreAllMocks();
   });
 });

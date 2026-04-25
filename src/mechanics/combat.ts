@@ -366,15 +366,45 @@ export function killEntity(world: World, events: EventBus<GameEvent>, entityId: 
   world.ais.delete(entityId);
 
   const fighter = world.fighters.get(entityId);
-  if (fighter && fighter.gold > 0) {
-    const pos = world.positions.get(entityId);
-    if (pos) {
-      spawnGoldDrop(world, fighter.gold, pos.x, pos.y);
-    }
+  const pos = world.positions.get(entityId);
+  if (fighter && fighter.gold > 0 && pos) {
+    spawnGoldDrop(world, fighter.gold, pos.x, pos.y);
+  }
+
+  if (pos && !isPlayer) {
+    dropEquippedAndCarriedItems(world, entityId, pos.x, pos.y);
   }
 
   events.emit({ name, entityId, isPlayer, killerId, type: 'EntityDied' });
   awardKillExperience(world, events, killerId, entityId);
+}
+
+/**
+ * Drop a dead enemy's equipped + carried items at the corpse position.
+ * Equipped items lose their slot reference; inventory entries are
+ * cleared. Items get a Position component so they appear on the map
+ * for the player to pick up. Player deaths skip this — the player's
+ * loot stays on the player entity for save-restore continuity.
+ */
+function dropEquippedAndCarriedItems(world: World, entityId: EntityId, x: number, y: number): void {
+  const equip = world.equipments.get(entityId);
+  if (equip) {
+    for (const slot of Object.keys(equip.slots) as (keyof typeof equip.slots)[]) {
+      const itemId = equip.slots[slot];
+      if (itemId === null)
+        continue;
+      world.positions.set(itemId, { x, y });
+      equip.slots[slot] = null;
+    }
+  }
+
+  const inv = world.inventories.get(entityId);
+  if (inv) {
+    for (const itemId of inv.items) {
+      world.positions.set(itemId, { x, y });
+    }
+    inv.items.length = 0;
+  }
 }
 
 export function resetBlocksForTurn(world: World, entityId: EntityId): void {

@@ -96,6 +96,8 @@ export function equipEnemy(options: EquipEnemyOptions): EquipEnemyResult {
   let remaining = equipBudget;
 
   for (let i = 0; i < slots.length; i++) {
+    if (remaining <= 0)
+      break;
     const slotsLeft = slots.length - i;
     const target = Math.max(0, remaining / slotsLeft);
     const pick = generateItemBase({

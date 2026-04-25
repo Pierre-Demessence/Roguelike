@@ -1,5 +1,6 @@
 import type { EntityId, Position } from '@/components';
 import type { PathNode } from '@/mechanics/map-pathfinding';
+import type { SpawnTemplate } from '@/mechanics/power/spawn-planner';
 import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
@@ -15,14 +16,19 @@ import { Scheduler } from '@pierre/ecs/scheduler';
 import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
-import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_MONSTERS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
+import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
+import { D as Dfloor, subBudgets } from '@/mechanics/power/difficulty';
+import { getCalibratedD0 } from '@/mechanics/power/entity-p';
+import { equipEnemy } from '@/mechanics/power/equip-enemy';
+import { pBaseRace } from '@/mechanics/power/p';
 import { pickWeighted, poolForFloor } from '@/mechanics/power/range-gating';
+import { spawnEnemiesForFloor } from '@/mechanics/power/spawn-planner';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -301,6 +307,37 @@ export class Game {
     this.lastTickTime = Date.now();
   }
 
+  /**
+   * Allocate `equipBudget` of gear to an already-spawned enemy.
+   * Calls `equipEnemy` (pure pick) then instantiates each picked
+   * `(baseTypeId, materialId)` via `materialItem(...)` and slots it
+   * into the enemy's `Equipment` component.
+   *
+   * The freshly spawned item entity is created by `spawnItem` at
+   * the enemy's position, then its `Position` is removed (worn
+   * items have no map presence) and the slot reference is set —
+   * mirroring `equipStartingItems` for the player.
+   */
+  private equipFromBudget(enemyId: EntityId, equipBudget: number, floorD: number): void {
+    if (equipBudget <= 0)
+      return;
+    const equip = this.world.equipments.get(enemyId);
+    if (!equip)
+      return;
+    const enemyPos = this.world.positions.get(enemyId);
+    if (!enemyPos)
+      return;
+    const result = equipEnemy({ equipBudget, floorD });
+    for (const picked of result.items) {
+      if (equip.slots[picked.slot] !== null)
+        continue;
+      const itemTemplate = materialItem(picked.baseTypeId, picked.materialId);
+      const itemId = spawnItem(this.world, itemTemplate, enemyPos);
+      this.world.positions.delete(itemId);
+      equip.slots[picked.slot] = itemId;
+    }
+  }
+
   private examineEntity(entityId: number): void {
     const r = this.world.renderables.get(entityId);
     if (!r)
@@ -391,6 +428,7 @@ export class Game {
     for (let i = 1; i < this.map.rooms.length; i++) {
       this.populateRoom(this.map.rooms[i]);
     }
+    this.populateEnemies();
   }
 
   getActions(): EngineActions {
@@ -713,50 +751,105 @@ export class Game {
     this.requestRender();
   }
 
-  private populateRoom(room: { x1: number; y1: number; x2: number; y2: number }): void {
-    const monsterCount = randomInt(0, MAX_MONSTERS_PER_ROOM);
-    const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
-
+  /**
+   * Plan and place all enemies for the current floor in a single pass.
+   *
+   * The bin-packer (`spawnEnemiesForFloor`) is run **once per floor**
+   * with the floor-wide `subBudgets(D).enemy` budget and the static
+   * `playerBand = D(floor, D0)` (§5.1). Picks are then distributed
+   * round-robin across rooms (skipping the first room, which holds the
+   * player spawn) so each room gets a roughly even share without
+   * shrinking the per-pick overshoot tolerance below a single enemy's
+   * cost — the failure mode of slicing the budget per-room.
+   *
+   * Each pick is instantiated with `hasEquipment + hasInventory` and
+   * outfitted via `equipFromBudget`, which calls the per-enemy
+   * equipper (step 5b) and slots the resulting items.
+   */
+  private populateEnemies(): void {
     const D = this.dungeonLevel;
     const allClassIds = getAllClassIds();
     const spawnableRaces = poolForFloor(getAllRaces(), D).filter(r => r.id !== 'construct');
-    interface Combo {
-      readonly name: string;
+
+    interface EnemySpawnTemplate extends SpawnTemplate {
       readonly classId?: string;
+      readonly displayName: string;
       readonly raceId: string;
       readonly spawnWeight: number;
     }
-    const combos: Combo[] = [];
+    const spawnPool: EnemySpawnTemplate[] = [];
 
     for (const race of spawnableRaces) {
       const raceWeight = race.spawnWeight ?? 1;
+      const racePower = pBaseRace(race, 1);
       if (!requiresClass(race)) {
-        combos.push({ name: race.name, raceId: race.id, spawnWeight: raceWeight });
+        spawnPool.push({
+          id: race.id,
+          displayName: race.name,
+          P: racePower,
+          raceId: race.id,
+          spawnWeight: raceWeight,
+        });
       }
       const validClasses = getValidClassIds(race, allClassIds);
       for (const cid of validClasses) {
         const cls = getGameClass(cid);
-        combos.push({ name: `${race.name} ${cls.name}`, classId: cid, raceId: race.id, spawnWeight: raceWeight });
+        spawnPool.push({
+          id: `${race.id}-${cid}`,
+          classId: cid,
+          displayName: `${race.name} ${cls.name}`,
+          P: racePower,
+          raceId: race.id,
+          spawnWeight: raceWeight,
+        });
       }
     }
 
-    for (let i = 0; i < monsterCount; i++) {
-      const pos = this.randomInRoom(room);
-      if (this.world.isOccupied(pos.x, pos.y))
-        continue;
-      const combo = pickWeighted(combos);
-      if (!combo)
-        continue;
-      const template = creature({
-        id: `${combo.raceId}${combo.classId ? `-${combo.classId}` : ''}`,
-        name: combo.name,
-        aiType: 'basic',
-        classId: combo.classId,
-        gold: 10,
-        raceId: combo.raceId,
-      });
-      spawnEnemy(this.world, template, pos);
+    const D0 = getCalibratedD0().D_0;
+    const Dthis = Dfloor(D, D0);
+    const enemyBudget = subBudgets(Dthis).enemy;
+    const playerBand = Dthis;
+
+    const picks = spawnEnemiesForFloor<EnemySpawnTemplate>({
+      D,
+      enemyBudget,
+      playerBand,
+      pool: spawnPool,
+    });
+
+    const rooms = this.map.rooms.slice(1);
+    if (rooms.length === 0)
+      return;
+
+    for (let p = 0; p < picks.length; p++) {
+      const pick = picks[p];
+      const room = rooms[p % rooms.length];
+      // A few placement attempts before giving up on this pick — keeps
+      // dense rooms from black-holing later picks.
+      let placed = false;
+      for (let attempt = 0; attempt < 8 && !placed; attempt++) {
+        const pos = this.randomInRoom(room);
+        if (this.world.isOccupied(pos.x, pos.y))
+          continue;
+        const template = creature({
+          id: pick.template.id,
+          name: pick.template.displayName,
+          aiType: 'basic',
+          classId: pick.template.classId,
+          gold: 10,
+          hasEquipment: true,
+          hasInventory: true,
+          raceId: pick.template.raceId,
+        });
+        const enemyId = spawnEnemy(this.world, template, pos);
+        this.equipFromBudget(enemyId, pick.equipBudget, D);
+        placed = true;
+      }
     }
+  }
+
+  private populateRoom(room: { x1: number; y1: number; x2: number; y2: number }): void {
+    const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
 
     for (let i = 0; i < itemCount; i++) {
       const pos = this.randomInRoom(room);
