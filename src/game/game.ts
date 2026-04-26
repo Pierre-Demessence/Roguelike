@@ -1107,7 +1107,7 @@ export class Game {
   private spawnTestRoomItems(_playerX: number, _playerY: number): void {
     const startX = 2;
     const startY = 2;
-    const cols = 12;
+    const cols = 15;
     let col = 0;
     let row = 0;
 
@@ -1198,8 +1198,8 @@ export class Game {
 
     this.attachWorldListeners();
 
-    const TEST_ROOM_W = 50;
-    const TEST_ROOM_H = 40;
+    const TEST_ROOM_W = 80;
+    const TEST_ROOM_H = 80;
     this.map = generateTestRoom(TEST_ROOM_W, TEST_ROOM_H);
 
     const centerX = Math.floor(TEST_ROOM_W / 2);
