@@ -6,8 +6,10 @@ Two separate, composable axes for all entities (players AND enemies).
 
 - **Race** (mandatory): base attributes, HP/MP base values and growth rates,
   glyph/color defaults, and a `classRestriction` (include/exclude mode)
-  controlling which classes are allowed.
-- **Class** (optional): identity-only for now (no stat bonuses or abilities).
+  controlling which classes are allowed. Races may also opt out of inventory
+  and equipment for bodies that cannot use gear.
+- **Class** (optional): identity-only for now (no stat bonuses or abilities),
+  with a display/tint color that takes precedence over race color.
 
 ## Design Philosophy
 
@@ -53,11 +55,21 @@ The `Fighter` component stores `raceId` (required) and `classId` (optional).
 HP/MP are derived from race values via `deriveMaxHp(raceId, attrs, level)` and
 `deriveMaxMp(raceId, attrs, level)`.
 
+Actor rendering uses class color when `classId` is present and race color when
+the actor is classless. Creature templates can still pass an explicit `fgColor`
+for hand-authored exceptions.
+
 ## Compatibility Matrix
 
 Races define a `classRestriction` with include/exclude mode controlling which
 classes are valid. See `isClassAllowed()`, `requiresClass()`, and
 `getValidClassIds()` in `src/types/race.ts`.
+
+Races can set `canHaveInventory: false` and `canHaveEquipment: false` to opt out
+of those components. This is used for non-gear bodies such as Bat, Rat, Snake,
+Bear, Scorpion, Bee, Spider, Slime, and the Construct test race; procedural enemy
+generation may request equipment broadly, but the race capability gates are
+authoritative.
 
 ## Enemy Generation
 

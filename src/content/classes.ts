@@ -4,6 +4,7 @@ export const CLASSES: GameClass[] = [
   {
     id: 'warrior',
     name: 'Warrior',
+    fgColor: '#d75a4a',
     startingEquipment: [
       { baseTypeId: 'longSword', materialId: 'iron' },
       { baseTypeId: 'buckler', materialId: 'iron' },
@@ -14,6 +15,7 @@ export const CLASSES: GameClass[] = [
   {
     id: 'rogue',
     name: 'Rogue',
+    fgColor: '#8bd450',
     startingEquipment: [
       { baseTypeId: 'dagger', materialId: 'iron' },
       { baseTypeId: 'boots', materialId: 'leather' },
@@ -23,6 +25,7 @@ export const CLASSES: GameClass[] = [
   {
     id: 'mage',
     name: 'Mage',
+    fgColor: '#6aa8ff',
     startingEquipment: [
       { baseTypeId: 'club', materialId: 'wood' },
       { baseTypeId: 'robe', materialId: 'cloth' },
@@ -32,16 +35,19 @@ export const CLASSES: GameClass[] = [
   {
     id: 'hunter',
     name: 'Hunter',
+    fgColor: '#c7a35a',
     startingEquipment: [],
   },
   {
     id: 'paladin',
     name: 'Paladin',
+    fgColor: '#f0df76',
     startingEquipment: [],
   },
   {
     id: 'necromancer',
     name: 'Necromancer',
+    fgColor: '#a36adf',
     startingEquipment: [],
   },
   /*
@@ -80,6 +86,7 @@ export const CLASSES: GameClass[] = [
   {
     id: 'priest',
     name: 'Priest',
+    fgColor: '#f3f0d0',
     startingEquipment: [],
   },
   /*

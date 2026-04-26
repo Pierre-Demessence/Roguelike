@@ -42,9 +42,9 @@ export class TileRenderer extends BaseRenderer {
 
   async applySpritePack(
     config: SpritePackConfig,
-    materials: { id: string; fgColor: string }[],
+    tintSources: { id: string; fgColor: string }[],
   ): Promise<void> {
-    this.spriteSource = await loadSpritePack(config, materials, this.spriteSource);
+    this.spriteSource = await loadSpritePack(config, tintSources, this.spriteSource);
   }
 
   protected clear(): void {

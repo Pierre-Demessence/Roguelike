@@ -73,7 +73,7 @@
               },
               "materialChromakey": {
                 "type": "boolean",
-                "description": "If true, white pixels are colorized to the material color."
+                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
               },
               "chromakeyColor": {
                 "type": "string",
@@ -100,7 +100,7 @@
               },
               "materialChromakey": {
                 "type": "boolean",
-                "description": "If true, white pixels are colorized to the material color."
+                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
               },
               "chromakeyColor": {
                 "type": "string",
@@ -142,7 +142,7 @@
               },
               "materialChromakey": {
                 "type": "boolean",
-                "description": "If true, white pixels are colorized to the material color."
+                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
               },
               "chromakeyColor": {
                 "type": "string",
@@ -156,7 +156,7 @@
     },
     "spriteRules": {
       "type": "array",
-      "description": "Ordered fallback rules for item sprites. First matching rule wins after exact base-material lookup and before base/glyph fallback.",
+      "description": "Ordered fallback rules for sprites. First matching rule wins after hand-authored exact lookup and before generated chromakey/base/glyph fallback.",
       "items": {
         "type": "object",
         "required": ["base", "tags", "sprite"],

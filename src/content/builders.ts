@@ -12,7 +12,7 @@ import { composeTemplates } from '@pierre/ecs/template';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
-import { getBaseType, getEnchantment, getMaterial, getRace } from '@/content/registry';
+import { getBaseType, getEnchantment, getGameClass, getMaterial, getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
 import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
 import { computeDisplayName, effectiveItemTags, isMaterialCompatible } from '@/types/material';
@@ -56,12 +56,14 @@ export function creature(input: CreatureInput): EntityTemplate {
     }
     throw new Error(`Race '${input.raceId}' requires a class`);
   }
+  const gameClass = input.classId ? getGameClass(input.classId) : undefined;
   const level = input.level ?? 1;
   const attributes = { ...race.baseStats, ...input.attributeOverrides };
   const maxHp = deriveMaxHp(input.raceId, attributes, level);
   const maxMp = deriveMaxMp(input.raceId, attributes, level);
   const hasEquipment = input.hasEquipment === true && canRaceHaveEquipment(race);
   const hasInventory = canRaceHaveInventory(race) && (input.hasInventory === true || hasEquipment);
+  const tintId = input.classId ?? input.raceId;
 
   const components: Record<string, unknown> = {
     fighters: {
@@ -82,9 +84,9 @@ export function creature(input: CreatureInput): EntityTemplate {
     },
     renderables: {
       name: input.name,
-      fgColor: input.fgColor ?? race.fgColor,
+      fgColor: input.fgColor ?? gameClass?.fgColor ?? race.fgColor,
       glyph: input.glyph ?? race.glyph,
-      ...(input.classId && { materialId: input.classId }),
+      materialId: tintId,
       renderOrder: RenderOrder.Actor,
       spriteKey: input.raceId,
     },

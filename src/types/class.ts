@@ -6,5 +6,6 @@ export interface StartingEquipmentEntry {
 export interface GameClass {
   id: string;
   name: string;
+  fgColor: string;
   startingEquipment: StartingEquipmentEntry[];
 }

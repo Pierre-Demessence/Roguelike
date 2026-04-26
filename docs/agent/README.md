@@ -75,7 +75,13 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   or generation filters that care about final item semantics.
 - Sprite pack item fallback rules are ordered `spriteRules` entries. They match
   renderable `spriteKey` plus effective item `spriteTags`, and use the lookup
-  order exact `base-material` key → first matching rule → base key → glyph.
+  order hand-authored exact key → first matching rule → generated chromakey key
+  → base key → glyph. Generated chromakey keys are tracked separately so
+  tintable base sprites do not hide more specific rules.
+- Actor chromakey tint sources include materials, races, and classes. Classed
+  actors use class color/tint id; classless actors use race color/tint id.
+- Race `canHaveInventory` / `canHaveEquipment` flags default to true. False
+  values override creature builder requests and are used for non-gear races.
 - Randomly generated equipment enhancement levels are capped by floor:
   `ceil(floor / 2)`, clamped to `1..9`. Hand-authored items can still
   use any valid `+1..+9`.

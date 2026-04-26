@@ -64,6 +64,11 @@ describe('class data', () => {
   it('getAllClassIds returns all class ids', () => {
     expect(getAllClassIds()).toEqual(expectedClassIds);
   });
+
+  it('all classes define a foreground color', () => {
+    for (const cls of CLASSES)
+      expect(cls.fgColor).toMatch(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i);
+  });
 });
 
 describe('class restriction / compatibility', () => {

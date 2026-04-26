@@ -23,14 +23,22 @@ BaseRenderer (abstract)  — src/rendering/base-renderer.ts
 ## Sprite Pack Lookup
 
 External sprite packs can provide exact sprites, ordered tag fallback rules, and
-plain base sprites. Material item lookup uses this priority:
+plain base sprites. Chromakeyed sprites can also generate tinted variants from
+material, race, and class color sources. Sprite lookup uses this priority:
 
-1. Exact base/material key, such as `helmet-iron`.
+1. Hand-authored exact key, such as `helmet-iron`.
 2. First matching `spriteRules` entry where `base` equals the renderable
    `spriteKey` and every rule tag is present in `spriteTags`.
-3. Base sprite key, such as `helmet`.
-4. Glyph sprite key, such as `^`.
-5. Procedural glyph drawing.
+3. Generated chromakey exact key, such as a generated `helmet-iron`.
+4. Base sprite key, such as `helmet`.
+5. Glyph sprite key, such as `^`.
+6. Procedural glyph drawing.
+
+Generated chromakey keys are intentionally below rules so a tintable base sprite
+does not hide a more specific tag fallback. Hand-authored exact keys remain the
+highest-priority override. If a hand-authored exact key is itself chromakeyed,
+the renderer can use its generated tinted variant before falling back to the raw
+exact sprite.
 
 `spriteRules` entries are ordered data, so authors can intentionally choose
 whether `helmet-material.metal` or `helmet-armor.heavy` wins when both tags are
@@ -56,6 +64,11 @@ present. Rule sprites use the same descriptor shape as normal `sprites` entries:
 Rules match final item tags from `effectiveItemTags(baseType, material)`, not
 material compatibility tags. This keeps rendering tied to what the finished item
 is, not the fabrication rules that made the pair legal.
+
+Actor sprites use the same chromakey tint mechanism. Classed actors use their
+class color, while classless actors use their race color. The display foreground
+color follows the same class-over-race precedence unless a creature template
+provides an explicit override.
 
 ### Toggle Mechanism
 

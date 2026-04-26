@@ -28,10 +28,18 @@ describe('creature builder', () => {
   });
 
   it('uses race glyph/color when not overridden', () => {
+    const template = creature({ id: 'troll', name: 'Troll', aiType: 'basic', raceId: 'troll' });
+    const rend = template.components!.renderables as Record<string, unknown>;
+    expect(rend.glyph).toBe('T');
+    expect(rend.fgColor).toBe('#4c8a3f');
+    expect(rend.materialId).toBe('troll');
+  });
+
+  it('uses class color and tint id when a class is provided', () => {
     const template = creature({ id: 'orc', name: 'Orc', aiType: 'basic', classId: 'warrior', raceId: 'orc' });
     const rend = template.components!.renderables as Record<string, unknown>;
-    expect(rend.glyph).toBe('o');
-    expect(rend.fgColor).toBe('#3f3');
+    expect(rend.fgColor).toBe('#d75a4a');
+    expect(rend.materialId).toBe('warrior');
   });
 
   it('uses custom glyph/color when provided', () => {
@@ -39,6 +47,7 @@ describe('creature builder', () => {
     const rend = template.components!.renderables as Record<string, unknown>;
     expect(rend.glyph).toBe('O');
     expect(rend.fgColor).toBe('#ff0');
+    expect(rend.materialId).toBe('warrior');
   });
 
   it('omits inventory and equipment when the race disables them', () => {

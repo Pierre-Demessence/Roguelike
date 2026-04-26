@@ -8,7 +8,7 @@
 | Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
 | Monster AI | ✅ | Chase behavior when visible to player; generic canMove/canAttack behavior flags for diverse entity archetypes |
 | Monster types | ✅ | Procedural race×class enemies: Human, Dwarf, Elf, Orc, Troll races combined with Warrior, Rogue, Mage classes; Troll is classless, Construct race for test dummies |
-| Race/Class system | ✅ | 5 races (Human, Dwarf, Elf, Orc, Troll) + Construct; 3 classes (Warrior, Rogue, Mage); include/exclude compatibility matrix; race-based HP/MP/stat derivation; procedural enemy generation from all valid race×class combinations |
+| Race/Class system | ✅ | Race/class compatibility matrix; race-based HP/MP/stat derivation; class-over-race actor colors for tintable sprites; race-level inventory/equipment capability flags for non-gear bodies; procedural enemy generation from all valid race×class combinations |
 | Permadeath | ✅ | Permadeath mode (default): auto-save only, character and saves deleted on death. Adventure mode: auto + manual saves, no deletion on death |
 | Items (health potions) | ✅ | Pickup, inventory, use |
 | Equipment system | ✅ | 10 slots (MainHand, OffHand, Body, Head, Feet, Hands, Cloak, Ring1, Ring2, Amulet), symmetrical hand slots for one-handed weapons/shields, paired ring slots, direct paired-slot drag moves/swaps, dual wield with accuracy penalties, independent dual-shield blocks, two-handed weapons, equip requirements (STR/DEX/INT/AGI), inventory swapping |
@@ -19,7 +19,7 @@
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |
 | HP bar | ✅ | Visual health display |
-| ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles |
+| ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles; external sprite packs support exact sprites, ordered tag fallback rules, and chromakey tinting from material/race/class colors |
 | ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
 | System registration | ✅ | Formal System interface with turn-based loop: PlayerAction → AI → FOV → Render |
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |

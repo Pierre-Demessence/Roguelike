@@ -19,7 +19,7 @@ import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/component
 import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
-import { content, getAllBaseTypes, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
+import { content, getAllBaseTypes, getAllClasses, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { GameMap, generateDungeon } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
@@ -705,8 +705,12 @@ export class Game {
   }
 
   private async loadSpritePack(config: SpritePackConfig): Promise<void> {
-    const materials = getAllMaterials().map(m => ({ id: m.id, fgColor: m.fgColor }));
-    await this.tileRenderer.applySpritePack(config, materials);
+    const tintSources = [
+      ...getAllMaterials().map(m => ({ id: m.id, fgColor: m.fgColor })),
+      ...getAllRaces().map(r => ({ id: r.id, fgColor: r.fgColor })),
+      ...getAllClasses().map(c => ({ id: c.id, fgColor: c.fgColor })),
+    ];
+    await this.tileRenderer.applySpritePack(config, tintSources);
     setSpriteSource(this.tileRenderer.getSpriteSource());
     if (this.renderer === this.tileRenderer) {
       this.requestRender();
