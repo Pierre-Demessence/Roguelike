@@ -367,5 +367,7 @@ export abstract class BaseRenderer {
   protected sizeCanvas(): void {
     this.canvas.width = this.vpW * this.cellW;
     this.canvas.height = this.vpH * this.cellH;
+    // Preserve hard pixel edges when drawing lower-resolution sprite art into game cells.
+    this.ctx.imageSmoothingEnabled = false;
   }
 }

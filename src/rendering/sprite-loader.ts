@@ -44,6 +44,8 @@ function drawToCanvas(
   c.width = TILE_SIZE;
   c.height = TILE_SIZE;
   const ctx = c.getContext('2d')!;
+  // Atlas tiles may be smaller than TILE_SIZE; upscale them without interpolation.
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, TILE_SIZE, TILE_SIZE);
   return c;
 }

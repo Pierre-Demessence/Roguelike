@@ -36,6 +36,8 @@ export class TileRenderer extends BaseRenderer {
     if (!ctx)
       throw new Error('Failed to acquire 2D context for memory canvas');
     this.memoryCtx = ctx;
+    // Memory compositing should preserve the same pixel-art sampling as live rendering.
+    this.memoryCtx.imageSmoothingEnabled = false;
   }
 
   async applySpritePack(
@@ -173,6 +175,8 @@ export class TileRenderer extends BaseRenderer {
       if (this.memoryCanvas.width !== this.cellW || this.memoryCanvas.height !== this.cellH) {
         this.memoryCanvas.width = this.cellW;
         this.memoryCanvas.height = this.cellH;
+        // Resizing a canvas resets its 2D context state.
+        this.memoryCtx.imageSmoothingEnabled = false;
       }
       for (const [, list] of memoryByTile) {
         this.memoryCtx.clearRect(0, 0, this.cellW, this.cellH);
