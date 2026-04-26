@@ -769,9 +769,10 @@ export class Game {
    * shrinking the per-pick overshoot tolerance below a single enemy's
    * cost — the failure mode of slicing the budget per-room.
    *
-   * Each pick is instantiated with `hasEquipment + hasInventory` and
-   * outfitted via `equipFromBudget`, which calls the per-enemy
-   * equipper (step 5b) and slots the resulting items.
+   * Each pick requests `hasEquipment + hasInventory`; race capability flags
+   * can still opt bodies out. Gear-capable enemies are then outfitted via
+   * `equipFromBudget`, which calls the per-enemy equipper and slots the
+   * resulting items.
    */
   private populateEnemies(): void {
     const D = this.dungeonLevel;

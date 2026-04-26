@@ -41,6 +41,32 @@ describe('creature builder', () => {
     expect(rend.fgColor).toBe('#ff0');
   });
 
+  it('omits inventory and equipment when the race disables them', () => {
+    const template = creature({
+      id: 'bat',
+      name: 'Bat',
+      aiType: 'basic',
+      hasEquipment: true,
+      hasInventory: true,
+      raceId: 'bat',
+    });
+    expect(template.components!.inventories).toBeUndefined();
+    expect(template.components!.equipments).toBeUndefined();
+  });
+
+  it('creates inventory when equipment is allowed and requested', () => {
+    const template = creature({
+      id: 'orc-warrior',
+      name: 'Orc Warrior',
+      aiType: 'basic',
+      classId: 'warrior',
+      hasEquipment: true,
+      raceId: 'orc',
+    });
+    expect(template.components!.inventories).toEqual({ items: [] });
+    expect(template.components!.equipments).toBeDefined();
+  });
+
   it('includes classId when provided', () => {
     const template = creature({ id: 'orc-warrior', name: 'Orc Warrior', aiType: 'basic', classId: 'warrior', raceId: 'orc' });
     const fighter = template.components!.fighters as Record<string, unknown>;

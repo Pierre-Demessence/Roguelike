@@ -64,7 +64,9 @@ export function spawnGoldDrop(world: World, amount: number, x: number, y: number
 
 export function equipStartingItems(world: World, playerId: EntityId, classId: string, pos: Position): void {
   const gameClass = getGameClass(classId);
-  const equip = world.equipments.get(playerId)!;
+  const equip = world.equipments.get(playerId);
+  if (!equip)
+    return;
   for (const entry of gameClass.startingEquipment) {
     const template = materialItem(entry.baseTypeId, entry.materialId);
     const itemId = spawnItem(world, template, pos);

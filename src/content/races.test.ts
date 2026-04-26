@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CLASSES } from '@/content/classes';
 import { RACES } from '@/content/races';
 import { getAllClassIds, getAllRaces, getGameClass, getRace } from '@/content/registry';
-import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
+import { canRaceHaveEquipment, canRaceHaveInventory, getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
 
 const expectedClassIds = CLASSES.map(c => c.id);
 const expectedRaceIds = RACES.map(r => r.id);
@@ -32,6 +32,20 @@ describe('race data', () => {
     const human = getRace('human');
     expect(human.baseStats.str).toBe(10);
     expect(human.baseStats.con).toBe(10);
+  });
+
+  it('non-gear races disable inventory and equipment', () => {
+    for (const raceId of ['bat', 'slime', 'construct', 'spider', 'rat', 'snake', 'bear', 'scorpion', 'bee']) {
+      const race = getRace(raceId);
+      expect(canRaceHaveInventory(race)).toBe(false);
+      expect(canRaceHaveEquipment(race)).toBe(false);
+    }
+  });
+
+  it('humanoid races allow inventory and equipment by default', () => {
+    const human = getRace('human');
+    expect(canRaceHaveInventory(human)).toBe(true);
+    expect(canRaceHaveEquipment(human)).toBe(true);
   });
 });
 

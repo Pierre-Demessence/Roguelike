@@ -16,7 +16,7 @@ import { getBaseType, getEnchantment, getMaterial, getRace } from '@/content/reg
 import { attributeModifier } from '@/mechanics/dice';
 import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
 import { computeDisplayName, effectiveItemTags, isMaterialCompatible } from '@/types/material';
-import { isClassAllowed } from '@/types/race';
+import { canRaceHaveEquipment, canRaceHaveInventory, isClassAllowed } from '@/types/race';
 
 export function deriveMaxHp(raceId: string, attributes: Attributes, level: number): number {
   const race = getRace(raceId);
@@ -60,6 +60,8 @@ export function creature(input: CreatureInput): EntityTemplate {
   const attributes = { ...race.baseStats, ...input.attributeOverrides };
   const maxHp = deriveMaxHp(input.raceId, attributes, level);
   const maxMp = deriveMaxMp(input.raceId, attributes, level);
+  const hasEquipment = input.hasEquipment === true && canRaceHaveEquipment(race);
+  const hasInventory = canRaceHaveInventory(race) && (input.hasInventory === true || hasEquipment);
 
   const components: Record<string, unknown> = {
     fighters: {
@@ -96,11 +98,11 @@ export function creature(input: CreatureInput): EntityTemplate {
     };
   }
 
-  if (input.hasInventory) {
+  if (hasInventory) {
     components.inventories = { items: [] };
   }
 
-  if (input.hasEquipment) {
+  if (hasEquipment) {
     components.inventories ??= { items: [] };
     components.equipments = {
       slots: {

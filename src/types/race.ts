@@ -20,6 +20,8 @@ export interface Race extends Gated {
   baseMp: number;
   baseMpRegen: number;
   baseStats: Attributes;
+  canHaveEquipment?: boolean;
+  canHaveInventory?: boolean;
   classRestriction: ClassRestriction;
   fgColor: string;
   glyph: string;
@@ -47,6 +49,14 @@ function isClassAllowedByRestriction(restriction: ClassRestriction, classId: str
 export function requiresClass(race: Race): boolean {
   const r = race.classRestriction;
   return r.mode === 'exclude' || r.classIds.length > 0;
+}
+
+export function canRaceHaveInventory(race: Race): boolean {
+  return race.canHaveInventory !== false;
+}
+
+export function canRaceHaveEquipment(race: Race): boolean {
+  return canRaceHaveInventory(race) && race.canHaveEquipment !== false;
 }
 
 export function isClassAllowed(race: Race, classId: string | undefined): boolean {
