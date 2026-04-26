@@ -80,7 +80,7 @@ function applyTransparencyColor(canvas: HTMLCanvasElement, colorHex: string): vo
   ctx.putImageData(imageData, 0, 0);
 }
 
-export interface MaterialInfo {
+export interface TintInfo {
   id: string;
   fgColor: string;
 }
@@ -233,7 +233,7 @@ function addLoadedSpriteEntry(
  */
 export async function loadSpritePack(
   config: SpritePackConfig,
-  materials: MaterialInfo[],
+  tintSources: TintInfo[],
   fallback?: LoadedSpriteSource,
 ): Promise<LoadedSpriteSource> {
   const atlasImages = new Map<string, HTMLImageElement>();
@@ -263,6 +263,7 @@ export async function loadSpritePack(
 
   const sprites: SpriteMap = {};
   const spriteRules: LoadedSpriteRule[] = [];
+  const generatedSpriteKeys = new Set<string>();
   const chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[] = [];
 
   const spriteEntries = Object.entries(config.sprites);
@@ -303,21 +304,25 @@ export async function loadSpritePack(
   }
 
   for (const { canvas, chromakeyColor, key } of chromakeySprites) {
-    for (const mat of materials) {
-      const variantKey = `${key}-${mat.id}`;
+    for (const tint of tintSources) {
+      const variantKey = `${key}-${tint.id}`;
       if (!sprites[variantKey]) {
-        sprites[variantKey] = colorizeChromakey(canvas, mat.fgColor, chromakeyColor);
+        sprites[variantKey] = colorizeChromakey(canvas, tint.fgColor, chromakeyColor);
+        generatedSpriteKeys.add(variantKey);
       }
     }
   }
 
   if (fallback) {
+    const fallbackGeneratedKeys = fallback.generatedSpriteKeys ?? new Set<string>();
     for (const [key, canvas] of Object.entries(fallback.sprites)) {
       if (!sprites[key]) {
         sprites[key] = canvas;
+        if (fallbackGeneratedKeys.has(key))
+          generatedSpriteKeys.add(key);
       }
     }
   }
 
-  return { spriteRules, sprites };
+  return { generatedSpriteKeys, spriteRules, sprites };
 }

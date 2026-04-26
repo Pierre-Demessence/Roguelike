@@ -6,8 +6,9 @@ import { resolveSpriteKey } from './sprite-resolver';
 
 const canvas = {} as HTMLCanvasElement;
 
-function source(keys: string[], spriteRules: LoadedSpriteRule[] = []): LoadedSpriteSource {
+function source(keys: string[], spriteRules: LoadedSpriteRule[] = [], generatedKeys: string[] = []): LoadedSpriteSource {
   return {
+    generatedSpriteKeys: new Set(generatedKeys),
     spriteRules,
     sprites: Object.fromEntries(keys.map(key => [key, canvas])),
   };
@@ -39,6 +40,29 @@ describe('resolveSpriteKey', () => {
       spriteKey: 'armor',
       spriteTags: ['material.metal', 'armor.heavy'],
     })).toBe('__spriteRule:0');
+  });
+
+  it('uses matching rules before generated base-material sprites', () => {
+    const spriteSource = source(['armor-iron', '__spriteRule:0', 'armor'], [
+      { base: 'armor', spriteKey: '__spriteRule:0', tags: ['material.metal'] },
+    ], ['armor-iron']);
+
+    expect(resolveSpriteKey(spriteSource, {
+      glyph: '[',
+      materialId: 'iron',
+      spriteKey: 'armor',
+      spriteTags: ['material.metal', 'armor.heavy'],
+    })).toBe('__spriteRule:0');
+  });
+
+  it('uses generated tinted variants of hand-authored exact sprites', () => {
+    const spriteSource = source(['human-warrior', 'human-warrior-warrior', 'human'], [], ['human-warrior-warrior']);
+
+    expect(resolveSpriteKey(spriteSource, {
+      glyph: '@',
+      materialId: 'warrior',
+      spriteKey: 'human',
+    })).toBe('human-warrior-warrior');
   });
 
   it('requires every tag in a rule to be present', () => {

@@ -45,4 +45,20 @@ describe('resolveSpriteUrl', () => {
 
     expect(resolveSpriteUrl('[', 'armor', 'iron', ['material.metal', 'armor.heavy'])).toBe('exact');
   });
+
+  it('uses ordered tag rules before generated exact pairs', () => {
+    setSource({
+      generatedSpriteKeys: new Set(['armor-iron']),
+      spriteRules: [
+        { base: 'armor', spriteKey: '__spriteRule:0', tags: ['material.metal'] },
+      ],
+      sprites: {
+        '__spriteRule:0': canvas('rule'),
+        'armor': canvas('base'),
+        'armor-iron': canvas('generated'),
+      },
+    });
+
+    expect(resolveSpriteUrl('[', 'armor', 'iron', ['material.metal', 'armor.heavy'])).toBe('rule');
+  });
 });

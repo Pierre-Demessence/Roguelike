@@ -70,6 +70,8 @@ export interface LoadedSpriteRule {
 }
 
 export interface LoadedSpriteSource {
+  /** Sprite keys generated from chromakey tinting rather than declared by the pack. */
+  generatedSpriteKeys?: ReadonlySet<string>;
   spriteRules: LoadedSpriteRule[];
   sprites: SpriteMap;
 }

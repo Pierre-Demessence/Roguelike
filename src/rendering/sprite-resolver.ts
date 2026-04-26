@@ -11,14 +11,26 @@ function hasAllTags(requiredTags: readonly string[], availableTags: ReadonlySet<
   return requiredTags.every(tag => availableTags.has(tag));
 }
 
+function isGeneratedSprite(source: LoadedSpriteSource, key: string): boolean {
+  return source.generatedSpriteKeys?.has(key) ?? false;
+}
+
+function resolveTintedExact(source: LoadedSpriteSource, key: string, tintId: string): string {
+  const tintedKey = `${key}-${tintId}`;
+  if (source.sprites[tintedKey] && isGeneratedSprite(source, tintedKey))
+    return tintedKey;
+  return key;
+}
+
 export function resolveSpriteKey(source: LoadedSpriteSource, request: SpriteKeyRequest): string | undefined {
   const { glyph, materialId, spriteKey, spriteTags } = request;
   const { spriteRules, sprites } = source;
+  let compositeKey: string | undefined;
 
   if (spriteKey && materialId) {
-    const compositeKey = `${spriteKey}-${materialId}`;
-    if (sprites[compositeKey])
-      return compositeKey;
+    compositeKey = `${spriteKey}-${materialId}`;
+    if (sprites[compositeKey] && !isGeneratedSprite(source, compositeKey))
+      return resolveTintedExact(source, compositeKey, materialId);
   }
 
   if (spriteKey && spriteTags && spriteTags.length > 0) {
@@ -35,6 +47,9 @@ export function resolveSpriteKey(source: LoadedSpriteSource, request: SpriteKeyR
         return rule.spriteKey;
     }
   }
+
+  if (compositeKey && sprites[compositeKey])
+    return compositeKey;
 
   if (spriteKey && sprites[spriteKey])
     return spriteKey;
