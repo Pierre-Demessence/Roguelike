@@ -89,16 +89,5 @@
 
     "gold-1": { "type": "atlas", "atlas": "kenney", "index": 218 }
   },
-  "spriteRules": [
-    {
-      "base": "helmet",
-      "tags": ["material.metal"],
-      "sprite": { "type": "atlas", "atlas": "utumno", "index": 2357 }
-    },
-    {
-      "base": "helmet",
-      "tags": ["material.leather"],
-      "sprite": { "type": "atlas", "atlas": "utumno", "index": 2345 }
-    }
-  ]
+  "spriteRules": []
 }
