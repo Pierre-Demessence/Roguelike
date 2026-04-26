@@ -111,22 +111,26 @@ export function CharacterCreation() {
 
   const playableRaces = useMemo(() => {
     const races = getAllRaces().filter(r => r.playable);
-    return races.toSorted((a, b) => {
-      if (a.id === DEFAULT_RACE_ID)
-        return -1;
-      if (b.id === DEFAULT_RACE_ID)
-        return 1;
-      return 0;
-    });
+    return races
+      .toSorted((a, b) => a.name.localeCompare(b.name))
+      .toSorted((a, b) => {
+        if (a.id === DEFAULT_RACE_ID)
+          return -1;
+        if (b.id === DEFAULT_RACE_ID)
+          return 1;
+        return 0;
+      });
   }, []);
   const allClasses = useMemo(() => {
-    return getAllClasses().toSorted((a, b) => {
-      if (a.id === DEFAULT_CLASS_ID)
-        return -1;
-      if (b.id === DEFAULT_CLASS_ID)
-        return 1;
-      return 0;
-    });
+    return getAllClasses()
+      .toSorted((a, b) => a.name.localeCompare(b.name))
+      .toSorted((a, b) => {
+        if (a.id === DEFAULT_CLASS_ID)
+          return -1;
+        if (b.id === DEFAULT_CLASS_ID)
+          return 1;
+        return 0;
+      });
   }, []);
   const allClassIds = useMemo(() => getAllClassIds(), []);
   const baselineStats = useMemo(() => getBaselineStats(), []);
