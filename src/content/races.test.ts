@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { CLASSES } from '@/content/classes';
+import { RACES } from '@/content/races';
 import { getAllClassIds, getAllRaces, getGameClass, getRace } from '@/content/registry';
 import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
+
+const expectedClassIds = CLASSES.map(c => c.id);
+const expectedRaceIds = RACES.map(r => r.id);
 
 describe('race data', () => {
   it('getRace returns known races', () => {
     expect(getRace('human').name).toBe('Human');
     expect(getRace('dwarf').name).toBe('Dwarf');
-    expect(getRace('elf').name).toBe('Elf');
+    expect(getRace('spider').name).toBe('Spider');
     expect(getRace('orc').name).toBe('Orc');
     expect(getRace('troll').name).toBe('Troll');
     expect(getRace('construct').name).toBe('Construct');
@@ -19,9 +24,8 @@ describe('race data', () => {
 
   it('getAllRaces returns all races', () => {
     const races = getAllRaces();
-    expect(races.length).toBe(6);
-    expect(races.map(r => r.id)).toContain('human');
-    expect(races.map(r => r.id)).toContain('troll');
+    expect(races).toHaveLength(RACES.length);
+    expect(races.map(r => r.id)).toEqual(expectedRaceIds);
   });
 
   it('human has balanced base stats', () => {
@@ -36,14 +40,15 @@ describe('class data', () => {
     expect(getGameClass('warrior').name).toBe('Warrior');
     expect(getGameClass('rogue').name).toBe('Rogue');
     expect(getGameClass('mage').name).toBe('Mage');
+    expect(getGameClass('priest').name).toBe('Priest');
   });
 
   it('throws on unknown class', () => {
-    expect(() => getGameClass('bard')).toThrow('Unknown class: bard');
+    expect(() => getGameClass('__missing_class__')).toThrow('Unknown class: __missing_class__');
   });
 
-  it('getAllClassIds returns 3 class ids', () => {
-    expect(getAllClassIds()).toEqual(['warrior', 'rogue', 'mage']);
+  it('getAllClassIds returns all class ids', () => {
+    expect(getAllClassIds()).toEqual(expectedClassIds);
   });
 });
 
@@ -52,16 +57,14 @@ describe('class restriction / compatibility', () => {
 
   it('human allows all classes (exclude mode, empty list)', () => {
     const human = getRace('human');
-    expect(isClassAllowed(human, 'warrior')).toBe(true);
-    expect(isClassAllowed(human, 'rogue')).toBe(true);
-    expect(isClassAllowed(human, 'mage')).toBe(true);
+    for (const classId of expectedClassIds)
+      expect(isClassAllowed(human, classId)).toBe(true);
   });
 
   it('troll allows no classes (include mode, empty list)', () => {
     const troll = getRace('troll');
-    expect(isClassAllowed(troll, 'warrior')).toBe(false);
-    expect(isClassAllowed(troll, 'rogue')).toBe(false);
-    expect(isClassAllowed(troll, 'mage')).toBe(false);
+    for (const classId of expectedClassIds)
+      expect(isClassAllowed(troll, classId)).toBe(false);
   });
 
   it('classless allowed only for races that do not require a class', () => {
@@ -84,7 +87,7 @@ describe('class restriction / compatibility', () => {
   it('getValidClassIds returns correct list for human', () => {
     const human = getRace('human');
     const valid = getValidClassIds(human, allClassIds);
-    expect(valid).toEqual(['warrior', 'rogue', 'mage']);
+    expect(valid).toEqual(expectedClassIds);
   });
 
   it('getValidClassIds returns empty for troll', () => {

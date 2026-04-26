@@ -85,17 +85,19 @@ describe('generateitembase', () => {
   });
 
   it('targets near pool maximum bias toward high-p pairs', () => {
-    const { max } = poolPRange();
-    const counts = new Map<string, number>();
+    const { max, min } = poolPRange();
+    let totalP = 0;
+    let n = 0;
     for (let i = 0; i < 200; i++) {
       const pick = generateItemBase({ floorD: 1, rng: rngFromSeed(i + 1), targetP: max });
       if (!pick)
         continue;
-      counts.set(pick.baseTypeId, (counts.get(pick.baseTypeId) ?? 0) + 1);
+      totalP += pick.P;
+      n++;
     }
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    expect(top.length).toBeGreaterThan(0);
-    expect(top[0][1]).toBeGreaterThan(40);
+    expect(n).toBeGreaterThan(0);
+    const meanP = totalP / n;
+    expect(meanP).toBeGreaterThan((min + max) / 2);
   });
 
   it('targets near pool minimum bias toward low-p pairs', () => {

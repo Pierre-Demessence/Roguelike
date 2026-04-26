@@ -26,7 +26,7 @@ describe('computeRegenRates', () => {
   });
 
   it('floors regen at 0 for very negative modifiers', () => {
-    const { hpRegen, mpRegen } = computeRegenRates('elf', -9, -9);
+    const { hpRegen, mpRegen } = computeRegenRates('human', -9, -9);
     expect(hpRegen).toBe(0);
     expect(mpRegen).toBe(0);
   });

@@ -78,12 +78,14 @@ describe('deriveMaxHp / deriveMaxMp', () => {
     expect(hp).toBe(33);
   });
 
+  /* Elf is currently disabled due to lack of a unique sprite, but this test should be re-enabled if/when it's added back in.
   it('elf has higher MP growth', () => {
     const elf = getRace('elf');
     const mp = deriveMaxMp('elf', elf.baseStats, 1);
     // 15 + 1*(3 + max(0, 4)) = 22
     expect(mp).toBe(22);
   });
+  */
 
   it('construct has 0 growth', () => {
     const construct = getRace('construct');

@@ -2,97 +2,92 @@
   "$schema": "./sprite-pack.schema.json",
   "name": "test-pack",
   "atlases": {
-    "dungeon": {
-      "url": "/sprites/tileset-dungeon.png",
-      "tileWidth": 32,
-      "tileHeight": 32,
-      "transparencyColor": "#000000"
-    },
-    "items": {
-      "url": "/sprites/tileset-items.png",
-      "tileWidth": 32,
-      "tileHeight": 32,
-      "transparencyColor": "#476c6c"
-    },
-    "monsters": {
-      "url": "/sprites/tileset-monsters.png",
-      "tileWidth": 32,
-      "tileHeight": 32,
-      "transparencyColor": "#476c6c"
-    },
     "utumno": {
       "url": "/sprites/tileset-project-utumno-full.png",
       "tileWidth": 32,
       "tileHeight": 32,
       "transparencyColor": "#476c6c"
+    },
+    "kenney": {
+      "url": "/sprites/tileset-kenney.png",
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "transparencyColor": "#000000"
     }
   },
   "sprites": {
-    "wall": { "type": "atlas", "atlas": "dungeon", "index": 2 },
-    "floor": { "type": "atlas", "atlas": "dungeon", "index": 30 },
-    "stairsDown": { "type": "atlas", "atlas": "dungeon", "index": 39 },
+    "wall": { "type": "atlas", "atlas": "kenney", "index": 692 },
+    "floor": { "type": "atlas", "atlas": "kenney", "index": 0 },
+    "stairsDown": { "type": "atlas", "atlas": "kenney", "index": 297 },
 
-    "dagger": { "type": "image", "url": "/sprites/plain-dagger.png", "materialChromakey": true },
-    "longSword": { "type": "image", "url": "/sprites/stiletto.png", "materialChromakey": true },
-    "warAxe": { "type": "image", "url": "/sprites/hatchet.png", "materialChromakey": true },
-    "club": { "type": "image", "url": "/sprites/wood-club.png", "materialChromakey": true },
-    "mace": { "type": "image", "url": "/sprites/spiked-mace.png", "materialChromakey": true },
+    "dagger": { "type": "atlas", "atlas": "kenney", "index": 328, "materialChromakey": true },
+    "longSword": { "type": "atlas", "atlas": "kenney", "index": 378, "materialChromakey": true },
+    "warAxe": { "type": "atlas", "atlas": "kenney", "index": 433, "materialChromakey": true },
+    "club": { "type": "atlas", "atlas": "kenney", "index": 130, "materialChromakey": true },
+    "mace": { "type": "atlas", "atlas": "kenney", "index": 132, "materialChromakey": true },
 
-    "greatsword": { "type": "image", "url": "/sprites/katana.png", "materialChromakey": true },
-    "battleaxe": { "type": "image", "url": "/sprites/battle-axe.png", "materialChromakey": true },
-    "greatMace": { "type": "image", "url": "/sprites/warhammer.png", "materialChromakey": true },
+    "greatsword": { "type": "atlas", "atlas": "kenney", "index": 426, "materialChromakey": true },
+    "battleaxe": { "type": "atlas", "atlas": "kenney", "index": 384, "materialChromakey": true },
+    "greatMace": { "type": "atlas", "atlas": "kenney", "index": 380, "materialChromakey": true },
 
-    "robe": { "type": "atlas", "atlas": "items", "index": 111 },
-    "armor": { "type": "atlas", "atlas": "items", "index": 116 },
+    "robe": { "type": "atlas", "atlas": "kenney", "index": 86, "materialChromakey": true },
+    "armor": { "type": "atlas", "atlas": "kenney", "index": 82, "materialChromakey": true },
 
-    "hat": { "type": "atlas", "atlas": "items", "index": 161 },
-    "helmet": { "type": "atlas", "atlas": "items", "index": 163 },
+    "hat": { "type": "atlas", "atlas": "kenney", "index": 896, "materialChromakey": true },
+    "helmet": { "type": "atlas", "atlas": "kenney", "index": 34, "materialChromakey": true },
 
-    "boots": { "type": "atlas", "atlas": "items", "index": 170 },
-    "greaves": { "type": "atlas", "atlas": "items", "index": 171 },
+    "boots": { "type": "atlas", "atlas": "kenney", "index": 88, "materialChromakey": true },
+    "greaves": { "type": "atlas", "atlas": "kenney", "index": 89, "materialChromakey": true },
 
-    "cloak": { "type": "atlas", "atlas": "items", "index": 156 },
+    "cloak": { "type": "atlas", "atlas": "kenney", "index": 145, "materialChromakey": true },
 
-    "gloves": { "type": "atlas", "atlas": "items", "index": 166 },
-    "gauntlets": { "type": "atlas", "atlas": "items", "index": 168 },
+    "gloves": { "type": "atlas", "atlas": "kenney", "index": 90, "materialChromakey": true },
+    "gauntlets": { "type": "atlas", "atlas": "kenney", "index": 42, "materialChromakey": true },
 
-    "ring": { "type": "atlas", "atlas": "items", "index": 212 },
-    "amulet": { "type": "atlas", "atlas": "items", "index": 239 },
+    "ring": { "type": "atlas", "atlas": "kenney", "index": 337, "materialChromakey": true },
+    "amulet": { "type": "atlas", "atlas": "kenney", "index": 386, "materialChromakey": true },
 
-    "towerShield": { "type": "atlas", "atlas": "items", "index": 154 },
-    "kiteShield": { "type": "atlas", "atlas": "items", "index": 153 },
-    "buckler": { "type": "atlas", "atlas": "items", "index": 151 },
+    "towerShield": { "type": "atlas", "atlas": "kenney", "index": 234, "materialChromakey": true },
+    "kiteShield": { "type": "atlas", "atlas": "kenney", "index": 187, "materialChromakey": true },
+    "buckler": { "type": "atlas", "atlas": "kenney", "index": 135, "materialChromakey": true },
 
-    "healPotion": { "type": "atlas", "atlas": "items", "index": 279 },
-    "oldBone": { "type": "atlas", "atlas": "items", "index": 208 },
+    "healPotion": { "type": "atlas", "atlas": "kenney", "index": 669 },
+    "oldBone": { "type": "atlas", "atlas": "kenney", "index": 620 },
 
-    "orc": { "type": "atlas", "atlas": "monsters", "index": 288 },
-    "orc-mage": { "type": "atlas", "atlas": "monsters", "index": 294 },
-    "troll": { "type": "atlas", "atlas": "monsters", "index": 106 },
-    "human": { "type": "atlas", "atlas": "monsters", "index": 63 },
-    "human-mage": { "type": "atlas", "atlas": "monsters", "index": 68 },
-    "human-rogue": { "type": "atlas", "atlas": "monsters", "index": 67 },
-    "elf": { "type": "atlas", "atlas": "monsters", "index": 241 },
-    "elf-warrior": { "type": "atlas", "atlas": "monsters", "index": 242 },
-    "elf-mage": { "type": "atlas", "atlas": "monsters", "index": 245 },
-    "dwarf": { "type": "atlas", "atlas": "monsters", "index": 256 },
+    "scythe": { "type": "atlas", "atlas": "kenney", "index": 133, "materialChromakey": true },
 
-    "corpse-skeleton": { "type": "atlas", "atlas": "utumno", "index": 2568 },
+    "human": { "type": "atlas", "atlas": "kenney", "index": 25 },
+    "human-mage": { "type": "atlas", "atlas": "kenney", "index": 122 },
+    "human-sorcerer": { "type": "atlas", "atlas": "kenney", "index": 122 },
+    "human-necromancer": { "type": "atlas", "atlas": "kenney", "index": 122 },
+    "human-warrior": { "type": "atlas", "atlas": "kenney", "index": 28 },
+    "human-priest": { "type": "atlas", "atlas": "kenney", "index": 24 },
+    "human-paladin": { "type": "atlas", "atlas": "kenney", "index": 28 },
+    "human-rogue": { "type": "atlas", "atlas": "kenney", "index": 79 },
+    "human-assassin": { "type": "atlas", "atlas": "kenney", "index": 79 },
+    "human-druid": { "type": "atlas", "atlas": "kenney", "index": 80 },
+    "human-hunter": { "type": "atlas", "atlas": "kenney", "index": 77 },
+    "dwarf": { "type": "atlas", "atlas": "kenney", "index": 319 },
 
-    "gold-1": { "type": "atlas", "atlas": "utumno", "index": 2601 },
-    "gold-2": { "type": "atlas", "atlas": "utumno", "index": 2605 },
-    "gold-3": { "type": "atlas", "atlas": "utumno", "index": 2608 },
-    "gold-4": { "type": "atlas", "atlas": "utumno", "index": 2609 },
-    "gold-5": { "type": "atlas", "atlas": "utumno", "index": 2610 },
-    "gold-6": { "type": "atlas", "atlas": "utumno", "index": 2611 },
-    "gold-7": { "type": "atlas", "atlas": "utumno", "index": 2612 },
-    "gold-8": { "type": "atlas", "atlas": "utumno", "index": 2613 },
-    "gold-9": { "type": "atlas", "atlas": "utumno", "index": 2614 },
-    "gold-10": { "type": "atlas", "atlas": "utumno", "index": 2602 },
-    "gold-16": { "type": "atlas", "atlas": "utumno", "index": 2603 },
-    "gold-19": { "type": "atlas", "atlas": "utumno", "index": 2604 },
-    "gold-23": { "type": "atlas", "atlas": "utumno", "index": 2606 },
-    "gold-25": { "type": "atlas", "atlas": "utumno", "index": 2607 }
+    "orc": { "type": "atlas", "atlas": "kenney", "index": 171 },
+    "ogre": { "type": "atlas", "atlas": "kenney", "index": 466 },
+    "goblin": { "type": "atlas", "atlas": "kenney", "index": 127 },
+    "troll": { "type": "atlas", "atlas": "kenney", "index": 173 },
+    "skeleton": { "type": "atlas", "atlas": "kenney", "index": 323 },
+    "gnome": { "type": "atlas", "atlas": "kenney", "index": 467 },
+
+    "rat": { "type": "atlas", "atlas": "kenney", "index": 423 },
+    "bat": { "type": "atlas", "atlas": "kenney", "index": 418 },
+    "spider": { "type": "atlas", "atlas": "kenney", "index": 275 },
+    "slime": { "type": "atlas", "atlas": "kenney", "index": 419 },
+    "snake": { "type": "atlas", "atlas": "kenney", "index": 420 },
+    "bear": { "type": "atlas", "atlas": "kenney", "index": 422 },
+    "scorpion": { "type": "atlas", "atlas": "kenney", "index": 269 },
+    "bee": { "type": "atlas", "atlas": "kenney", "index": 271 },
+
+    "corpse-skeleton": { "type": "atlas", "atlas": "kenney", "index": 735 },
+
+    "gold-1": { "type": "atlas", "atlas": "kenney", "index": 218 }
   },
   "spriteRules": [
     {
