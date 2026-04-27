@@ -11,14 +11,7 @@
 - [Features](technical/features.md) — implemented feature list
 - [Save and Load](technical/save-load.md) — persistence system
 - [Pathfinding & Auto-Pathing](technical/pathfinding.md) — A\* algorithm, auto-path controller, interrupt conditions
-- [ECS Engine](../packages/ecs/docs/README.md) — project-agnostic ECS primitives
-  - [Component Store](../packages/ecs/docs/component-store.md)
-  - [Event Bus](../packages/ecs/docs/event-bus.md)
-  - [Query Builder](../packages/ecs/docs/query.md)
-  - [Scheduler](../packages/ecs/docs/scheduler.md)
-  - [Spatial Structure](../packages/ecs/docs/spatial-structure.md)
-  - [Entity Templates](../packages/ecs/docs/template.md)
-  - [Tick](../packages/ecs/docs/tick.md)
+- [ECS Engine](../packages/ecs/docs/README.md) — project-agnostic ECS primitives (see linked README for full module docs)
 
 ## Design
 
@@ -51,10 +44,7 @@
 
 ## Plans
 
-- [Terrain Colors and Variants](plans/done/terrain-colors-and-variants.md) — completed implementation plan for terrain material tinting and weighted terrain sprite variants
-- [Material Tag Compatibility](plans/done/material-tag-compatibility.md) — completed implementation plan for tag-based material/base-type compatibility
-- [Sprite Tag Fallback Rules](plans/done/sprite-tag-fallback-rules.md) — completed implementation plan for ordered sprite-pack tag fallback rules
-- [Dual Wielding Hand Slots](plans/done/dual-wielding-hand-slots.md) — completed implementation plan for symmetrical hand slots, dual wielding, dual shields, and two-handed slot ghosting
+Active plans are in [docs/plans/](plans/) and completed plans are in [docs/plans/done/](plans/done/).
 
 ## Agent
 
