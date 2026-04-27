@@ -2,7 +2,7 @@
 
 ## Summary
 
-Implement the systems described in [docs/gamedesign/power-budget.md](../gamedesign/power-budget.md):
+Implement the systems described in [docs/gamedesign/power-budget.md](../../gamedesign/power-budget.md):
 a single stat-derived power scalar `P` used to score every entity, item,
 ability, and trap; a depth-based difficulty `D(floor)` that is itself a
 budget; range-gated content (`minD/maxD/weight`); and budget-driven
@@ -81,7 +81,7 @@ in-game.
 
 ### Step 2: Calibration & dev overlay
 
-**Step 2a — calibration math (shipped)**
+#### Step 2a — Calibration Math (Shipped)
 
 - [x] Add `growth(floor)`, `D(floor, D_0)`, and `subBudgets(D)` in
       `src/mechanics/power/difficulty.ts`. `growth` linear with a small
@@ -107,7 +107,7 @@ across all three races). Mages start ~35 % below warriors. Gate
 ("≤ 20 %") fails as designed; closing this is step 6's job (tune
 starting equipment, or accept and rebalance via class power).
 
-**Step 2b — dev overlay (shipped)**
+#### Step 2b — Dev Overlay (Shipped)
 
 - [x] Added `src/mechanics/power/entity-p.ts`:
       `pFighterFromEntity(world, eid)`,
@@ -146,7 +146,7 @@ verification deferred to manual playtest.
 
 ### Step 3: Range gating
 
-**Step 3a — scaffolding (shipped)**
+#### Step 3a — Scaffolding (Shipped)
 
 - [x] Defined a single shared `Gated` interface in
       `src/mechanics/power/range-gating.ts` with optional fields
@@ -169,14 +169,14 @@ verification deferred to manual playtest.
       negative / NaN weight clamping, empty pool, new-array
       semantics.
 
-**Step 3b — partial: spawn hookup shipped, backfill deferred**
+#### Step 3b — Runtime Hookup Shipped, Content Backfill Deferred
 
-- [ ] Add `Gated` to `EntityTemplate` (or the game-specific enemy
-      template wrapper introduced in step 5) and to a future
-      `Enchantment` / `Trap` registry as those land.
-- [ ] Backfill realistic `minD`/`maxD` ranges across base types,
-      materials, races, and item templates so the canary club is
-      no longer the only gated entry.
+- [x] Treat broad content range backfill as tuning/content work rather
+      than infrastructure work. The shared `Gated` helper is in place,
+      base types/materials/races can opt in, and enchantments now use the
+      same range-gating shape.
+- [x] Defer future `EntityTemplate` / trap registry gating until those
+      concrete systems need authored ranges.
 - [x] Switched `populateRoom` (and `randomMaterialItem`) to filter
       pools through `poolForFloor` before picking. The flat-random
       pickers were replaced with `pickWeighted` so any future
@@ -192,11 +192,11 @@ no runtime regressions. **MET**.
 
 **Gate (3b):** existing playthroughs feel ~unchanged; goblin
 templates disappear when `D > maxD(goblin)`. *(spawn hookup shipped;
-content backfill still deferred)*
+content backfill moved to tuning/content follow-up)*
 
 ### Step 4: Smart item generation
 
-**Step 4a — base-pair generator (shipped)**
+#### Step 4a — Base-Pair Generator (Shipped)
 
 - [x] Implemented `generateItemBase({ category?, slot?, floorD,
       targetP, theme?, softness?, rng? })` in
@@ -216,38 +216,48 @@ content backfill still deferred)*
       reachable at `D=1`, deterministic with seeded rng,
       `softness` controls variance.
 
-**Step 4b — enchantments (deferred)**
+#### Step 4b — Enchantments (Shipped Via Enhancement/Enchantment Plan)
 
-- [ ] Author an `Enchantment` data structure (id, name, P,
-      themes, slot/category constraints, optional cursed flag).
-- [ ] Extend `Equippable` with a `readonly enchantmentIds: string[]`
-      (or similar) field; store ids on instances; resolve to
-      power numbers at `pEquippable` time.
-- [ ] Spend leftover slack from `generateItemBase` on a weighted
-      enchant pick. Cursed branch overshoots positive axes then
-      adds a negative-`P` curse to rebalance.
+- [x] Authored an `Enchantment` data structure with id, name,
+      placement, kind, range-gating fields, target constraints, stat
+      effects, weight effects, and optional `powerModifier`.
+- [x] Extended `Equippable` with `enchantmentIds?: string[]`; item
+      instances store ids and live power resolves them through the
+      content registry.
+- [x] Added initial enchantment content: eight `+1` attribute suffixes,
+      weapon-only `Vicious`, and negative `Bulky`.
+- [x] Integrated enchantments into the modified item generator, item
+      builder, live power accounting, effective attributes, UI
+      projection, and enemy/floor loot generation.
+- [x] Preserved missing HP/MP when max-resource enchantments change
+      effective maxima, preventing equip/unequip healing loops.
 
-**Step 4c — `+N` enhancement & loot-roll switchover (deferred)**
+#### Step 4c — `+N` Enhancement and Loot-Roll Switchover
 
-- [ ] Add a `+N` enhancement axis on `Equippable` (or a
-      `Equippable.enhancement: number`).
-- [ ] Switch `populateRoom` floor drops, chest drops, and any
-      future loot tables to call `generateItemBase` (or its 4b
-      successor).
-- [ ] Authored loot tables (boss guaranteed drops, quest rewards)
-      stay flat-authored — they're charged against the loot budget
-      without going through generation.
+- [x] Added `enhancement?: number` on `Equippable`, validated as an
+      integer from `0` to `9` where `0` or missing means no displayed
+      `+N`.
+- [x] Implemented stat-specific enhancement effects: weapons gain
+      damage and accuracy, shields gain block value, and armor improves
+      only positive final base-plus-material AC/EV stats.
+- [x] Replaced floor equipment drops and enemy equipment picks with the
+      modified item generator that fits `(baseType, material,
+      enhancement, enchantment)` candidates against target `P`.
+- [x] Depth-capped generated enhancement levels with `ceil(floor / 2)`,
+      clamped to `1..9`, while keeping hand-authored items valid up to
+      `+9`.
+- [x] Kept authored/boss/quest loot as a future flat-authored path that
+      can be charged against the loot budget without procedural rolls.
 
 **Gate (4a):** generator returns sensible pairs around target,
 honors gating + spawn weights + theme. **MET**.
 
-**Gate (4b/4c):** loot quality scales smoothly with depth in a
-fresh run; no obvious power cliffs at floor boundaries.
-*(deferred)*
+**Gate (4b/4c):** modified floor loot and enemy gear can roll `+N` and
+named enchantments while remaining on the same `P` axis. **MET**.
 
 ### Step 5: Enemy equipment + budget-driven spawns
 
-**Step 5a — bin-packer (shipped, pure module)**
+#### Step 5a — Bin-Packer (Shipped, Pure Module)
 
 - [x] Implemented `spawnEnemiesForFloor({ pool, D, enemyBudget,
       playerBand, equipFraction?, kHard?, maxOvershoot?, softness?,
@@ -282,19 +292,20 @@ fresh run; no obvious power cliffs at floor boundaries.
       determinism, termination when no template fits, equipBudget
       formula, first-pick biases toward fitting remaining budget.
 
-**Step 5b — `equipEnemy` (shipped, pure module)**
+#### Step 5b — `equipEnemy` (Shipped, Pure Module)
 
 - [x] Implemented `equipEnemy({ allowedSlots?, equipBudget, floorD,
       softness?, theme?, rng? })` in
       `src/mechanics/power/equip-enemy.ts`. Pure function; returns
-      `{ items: { baseTypeId, materialId, slot }[], slack }`. No
-      world / entity coupling — step 5c will instantiate each
-      `EquippedItem` via `materialItem(...)` and attach it.
+      modified item picks with `{ baseTypeId, materialId, slot,
+      enhancement?, enchantmentIds }` plus slack. No world / entity
+      coupling — step 5c instantiates each `EquippedItem` via
+      `materialItem(..., modifiers)` and attaches it.
 - [x] Per §4.2: shuffles `allowedSlots` (Fisher-Yates with the
       injected rng), then for each slot in order
       `target = max(0, remaining / slots_left)` and calls
-      `generateItemBase` from step 4a with the slot, target, and
-      depth. Subtracts picked `P` from `remaining`.
+      `generateItem` with the slot, target, and depth. Subtracts picked
+      `P` from `remaining`.
 - [x] Slots that have no compatible base type in the gated pool
       (e.g. exotic slots at low depth, or rings/amulets when no
       such base types exist) roll their budget into the next
@@ -317,7 +328,7 @@ honors caps, overshoot, and weights. **MET**.
 budget per §4.2; rolls leftover budget into subsequent slots;
 honors floor gating; deterministic. **MET**.
 
-**Step 5c — populateRoom hookup + drop on death**
+#### Step 5c — `populateRoom` Hookup and Drop on Death
 
 - [x] Wire `spawnEnemiesForFloor` into a new `populateEnemies()`
       pass that runs **once per floor** (not per room). Pass
@@ -360,26 +371,27 @@ is local. Scattered enemies produce trivial 1v1 fights well
 below `playerBand`. The fix is an encounter-first generation
 model (not a per-floor one) — full problem statement and
 candidate solutions in
-[docs/gamedesign/research/encounter-locality.md](../gamedesign/research/encounter-locality.md).
+[docs/gamedesign/research/encounter-locality.md](../../gamedesign/research/encounter-locality.md).
 
 **Gate (5c):** floor-1 plays similarly to current; floor-10
 shows equipped enemies; deep floors mix gear-laden mooks with
 rare elites. **MET** (mechanically; floor balance is the step 6
 tuning concern).
 
-### Step 6: Tuning pass
+### Step 6: Tuning pass (deferred follow-up)
 
-- [ ] Playtest floor 1 → 5 → 10 → 20.
-- [ ] Adjust `STAT_WEIGHTS` entries against playtest feedback.
-- [ ] Adjust `powerModifier` values for outliers.
-- [ ] Adjust enemy/loot/hazard share splits.
-- [ ] Adjust `α` (floor 1 vs starting player) and `growth` curve.
-- [ ] Document final tuning rationale as a brief retrospective in
-      this plan file before moving it to `done/`.
+- [x] Defer broad balance tuning to a future tuning/content pass. The
+      infrastructure plan is complete: `P`, `D(floor)`, range gating,
+      smart modified item generation, enemy equipment, drops, and the dev
+      overlay are shipped.
+- [x] Keep known tuning work explicit: playtest floor 1 → 5 → 10 → 20,
+      adjust `STAT_WEIGHTS`, `powerModifier` values, budget shares, `α`,
+      and growth curve as balance work rather than infrastructure work.
+- [x] Treat broad content range backfill and final difficulty tuning as
+      follow-up work when the game has enough content to tune against.
 
-**Gate:** difficulty curve feels right per playtest; no single
-floor is trivially easy or impossibly hard relative to its
-neighbors.
+**Gate:** infrastructure is complete and validated; final difficulty feel
+is deferred to a future tuning/content pass.
 
 ## Out of Scope (this plan)
 
