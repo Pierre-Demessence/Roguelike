@@ -1,27 +1,18 @@
 import type { Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
+import type { Tile } from '@/types';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
 import { TILE_SIZE } from '@/config/constants';
-import { TileType } from '@/types';
+import { defaultMaterialForTileType, getTerrainMaterial } from '@/types';
 
 import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 
-function tileColor(type: TileType, visible: boolean): string {
-  if (visible) {
-    if (type === TileType.Wall)
-      return COLORS.wallFg;
-    if (type === TileType.StairsDown)
-      return COLORS.stairsFg;
-    return COLORS.floorFg;
-  }
-  if (type === TileType.Wall)
-    return COLORS.wallFgDark;
-  if (type === TileType.StairsDown)
-    return COLORS.stairsFgDark;
-  return COLORS.floorFgDark;
+function tileColor(tile: Tile): string {
+  const material = getTerrainMaterial(tile.materialId, defaultMaterialForTileType(tile.type));
+  return tile.visible ? material.fgColor : material.darkFgColor;
 }
 
 export class AsciiRenderer extends BaseRenderer {
@@ -112,7 +103,7 @@ export class AsciiRenderer extends BaseRenderer {
           continue;
 
         const glyph = TILE_GLYPHS[tile.type];
-        const fg = tileColor(tile.type, tile.visible);
+        const fg = tileColor(tile);
         this.drawCell(vx, vy, glyph, fg);
       }
     }

@@ -2,26 +2,16 @@ import type { LoadedSpriteSource, SpriteMap, SpritePackConfig } from './sprite-c
 import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
+import type { Tile } from '@/types';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
-import { TileType } from '@/types';
+import { defaultMaterialForTileType, getTerrainMaterial, terrainMaterialTintSources } from '@/types';
 
 import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 import { loadSpritePack } from './sprite-loader';
 import { resolveSpriteKey } from './sprite-resolver';
-
-const TILE_SPRITE_KEYS: Record<TileType, string> = {
-  [TileType.Floor]: 'floor',
-  [TileType.StairsDown]: 'stairsDown',
-  [TileType.Wall]: 'wall',
-};
-
-const TILE_COLORS: Record<TileType, string> = {
-  [TileType.Floor]: COLORS.floorFg,
-  [TileType.StairsDown]: COLORS.stairsFg,
-  [TileType.Wall]: COLORS.wallFg,
-};
+import { resolveTerrainSpriteKey } from './terrain-visuals';
 
 export class TileRenderer extends BaseRenderer {
   private memoryCanvas: HTMLCanvasElement;
@@ -44,7 +34,8 @@ export class TileRenderer extends BaseRenderer {
     config: SpritePackConfig,
     tintSources: { id: string; fgColor: string }[],
   ): Promise<void> {
-    this.spriteSource = await loadSpritePack(config, tintSources, this.spriteSource);
+    const terrainTintSources = terrainMaterialTintSources(config.terrainMaterials);
+    this.spriteSource = await loadSpritePack(config, [...tintSources, ...terrainTintSources], this.spriteSource);
   }
 
   protected clear(): void {
@@ -87,24 +78,35 @@ export class TileRenderer extends BaseRenderer {
     }
   }
 
-  private drawTileSprite(col: number, row: number, key: string, tileType: TileType, visible: boolean): void {
+  private drawTileSprite(col: number, row: number, tile: Tile): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
-    const sprite = this.sprites[key];
+    const spriteKey = resolveTerrainSpriteKey(this.spriteSource, tile);
+    const key = resolveSpriteKey(this.spriteSource, {
+      glyph: TILE_GLYPHS[tile.type],
+      materialId: tile.materialId,
+      spriteKey,
+    });
+    const sprite = key ? this.sprites[key] : undefined;
 
     if (sprite) {
       this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
     }
     else {
-      const glyph = TILE_GLYPHS[tileType];
+      const glyph = TILE_GLYPHS[tile.type];
       if (glyph) {
+        const material = getTerrainMaterial(
+          tile.materialId,
+          defaultMaterialForTileType(tile.type),
+          this.spriteSource.terrainMaterials,
+        );
         this.ctx.fillStyle = COLORS.background;
         this.ctx.fillRect(x, y, this.cellW, this.cellH);
         this.ctx.save();
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-        this.ctx.fillStyle = TILE_COLORS[tileType];
+        this.ctx.fillStyle = material.fgColor;
         this.ctx.fillText(glyph, x + this.cellW / 2, y + this.cellH / 2);
         this.ctx.restore();
       }
@@ -114,7 +116,7 @@ export class TileRenderer extends BaseRenderer {
       }
     }
 
-    if (!visible) {
+    if (!tile.visible) {
       this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
@@ -203,7 +205,7 @@ export class TileRenderer extends BaseRenderer {
         if (!tile.explored)
           continue;
 
-        this.drawTileSprite(vx, vy, TILE_SPRITE_KEYS[tile.type], tile.type, tile.visible);
+        this.drawTileSprite(vx, vy, tile);
       }
     }
   }

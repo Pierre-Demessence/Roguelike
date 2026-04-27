@@ -51,6 +51,7 @@
 
 ## Plans
 
+- [Terrain Colors and Variants](plans/done/terrain-colors-and-variants.md) — completed implementation plan for terrain material tinting and weighted terrain sprite variants
 - [Material Tag Compatibility](plans/done/material-tag-compatibility.md) — completed implementation plan for tag-based material/base-type compatibility
 - [Sprite Tag Fallback Rules](plans/done/sprite-tag-fallback-rules.md) — completed implementation plan for ordered sprite-pack tag fallback rules
 - [Dual Wielding Hand Slots](plans/done/dual-wielding-hand-slots.md) — completed implementation plan for symmetrical hand slots, dual wielding, dual shields, and two-handed slot ghosting

@@ -22,9 +22,10 @@ BaseRenderer (abstract)  — src/rendering/base-renderer.ts
 
 ## Sprite Pack Lookup
 
-External sprite packs can provide exact sprites, ordered tag fallback rules, and
-plain base sprites. Chromakeyed sprites can also generate tinted variants from
-material, race, and class color sources. Sprite lookup uses this priority:
+External sprite packs can provide exact sprites, ordered tag fallback rules,
+weighted terrain variants, terrain material colors, and plain base sprites.
+Chromakeyed sprites can also generate tinted variants from material, terrain,
+race, and class color sources. Entity sprite lookup uses this priority:
 
 1. Hand-authored exact key, such as `helmet-iron`.
 2. First matching `spriteRules` entry where `base` equals the renderable
@@ -69,6 +70,37 @@ Actor sprites use the same chromakey tint mechanism. Classed actors use their
 class color, while classless actors use their race color. The display foreground
 color follows the same class-over-race precedence unless a creature template
 provides an explicit override.
+
+Terrain tiles carry two visual fields in the map grid: `materialId` and
+`visualSeed`. `materialId` drives chromakey tinting and glyph fallback color;
+`visualSeed` picks a stable weighted variant so a floor crack does not reshuffle
+between renders or after loading a save. Sprite packs configure this with
+`terrainMaterials` and `terrainVariants`:
+
+```jsonc
+{
+  "sprites": {
+    "floor": { "type": "atlas", "atlas": "kenney", "index": 0, "materialChromakey": true },
+    "floor-stones": { "type": "atlas", "atlas": "kenney", "index": 56, "materialChromakey": true },
+    "floor-cracked": { "type": "atlas", "atlas": "kenney", "index": 312, "materialChromakey": true }
+  },
+  "terrainMaterials": {
+    "flagstone": { "fgColor": "#565c60", "darkFgColor": "#202326" },
+    "basalt": { "fgColor": "#7c8790", "darkFgColor": "#2d3338" }
+  },
+  "terrainVariants": {
+    "floor": [
+      { "spriteKey": "floor", "weight": 80 },
+      { "spriteKey": "floor-stones", "weight": 10 },
+      { "spriteKey": "floor-cracked", "weight": 10 }
+    ]
+  }
+}
+```
+
+The current generator assigns basalt walls, flagstone floors, and stair-colored
+stairs by default. Future dungeon themes can assign different `materialId`
+values per tile without changing renderer code.
 
 ### Toggle Mechanism
 

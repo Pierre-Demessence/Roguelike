@@ -8,7 +8,8 @@ without over-engineering the current simple dungeon.
 ## Current State
 
 - `GameMap` is a dense 2D grid of `Tile` structs (`tiles[y][x]`)
-- `Tile` has 5 fields: `type`, `blocked`, `blocksSight`, `visible`, `explored`
+- `Tile` stores gameplay state (`type`, `blocked`, `blocksSight`, `visible`,
+  `explored`) plus visual state (`materialId`, `visualSeed`)
 - 3 tile types: `Wall`, `Floor`, `StairsDown`
 - Map generation: room-corridor algorithm with `carveRoom` / `carveTunnel`
 - Terrain is **not** ECS — no entities for walls/floors
@@ -17,6 +18,7 @@ without over-engineering the current simple dungeon.
 ## Why tiles aren't entities (and shouldn't be)
 
 An 80×50 map = 4,000 tiles. Making each an entity would mean:
+
 - 4,000+ entities with Position + Renderable + Blocker components
 - 12,000+ component store lookups per render frame
 - Spatial index bloated with static terrain
@@ -34,10 +36,11 @@ Add fields to `Tile` as features demand them. No architectural change needed.
 
 | New field | Type | Enables | Idea Box features |
 |-----------|------|---------|-------------------|
-| `material` | `TileMaterial` enum | Theme-aware rendering, material interactions | Dungeon themes/biomes |
+| `materialId` | `TileMaterialId` string | Theme-aware rendering, material interactions | Dungeon themes/biomes |
 | `lightLevel` | `number` (0–1) | Dynamic lighting, darkness rooms | Darkness mechanic |
 | `durability` | `number \| null` | Destructible walls | Destructible terrain |
-| `decoration` | `string \| null` | Visual variety (cracks, moss, bloodstains) | Special rooms |
+| `visualSeed` | `number` | Stable weighted sprite variation | Dungeon themes/biomes |
+| `decoration` | `string \| null` | Explicit overlay details (moss, bloodstains) | Special rooms |
 
 ## Layer 2: Tile-feature entities (new concept)
 
@@ -81,7 +84,7 @@ Which Idea Box features need which layer:
 | Environmental hazards | — | Trap, Hazard entities | — | Entity on tile, queried by systems |
 | Darkness mechanic | `lightLevel` | — | Room `lightLevel` | FOV radius modified by tile/room light |
 | Trapdoors / hidden traps | — | Trap entities with `detected` flag | — | PER check reveals; stepping triggers |
-| Dungeon themes / biomes | `material` | — | Room `theme` | Drives rendering + behavior (ice = slippery) |
+| Dungeon themes / biomes | `materialId` | — | Room `theme` | Drives rendering + behavior (ice = slippery) |
 | Special rooms | `decoration` | Altar/Shrine/Chest entities | Room `theme` | Hybrid: decor on tiles, interactables as entities |
 | Crumbling floors | `durability` | — | — | Floor durability → 0 → becomes Pit (new TileType) |
 | Fire traps / spikes | — | Trap entities | — | Trigger on step, deal typed damage |
@@ -112,7 +115,7 @@ export const TileType = {
 - [ ] **Phase 1**: Add tile-feature entity concept (TrapDef component + TrapSystem + `interact` action)
 - [ ] **Phase 2**: Add `Door` entity with BlockerTag toggling + door rendering
 - [ ] **Phase 3**: Add `durability` to Tile + DurabilitySystem for destructible walls
-- [ ] **Phase 4**: Add `lightLevel` + `material` for darkness/theme systems
+- [ ] **Phase 4**: Add `lightLevel` for darkness systems; `materialId` and `visualSeed` are already present for terrain rendering
 - [ ] **Phase 5**: Add room metadata for themed generation
 - [ ] **Phase 6**: Add `StairsUp` + multi-floor persistence (requires World rearchitecture)
 
@@ -140,14 +143,16 @@ Each new TileType must define its block/sight/damage behavior explicitly.
 
 ## Serialization & Migration
 
-Current `SavedMapTile` format: `{ type, explored }`.
+Original `SavedMapTile` format: `{ type, explored }`. Current saves also include
+`materialId` and `visualSeed`.
 
 **Rule**: Every new Tile field must have a sensible default so old saves deserialize cleanly.
 
 | New field | Default for old saves | Rationale |
 |-----------|----------------------|-----------|
 | `durability` | `null` (indestructible) | Walls without durability behave exactly as before |
-| `material` | Inferred from type (Wall → `'stone'`, Floor → `'stone'`) | Neutral default |
+| `materialId` | Inferred from type (Wall → `'basalt'`, Floor → `'flagstone'`, StairsDown → `'stairs'`) | Neutral default |
+| `visualSeed` | Coordinate-derived deterministic seed | Preserves stable variant selection for old saves |
 | `lightLevel` | `1` (fully lit) | Preserves current behavior: all tiles equally lit |
 | `decoration` | `null` | No visual change |
 
@@ -186,6 +191,7 @@ Two layers of light, evaluated when FOV recomputes:
 2. **Tile light** (`Tile.lightLevel`, 0–1): per-tile override (e.g., torch on wall = 1.0 in dark room)
 
 Effective FOV radius at a tile: `fovRadius × max(room.lightLevel, tile.lightLevel)`.
+
 - `1.0` = full radius (current behavior)
 - `0.0` = pitch black → radius 1 (always see your own tile)
 - Intermediate values scale linearly
@@ -201,10 +207,11 @@ Player with a `torch` item or `darkvision` racial trait would override `fovRadiu
 
 Order from back to front:
 
-1. **Tile base** — glyph/sprite from `TileType` + `material`
-2. **Tile decoration** — overlay from `decoration` field (blood, moss, cracks)
-3. **Layer 2 entities** — trap/door/hazard sprites via normal entity rendering
-4. **Creature/item entities** — existing entity rendering (unchanged)
+1. **Tile base** — glyph/sprite from `TileType` + `materialId`
+2. **Tile variation** — stable weighted sprite selected from `visualSeed`
+3. **Tile decoration** — overlay from `decoration` field (blood, moss)
+4. **Layer 2 entities** — trap/door/hazard sprites via normal entity rendering
+5. **Creature/item entities** — existing entity rendering (unchanged)
 
 Doors when closed: render as entity glyph that visually replaces the floor beneath.
 Traps when hidden (`detected: false`): not rendered; when detected: rendered as entity.
@@ -214,6 +221,7 @@ Traps when hidden (`detected: false`): not rendered; when detected: rendered as 
 ## Movement Collision (Layer 2 awareness)
 
 Current `PlayerActionSystem` checks:
+
 1. `map.isBlocked(nx, ny)` — tile-level
 2. `world.getBlockingAt(nx, ny)` — entity-level (fighters with BlockerTag)
 
@@ -234,6 +242,7 @@ Use separate component defs (`TrapDef`, `DoorDef`, `HazardDef`, etc.) instead of
 a single `TileFeatureDef` discriminated union.
 
 **Rationale**:
+
 - Query DSL works per-component: `world.query(TrapDef)` is direct; a discriminated union needs
   `.where(f => f.type === 'trap')` which bypasses index benefits
 - Serialization: each ComponentDef has its own `serialize`/`deserialize` — clean separation

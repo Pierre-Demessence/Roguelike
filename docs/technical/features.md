@@ -19,7 +19,7 @@
 | Descending stairs | ✅ | Generate new level, persist player stats |
 | Message log | ✅ | Colored, stacking repeated messages |
 | HP bar | ✅ | Visual health display |
-| ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles; external sprite packs support exact sprites, ordered tag fallback rules, and chromakey tinting from material/race/class colors |
+| ASCII / Tiles renderer toggle | ✅ | F5 toggles between ASCII and canvas pixel art tiles; external sprite packs support exact sprites, ordered tag fallback rules, weighted terrain variants, terrain material colors, and chromakey tinting from material/terrain/race/class colors |
 | ECS component stores | ✅ | World class with Map<EntityId, Component> stores, replacing composite Entity objects |
 | System registration | ✅ | Formal System interface with turn-based loop: PlayerAction → AI → FOV → Render |
 | Event bus | ✅ | Queue-and-flush EventBus decouples systems; combat emits typed events instead of writing directly to MessageLog |

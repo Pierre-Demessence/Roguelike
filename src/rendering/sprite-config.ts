@@ -1,3 +1,5 @@
+import type { TerrainMaterialConfigMap, TerrainMaterialPalette } from '@/types';
+
 export interface ImageSpriteEntry {
   chromakeyColor?: string;
   materialChromakey?: boolean;
@@ -32,6 +34,15 @@ export interface SpriteRuleConfig {
   tags: string[];
 }
 
+export type TerrainSpriteBaseKey = 'floor' | 'stairsDown' | 'wall';
+
+export interface TerrainSpriteVariantConfig {
+  spriteKey: string;
+  weight: number;
+}
+
+export type TerrainVariantConfig = Partial<Record<TerrainSpriteBaseKey, TerrainSpriteVariantConfig[]>>;
+
 export interface AtlasConfig {
   tileHeight?: number;
   tileWidth?: number;
@@ -59,6 +70,16 @@ export interface SpritePackConfig {
    * - Glyph fallbacks: `'/'`, `'@'`, `'!'` etc.
    */
   sprites: Record<string, SpriteEntry | string>;
+  /**
+   * Optional terrain material color overrides. These colors drive chromakey
+   * tinting for terrain sprites and glyph fallback colors.
+   */
+  terrainMaterials?: TerrainMaterialConfigMap;
+  /**
+   * Weighted terrain sprite variants by base terrain key. The renderer picks a
+   * stable variant per tile from the tile's persisted visual seed.
+   */
+  terrainVariants?: TerrainVariantConfig;
 }
 
 export type SpriteMap = Record<string, HTMLCanvasElement>;
@@ -74,4 +95,6 @@ export interface LoadedSpriteSource {
   generatedSpriteKeys?: ReadonlySet<string>;
   spriteRules: LoadedSpriteRule[];
   sprites: SpriteMap;
+  terrainMaterials?: TerrainMaterialPalette;
+  terrainVariants?: TerrainVariantConfig;
 }

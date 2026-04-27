@@ -16,9 +16,19 @@
     }
   },
   "sprites": {
-    "wall": { "type": "atlas", "atlas": "kenney", "index": 692 },
-    "floor": { "type": "atlas", "atlas": "kenney", "index": 0 },
-    "stairsDown": { "type": "atlas", "atlas": "kenney", "index": 297 },
+    "wall": { "type": "atlas", "atlas": "kenney", "index": 843, "materialChromakey": true },
+    "wall-column": { "type": "atlas", "atlas": "kenney", "index": 892, "materialChromakey": true },
+    "wall-cracked": { "type": "atlas", "atlas": "kenney", "index": 742, "materialChromakey": true },
+    "wall-cracked2": { "type": "atlas", "atlas": "kenney", "index": 643, "materialChromakey": true },
+
+    "floor": { "type": "atlas", "atlas": "kenney", "index": 0, "materialChromakey": true },
+    "floor-grass": { "type": "atlas", "atlas": "kenney", "index": 1, "materialChromakey": true },
+    "floor-grass2": { "type": "atlas", "atlas": "kenney", "index": 5, "materialChromakey": true },
+    "floor-grass3": { "type": "atlas", "atlas": "kenney", "index": 7, "materialChromakey": true },
+    "floor-cracked": { "type": "atlas", "atlas": "kenney", "index": 2, "materialChromakey": true },
+    "floor-stones": { "type": "atlas", "atlas": "kenney", "index": 68, "materialChromakey": true },
+
+    "stairsDown": { "type": "atlas", "atlas": "kenney", "index": 297, "materialChromakey": true },
 
     "dagger": { "type": "atlas", "atlas": "kenney", "index": 328, "materialChromakey": true },
     "longSword": { "type": "atlas", "atlas": "kenney", "index": 378, "materialChromakey": true },
@@ -89,5 +99,27 @@
 
     "gold-1": { "type": "atlas", "atlas": "kenney", "index": 218 }
   },
-  "spriteRules": []
+  "spriteRules": [],
+  "terrainMaterials": {
+    "basalt": { "name": "Basalt", "fgColor": "#7c8790", "darkFgColor": "#2d3338" },
+    "flagstone": { "name": "Flagstone", "fgColor": "#565c60", "darkFgColor": "#202326" },
+    "marble": { "name": "Marble", "fgColor": "#b8b8aa", "darkFgColor": "#3a3a36" },
+    "stairs": { "name": "Weathered stair stone", "fgColor": "#c9a63a", "darkFgColor": "#4a3a10" }
+  },
+  "terrainVariants": {
+    "floor": [
+      { "spriteKey": "floor", "weight": 100 },
+      { "spriteKey": "floor-grass", "weight": 10 },
+      { "spriteKey": "floor-grass2", "weight": 10 },
+      { "spriteKey": "floor-grass3", "weight": 10 },
+      { "spriteKey": "floor-stones", "weight": 10 },
+      { "spriteKey": "floor-cracked", "weight": 10 }
+    ],
+    "wall": [
+      { "spriteKey": "wall", "weight": 10 },
+      { "spriteKey": "wall-column", "weight": 10 },
+      { "spriteKey": "wall-cracked", "weight": 10 },
+      { "spriteKey": "wall-cracked2", "weight": 10 }
+    ]
+  }
 }

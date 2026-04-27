@@ -1,6 +1,7 @@
-import type { AtlasConfig, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig } from './sprite-config';
+import type { AtlasConfig, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig, TerrainVariantConfig } from './sprite-config';
 
 import { TILE_SIZE } from '@/config/constants';
+import { mergeTerrainMaterials } from '@/types';
 
 const DEFAULT_CHROMAKEY = '#FFFFFF';
 
@@ -161,6 +162,17 @@ interface LoadedSpriteEntry {
   chromakeyColor: string;
   hasMaterialChromakey: boolean;
   key: string;
+}
+
+function cloneTerrainVariants(variants: TerrainVariantConfig | undefined): TerrainVariantConfig {
+  if (!variants)
+    return {};
+  return Object.fromEntries(
+    Object.entries(variants).map(([key, entries]) => [
+      key,
+      entries?.map(entry => ({ ...entry })) ?? [],
+    ]),
+  ) as TerrainVariantConfig;
 }
 
 async function loadSpriteEntry(
@@ -324,5 +336,11 @@ export async function loadSpritePack(
     }
   }
 
-  return { generatedSpriteKeys, spriteRules, sprites };
+  return {
+    generatedSpriteKeys,
+    spriteRules,
+    sprites,
+    terrainMaterials: mergeTerrainMaterials(config.terrainMaterials),
+    terrainVariants: cloneTerrainVariants(config.terrainVariants),
+  };
 }

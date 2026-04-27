@@ -2,6 +2,7 @@ import type { AI, EntityId, Equipment, Equippable, Fighter, GoldDrop, Inventory,
 import type { SaveMode } from '@/persistence/save-mode';
 import type { SessionSettings } from '@/persistence/settings';
 import type { GameState, TileType } from '@/types';
+import type { TileMaterialId } from '@/types/tile';
 import type { Message } from '@/ui/message-log';
 
 import { asNumber, asObject, asString } from '@pierre/ecs/validation';
@@ -33,7 +34,9 @@ export interface SavedWorldData {
 
 export interface SavedMapTile {
   explored: boolean;
+  materialId?: TileMaterialId;
   type: TileType;
+  visualSeed?: number;
 }
 
 export interface SavedMapRoom {

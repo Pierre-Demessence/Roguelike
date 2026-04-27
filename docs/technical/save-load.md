@@ -71,7 +71,7 @@ roguelike_save_{charId}_1      → manual save blob (with header)
 
 - Engine state stores dungeon depth, player entity id, kill count, elapsed play time, and turn number.
 - World state stores ECS component maps, tag sets, and the next entity id.
-- Map state stores tile type and exploration state; tile visibility is recalculated after load.
+- Map state stores tile type, exploration state, terrain material id, and terrain visual seed; tile visibility is recalculated after load.
 - Message log state stores the visible history and current turn index.
 - Session settings (optional, v2+) store renderer type, log category filters, log view mode, and panel layout.
 
@@ -79,6 +79,9 @@ roguelike_save_{charId}_1      → manual save blob (with header)
 
 - Save files include a `version` field (`SAVE_VERSION` in `src/persistence/save-load.ts`).
 - Version `0` is the dev-mode version — no migration guarantees. Incompatible saves are rejected.
+- Older dev saves without tile material ids or visual seeds load with inferred
+  defaults: wall → basalt, floor → flagstone, stairs → stair stone, plus a
+  deterministic coordinate-based visual seed.
 - When the game approaches production, bump `SAVE_VERSION` to `1` and begin registering migrations.
 
 ### Adding a migration

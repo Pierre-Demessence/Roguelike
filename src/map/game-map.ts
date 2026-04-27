@@ -1,15 +1,16 @@
 import type { Position } from '@/components';
 import type { SavedMapData } from '@/persistence/save-load';
-import type { Tile } from '@/types';
+import type { Tile, TileMaterialId } from '@/types/tile';
 
 import {
   asArray,
   asBoolean,
   asNumber,
   asObject,
+  asString,
 
 } from '@/persistence/save-load';
-import { TileType } from '@/types';
+import { defaultMaterialForTileType, TileType } from '@/types';
 
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
@@ -38,6 +39,39 @@ function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+function randomVisualSeed(): number {
+  return Math.floor(Math.random() * 0x100000000);
+}
+
+function coordinateVisualSeed(x: number, y: number, type: TileType): number {
+  let hash = 2166136261;
+  hash ^= x;
+  hash = Math.imul(hash, 16777619);
+  hash ^= y;
+  hash = Math.imul(hash, 16777619);
+  hash ^= type;
+  hash = Math.imul(hash, 16777619);
+  return hash >>> 0;
+}
+
+function createTile(type: TileType, explored: boolean, options: SetTileOptions = {}): Tile {
+  const isWall = type === TileType.Wall;
+  return {
+    blocked: isWall,
+    blocksSight: isWall,
+    explored,
+    materialId: options.materialId ?? defaultMaterialForTileType(type),
+    type,
+    visible: false,
+    visualSeed: options.visualSeed ?? randomVisualSeed(),
+  };
+}
+
+interface SetTileOptions {
+  materialId?: TileMaterialId;
+  visualSeed?: number;
+}
+
 export class GameMap {
   height: number;
   rooms: Rect[] = [];
@@ -51,13 +85,7 @@ export class GameMap {
     for (let y = 0; y < height; y++) {
       this.tiles[y] = [];
       for (let x = 0; x < width; x++) {
-        this.tiles[y][x] = {
-          blocked: true,
-          blocksSight: true,
-          explored: false,
-          type: TileType.Wall,
-          visible: false,
-        };
+        this.tiles[y][x] = createTile(TileType.Wall, false);
       }
     }
   }
@@ -87,8 +115,11 @@ export class GameMap {
 
       parsedRow.forEach((tile, x) => {
         const parsedTile = asObject(tile, `Map.tiles[${y}][${x}]`);
-        const type = parseTileType(asNumber(parsedTile.type, `Map.tiles[${y}][${x}].type`), `Map.tiles[${y}][${x}].type`);
-        map.setTile(x, y, type);
+        const tileLabel = `Map.tiles[${y}][${x}]`;
+        const type = parseTileType(asNumber(parsedTile.type, `${tileLabel}.type`), `${tileLabel}.type`);
+        const materialId = parseTileMaterialId(parsedTile.materialId, defaultMaterialForTileType(type), `${tileLabel}.materialId`);
+        const visualSeed = parseTileVisualSeed(parsedTile.visualSeed, coordinateVisualSeed(x, y, type), `${tileLabel}.visualSeed`);
+        map.setTile(x, y, type, { materialId, visualSeed });
         map.tiles[y][x].explored = asBoolean(parsedTile.explored, `Map.tiles[${y}][${x}].explored`);
         map.tiles[y][x].visible = false;
       });
@@ -117,23 +148,20 @@ export class GameMap {
     }
   }
 
-  setTile(x: number, y: number, type: TileType): void {
+  setTile(x: number, y: number, type: TileType, options: SetTileOptions = {}): void {
     if (!this.isInBounds(x, y))
       return;
-    const isWall = type === TileType.Wall;
-    this.tiles[y][x] = {
-      blocked: isWall,
-      blocksSight: isWall,
-      explored: this.tiles[y][x].explored,
-      type,
-      visible: false,
-    };
+    const previous = this.tiles[y][x];
+    const preserveVisuals = previous.type === type;
+    this.tiles[y][x] = createTile(type, previous.explored, {
+      materialId: options.materialId ?? (preserveVisuals ? previous.materialId : undefined),
+      visualSeed: options.visualSeed ?? (preserveVisuals ? previous.visualSeed : undefined),
+    });
   }
 
   toJSON(): SavedMapData {
     return {
       height: this.height,
-      tiles: this.tiles.map(row => row.map(tile => ({ explored: tile.explored, type: tile.type }))),
       width: this.width,
       rooms: this.rooms.map(room => ({
         h: room.y2 - room.y1,
@@ -141,6 +169,12 @@ export class GameMap {
         x: room.x1,
         y: room.y1,
       })),
+      tiles: this.tiles.map(row => row.map(tile => ({
+        explored: tile.explored,
+        materialId: tile.materialId,
+        type: tile.type,
+        visualSeed: tile.visualSeed,
+      }))),
     };
   }
 }
@@ -169,6 +203,22 @@ function parseTileType(value: number, label: string): TileType {
   }
 
   throw new Error(`${label} is not a supported tile type.`);
+}
+
+function parseTileMaterialId(value: unknown, fallback: TileMaterialId, label: string): TileMaterialId {
+  if (value === undefined)
+    return fallback;
+  return asString(value, label);
+}
+
+function parseTileVisualSeed(value: unknown, fallback: number, label: string): number {
+  if (value === undefined)
+    return fallback;
+  const visualSeed = asNumber(value, label);
+  if (!Number.isInteger(visualSeed) || visualSeed < 0 || visualSeed > 0xFFFFFFFF) {
+    throw new Error(`${label} must be an integer between 0 and 4294967295.`);
+  }
+  return visualSeed;
 }
 
 function carveRoom(map: GameMap, room: Rect): void {

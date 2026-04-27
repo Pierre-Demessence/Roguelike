@@ -78,6 +78,10 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   order hand-authored exact key → first matching rule → generated chromakey key
   → base key → glyph. Generated chromakey keys are tracked separately so
   tintable base sprites do not hide more specific rules.
+- Terrain tiles store `materialId` and `visualSeed`. Sprite packs can define
+  `terrainMaterials` for chromakey/glyph colors and weighted `terrainVariants`
+  for `floor`, `wall`, and `stairsDown`; variants are selected deterministically
+  from the saved tile seed.
 - Actor chromakey tint sources include materials, races, and classes. Classed
   actors use class color/tint id; classless actors use race color/tint id.
 - Race `canHaveInventory` / `canHaveEquipment` flags default to true. False
