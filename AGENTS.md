@@ -11,6 +11,20 @@ This repo has no shipped clients, no frozen save format
 freely"), no public API to preserve. The engine package (`@pierre/ecs`
 under `packages/ecs/`) is also pre-1.0 with no external consumers.
 
+## Prototype phase: systems first, content second
+
+The game is currently a **prototype**. The priority is to build and validate
+**game systems** (mechanics, progression, AI, UI interactions, etc.) with
+**minimum viable content** that proves each system works. Content values,
+balancing, and feature completeness (additional weapons, races, classes, etc.)
+are explicitly deferred until all core systems are in place. This means:
+
+- Placeholder/stub content is fine if it demonstrates a system works
+- Don't worry about balance numbers or variety yet
+- Missing items, classes, or enemies in content registry don't block system work
+- Breaking or replacing content liberally is encouraged if it serves system validation
+- Once systems are solid, content expansion and balancing can proceed systematically
+
 **Override the conservative defaults from `taming-copilot.instructions.md`
 ("Surgical Code Modification", "Preserve Existing Code", "Minimal
 Necessary Changes", "Integrate, Don't Replace"):**
