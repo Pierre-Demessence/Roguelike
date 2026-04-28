@@ -33,7 +33,7 @@ Two non-negotiable separations:
   (`sprite`, `tint`, `passable`, `movementCost`, triggers, …). One
   sprite with many tints yields many tiles.
 - **Generators emit Roles, not Tiles.** `CellularAutomata` writes
-  `Role.Surface` (tag `'lava'`), not `Tile.Lava`. The theme decides
+  `Role.Surface` (variant `'lava'`), not `Tile.Lava`. The theme decides
   what `Surface` becomes in this biome.
 
 Why this matters: it lets us swap the tileset (1-bit white →
@@ -392,7 +392,7 @@ type Role =
   | 'Wall'             // any wall
   | 'Floor'            // any walkable surface (dry default)
   | 'Surface'          // any non-floor walkable: water, lava, ice, spikes,
-                       //   chasm, fire patch, grass, rubble — all themed via tag
+                       //   chasm, fire patch, grass, rubble — all themed via variant
   | 'Decoration'       // pebbles, bones, mushrooms — purely visual overlay
   | 'Door'
   | 'StairsUp'
@@ -401,10 +401,13 @@ type Role =
 
 interface RoleCell {
   role: Role;
-  tag?: string;        // 'natural' | 'structural' | 'water' | 'lava' | 'ice' | …
+  variant?: string;        // 'natural' | 'structural' | 'water' | 'lava' | 'ice' | …
+  tags?: ReadonlyArray<string>;  // optional metadata for L4 validation
+                                  //   profiles and L5 populator filters.
+                                  //   Distinct from `variant` (binding key).
   decoration?: {       // optional overlay — rendered as a second pass,
     role: 'Decoration'; //   no gameplay effect.
-    tag?: string;
+    variant?: string;
   };
 }
 ```
@@ -418,7 +421,7 @@ second pass.
 
 **`Surface` replaces both `Liquid` and `Hazard`.** The original split
 was semantically muddy (lava is both; chasm is a hazard but not a
-liquid; spikes are a hazard but neither). One role + tag avoids
+liquid; spikes are a hazard but neither). One role + variant avoids
 double-binding the same tile.
 
 `SecretDoor` is also gone — a secret door is just a `Wall` cell whose
@@ -426,8 +429,8 @@ theme binds it to a `secret_door_closed` tile that visually matches the
 wall. The reveal action swaps `tileId` to `oak_door_closed`. Same
 pattern as digging.
 
-The generator emits `(Wall, tag: 'secret_door')` for the cells it wants
-hidden; the theme binds the tag to the look-alike tile:
+The generator emits `(Wall, variant: 'secret_door')` for the cells it wants
+hidden; the theme binds the variant to the look-alike tile:
 
 ```ts
 tileFor: {
@@ -446,11 +449,11 @@ blocksSight=true) with `revealTo: 'oak_door_closed'` — the perception
 action reads that field and swaps the tile. After reveal, the cell is
 a standard door pair governed by `opensTo` / its closed counterpart.
 
-Generators emit `(role, tag?)`. Themes bind tile per `(role, tag)` pair,
-falling back to a `default` for the role. Examples of tag conventions
+Generators emit `(role, variant?)`. Themes bind tile per `(role, variant)` pair,
+falling back to a `default` for the role. Examples of variant conventions
 (by convention, not enforced):
 
-| Role | Common tags |
+| Role | Common variants |
 |---|---|
 | `Wall` | `'structural'` (rooms, vaults), `'natural'` (caves) |
 | `Floor` | `'room'`, `'cave'`, `'corridor'` |
@@ -460,8 +463,9 @@ falling back to a `default` for the role. Examples of tag conventions
 A few principles:
 
 - **No biome leakage.** No `LavaTile`, no `IcePatch`. Themes own that.
-- **Tags are how variants compose.** Want water *and* lava on the same
-  floor? Two `lake` steps with different tags, theme binds both.
+- **Variants are how themes compose multiple surfaces.** Want water *and*
+  lava on the same floor? Two `lake` steps with different variants,
+  theme binds both via the variant-keyed map.
 - **`Decoration` is purely visual.** It's the overlay channel; it can
   never affect gameplay. Anything that *does* something — even a
   stateless damage-on-enter floor — is a base tile or an entity per
@@ -488,9 +492,13 @@ and parameters, and writes `RoleCell`s. It never knows or cares about
 tiles, biomes, or rendering.
 
 ```ts
-interface GenStep<P = unknown> {
+// Original sketch from this doc; the implementation plans rename
+// this to `Generator` and move `params` into the context object
+// (see docs/plans/layer3-role-pipeline.md and the contracts table
+// in docs/plans/map-generation-overview.md):
+interface GenStep<P = unknown> {           // → Generator (L3)
   id: string;
-  apply(map: RoleMap, rng: RNG, params: P): void;
+  apply(map: RoleMap, rng: RNG, params: P): void;  // → run(ctx)
 }
 ```
 
@@ -561,17 +569,17 @@ interface ConfiguredStep {
   weight?: number;                // for variants
 }
 
-// Tile binding: simple, weighted, tagged, or any combination.
+// Tile binding: simple, weighted, variant-keyed, or any combination.
 type TileBinding =
   | TileId                                     // 'lava'
   | WeightedTiles                              // [{ tile: 'a', weight: 70 }, …]
-  | { default: TileId | WeightedTiles;         // tagged map
-      [tag: string]: TileId | WeightedTiles };
+  | { default: TileId | WeightedTiles;         // variant-keyed map
+      [variant: string]: TileId | WeightedTiles };
 
 type WeightedTiles = { tile: TileId; weight: number }[];
 ```
 
-Example of tagged binding (the "water + lava in one biome" case):
+Example of variant-keyed binding (the "water + lava in one biome" case):
 
 ```ts
 tileFor: {
@@ -580,7 +588,7 @@ tileFor: {
     lava:    'lava',
     acid:    'acid',
     chasm:   'chasm',
-    default: 'water',          // when generator emits Surface with no tag
+    default: 'water',          // when generator emits Surface with no variant
   },
   Wall: {
     structural: 'cut_stone_wall',
@@ -593,12 +601,12 @@ tileFor: {
 ### Binding resolution algorithm
 
 ```text
-resolveTile(role, tag, binding):
+resolveTile(role, variant, binding):
   b = binding[role]
   if b is TileId          → return b                       // ungated
   if b is WeightedTiles   → return weightedPick(b)          // ungated, varied
-  if b is TaggedMap:
-    entry = (tag !== undefined ? b[tag] : undefined) ?? b.default
+  if b is VariantMap:
+    entry = (variant !== undefined ? b[variant] : undefined) ?? b.default
     if entry is TileId          → return entry
     if entry is WeightedTiles   → return weightedPick(entry)
   throw 'unbound role'                                     // theme is invalid
@@ -606,7 +614,7 @@ resolveTile(role, tag, binding):
 
 A theme that omits a role used by its pipeline is a load-time error.
 An ungated binding (bare `TileId` or bare `WeightedTiles`) ignores the
-tag and applies uniformly.
+variant and applies uniformly.
 
 `WeightedTiles` is the lever for *visual variation within a role*: a cave
 floor that's 70% `cave_floor_a`, 25% `cave_floor_b`, 5% `cave_floor_mossy`
@@ -653,17 +661,31 @@ as scalable. The runtime interpolates by `localDepth` at instantiation.
 ```ts
 type Scaled<T> = T | { scale: [T, T] };   // [atLocalDepth0, atLocalDepth1]
 
+// IMPORTANT: Layer 4's plan adopts a strictly simpler model than
+// the lerp form above. L4 V0 implements only `ScalableNumber =
+// { base, perDepth?, max?, min? }` for numeric SCALARS. It does
+// NOT support tuple lerping — themes that need a scaled tuple
+// (e.g. `sizeRange: [10,20]` at floor 1, `[40,100]` at floor 5)
+// must decompose into two separate ScalableNumber fields
+// (`sizeMin` + `sizeMax`). The full Scaled<T> lerp form above is
+// documented as a possible future extension; not in V1.
+// See docs/plans/layer4-theme-system.md.
+
 defineTheme({
   id: 'caves',
   pipeline: [
     { step: 'cellular_automata',
-      params: { floorRatio: { scale: [0.45, 0.40] } } },        // tighter caves deeper
+      // L4 V0 form: scalar `floorRatio` tightens with depth.
+      params: { floorRatio: { base: 0.45, perDepth: -0.0125, min: 0.40 } } },
     { step: 'lake',
-      params: { role: 'Surface', tag: 'lava',
-                count:     { scale: [0, 3] },                   // no lava on floor 1, 3 on floor 5
-                sizeRange: { scale: [[10, 20], [40, 100]] } } },
+      params: { role: 'Surface', variant: 'lava',
+                count:    { base: 0, perDepth: 0.75, max: 3 },     // 0→3 over 4 floors
+                // sizeRange tuple decomposed into two scalars per
+                // the L4 contract; tuple lerping is a future ext.
+                sizeMin:  { base: 10, perDepth: 7.5,  max: 40 },
+                sizeMax:  { base: 20, perDepth: 20,   max: 100 } } },
     { step: 'connectors',
-      params: { extraLoopChance: { scale: [0.10, 0.20] } } },
+      params: { extraLoopChance: { base: 0.10, perDepth: 0.025, max: 0.20 } } },
   ],
   tileFor: { /* … */ },
 });
@@ -757,7 +779,7 @@ defineTheme({
     { step: 'cellular_automata',
       params: { floorRatio: 0.45, smoothings: 4, minRegionSize: 80 } },
     { step: 'lake',
-      params: { role: 'Surface', tag: 'lava',
+      params: { role: 'Surface', variant: 'lava',
                 sizeRange: [40, 120], count: [1, 3] } },
     { step: 'connectors',
       params: { ensureConnected: true, extraLoopChance: 0.18 } },
@@ -831,9 +853,9 @@ A hot-springs cave with both water and lava pools:
 ```ts
 pipeline: [
   { step: 'cellular_automata', params: { floorRatio: 0.46 } },
-  { step: 'lake', params: { role: 'Surface', tag: 'water',
+  { step: 'lake', params: { role: 'Surface', variant: 'water',
                             count: { scale: [1, 3] }, sizeRange: [30, 60] } },
-  { step: 'lake', params: { role: 'Surface', tag: 'lava',
+  { step: 'lake', params: { role: 'Surface', variant: 'lava',
                             count: { scale: [0, 2] }, sizeRange: [15, 30] } },
   /* … */
 ],
@@ -891,29 +913,38 @@ change — then later additions of `lake`, `cellular_automata`,
 
 ## Build order
 
-The order matters because each layer unlocks tangible gameplay:
+The order matters because each layer unlocks tangible gameplay.
 
-1. **Layer 2 first — Tile registry.** Convert `TileType` enum into a
+> **Note**: this section reflects the ordering at the time of writing.
+> The implementation plan in
+> [docs/plans/map-generation-overview.md](../../plans/map-generation-overview.md)
+> introduces a Layer 1 (sprite pack autotile + transforms) ahead of
+> Layer 2; L1 is renderer-only and has no inter-layer dependencies, so
+> it slots first. The numbered order below is otherwise correct.
+
+1. **Layer 1 (added during planning) — Sprite pack autotile +
+   transforms.** Renderer-only; no dependency on other layers.
+2. **Layer 2 — Tile registry.** Convert `TileType` enum into a
    registry. Doesn't change generation at all; just lets us add water /
    lava / chasm / doors as tiles tomorrow with the existing generator
    emitting them via a hardcoded "default" theme.
-2. **Layer 3 — Role-based pipeline.** Refactor the current
+3. **Layer 3 — Role-based pipeline.** Refactor the current
    `generateDungeon` into one `GenStep` (`rooms_corridors`) that emits
    roles. Add a trivial "default dungeon" theme (the Stone Dungeon
    example above) that binds those roles to existing tiles. Behaviour
    identical to today; architecture ready. **This is the validation
    moment for the role taxonomy** — if `rooms_corridors` can't
-   express what it needs in `(Role, tag)` cleanly, the role list is
+   express what it needs in `(Role, variant)` cleanly, the role list is
    wrong and now is the cheap time to fix it.
-3. **Layer 4 — Theme system.** Move the default theme into the registry.
+4. **Layer 4 — Theme system.** Move the default theme into the registry.
    Add a second theme to prove the abstraction (even if it just retints
    floors).
-4. **Then** start adding new generators (CA, rooms-and-mazes, lakes,
+5. **Then** start adding new generators (CA, rooms-and-mazes, lakes,
    prefabs) — each one slots into existing themes' pipelines.
-5. **Layer 5** — populators evolve in parallel from the existing entity
+6. **Layer 5** — populators evolve in parallel from the existing entity
    spawn system.
 
-Layers 1 and 5 already partially exist; the heavy lift is 2–4.
+The heavy lift is 2–4.
 
 ## Resolved decisions
 
@@ -940,11 +971,11 @@ Layers 1 and 5 already partially exist; the heavy lift is 2–4.
   chasm uses `passable: false` + `onAttemptEnter`. Capability flags
   (`'swimRequired'`, etc.) and per-agent capability checks are
   deferred to V2.
-- **Sprite-tag interaction with tints.** Tiles always reference an exact
+- **Sprite-variant interaction with tints.** Tiles always reference an exact
   sprite (or sprite-set) id; they never go through the `spriteRules`
-  tag resolver. Items continue to use tag rules. Today's resolver
+  variant resolver. Items continue to use variant rules. Today's resolver
   already short-circuits on exact id, so this codifies current
-  behaviour and forbids future attempts to add tile-level tag rules.
+  behaviour and forbids future attempts to add tile-level variant rules.
 - **Save format.** Pre-1.0 — break it. `Tile` becomes `{ tileId,
   visible, explored, visualSeed }`. Bump `SAVE_VERSION` when shipped;
   no migration written.
@@ -998,7 +1029,7 @@ Layers 1 and 5 already partially exist; the heavy lift is 2–4.
 - **FOV / `ambient.lightLevel` semantics.** Does the field affect FOV
   radius (gameplay) or only the renderer (post-process tint)? Pick one
   before themes start using it.
-- **Tag namespacing.** Tags are currently free strings. Risk of typos
+- **Variant namespacing.** Tags are currently free strings. Risk of typos
   silently falling back to `default`. Probably fine pre-1.0; add a
   `Theme.declaredTags` validation pass if it bites.
 - **Sprite-pack failure modes.** Theme binds a tile whose sprite is

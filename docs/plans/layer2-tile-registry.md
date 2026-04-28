@@ -304,6 +304,11 @@ Files identified by full audit (`grep -r 'TileType\.' src/`):
       `terrain-visuals.ts`, `tiles.ts`) — read `tint` / `darkTint`
       from the tile def via `getTileDef` instead of looking up the
       material palette.
+- [ ] `src/rendering/base-renderer.ts` — replace
+      `TILE_GLYPHS: Record<TileType, string>` with a lookup via
+      `getTileDef(tile.tileId).glyph`. The `TILE_GLYPHS` constant
+      can be deleted once both consumers (`ascii-renderer.ts`,
+      `tile-renderer.ts`) read from the tile def.
 - [ ] **Do not touch** `src/components/renderable.ts`. Its
       `materialId` field is for entity items (e.g. "iron dagger")
       and unrelated to terrain materials.
@@ -326,6 +331,13 @@ TS errors after Phase 2's deletions.
 - [ ] Verify load failure: stash a pre-bump save fixture, attempt
       load, expect a save-version error. (Or document this as
       manual-only verification per pre-1.0 policy.)
+- [ ] **Add `worldSeed: number` to the saved game-state shape.**
+      Coordinated with Layer 3's seed-origin plan: new games
+      allocate it at character creation, loaded games read it,
+      and L3's `runPipeline` derives per-floor seeds from it.
+      Reject saves missing the field per AGENTS.md (pre-bump
+      saves break freely). See
+      [layer3-role-pipeline.md § Seed origin & persistence](layer3-role-pipeline.md).
 - [ ] No migration code is added per `AGENTS.md` and the explicit
       comment in `src/persistence/migrations.ts`.
 

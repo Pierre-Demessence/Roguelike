@@ -6,7 +6,7 @@ described in
 [map-generation-architecture.md](../gamedesign/research/map-generation-architecture.md)
 Layer 4.
 
-After this plan the engine supports: weighted tile bindings, tag-gated
+After this plan the engine supports: weighted tile bindings, variant-gated
 bindings (`Surface: water/lava/acid/chasm`), depth-scaled generator
 params, validation profiles (reachability + density + shape
 constraints), an ambient-style block, and a theme registry that lets
@@ -29,12 +29,12 @@ schema) so the rest of the codebase doesn't churn.
 Replace the minimal Layer 3 `Theme` interface with the full shape:
 `{ id, displayName, pipeline, tileFor, validation?, monsters, loot,
 prefabs?, ambient? }`. Implement the binding resolution algorithm
-(simple / weighted / tagged forms), depth-scaled params for
+(simple / weighted / variant-keyed forms), depth-scaled params for
 configured steps, validation profile checks (the `connectors` step
 becomes a thin wrapper around the validation runner), and a small
 theme registry. Ship two themes to prove the abstraction:
 `stone-dungeon` (re-skin of V0) and `volcanic` (rooms with a lake of
-lava and chasms; uses Surface tag binding).
+lava and chasms; uses Surface variant binding).
 
 ## Requirements (EARS)
 
@@ -46,13 +46,17 @@ lava and chasms; uses Surface tag binding).
   passing them to the generator.
 - WHEN `applyTheme` resolves a `RoleCell` to a tile id, THE SYSTEM
   SHALL select using the binding form: `TileId` returned directly,
-  `WeightedTiles` weighted-picked by the cell's `visualSeed`, tagged
-  maps gated by `RoleCell.surface` / `decoration` / `tags`.
-- WHEN a tagged binding lookup misses (no entry for the given tag),
+  `WeightedTiles` weighted-picked by the cell's `visualSeed`, variant-keyed
+  maps gated by `RoleCell.variant`.
+- WHEN a `RoleCell` has a `decoration` overlay, THE SYSTEM SHALL
+  resolve it as a second tile id against the `Decoration` binding
+  using `decoration.variant`, leaving the base-tile resolution
+  unchanged.
+- WHEN a variant-keyed binding lookup misses (no entry for the given variant),
   THE SYSTEM SHALL fall back to the binding's `default` entry.
-- WHEN a tagged binding has neither a matching tag nor a `default`,
+- WHEN a variant-keyed binding has neither a matching variant nor a `default`,
   THE SYSTEM SHALL fail at generation time with a clear error
-  identifying the role, tag, and theme.
+  identifying the role, variant, and theme.
 - WHEN a generated map fails the theme's `ValidationProfile` checks
   (connectivity / stairs reachability / density bounds / shape
   constraints), THE SYSTEM SHALL signal "regenerate" up to a fixed
@@ -87,7 +91,7 @@ lava and chasms; uses Surface tag binding).
 In scope:
 
 - New `Theme` shape per the architecture doc (full version).
-- New `TileBinding` resolution: simple, weighted, tagged.
+- New `TileBinding` resolution: simple, weighted, variant-keyed.
 - New `ScalableParams` and depth evaluation
   (`number | { base: number, perDepth: number, max?: number }`).
 - New `ValidationProfile` runner — reusable across themes.
@@ -97,14 +101,14 @@ In scope:
 - Two shipped themes:
   - `stone-dungeon` — preserves Layer 3 V0 behaviour with the new
     shape (single weighted binding, default validation).
-  - `volcanic` — uses tagged Surface binding (lava + chasm), tagged
+  - `volcanic` — uses variant-keyed Surface binding (lava + chasm), variant-keyed
     Wall binding (structural vs natural), depth-scaled lake size,
     custom validation (`blockedBy: ['lava']`).
 - Wiring: the orchestrator entrypoint takes a `themeId` (and depth)
   and resolves the theme + builds the pipeline + runs validation +
   applies binding all in one place.
-- Tests: binding resolution (each of 3 forms + tagged-default
-  fallback + tagged-error), depth scaling math, validation profile
+- Tests: binding resolution (each of 3 forms + variant-keyed-default
+  fallback + variant-keyed-error), depth scaling math, validation profile
   pass/fail per check, two-theme round-trip, regeneration retry on
   validation failure.
 
@@ -164,7 +168,7 @@ export type TileBinding =
   | WeightedTiles
   | {
       default: TileId | WeightedTiles;
-      [tag: string]: TileId | WeightedTiles;
+      [variant: string]: TileId | WeightedTiles;
     };
 
 export interface ValidationProfile {
@@ -345,14 +349,18 @@ export function buildGenerator(
       `src/map/generation/binding.ts` module:
   - Simple `TileId` → return.
   - `WeightedTiles` → pick by `cell.visualSeed`-seeded `rng`.
-  - Tagged map → look up `cell.surface || cell.decoration || tags[0]`;
-    fall through to `default`; if no `default`, return `{ error }`.
+  - Variant-keyed map → look up `binding[cell.variant]`; fall through to
+    `default`; if no `default`, return `{ error }`.
+  - Decoration overlay: if `cell.decoration` is present, the
+    renderer composites a second tile resolved against the
+    `Decoration` binding using `cell.decoration.variant` (same lookup
+    rules). The overlay does not affect the base-tile resolution.
 - [ ] Wire `applyTheme` in `theme.ts` to call `resolveTile` for
       every cell. On any cell error, propagate.
-- [ ] Tests: each binding form happy-path, tagged-default fallback,
-      tagged-no-default error, weighted distribution
-      (statistical check across N seeds is fine, doesn't need to
-      be exact).
+- [ ] Tests: each binding form happy-path, variant-keyed-default fallback,
+      variant-keyed-no-default error, decoration overlay resolution,
+      weighted distribution (statistical check across N seeds is
+      fine, doesn't need to be exact).
 
 ### Phase 3 — Depth scaling
 
@@ -377,7 +385,7 @@ export function buildGenerator(
     Simple V1 implementation (no rooms, no extras). Documented
     as upgradeable.
   - `lake`: floods a region of cells with `Surface` role + the
-    `surface` tag from params, using a flood-fill from a seeded
+    `surface` variant from params, using a flood-fill from a seeded
     starting point until `sizeRatio * floor count` is reached.
 - [ ] Tests for both generators: produce the expected role
       distribution for fixed seeds (cellular_automata: floor-cell
@@ -596,7 +604,7 @@ Docs:
 
 | Risk | Mitigation |
 |---|---|
-| Tagged binding error path swallows generator bugs | `applyTheme` failure includes role, tag, and theme id; orchestrator surfaces it without retry. Validation retries are only triggered by `validateGrid` failures, not by binding errors. |
+| Variant-keyed binding error path swallows generator bugs | `applyTheme` failure includes role, variant, and theme id; orchestrator surfaces it without retry. Validation retries are only triggered by `validateGrid` failures, not by binding errors. |
 | Depth scaling math drifts from architecture-doc spec | One central `evaluateScalable` function with table-driven tests covering each clamp combination. |
 | `cellular_automata` / `lake` V0 stubs produce ugly maps that fail validation often | Tune defaults so the volcanic theme passes validation in ≥90% of seeds (measured by running 100 seeds in test). If retry budget is regularly exhausted, the stubs need rework before merge. |
 | Validation runner perf on large maps | V1 maps are 80×60 = 4800 cells (`MAP_WIDTH` / `MAP_HEIGHT` in `src/config/constants.ts`). BFS / connected-components are linear; not a concern. |
@@ -607,7 +615,7 @@ Docs:
 ## Definition of done
 
 - `Theme` shape matches the architecture doc V1 spec.
-- Binding resolution handles simple, weighted, and tagged forms
+- Binding resolution handles simple, weighted, and variant-keyed forms
   correctly, including default fallback and no-default error.
 - Depth scaling evaluates via `ScalableNumber` with clamp
   semantics.

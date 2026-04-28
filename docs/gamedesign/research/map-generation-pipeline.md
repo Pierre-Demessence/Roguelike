@@ -59,7 +59,7 @@ declared, not inferred.
 
 **overlay** (`writeMode: 'overlay'`, `readBase: Role[]`):
 
-- Writes `(role, tag?)` only where the existing cell's role is in
+- Writes `(role, variant?)` only where the existing cell's role is in
   `readBase`.
 - The base role is replaced, not preserved (we collapsed to one role
   per cell — see architecture doc Layer 3). Theme binding handles the
@@ -193,7 +193,7 @@ lands on top of stairs. Or two lake steps generate overlapping pools.
 Collision avoidance is **the step's responsibility**, not the runner's.
 The runner only enforces contract honesty.
 
-### C. Tag conflicts
+### C. Variant conflicts
 
 Step A writes `(Surface, 'water')`. Step B writes `(Surface, 'lava')`
 into the same cell. Now we have lava, not water — and probably not
@@ -251,10 +251,10 @@ Wraps the existing `generateDungeon` from `src/map/game-map.ts`.
 Generates rectangular rooms and 1-wide corridors connecting them. Used
 by the Stone Dungeon theme for backward-compatible behaviour. The
 "validation moment" for the role taxonomy — if this can't express its
-output cleanly in `(Role, tag)`, the role list is wrong.
+output cleanly in `(Role, variant)`, the role list is wrong.
 
 Params: `roomCount`, `roomMinSize`, `roomMaxSize`, `corridorWidth`.
-Tags emitted: `Floor: 'room' | 'corridor'`, `Wall: 'structural'`.
+Variant emitted: `Floor: 'room' | 'corridor'`, `Wall: 'structural'`.
 
 ### `cellular_automata`
 
@@ -274,7 +274,7 @@ are filled in as wall).
 
 Params: `floorRatio` (initial), `smoothings`, `minRegionSize`,
 `birthLimit`, `deathLimit`.
-Tags emitted: `Floor: 'cave'`, `Wall: 'natural'`.
+Variant emitted: `Floor: 'cave'`, `Wall: 'natural'`.
 
 ### `bsp_partition`
 
@@ -293,7 +293,7 @@ for crypts, dungeons with regular geometry.
 
 Params: `minLeafSize`, `maxLeafSize`, `roomPaddingMin`,
 `splitRatioRange`.
-Tags emitted: `Floor: 'room' | 'corridor'`, `Wall: 'structural'`.
+Variant emitted: `Floor: 'room' | 'corridor'`, `Wall: 'structural'`.
 
 ### `drunkard_walk`
 
@@ -313,7 +313,7 @@ Connectivity is guaranteed by construction — the walker is one
 contiguous path.
 
 Params: `walkers`, `stepsPerWalker`, `branchChance`, `momentum` (0..1).
-Tags emitted: `Floor: 'tunnel'`.
+Variant emitted: `Floor: 'tunnel'`.
 
 ### `lake`
 
@@ -328,12 +328,12 @@ contract: {
 
 Stamps blob-shaped regions of `Surface` tiles onto existing `Floor`
 cells. The blob shape is itself usually a cellular-automata variant
-(seed point + N grow steps). Configurable count and size. Tag is
+(seed point + N grow steps). Configurable count and size. Variant is
 provided in params and propagates to every cell.
 
-Params: `role` (must be `'Surface'` for V1), `tag` (`'water'`, `'lava'`,
+Params: `role` (must be `'Surface'` for V1), `variant` (`'water'`, `'lava'`,
 …), `count`, `sizeRange` (cells per blob).
-Tags emitted: whatever `params.tag` declares.
+Variant emitted: whatever `params.variant` declares.
 
 ### `connectors`
 
@@ -353,7 +353,7 @@ adds redundant connections to break dead-end-ness.
 
 Params: `ensureConnected`, `extraLoopChance`, `pathStyle` (`'a-star'`
 | `'direct'`).
-Tags emitted: `Floor: 'corridor'`.
+Variant emitted: `Floor: 'corridor'`.
 
 ### `prefab_stamp`
 
@@ -375,7 +375,7 @@ mask.
 Params: `pool` (prefab ids), `maxCount`, `placement` (`'random_floor'`
 | `'corner'` | `'center'`), `noStompRoles`, `failureMode` (`'skip'` |
 `'retry'` | `'fail'`).
-Tags emitted: whatever the prefab specifies.
+Variant emitted: whatever the prefab specifies.
 
 ### `place_stairs`
 
@@ -396,7 +396,7 @@ footprint, but `paint-fresh` describes the intent better).
 
 Params: `role` (`'StairsDown'` or `'StairsUp'`), `count`,
 `minDistanceFromStart`, `placement` (`'random'` | `'farthest'`).
-Tags emitted: none (stairs roles aren't tagged).
+Variant emitted: none (stairs roles don't have a variant).
 
 ### `decorate_scatter`
 
@@ -414,8 +414,8 @@ the base role. Visual-only by definition; gameplay never reads the
 decoration channel.
 
 Params: `density`, `on` (`'Floor'` | `'Wall'` | `'both'`),
-`tag` (forwarded to theme binding).
-Tags emitted: whatever `params.tag` declares.
+`variant` (forwarded to theme binding).
+Variant emitted: whatever `params.variant` declares.
 
 ### `corridor_widen` (post-process)
 
@@ -433,7 +433,7 @@ that want roomier passages without changing the base generator. Runs
 late, after connectors.
 
 Params: `targetWidth`, `chance` (per-corridor probability).
-Tags emitted: `Floor: 'corridor'`.
+Variant emitted: `Floor: 'corridor'`.
 
 ## Worked stacking examples
 
@@ -479,7 +479,7 @@ swallows current behaviour without regression.
 Two `lake` steps with different tags produce a biome with both water
 and lava without any new generator code. The theme binds
 `Surface: { water: 'water', lava: 'lava' }`. Step 3 may overwrite some
-cells from step 2 (last-write tag conflict — see "Tag conflicts" above);
+cells from step 2 (last-write variant conflict — see "Variant conflicts" above);
 that's intentional, lava beats water visually.
 
 ### Maze (BSP + drunkard hybrid)

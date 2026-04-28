@@ -149,9 +149,19 @@ export type Role =
 
 export interface RoleCell {
   role: Role;
-  surface?: string;     // 'water' | 'lava' | 'ice' | …  (only when role === 'Surface')
-  decoration?: string;  // 'rubble' | 'mushroom' | …      (overlay channel)
-  tags?: string[];      // optional metadata for theme/validation
+  /** Primary discriminator for tile binding, role-relative. Examples:
+   *  - role=Surface: 'water' | 'lava' | 'ice' | 'chasm' | …
+   *  - role=Floor:   'natural' | 'structural'
+   *  - role=Wall:    'natural' | 'structural' | 'secret_door' (look-alike) */
+  variant?: string;
+  /** Free-form metadata for L4 validation profiles and L5 populator
+   *  filters (e.g. 'shrine', 'corridor'). Distinct from `variant`, which
+   *  drives tile binding. */
+  tags?: ReadonlyArray<string>;
+  /** Optional decoration overlay rendered as a separate pass on top
+   *  of the base tile. Does not replace the cell's role — pathfinding
+   *  and base-tile binding still use the outer `role` / `variant`. */
+  decoration?: { role: 'Decoration'; variant?: string };
 }
 
 export type RoleGrid = RoleCell[][];   // [y][x]
@@ -304,6 +314,89 @@ propagates it. The caller in `game-map.ts` retries with derived
 seeds (`seed + attempt`) up to a fixed budget (default 8) before
 surfacing the failure. `runPipeline` itself stays pure and never
 retries internally.
+
+### Seed origin & persistence
+
+`runPipeline(seed)` and `runTheme(seed)` (Layer 4) are deterministic
+*given* a seed — but no plan in this set prescribed where the seed
+comes from in production. This section closes that gap.
+
+**Source of truth.** The current `generateDungeon` uses
+`Math.random()` directly and is non-deterministic. This plan
+replaces that with a single `worldSeed: number` carried in save
+data. New games allocate `worldSeed = (Date.now() ^
+Math.floor(Math.random() * 0x7fffffff)) >>> 0`. Loaded games read
+`worldSeed` from the save file. The seed is never re-derived after
+character creation.
+
+**Per-floor seed derivation.** The seed passed into `runPipeline`
+for floor `d` is derived from the world seed and the depth so that
+revisiting a floor (in a future re-entry mechanic) regenerates
+identically:
+
+```ts
+floorSeed(worldSeed, depth) =
+  hash32(worldSeed, depth);   // any decent 32-bit mixer; e.g.
+                               // PCG advance on (worldSeed, depth)
+```
+
+The mixer must be referentially stable across releases (locked by
+a snapshot test at L3 merge). Caller-side retry within `game-map.ts`
+uses `seed + attempt` per the EARS req above; that derivation
+stacks on top of `floorSeed`.
+
+**Save format coordination with L2.** Layer 2's `SAVE_VERSION 0 → 1`
+bump folds in the `worldSeed` field (along with its tile-id
+migration). Pre-bump saves are rejected per AGENTS.md. The L2 plan
+gains one task in its Phase 5: add `worldSeed: number` to the saved
+game-state shape; reject saves missing it.
+
+**What this unlocks.**
+
+- Layer-boundary snapshot tests now cover production runs, not
+  just CI: a (`worldSeed`, `depth`) pair locks the entire chain
+  L3→L4→L5.
+- Re-entering a previously-visited floor regenerates the same
+  layout (foundation for any future "town hub" / "stairs back up"
+  mechanic; not used in V1).
+- A "Seed" UI on character creation (set `worldSeed` from a user
+  string) becomes a one-line addition; deferred from V1 but
+  costless to keep the door open.
+
+**What this does *not* do.** Entity ids, ECS turn order, AI
+decisions, and player input are *not* covered by `worldSeed`.
+Those continue to use whatever non-determinism is already in
+place. Determinism is scoped to map *generation* only.
+
+### `GameMap.rooms[]` transition window
+
+Current `GameMap` carries a `rooms: Room[]` array populated by
+`generateDungeon`. Consumers include `game.ts` (player spawn,
+populator iteration, level transition), `save-load.ts`
+(serialisation), and tests. After L3, `runPipeline` returns
+`{ tiles, spawn, stairs }` with no rooms array — and themes like
+`cellular_automata` (added in L4) have no rooms at all.
+
+**Decision**: `GameMap.rooms` becomes optional and theme-conditional.
+
+- The L3 stand-in `rooms_corridors` generator continues to populate
+  `rooms[]` as a side channel (the orchestrator carries it through
+  on `PipelineResult` as an optional field, alongside the role
+  grid). This keeps `stone-dungeon-v0` byte-equal to current
+  output and avoids touching `save-load.ts` consumers in L3.
+- Themes whose generators don't produce rooms (cellular automata,
+  drunkard's walk, …) leave `rooms` empty. L5 populators must
+  not assume `rooms.length > 0`; the existing per-room iteration
+  in `populateRoom` becomes a fallback used only when rooms exist.
+- The save format keeps `rooms?: Room[]` (optional) through V1.
+  Removing it entirely is deferred until all consumers have been
+  migrated to spawn/stairs + tile-flag iteration; that migration
+  is out of scope for this five-plan set.
+
+Concretely: L3 ships `PipelineResult` as
+`{ tiles: RoleGrid, spawn: Vec2, stairs: Vec2, rooms?: Room[] }`,
+and `RunThemeResult` (L4) and the L5 placement context inherit the
+same optional field.
 
 ### Connectors lifecycle
 

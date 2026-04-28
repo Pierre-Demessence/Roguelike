@@ -4,7 +4,9 @@ Index, dependency graph, merge order, and cross-cutting risks for the
 five layer plans that migrate map generation from the current
 single-function `generateDungeon` to the role-based pipeline +
 theme + populator architecture documented in
-[map-generation-architecture.md](../gamedesign/research/map-generation-architecture.md).
+[map-generation-architecture.md](../gamedesign/research/map-generation-architecture.md)
+and the composition / step-contract conventions in
+[map-generation-pipeline.md](../gamedesign/research/map-generation-pipeline.md).
 
 ## The five plans
 
@@ -16,9 +18,11 @@ theme + populator architecture documented in
 | 4 | [layer4-theme-system.md](layer4-theme-system.md) | Full `Theme` shape (bindings / scaling / validation / regen retry); ship `volcanic` |
 | 5 | [layer5-population.md](layer5-population.md) | Wire `theme.monsters` / `theme.loot` / `theme.prefabs` via `Populator` registry |
 
-Each plan is independently reviewed and lint-clean. Each is a
-multi-phase implementation roadmap with EARS requirements, types,
-risk table, and validation steps.
+Each plan is documentation-lint-clean (markdownlint passes) and has
+been through two peer-review passes. None are implemented yet —
+"clean" here is an editorial claim, not a code-quality claim. Each
+is a multi-phase implementation roadmap with EARS requirements,
+types, risk table, and validation steps.
 
 ## Dependency graph
 
@@ -92,10 +96,13 @@ Each is anchored in a specific plan but consumed by later ones.
 
 | Contract | Owner | Consumers |
 | --- | --- | --- |
+| Module root: `src/map/generation/` | L3 | L4, L5 (all generation code lives here, including `population/` subfolder) |
+| `RoleCell` shape: `{ role, variant?, tags?, decoration? }` | L3 | L4 (tile binding keys off `cell.variant`; decoration overlay rendered as a second pass), L5 (populator filters may key off `cell.tags`) |
 | `TileId`, `TileDef.passable` | L2 | L3 (theme tile output), L4 (validator BFS) |
 | `Role`, `RoleCell`, `RoleGrid` | L3 | L4 (binding resolution), L5 (placement context) |
-| `Generator`, `GeneratorContext`, `GeneratorContract` | L3 | L4 (extends pipeline with `cellular_automata` / `lake`) |
+| `Generator`, `GeneratorContext`, `GeneratorContract` (renamed from architecture doc's `GenStep`; `params` moved into `ctx`) | L3 | L4 (extends pipeline with `cellular_automata` / `lake`) |
 | Seeded PCG RNG forked from `seed` | L3 | L4 (regen retry derives sub-seeds), L5 (population RNG forked from same seed) |
+| `worldSeed: number` in save data; per-floor seed `floorSeed(worldSeed, depth)` | L3 (origin & derivation) | L2 (carries it in save format), L4 (passes through), L5 (uses it for population RNG) |
 | `Theme` shape (full) | L4 | L5 (reads `monsters` / `loot` / `prefabs`) |
 | `ValidationProfile` + `validateGrid` | L4 | none (internal to runTheme) |
 | `runTheme` entrypoint + return type | L4 | `game-map.ts` (replaces `generateDungeon` body) |
@@ -122,7 +129,27 @@ locks role-grid output. L4's snapshot locks tile-grid output for
 snapshot locks entity placement for `(seed, depth)`. Drift is
 caught at the layer boundary that introduced it.
 
-### 2. Save format compatibility
+**Pre-condition:** snapshot tests are only meaningful if seeds are
+deterministic in production, not just in CI. See risk #2 below.
+
+### 2. Seed origin & persistence
+
+**Risk:** Layer-boundary snapshot tests use injected seeds and
+pass in CI, but production gameplay calls `generateDungeon` with
+no seed (current code uses `Math.random()` directly). If `runTheme`
+is wired into `game-map.ts` without a seed source, "deterministic"
+generation is hollow: re-loading a save regenerates a different
+floor, and bug reports become unreproducible.
+
+**Mitigation:** L3's "Seed origin & persistence" section
+prescribes a `worldSeed: number` carried in save data, allocated
+at character creation and never re-derived. Per-floor seeds are
+deterministic mixers `floorSeed(worldSeed, depth)`. L2 carries
+`worldSeed` in the same `SAVE_VERSION 0 → 1` bump as the tile-id
+migration. Without this contract, L3+ snapshot tests do not cover
+production runs.
+
+### 3. Save format compatibility
 
 **Risk:** L2 changes the saved tile shape (`TileType` enum →
 `TileId` string). L3/L4/L5 do not require save bumps but L2 does.
@@ -132,7 +159,7 @@ the migration. L3/L4/L5 do not touch save schemas. Per AGENTS.md,
 saves can break freely pre-1.0; the migration is a courtesy, not a
 contract.
 
-### 3. Connectors lifecycle (L3 → L4 deletion)
+### 4. Connectors lifecycle (L3 → L4 deletion)
 
 **Risk:** L3 introduces `ConnectorsGenerator` as a temporary V0
 stand-in. L4 deletes it. If L3 is merged but L4 is delayed,
@@ -143,7 +170,7 @@ L4 Phase 5 explicitly owns the deletion. Even if L4 stalls, the
 temporary step is a no-op-on-success and only matters in failure
 paths (where it's strictly better than nothing).
 
-### 4. minDepth migration (L5 behavioural diff)
+### 5. minDepth migration (L5 behavioural diff)
 
 **Risk:** L5's per-entry `MonsterEntry.minDepth` replaces the
 global `poolForFloor` race gate. If the migration recipe in L5
@@ -155,7 +182,7 @@ from current main and nobody notices until balance feels off.
 output) at depths 1, 3, 5, 7, 10 *before* `populateEnemies` is
 deleted. Snapshot test failure blocks the deletion.
 
-### 5. Volcanic theme reliability (L4 regen retry exhaustion)
+### 6. Volcanic theme reliability (L4 regen retry exhaustion)
 
 **Risk:** L4's `volcanic` theme combines cellular automata, a lava
 lake, and chasms with a strict `ValidationProfile`. If too many
@@ -168,7 +195,14 @@ fails, the fallback is to ship `stone-dungeon` only and defer
 `volcanic` to a follow-up plan with a tuned generator (e.g.
 carve-back `connectors`).
 
-### 6. Renderer integration overlap (L1 ↔ L2)
+**Implication:** L4 may ship without proving the variant-keyed-binding
+system (`Surface`: `{ default, lava, chasm, water, ice, … }`)
+end-to-end, since `stone-dungeon` only exercises Wall/Floor/
+StairsDown bindings. If `volcanic` is deferred, the second theme
+shipped (whoever owns the follow-up plan) carries the proof
+burden for variant-keyed bindings.
+
+### 7. Renderer integration overlap (L1 ↔ L2)
 
 **Risk:** L1 ships sprite transforms and autotile rules. L2 ships
 new tiles (water, lava, chasm) that *use* those features. If L2
@@ -180,6 +214,39 @@ don't exist yet.
 visually fine without autotile (just less pretty); L1's transforms
 are a no-op for tiles that don't reference them. Neither layer
 breaks if the other is delayed.
+
+## Rollout caveats
+
+These are not risks per se, but properties of the rollout strategy
+that future implementers should be aware of:
+
+- **Role taxonomy validation is spread across L3 → L5.** L3
+  declares all 8 roles (`Wall`, `Floor`, `Surface`, `Decoration`,
+  `Door`, `StairsUp`, `StairsDown`, `Vault`) but `stone-dungeon-v0`
+  only exercises Wall/Floor/StairsDown. `Surface` and `Vault`
+  validation lands with L4's `volcanic` (gated on calibration —
+  see risk #6). `Door`, `StairsUp`, and `Decoration` are not
+  exercised end-to-end by any plan in this set; they are typed
+  but unproven until follow-up content lands.
+- **L2's deferred-wiring fields stay dead through L5.** L2 defines
+  `onAttemptEnter`, `onEnter`, `onTurn`, `opensTo`, `revealTo`,
+  `digTo` on `TileDef` but explicitly defers wiring them. The
+  fields remain shape-only across L3, L4, and L5 — no consumer in
+  this five-plan set reads or writes them. Wiring is a separate
+  follow-up plan. Defining the shape early is intentional (avoids
+  save-format churn later) but means dead code sits on `TileDef`
+  until that follow-up lands.
+- **L4 was not split into binding-only + validation-only sub-plans.**
+  Splitting was considered (would isolate `volcanic` calibration
+  risk from the binding work) and declined: validation reads
+  `TileDef.passable` from already-resolved tiles, so binding and
+  validation are tightly coupled. The split would create a
+  binding-only L4a that can't be tested end-to-end without
+  validation, doubling the snapshot-test surface for no isolation
+  win. Volcanic calibration risk is instead managed by the
+  fallback in risk #6 (defer `volcanic`, ship `stone-dungeon`
+  only) which acts at theme-registration time, not at layer-merge
+  time.
 
 ## Out-of-scope (across all five plans)
 
@@ -193,8 +260,8 @@ them here so they don't get rediscovered as gaps:
 - **Wandering / respawn populators** — L5 V1 is a one-shot pass.
 - **Theme-conditional loot weights** — L5 reuses the global
   material generator unchanged.
-- **Per-tag spawn density** — Spawn placement filters by role+tag,
-  but density is per-table-entry, not per-tag.
+- **Per-variant spawn density** — Spawn placement filters by role+variant,
+  but density is per-table-entry, not per-variant.
 - **Carve-back `connectors`** — V1 verifies-only; carve-back is
   documented as a future generator.
 - **Multi-region maps** — One level per `runTheme` call.

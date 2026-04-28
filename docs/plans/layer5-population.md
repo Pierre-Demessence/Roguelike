@@ -31,7 +31,7 @@ declared but unwired.
   bin-packer's `pool` / `enemyBudget` inputs and calls it once per
   floor.
 - A **placement context** that exposes role-aware queries to
-  populators: `roleCellsOf(role)`, `tagCellsOf(role, tag)`,
+  populators: `roleCellsOf(role)`, `variantCellsOf(role, variant)`,
   `randomFloorTile(rng)`, `randomTileMatching(predicate, rng)`,
   `isOccupied(x, y)`, `markOccupied(x, y)`. This replaces the
   current room-centric helpers.
@@ -75,9 +75,9 @@ declared but unwired.
   bin-packer with `subBudgets(Dthis).enemy`, and place each pick
   on a tile satisfying the table's `placement` predicate.
 
-- WHEN a `MonsterTable` entry declares `placement: { role, tag? }`,
+- WHEN a `MonsterTable` entry declares `placement: { role, variant? }`,
   THE SYSTEM SHALL only consider role cells matching that role
-  (and tag, if specified) as candidate spawn positions.
+  (and variant, if specified) as candidate spawn positions.
 
 - WHEN a `LootTable` declares `density: ScalableNumber`, THE SYSTEM
   SHALL resolve it via the same depth-scaling helper as Layer 4
@@ -120,7 +120,7 @@ interface MonsterEntry {
   /** Relative weight inside the theme's pool. */
   weight: number;
   /** Where the monster may spawn. Default: `{ role: 'Floor' }`. */
-  placement?: { role: Role; tag?: string };
+  placement?: { role: Role; variant?: string };
   /** Optional minimum depth gate. */
   minDepth?: number;
 }
@@ -146,7 +146,7 @@ interface LootEntry {
   /** Relative weight inside the theme's pool. */
   weight: number;
   /** Where this entry may drop. Default: `{ role: 'Floor' }`. */
-  placement?: { role: Role; tag?: string };
+  placement?: { role: Role; variant?: string };
 }
 
 interface LootTable {
@@ -194,7 +194,7 @@ interface PlacementContext {
   readonly stairs: Vec2;
 
   roleCellsOf(role: Role): readonly Vec2[];
-  tagCellsOf(role: Role, tag: string): readonly Vec2[];
+  variantCellsOf(role: Role, variant: string): readonly Vec2[];
   randomFloorTile(): Vec2 | null;
   randomTileMatching(pred: (cell: RoleCell, x: number, y: number) => boolean): Vec2 | null;
   isOccupied(x: number, y: number): boolean;
@@ -266,21 +266,36 @@ Port of current `populateEnemies` with three changes:
 1. The pool is built from `theme.monsters.entries`, not from a
    global `getAllRaces()` filter.
 2. Placement uses `ctx.roleCellsOf(entry.placement.role ?? 'Floor')`
-   filtered through `ctx.tagCellsOf` if a tag is given, then
+   filtered through `ctx.variantCellsOf` if a variant is given, then
    `ctx.isOccupied`. Rooms are not consulted at all.
 3. The first floor cell (player spawn) is reserved up-front by
    `ctx.markOccupied(player.x, player.y)` before population starts.
 
 ### Populator: `default_loot`
 
-Port of current `populateRoom` density logic:
+Port of current `populateRoom` density logic. Density is **per-table
+global**, not per-entry — placement filtering happens *after* the
+drop count is fixed, never before:
 
-1. Eligible cells = `ctx.roleCellsOf(entry.placement.role ?? 'Floor')`
-   (per entry).
-2. Total drops = `floor(resolvedDensity × eligibleCells.length)`.
-3. For each drop, weighted-pick an entry, resolve its `source`
-   (either spawn the named template or call `generateItem` for
-   material kind), place via `ctx.spawnAt` after a retry loop.
+1. Build the eligible-cell pool from the *table-level* placement
+   role (`theme.loot.placement.role ?? 'Floor'`). Per-entry
+   `placement` overrides are applied as a filter at step 4, not
+   used to size the pool.
+2. Total drops = `floor(resolvedDensity × eligibleCells.length)`,
+   where `resolvedDensity` is `theme.loot.density` evaluated for
+   `ctx.depth`.
+3. For each drop, weighted-pick an entry from `theme.loot.entries`.
+4. Filter the eligible pool by the picked entry's `placement`
+   (role + optional variant) using `ctx.variantCellsOf`. If the
+   filtered pool is empty after `ctx.isOccupied`, retry the pick
+   up to `maxRetries` (default 4) with a *different* entry; on
+   exhaustion, drop this slot and continue.
+5. Resolve the entry's `source` (named template or `generateItem`
+   for a material kind) and place via `ctx.spawnAt`.
+
+This matches the current `populateRoom` semantics (one global
+density, per-item filters) and avoids the double-counting trap
+where a Lava-only entry would shrink the pool for everyone.
 
 ### Populator: `prefab_stamp` (V1 stub)
 
@@ -303,19 +318,23 @@ positions) locks the contract.
 
 ### Phase 1 — Types & Registry
 
-- New file `src/mapgen/population/types.ts`: `MonsterTable`,
+- New file `src/map/generation/population/types.ts`: `MonsterTable`,
   `MonsterEntry`, `LootTable`, `LootEntry`, `PrefabPool`,
   `PlacementContext`, `Populator`, `PopulatorReport`.
-- New file `src/mapgen/population/registry.ts`: `registerPopulator`,
+- New file `src/map/generation/population/registry.ts`: `registerPopulator`,
   `getPopulator`, `clearPopulatorRegistryForTests`.
 - Widen Layer 4's `Theme` shape: `monsters?: MonsterTable`,
   `loot?: LootTable`, `prefabs?: PrefabPool`. All optional.
+- **Delete the now-dead `SpawnTable` placeholder interface** from
+  Layer 4's types module. `MonsterTable` and `LootTable` replace
+  it; no other consumer exists. (`PrefabPool` is also re-defined
+  here, but the *name* survives, so leave its export wiring alone.)
 - Unit tests for registry (idempotency, missing-id throws,
   test-only clear).
 
 ### Phase 2 — `PlacementContext`
 
-- New file `src/mapgen/population/placement-context.ts`.
+- New file `src/map/generation/population/placement-context.ts`.
 - Implementation backed by a `Set<number>` keyed by `y * width + x`
   for `isOccupied` / `markOccupied`. Pre-bucket role cells once on
   construction so `roleCellsOf` is O(1).
@@ -325,7 +344,7 @@ positions) locks the contract.
 
 ### Phase 3 — `default_monsters` populator
 
-- New file `src/mapgen/population/default-monsters.ts`.
+- New file `src/map/generation/population/default-monsters.ts`.
 - Lift current `populateEnemies` body, swap `this.map.rooms` for
   `ctx.roleCellsOf(entry.placement.role ?? 'Floor')`, swap
   `this.world.isOccupied` for `ctx.isOccupied`, and swap the
@@ -335,24 +354,33 @@ positions) locks the contract.
   capability flags (`canHaveInventory`, `canHaveEquipment`) still
   apply per-entity because they live on race definitions, not on
   the spawn table.
-- Tests: empty table → no placements; tagged placement filters
+- Tests: empty table → no placements; variant-keyed placement filters
   correctly; depth gate (`minDepth`) excludes entries; determinism
   snapshot.
 
 ### Phase 4 — `default_loot` populator
 
-- New file `src/mapgen/population/default-loot.ts`.
+- New file `src/map/generation/population/default-loot.ts`.
 - Density math: `floor(resolveScalable(density, depth) × eligibleCount)`.
 - Two source kinds: `template` (lookup by id, spawn directly) and
   `material` (call `generateItem` with the floor's `targetP`).
+- **Migration recipe — current 40 / 60 split.** `populateRoom` in
+  `game.ts` currently does
+  `if (Math.random() < 0.4) randomMaterialItem() else healPotion`.
+  In the declarative `LootTable`, this is two entries:
+  `[{ kind: 'material', weight: 0.4 }, { kind: 'template', id: 'healPotion', weight: 0.6 }]`
+  (or relative weights `[2, 3]`). The `stone-dungeon` theme ships
+  with this exact split so `default_loot` output matches the
+  current item distribution within statistical tolerance. Snapshot
+  test gates the `populateRoom` deletion in Phase 8.
 - Tests: zero-density theme → zero items; both source kinds work;
   determinism snapshot.
 
 ### Phase 5 — `prefab_stamp` stub & orchestrator
 
-- New file `src/mapgen/population/prefab-stamp.ts` — stub with
+- New file `src/map/generation/population/prefab-stamp.ts` — stub with
   diagnostic logging only.
-- New file `src/mapgen/population/run-population.ts` exporting
+- New file `src/map/generation/population/run-population.ts` exporting
   `runPopulation(theme, args)` per the construction contract above.
 - Tests: order is `default_monsters` → `default_loot` →
   `prefab_stamp`; throwing populator surfaces; reports aggregate
@@ -398,7 +426,7 @@ positions) locks the contract.
 - `volcanic` monster pool: choose the fire-themed entry source as
   a separate, explicit step:
   - Audit the content registry for a fire/lava-affinity race
-    (search races for a `fire`-tagged or thematically aligned
+    (search races for a `fire`-variant-keyed or thematically aligned
     entry).
   - **If found**, use it for the `Surface`/`lava` placement entry
     with `minDepth: 2`.
@@ -457,7 +485,7 @@ If a future revision moves population reports into the save (for
 ## Out-of-Plan TODOs (capture, do not do here)
 
 - Vault DSL + actual prefab stamping (`prefab_stamp` becomes real).
-- Per-tag spawn density (e.g. lava cells get fewer monsters).
+- Per-variant spawn density (e.g. lava cells get fewer monsters).
 - Theme-conditional loot weights (`volcanic` boosts fire rings).
 - Wandering / respawn populators (mid-floor population).
 - Encounter regions: generator-emitted tags consumed as spawn
