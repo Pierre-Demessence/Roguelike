@@ -30,6 +30,8 @@
 - [Combat System Comparison](gamedesign/research/combat-system-comparison.md) — 6-game reference study
 - [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
 - [Map Generation](gamedesign/research/map-generation.md) — algorithms (BSP, CA, WFC, graph grammars), game design principles, reference games (Brogue, DCSS, Cogmind, Dead Cells)
+- [Map Generation Architecture](gamedesign/research/map-generation-architecture.md) — companion to the algorithm doc; data layers (sprite/tile/role/theme/population), depth scaling, theme bindings
+- [Map Generation Pipeline](gamedesign/research/map-generation-pipeline.md) — step composition model (paint-fresh / overlay / carve / stamp), ordering invariants, algorithm catalog with contracts
 - [Material Compatibility Taxonomy](gamedesign/research/material-compatibility-taxonomy.md) — selected tag-based material compatibility rationale
 
 ## Roadmap
@@ -45,6 +47,10 @@
 ## Plans
 
 Active plans are in [docs/plans/](plans/) and completed plans are in [docs/plans/done/](plans/done/).
+
+Active multi-plan epics:
+
+- [Map generation 5-layer migration](plans/map-generation-overview.md) — overview + dependency graph for the L1–L5 plans
 
 ## Agent
 
