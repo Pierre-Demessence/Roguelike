@@ -54,16 +54,22 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/content/` — Data-driven content definitions (templates via builders)
 - `src/content/enchantments.ts` — Pure data for named equipment enchantments
 - `src/mechanics/item-modifiers.ts` — Enhancement/enchantment stat, weight, targeting, and name helpers
-- `src/map/game-map.ts` — Dungeon generation (thin wrapper around `runPipeline`)
-- `src/map/generation/` — Role-based generation pipeline (L3):
+- `src/map/game-map.ts` — Dungeon generation (thin wrapper around `runTheme`)
+- `src/map/generation/` — Role-based generation pipeline (L3 + L4):
   - `orchestrator.ts` — `runPipeline`: contract validation, step execution, theme application
   - `generator.ts` — `Generator` interface + `GeneratorContract` types
+  - `generator-registry.ts` — Generator factory registry (register by id, build from params)
   - `roles.ts` — `Role`, `RoleCell`, `RoleGrid` types
-  - `theme.ts` — `Theme` interface + `applyTheme` role→TileId resolver
-  - `generators/rooms-corridors.ts` — Room-corridor algorithm extracted as a generator
-  - `generators/place-stairs.ts` — Stairs placement generator
-  - `generators/connectors.ts` — V0 connectivity verification (L4 replaces this)
-  - `themes/stone-dungeon-v0.ts` — Default theme mapping Wall/Floor/StairsDown to tile ids
+  - `theme.ts` — Full `Theme` shape (pipeline, tileFor bindings, validation, ambient)
+  - `theme-registry.ts` — Theme registry (`registerTheme` / `getTheme`)
+  - `run-theme.ts` — `runTheme` entrypoint: depth scaling, pipeline build, validation, retry
+  - `scalable.ts` — `evaluateScalable`: depth-scaled parameter resolution
+  - `validation.ts` — `validateGrid`: connectivity, stairs reachability, density, dead ends
+  - `binding.ts` — (inlined in theme.ts) `resolveTile`: simple/weighted/variant-keyed binding
+  - `generators/rooms-corridors.ts` — Room-corridor algorithm
+  - `generators/place-stairs.ts` — Stairs placement
+  - `generators/connectors.ts` — V0 connectivity (still present; L4 has its own validator)
+  - `themes/stone-dungeon.ts` — Default theme with full V1 shape
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
   - `src/rendering/autotile-resolver.ts` — Wang4 mask computation + variant selection
   - `src/rendering/sprite-loader.ts` — Autotile config parsing, family/reference validation, variant pre-loading

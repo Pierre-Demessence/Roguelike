@@ -1,0 +1,24 @@
+import type { Theme } from '../theme';
+import type { TileId } from '@/types/tile';
+
+export const stoneDungeon: Theme = {
+  id: 'stone-dungeon',
+  displayName: 'Stone Dungeon',
+  loot: { entries: [] },
+  monsters: { entries: [] },
+  validation: { requireConnected: true, stairsReachable: 'always' },
+  pipeline: [
+    { params: { maxRooms: 12, minRooms: 6, roomMaxSize: 10, roomMinSize: 4 }, step: 'rooms_corridors' },
+    { params: {}, step: 'place_stairs' },
+  ],
+  tileFor: {
+    Decoration: { default: 'flagstone_floor' as TileId },
+    Door: { default: 'oak_door_closed' as TileId },
+    Floor: 'flagstone_floor' as TileId,
+    StairsDown: 'stairs_down' as TileId,
+    StairsUp: { default: 'flagstone_floor' as TileId },
+    Surface: { default: 'flagstone_floor' as TileId },
+    Vault: { default: 'flagstone_floor' as TileId },
+    Wall: 'basalt_wall' as TileId,
+  },
+};

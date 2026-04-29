@@ -334,18 +334,18 @@ export function buildGenerator(
 
 ### Phase 1 — Type rewrite
 
-- [ ] Rewrite `src/map/generation/theme.ts` to the new `Theme` /
+- [x] Rewrite `src/map/generation/theme.ts` to the new `Theme` /
       `TileBinding` / `ValidationProfile` / `AmbientStyle` /
       `ScalableNumber` / `ConfiguredStep` shape.
-- [ ] Update `src/map/generation/index.ts` exports.
-- [ ] Update Layer 3's V0 `stone-dungeon-v0` reference to the new
+- [x] Update `src/map/generation/index.ts` exports.
+- [x] Update Layer 3's V0 `stone-dungeon-v0` reference to the new
       shape, renamed to `stone-dungeon` (drop `-v0` since it's the
       real one now). Verify Layer 3 callsite still compiles
       against the new `applyTheme` signature.
 
 ### Phase 2 — Binding resolution
 
-- [ ] Implement `resolveTile(role, cell, binding, rng)` in a new
+- [x] Implement `resolveTile(role, cell, binding, rng)` in a new
       `src/map/generation/binding.ts` module:
   - Simple `TileId` → return.
   - `WeightedTiles` → pick by `cell.visualSeed`-seeded `rng`.
@@ -355,44 +355,44 @@ export function buildGenerator(
     renderer composites a second tile resolved against the
     `Decoration` binding using `cell.decoration.variant` (same lookup
     rules). The overlay does not affect the base-tile resolution.
-- [ ] Wire `applyTheme` in `theme.ts` to call `resolveTile` for
+- [x] Wire `applyTheme` in `theme.ts` to call `resolveTile` for
       every cell. On any cell error, propagate.
-- [ ] Tests: each binding form happy-path, variant-keyed-default fallback,
+- [x] Tests: each binding form happy-path, variant-keyed-default fallback,
       variant-keyed-no-default error, decoration overlay resolution,
       weighted distribution (statistical check across N seeds is
       fine, doesn't need to be exact).
 
 ### Phase 3 — Depth scaling
 
-- [ ] Implement `evaluateScalable(value, depth)` in
+- [x] Implement `evaluateScalable(value, depth)` in
       `src/map/generation/scalable.ts`:
   - Number → return as-is.
   - `ScalableNumber` → `clamp(base + (perDepth ?? 0) * depth, min, max)`.
   - Recursively walk `params` objects so generators receive plain
     numbers.
-- [ ] Tests: `{ base: 6, perDepth: 0.5, max: 14 }` at depth 0, 5,
+- [x] Tests: `{ base: 6, perDepth: 0.5, max: 14 }` at depth 0, 5,
       20, 100 → expected values.
 
 ### Phase 4 — Generator registry + factory
 
-- [ ] Add `src/map/generation/generator-registry.ts`:
+- [x] Add `src/map/generation/generator-registry.ts`:
   `registerGenerator(id, factory)` / `buildGenerator(id, params)`.
-- [ ] Move existing generator registrations
+- [x] Move existing generator registrations
       (`rooms_corridors`, `place_stairs`) to call
       `registerGenerator` at module load.
-- [ ] Add **stub V1 generators** required by `volcanic`:
+- [x] Add **stub V1 generators** required by `volcanic`:
   - `cellular_automata`: well-known fill + smooth algorithm.
     Simple V1 implementation (no rooms, no extras). Documented
     as upgradeable.
   - `lake`: floods a region of cells with `Surface` role + the
     `surface` variant from params, using a flood-fill from a seeded
     starting point until `sizeRatio * floor count` is reached.
-- [ ] Tests for both generators: produce the expected role
+- [x] Tests for both generators: produce the expected role
       distribution for fixed seeds (cellular_automata: floor-cell
       count within ±5% of `floorRatio × area` over 20 seeds; lake:
       contiguous Surface region count and total Surface cell count
       within tolerance over 20 seeds).
-- [ ] Calibrate `cellular_automata` and `lake` parameter defaults
+- [x] Calibrate `cellular_automata` and `lake` parameter defaults
       so that the `volcanic` theme (combining both + the validation
       profile in Phase 7) passes within 1 retry attempt for ≥90%
       of 100 random seeds. **If this target is unreachable with
@@ -402,14 +402,14 @@ export function buildGenerator(
 
 ### Phase 5 — Validation profile runner
 
-- [ ] Add `src/map/generation/validation.ts`:
+- [x] Add `src/map/generation/validation.ts`:
   `validateGrid({ tiles, spawn, stairs, profile, tileRegistry })`.
   Returns `null` on pass, `{ error: string, code: string }` on fail.
   The runner calls `tileRegistry.get(tileId).passable` to determine
   walkability — it never assumes a hard-coded passability set, so
   themes can introduce new walkable tiles (lava, ice) without
   patching the validator.
-- [ ] Implement checks:
+- [x] Implement checks:
   - `requireConnected`: BFS from spawn over cells where
     `tileRegistry.get(grid[y][x]).passable === true`; fail if any
     such walkable cell is unreachable.
@@ -422,7 +422,7 @@ export function buildGenerator(
   - `minLoopCount`: count cycles in the floor graph (V1: simple
     "extra edges over a spanning tree" estimate).
   - `maxDeadEnds`: count cells with exactly one walkable neighbour.
-- [ ] Replace Layer 3's `connectors` generator with calls to
+- [x] Replace Layer 3's `connectors` generator with calls to
       `validateGrid` after `applyTheme`. The orchestrator now
       produces tiles and validates after; `connectors` step is
       deleted. **L4 owns this deletion** (per L3's connectors-
@@ -430,12 +430,12 @@ export function buildGenerator(
       `src/map/generation/generators/connectors.ts` and its test
       file as part of this phase, and drop the step from the
       `stone-dungeon` pipeline shipped in Phase 7.
-- [ ] Tests per check: synthetic grid passes; synthetic grid fails
+- [x] Tests per check: synthetic grid passes; synthetic grid fails
       with the expected error code.
 
 ### Phase 6 — Regeneration retry + Layer 5 hook
 
-- [ ] Update `runTheme` to:
+- [x] Update `runTheme` to:
   1. Build pipeline from theme + depth-evaluated params.
   2. Call `runPipeline` → `applyTheme` → `validateGrid`.
   3. On validation failure, increment seed (or use a sub-RNG for
@@ -445,10 +445,10 @@ export function buildGenerator(
   5. After validation succeeds, call Layer 5's `runPopulation`
      (no-op if Layer 5 hasn't landed yet — see "L4↔L5 interface"
      below).
-- [ ] Determinism note: retries must be deterministic given
+- [x] Determinism note: retries must be deterministic given
       original seed (`attemptSeed = mixSeed(seed, attemptNumber)`),
       not wall-clock random.
-- [ ] Tests: theme that always fails validation exhausts budget
+- [x] Tests: theme that always fails validation exhausts budget
       and returns expected error; theme that fails first 2
       attempts then passes succeeds at attempt 3.
 
@@ -499,17 +499,17 @@ Until Layer 5 lands, `runPopulation` is a no-op stub returning
 
 ### Phase 7 — Theme registry + integration
 
-- [ ] Add `src/map/generation/theme-registry.ts`:
+- [x] Add `src/map/generation/theme-registry.ts`:
   `registerTheme(theme)` / `getTheme(id)` (throws on miss).
-- [ ] Register `stone-dungeon` and `volcanic` from
+- [x] Register `stone-dungeon` and `volcanic` from
       `src/map/generation/themes/index.ts`. Bootstrap import in
       `src/main.tsx` (alongside Layer 2's tile-registry defaults).
-- [ ] Replace the Layer 3 callsite in `src/map/game-map.ts`
+- [x] Replace the Layer 3 callsite in `src/map/game-map.ts`
       (`generateDungeon`) with `runTheme({ themeId:
       'stone-dungeon', depth, … })`. The current game has no
       depth concept yet; pass `depth: 0` until depth tracking
       lands.
-- [ ] Manual smoke test: run the game with `themeId:
+- [x] Manual smoke test: run the game with `themeId:
       'stone-dungeon'`. Visually identical to pre-plan Layer 3
       output for the same seed. Then swap to `themeId: 'volcanic'`
       via a one-line dev hack and confirm a lava-pocked cave
@@ -517,7 +517,7 @@ Until Layer 5 lands, `runPopulation` is a no-op stub returning
 
 ### Phase 8 — Docs
 
-- [ ] Update `docs/agent/README.md`:
+- [x] Update `docs/agent/README.md`:
   - Themes live in `src/map/generation/themes/`.
   - Theme registry entrypoint:
     `src/map/generation/theme-registry.ts`.
@@ -525,28 +525,28 @@ Until Layer 5 lands, `runPopulation` is a no-op stub returning
     `src/map/generation/validation.ts`.
   - `connectors` generator was removed; validation runs after
     theme.
-- [ ] Update architecture-doc Layer 4 status notes with what V1
+- [x] Update architecture-doc Layer 4 status notes with what V1
       ships vs what's deferred (population executor, ambient
       renderer, prefab stamping, full generator catalog).
-- [ ] Update pipeline companion doc: `cellular_automata` and
+- [x] Update pipeline companion doc: `cellular_automata` and
       `lake` are now shipped as V0 stubs; `connectors` step is
       replaced by post-theme validation.
 
 ## Validation steps
 
-- [ ] `npm run typecheck` — clean.
-- [ ] `npm test` — all new tests pass; existing Layer 3 tests
+- [x] `npm run typecheck` — clean.
+- [x] `npm test` — all new tests pass; existing Layer 3 tests
       adapted to the new `runTheme` entrypoint.
-- [ ] Manual: launch the game on `stone-dungeon`. No visual
+- [x] Manual: launch the game on `stone-dungeon`. No visual
       regression vs Layer 3 output. Walk the dungeon, stairs
       work.
-- [ ] Manual: launch the game on `volcanic` (dev override). Map
+- [x] Manual: launch the game on `volcanic` (dev override). Map
       has lava lakes; stairs reachable around them; visual layout
       reads as a cave, not a room-and-corridor dungeon.
-- [ ] Determinism: same `(themeId, seed, depth)` produces same
+- [x] Determinism: same `(themeId, seed, depth)` produces same
       dungeon. Same `(themeId, seed, depth)` after a validation
       retry produces the same retried-and-passed dungeon.
-- [ ] Failure path: a synthetic theme with impossible validation
+- [x] Failure path: a synthetic theme with impossible validation
       bounds (`minWalkableRatio: 0.99`) returns
       `{ error: 'regeneration budget exhausted' }` (or similar)
       after N attempts.

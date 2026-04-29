@@ -11,9 +11,10 @@ import {
 } from '@/persistence/save-load';
 import { getTileDef } from '@/types';
 
-import { ConnectorsGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator } from './generation/generators/index';
-import { runPipeline } from './generation/orchestrator';
-import { stoneDungeonV0 } from './generation/themes/index';
+import { runTheme } from './generation/run-theme';
+
+import '@/map/generation/generators/index';
+import '@/map/generation/themes/index';
 
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
@@ -193,48 +194,93 @@ function parseTileVisualSeed(value: unknown, fallback: number, label: string): n
   return visualSeed;
 }
 
-/** Procedurally generate a dungeon via the role-based pipeline; retries on failure up to 8 attempts. */
+/** Procedurally generate a dungeon via the theme pipeline; retries on failure up to 8 attempts. */
 export function generateDungeon(
   width: number,
   height: number,
-  maxRooms: number,
-  roomMinSize: number,
-  roomMaxSize: number,
+  _maxRooms: number,
+  _roomMinSize: number,
+  _roomMaxSize: number,
 ): GameMap {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
 
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const seed = (baseSeed + attempt) >>> 0;
-    const roomsGen = new RoomsCorridorsGenerator({ maxRooms, roomMaxSize, roomMinSize });
+  const result = runTheme({
+    depth: 0,
+    height,
+    seed: baseSeed,
+    themeId: 'stone-dungeon',
+    width,
+  });
 
-    const result = runPipeline({
-      height,
-      seed,
-      theme: stoneDungeonV0,
-      width,
-      steps: [
-        roomsGen,
-        new PlaceStairsGenerator(),
-        new ConnectorsGenerator(),
-      ],
-    });
+  if ('error' in result) {
+    throw new Error(`Dungeon generation failed: ${result.error}`);
+  }
 
-    if ('tiles' in result) {
-      const map = new GameMap(width, height);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          map.tiles[y][x] = createTile(result.tiles[y][x], false, {});
-        }
-      }
-      map.rooms = roomsGen.rooms.map(r => ({
-        x1: r.x1,
-        x2: r.x2,
-        y1: r.y1,
-        y2: r.y2,
-      }));
-      return map;
+  const map = new GameMap(width, height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      map.tiles[y][x] = createTile(result.tiles[y][x], false, {});
     }
   }
 
-  throw new Error('Failed to generate a valid dungeon after 8 attempts.');
+  // Reconstruct rooms from the tile grid for L5 populators
+  map.rooms = extractRooms(result.tiles, width, height);
+
+  return map;
+}
+
+/**
+ * Flood-fill floor tiles into rectangular rooms. Simple heuristic for the
+ *  room-corridor dungeon shape: each connected component of passable tiles
+ *  becomes one room bounding box.
+ */
+function extractRooms(tiles: TileId[][], width: number, height: number): Rect[] {
+  const visited = new Uint8Array(width * height);
+  const rooms: Rect[] = [];
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (visited[y * width + x])
+        continue;
+      if (!getTileDef(tiles[y][x]).passable)
+        continue;
+
+      // Flood fill to find connected component
+      const queue: { x: number; y: number }[] = [{ x, y }];
+      visited[y * width + x] = 1;
+      let minX = x;
+      let maxX = x;
+      let minY = y;
+      let maxY = y;
+
+      while (queue.length > 0) {
+        const p = queue.shift()!;
+        if (p.x < minX)
+          minX = p.x;
+        if (p.x > maxX)
+          maxX = p.x;
+        if (p.y < minY)
+          minY = p.y;
+        if (p.y > maxY)
+          maxY = p.y;
+
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          const nx = p.x + dx;
+          const ny = p.y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height)
+            continue;
+          if (visited[ny * width + nx])
+            continue;
+          if (!getTileDef(tiles[ny][nx]).passable)
+            continue;
+          visited[ny * width + nx] = 1;
+          queue.push({ x: nx, y: ny });
+        }
+      }
+
+      rooms.push({ x1: minX, x2: maxX + 1, y1: minY, y2: maxY + 1 });
+    }
+  }
+
+  return rooms;
 }

@@ -1,1 +1,6 @@
-export { stoneDungeonV0 } from './stone-dungeon-v0';
+import { registerTheme } from '../theme-registry';
+import { stoneDungeon } from './stone-dungeon';
+
+export { stoneDungeon };
+
+registerTheme(stoneDungeon);

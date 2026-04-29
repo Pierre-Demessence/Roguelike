@@ -8,11 +8,21 @@ import { runPipeline } from './orchestrator';
 
 const testTheme: Theme = {
   id: 'test',
-  rules: [
-    { role: 'Wall', rules: [{ tileId: 'basalt_wall' as TileId, matches: () => true }] },
-    { role: 'Floor', rules: [{ tileId: 'flagstone_floor' as TileId, matches: () => true }] },
-    { role: 'StairsDown', rules: [{ tileId: 'stairs_down' as TileId, matches: () => true }] },
-  ],
+  displayName: 'Test',
+  loot: { entries: [] },
+  monsters: { entries: [] },
+  pipeline: [],
+  validation: { requireConnected: true },
+  tileFor: {
+    Decoration: { default: 'flagstone_floor' as TileId },
+    Door: { default: 'oak_door_closed' as TileId },
+    Floor: 'flagstone_floor' as TileId,
+    StairsDown: 'stairs_down' as TileId,
+    StairsUp: { default: 'flagstone_floor' as TileId },
+    Surface: { default: 'flagstone_floor' as TileId },
+    Vault: { default: 'flagstone_floor' as TileId },
+    Wall: 'basalt_wall' as TileId,
+  },
 };
 
 function makeGenerator(overrides: Partial<Generator> = {}): Generator {
@@ -54,7 +64,7 @@ describe('runPipeline', () => {
     const result = runPipeline({
       height: 2,
       seed: 1,
-      steps: [], // no steps → all Wall grid
+      steps: [],
       theme: testTheme,
       width: 2,
     });
@@ -87,7 +97,7 @@ describe('runPipeline', () => {
     const liar: Generator = {
       id: 'liar',
       contract: { produces: ['Floor'], writeMode: 'paint-fresh', writes: ['Floor'] },
-      run: () => { /* writes nothing */ },
+      run: () => {},
     };
     const result = runPipeline({
       height: 2,
