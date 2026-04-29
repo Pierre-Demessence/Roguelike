@@ -248,8 +248,8 @@
       "properties": {
         "preset": {
           "type": "string",
-          "enum": ["wang4", "wang4-strip", "wang4-9tile"],
-          "description": "Preset selecting topology, role vocabulary, and default layout shape."
+          "enum": ["wang4", "wang4-strip", "wang4-9tile", "blob47-partial-rotate"],
+          "description": "Preset selecting topology, role vocabulary, and default layout shape. wang4 family = 4-neighbor (16 masks). blob47-partial-rotate = 8-neighbor partial sheet (38 of 47 masks)."
         },
         "mode": {
           "type": "string",
@@ -295,11 +295,8 @@
         },
         "overrides": {
           "type": "object",
-          "description": "Explicit mask → variant overrides; win over preset/symmetry derivation.",
-          "additionalProperties": { "$ref": "#/definitions/autotileVariantEntry" },
-          "patternProperties": {
-            "^(0|1[0-5]|[0-9])$": { "$ref": "#/definitions/autotileVariantEntry" }
-          }
+          "description": "Explicit mask → variant overrides; win over preset/symmetry derivation. Mask range 0..15 for wang4 family, 0..255 for blob47-partial-rotate.",
+          "additionalProperties": { "$ref": "#/definitions/autotileVariantEntry" }
         },
         "materialChromakey": { "type": "boolean" },
         "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" }

@@ -158,6 +158,9 @@
     "liquid_pathfull": { "type": "atlas", "atlas": "kenney", "index": 254, "materialChromakey": true },
     "liquid_cornerfull": { "type": "atlas", "atlas": "kenney", "index": 255, "materialChromakey": true },
     "liquid_tfull": { "type": "atlas", "atlas": "kenney", "index": 256, "materialChromakey": true },
+    "liquid_tpartial": { "type": "atlas", "atlas": "kenney", "index": 1078, "materialChromakey": true },
+    "liquid_crosspartial": { "type": "atlas", "atlas": "kenney", "index": 1079, "materialChromakey": true },
+    "liquid_crossdoublepartial": { "type": "atlas", "atlas": "kenney", "index": 1080, "materialChromakey": true },
 
     "liquid_wave": {
       "type": "atlas",
@@ -165,16 +168,22 @@
       "index": 207,
       "materialChromakey": true,
       "autotile": {
-        "preset": "wang4",
+        "preset": "blob47-partial-rotate",
         "mode": "sameSprite",
         "symmetry": { "rotate": true },
         "tiles": {
-          "isolated": { "type": "atlas", "atlas": "kenney", "index": 843, "materialChromakey": true },
-          "edge": { "ref": "liquid_end", "orient": "S" },
-          "corner": { "ref": "liquid_corner", "orient": "SE" },
-          "tjunction": { "ref": "liquid_t", "orient": "missingW" },
-          "pipeV": { "ref": "liquid_path", "orient": "NS" },
-          "interior": { "ref": "liquid_cross", "orient": "all4" }
+          "edge": { "ref": "liquid_end" },
+          "pipeV": { "ref": "liquid_path" },
+          "corner": { "ref": "liquid_corner" },
+          "cornerFull": { "ref": "liquid_cornerfull" },
+          "tjunction": { "ref": "liquid_t" },
+          "tjunctionPartial": { "ref": "liquid_tpartial" },
+          "tjunctionFull": { "ref": "liquid_pathfull" },
+          "interiorBare": { "ref": "liquid_cross" },
+          "interior3": { "ref": "liquid_tfull" },
+          "interiorFull": { "ref": "liquid_middle" },
+          "crossPartial": { "ref": "liquid_crosspartial" },
+          "crossDoublePartial": { "ref": "liquid_crossdoublepartial" }
         }
       }
     }

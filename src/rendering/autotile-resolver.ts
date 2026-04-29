@@ -9,7 +9,15 @@ export interface AutotileResult {
   transform?: SpriteTransform;
 }
 
-/** 4-bit Wang mask: N=1, E=2, S=4, W=8. */
+/**
+ * Compute the autotile mask for a cell.
+ *
+ * - wang4 topology: 4-bit cardinal mask (N=1, E=2, S=4, W=8).
+ * - blob47 topology: 8-bit extended mask. Cardinals occupy bits 0..3, corners
+ *   bits 4..7 (NE=16, SE=32, SW=64, NW=128). A corner bit is set only when its
+ *   two adjacent cardinals are also set, collapsing the 256 raw combinations
+ *   to 47 canonical cases.
+ */
 function computeMask(
   spriteKey: string,
   x: number,
@@ -19,14 +27,28 @@ function computeMask(
 ): number {
   const family = autotile.familyMembers;
   let mask = 0;
-  if (connects(spriteKey, getNeighbour(x, y - 1), family))
-    mask |= 1; // N
-  if (connects(spriteKey, getNeighbour(x + 1, y), family))
-    mask |= 2; // E
-  if (connects(spriteKey, getNeighbour(x, y + 1), family))
-    mask |= 4; // S
-  if (connects(spriteKey, getNeighbour(x - 1, y), family))
-    mask |= 8; // W
+  const n = connects(spriteKey, getNeighbour(x, y - 1), family);
+  const e = connects(spriteKey, getNeighbour(x + 1, y), family);
+  const s = connects(spriteKey, getNeighbour(x, y + 1), family);
+  const w = connects(spriteKey, getNeighbour(x - 1, y), family);
+  if (n)
+    mask |= 1;
+  if (e)
+    mask |= 2;
+  if (s)
+    mask |= 4;
+  if (w)
+    mask |= 8;
+  if (autotile.topology === 'blob47') {
+    if (n && e && connects(spriteKey, getNeighbour(x + 1, y - 1), family))
+      mask |= 16;
+    if (s && e && connects(spriteKey, getNeighbour(x + 1, y + 1), family))
+      mask |= 32;
+    if (s && w && connects(spriteKey, getNeighbour(x - 1, y + 1), family))
+      mask |= 64;
+    if (n && w && connects(spriteKey, getNeighbour(x - 1, y - 1), family))
+      mask |= 128;
+  }
   return mask;
 }
 

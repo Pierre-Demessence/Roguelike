@@ -362,6 +362,7 @@ export async function loadSpritePack(
       console.warn(`[sprite-loader] ${warning}`);
     }
 
+    const topology: 'blob47' | 'wang4' = entry.autotile.preset === 'blob47-partial-rotate' ? 'blob47' : 'wang4';
     const mode = entry.autotile.mode ?? 'sameSprite';
     if (mode === 'family') {
       const familyName = entry.autotile.family;
@@ -373,6 +374,7 @@ export async function loadSpritePack(
       autotile[key] = {
         familyMembers: new Set(famMembers),
         mode: 'family',
+        topology,
         variants: expanded.variants,
       };
     }
@@ -380,6 +382,7 @@ export async function loadSpritePack(
       autotile[key] = {
         familyMembers: new Set([key]),
         mode: 'sameSprite',
+        topology,
         variants: expanded.variants,
       };
     }

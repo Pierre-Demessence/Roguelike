@@ -175,7 +175,15 @@ export interface LoadedAutotile {
   familyMembers: ReadonlySet<string>;
   /** Connection mode: 'sameSprite' or 'family'. */
   mode: 'sameSprite' | 'family';
-  /** Variant table keyed by 4-bit mask string '0'..'15'. */
+  /**
+   * Mask topology:
+   * - 'wang4': 4-bit cardinal mask (N=1, E=2, S=4, W=8), variants keyed '0'..'15'.
+   * - 'blob47': 8-bit extended mask (cardinals + corners), variants keyed '0'..'255'.
+   *   Corner bits are cleared by the resolver when their two adjacent cardinals
+   *   are not both set, collapsing 256 raw masks to the 47 canonical cases.
+   */
+  topology: 'blob47' | 'wang4';
+  /** Variant table keyed by mask string. Mask space depends on topology. */
   variants: Record<string, AutotileVariantEntry>;
 }
 

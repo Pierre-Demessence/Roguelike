@@ -106,11 +106,87 @@ const WANG4_9TILE_CELLS: NineTileCell[] = [
   { col: 2, orient: 'SE', row: 2 },
 ];
 
-const PRESETS = ['wang4', 'wang4-strip', 'wang4-9tile'] as const;
+const PRESETS = ['wang4', 'wang4-strip', 'wang4-9tile', 'blob47-partial-rotate'] as const;
 export type AutotilePresetName = typeof PRESETS[number];
 
 export function isAutotilePreset(value: string): value is AutotilePresetName {
   return (PRESETS as readonly string[]).includes(value);
+}
+
+/** True if the preset uses 8-neighbor (corner-aware) topology. */
+export function isBlob47Preset(preset: AutotilePresetName): boolean {
+  return preset === 'blob47-partial-rotate';
+}
+
+/**
+ * Roles for `blob47-partial-rotate`. Each role describes its canonical mask
+ * (cardinals + corners) and the number of distinct rotations under CW90.
+ *
+ * Corner bit layout (within the 4-bit `corners` field):
+ *   bit 0 = NE, bit 1 = SE, bit 2 = SW, bit 3 = NW.
+ * Full mask = cardinals | (corners << 4).
+ */
+interface Blob47RoleDef {
+  cardinals: number;
+  corners: number;
+  /**
+   * If true, also produce a vertically-flipped variant set covering the
+   * mirror role. Useful for "asymmetric inner-corner" tiles where one
+   * sprite covers both the NE-corner and SE-corner cases via flipY.
+   */
+  flipY?: boolean;
+  /** rot1: 4-fold symmetric (no rotation needed). rot2: 2-fold (1 derived). rot4: asymmetric (3 derived). */
+  symmetry: 'rot1' | 'rot2' | 'rot4';
+}
+
+const BLOB47_PARTIAL_ROLES: Record<string, Blob47RoleDef> = {
+  // SE, no corner
+  corner: { cardinals: 0b0110, corners: 0b0000, symmetry: 'rot4' },
+  // SE + SE corner
+  cornerFull: { cardinals: 0b0110, corners: 0b0010, symmetry: 'rot4' },
+  // NESW + SW + SE corners (south pair, two adjacent corners). Cards are
+  // rotation-symmetric, so the 4 rotations cover all 4 "cross-with-2-
+  // adjacent-corners" masks (111, 207, 159, 63). Diagonal pairs
+  // (NE+SW, NW+SE) remain uncovered and degrade gracefully.
+  crossDoublePartial: { cardinals: 0b1111, corners: 0b0110, symmetry: 'rot4' },
+  // NESW + SW corner only. Cards NESW are rotation-symmetric, so the 4
+  // rotations cover all 4 "cross-with-1-corner" masks (79, 143, 31, 47)
+  // without needing a flipY mirror.
+  crossPartial: { cardinals: 0b1111, corners: 0b0100, symmetry: 'rot4' },
+  // S
+  edge: { cardinals: 0b0100, corners: 0b0000, symmetry: 'rot4' },
+  // NESW + 3 corners (NE + SE + SW; NW empty)
+  interior3: { cardinals: 0b1111, corners: 0b0111, symmetry: 'rot4' },
+  // NESW, no corners (the cross)
+  interiorBare: { cardinals: 0b1111, corners: 0b0000, symmetry: 'rot1' },
+  // NESW + all corners (full lake interior)
+  interiorFull: { cardinals: 0b1111, corners: 0b1111, symmetry: 'rot1' },
+  // NS (vertical pipe)
+  pipeV: { cardinals: 0b0101, corners: 0b0000, symmetry: 'rot2' },
+  // NES, no corners
+  tjunction: { cardinals: 0b0111, corners: 0b0000, symmetry: 'rot4' },
+  // NES + NE + SE corners
+  tjunctionFull: { cardinals: 0b0111, corners: 0b0011, symmetry: 'rot4' },
+  // NES + SE corner only. flipY=true derives the NES + NE mirror, so
+  // this single role + sprite covers all 8 "3-cards-1-corner" masks.
+  tjunctionPartial: { cardinals: 0b0111, corners: 0b0010, flipY: true, symmetry: 'rot4' },
+};
+
+function blob47Mask(role: Blob47RoleDef): number {
+  return role.cardinals | (role.corners << 4);
+}
+
+/**
+ * Rotate an 8-bit blob47 mask CW 90°. Cardinals (bits 0..3) and corners
+ * (bits 4..7) each rotate independently within their 4-bit field:
+ *   N→E→S→W→N and NE→SE→SW→NW→NE.
+ */
+function rotateBlob47CW90(mask: number): number {
+  const card = mask & 0x0F;
+  const corn = (mask >> 4) & 0x0F;
+  const newCard = ((card << 1) | (card >> 3)) & 0x0F;
+  const newCorn = ((corn << 1) | (corn >> 3)) & 0x0F;
+  return newCard | (newCorn << 4);
 }
 
 export interface ExpandedAutotile {
@@ -146,6 +222,7 @@ export function expandAutotile(
   }
 
   const variants: Record<string, AutotileVariantEntry> = {};
+  const blob47 = isBlob47Preset(config.preset);
 
   if (config.preset === 'wang4') {
     expandWang4Scattered(spriteKey, config, symmetry.rotate, variants);
@@ -153,23 +230,31 @@ export function expandAutotile(
   else if (config.preset === 'wang4-strip') {
     expandWang4Strip(spriteKey, config, variants, deps);
   }
-  else {
+  else if (config.preset === 'wang4-9tile') {
     expandWang4NineTile(spriteKey, config, variants, deps);
   }
+  else {
+    expandBlob47Partial(spriteKey, config, symmetry.rotate, variants);
+  }
 
-  applyOverrides(spriteKey, config, variants);
-  applyFallbacks(spriteKey, config, variants);
+  applyOverrides(spriteKey, config, variants, blob47);
+  if (!blob47)
+    applyFallbacks(spriteKey, config, variants);
+  else if (config.fallbacks && Object.keys(config.fallbacks).length > 0)
+    throw new Error(`Sprite "${spriteKey}" autotile preset "${config.preset}": fallbacks are not supported for blob47 (the partial sheet is paired with a map-gen invariant)`);
 
   const warnings: string[] = [];
-  const uncovered: number[] = [];
-  for (let m = 0; m < 16; m++) {
-    if (!variants[String(m)])
-      uncovered.push(m);
-  }
-  if (uncovered.length > 0) {
-    warnings.push(
-      `Sprite "${spriteKey}" autotile preset "${config.preset}" leaves masks [${uncovered.join(', ')}] uncovered; renderer will fall back to base sprite for those cases.`,
-    );
+  if (!blob47) {
+    const uncovered: number[] = [];
+    for (let m = 0; m < 16; m++) {
+      if (!variants[String(m)])
+        uncovered.push(m);
+    }
+    if (uncovered.length > 0) {
+      warnings.push(
+        `Sprite "${spriteKey}" autotile preset "${config.preset}" leaves masks [${uncovered.join(', ')}] uncovered; renderer will fall back to base sprite for those cases.`,
+      );
+    }
   }
 
   return { variants, warnings };
@@ -264,6 +349,170 @@ function expandWang4NineTile(
     }
     placeTileWithRotation(spriteKey, tile, orient, false, variants);
   }
+}
+
+/**
+ * Expand a `blob47-partial-rotate` config. Each role has a canonical
+ * (cardinals, corners) mask; with rotate=true (the only supported mode for
+ * this preset), the engine derives the other rotations via CW90.
+ *
+ * Output keys are 8-bit extended masks (0..255). Of the 47 canonical masks,
+ * 28 are covered by the 9 authored roles (rotated). The remaining 19 are
+ * filled in by dropping corner bits until a covered cardinal-equivalent
+ * mask is found — visually a tile with the right outline but without the
+ * inner-corner fill. This makes the renderer robust against map-gen edge
+ * cases that the lake-invariant smoothing pass cannot eliminate (e.g.
+ * 3-cardinals-with-1-corner elbows).
+ */
+function expandBlob47Partial(
+  spriteKey: string,
+  config: AutotileConfig,
+  rotate: boolean,
+  variants: Record<string, AutotileVariantEntry>,
+): void {
+  if (!rotate)
+    throw new Error(`Sprite "${spriteKey}" autotile preset "blob47-partial-rotate" requires symmetry.rotate=true`);
+  const tiles = config.tiles ?? {};
+  const validRoles = Object.keys(BLOB47_PARTIAL_ROLES).join(', ');
+
+  for (const [roleName, tile] of Object.entries(tiles)) {
+    const role = BLOB47_PARTIAL_ROLES[roleName];
+    if (!role) {
+      throw new Error(
+        `Sprite "${spriteKey}" autotile: role "${roleName}" is not valid for preset "blob47-partial-rotate". Valid roles: ${validRoles}`,
+      );
+    }
+    if (tile.orient !== undefined) {
+      throw new Error(
+        `Sprite "${spriteKey}" autotile role "${roleName}": "orient" is not supported for preset "blob47-partial-rotate" (canonical mask is derived from the role name).`,
+      );
+    }
+    placeBlob47TileWithRotation(spriteKey, tile, role, variants);
+  }
+
+  fillBlob47UncoveredMasks(variants);
+}
+
+/**
+ * For every 8-bit mask whose cardinals form a covered shape but corner bits
+ * are uncovered, alias to the entry with fewer (or zero) corner bits. This
+ * preserves the cardinal outline and degrades gracefully on uncovered
+ * combinations of corner bits.
+ */
+function fillBlob47UncoveredMasks(variants: Record<string, AutotileVariantEntry>): void {
+  for (let mask = 1; mask <= 255; mask++) {
+    if (variants[String(mask)])
+      continue;
+    const cards = mask & 0x0F;
+    let corners = (mask >> 4) & 0x0F;
+    // Try progressively dropping corner bits (from highest to lowest) until
+    // we find a covered mask. Worst case lands on `cards | 0` (no corners).
+    let fallback: AutotileVariantEntry | undefined;
+    for (let drop = 0; drop < 4; drop++) {
+      const candidate = cards | (corners << 4);
+      if (variants[String(candidate)]) {
+        fallback = variants[String(candidate)];
+        break;
+      }
+      // Drop the highest set corner bit.
+      if (corners === 0)
+        break;
+      corners &= corners - 1;
+    }
+    if (!fallback && variants[String(cards)])
+      fallback = variants[String(cards)];
+    if (fallback)
+      variants[String(mask)] = fallback;
+  }
+}
+
+function placeBlob47TileWithRotation(
+  spriteKey: string,
+  tile: AutotileTile,
+  role: Blob47RoleDef,
+  variants: Record<string, AutotileVariantEntry>,
+): void {
+  const canonicalMask = blob47Mask(role);
+  const canonicalEntry = tileToEntry(tile);
+  setVariant(spriteKey, variants, canonicalMask, canonicalEntry);
+
+  const refTarget = 'ref' in canonicalEntry
+    ? canonicalEntry.ref
+    : autotileVariantKey(spriteKey, canonicalMask);
+  const baseRotate = 'ref' in canonicalEntry ? (canonicalEntry.rotate ?? 0) : 0;
+  const baseFlipX = 'ref' in canonicalEntry ? canonicalEntry.flipX : undefined;
+  const baseFlipY = 'ref' in canonicalEntry ? canonicalEntry.flipY : undefined;
+
+  if (role.symmetry !== 'rot1') {
+    let mask = canonicalMask;
+    for (let steps = 1; steps < 4; steps++) {
+      mask = rotateBlob47CW90(mask);
+      if (mask === canonicalMask)
+        continue;
+      if (variants[String(mask)])
+        continue;
+      const combinedRotate = ((baseRotate + steps * 90) % 360) as 0 | 90 | 180 | 270;
+      variants[String(mask)] = {
+        flipX: baseFlipX,
+        flipY: baseFlipY,
+        ref: refTarget,
+        rotate: combinedRotate,
+      };
+    }
+  }
+
+  if (role.flipY) {
+    // Vertical flip: cardinals N↔S, corners NE↔SE / NW↔SW. Also rotates
+    // through CW90 to fill in the mirror set's other orientations.
+    // When a sprite is flipped vertically, the visual rotation perceived
+    // by the renderer for a given mask reverses; emit `rotate: -steps*90`
+    // (mod 360) to keep the on-screen orientation consistent with the
+    // mask's intended cardinal layout.
+    const mirroredCanonical = flipBlob47MaskY(canonicalMask);
+    if (!variants[String(mirroredCanonical)]) {
+      variants[String(mirroredCanonical)] = {
+        flipX: baseFlipX,
+        flipY: !baseFlipY,
+        ref: refTarget,
+        rotate: (baseRotate % 360) as 0 | 90 | 180 | 270,
+      };
+    }
+    if (role.symmetry !== 'rot1') {
+      let mask = mirroredCanonical;
+      for (let steps = 1; steps < 4; steps++) {
+        mask = rotateBlob47CW90(mask);
+        if (mask === mirroredCanonical)
+          continue;
+        if (variants[String(mask)])
+          continue;
+        const combinedRotate = ((baseRotate + ((4 - steps) * 90)) % 360) as 0 | 90 | 180 | 270;
+        variants[String(mask)] = {
+          flipX: baseFlipX,
+          flipY: !baseFlipY,
+          ref: refTarget,
+          rotate: combinedRotate,
+        };
+      }
+    }
+  }
+}
+
+/**
+ * Flip an 8-bit blob47 mask vertically: cardinals N↔S, corners NE↔SE
+ * and NW↔SW.
+ */
+function flipBlob47MaskY(mask: number): number {
+  const card = mask & 0x0F;
+  const corn = (mask >> 4) & 0x0F;
+  // Cards: bit 0=N, bit 2=S → swap.
+  const newCard = (card & 0b1010) | ((card & 0b0001) << 2) | ((card & 0b0100) >> 2);
+  // Corners: bit 0=NE↔bit 1=SE, bit 3=NW↔bit 2=SW.
+  const newCorn
+    = ((corn & 0b0001) << 1)
+      | ((corn & 0b0010) >> 1)
+      | ((corn & 0b0100) << 1)
+      | ((corn & 0b1000) >> 1);
+  return newCard | (newCorn << 4);
 }
 
 function orientFromRoleName(name: string): AutotileOrient | undefined {
@@ -393,14 +642,16 @@ function applyOverrides(
   spriteKey: string,
   config: AutotileConfig,
   variants: Record<string, AutotileVariantEntry>,
+  blob47: boolean,
 ): void {
   const overrides = config.overrides;
   if (!overrides)
     return;
+  const max = blob47 ? 255 : 15;
   for (const [maskKey, entry] of Object.entries(overrides)) {
     const m = Number(maskKey);
-    if (!Number.isInteger(m) || m < 0 || m > 15)
-      throw new Error(`Sprite "${spriteKey}" autotile override "${maskKey}" is not a valid mask 0..15`);
+    if (!Number.isInteger(m) || m < 0 || m > max)
+      throw new Error(`Sprite "${spriteKey}" autotile override "${maskKey}" is not a valid mask 0..${max}`);
     variants[maskKey] = entry;
   }
 }

@@ -31,7 +31,7 @@ describe('resolveAutotileVariant', () => {
 
   it('returns the synthetic variant key for a concrete variant', () => {
     const result = resolveAutotileVariant('wall', 1, 1, () => 'floor', autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: wallVariants() },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: wallVariants() },
     }));
     expect(result).not.toBeNull();
     expect(result!.spriteKey).toBe(autotileVariantKey('wall', 0));
@@ -40,7 +40,7 @@ describe('resolveAutotileVariant', () => {
 
   it('returns correct mask key for surrounded wall (mask 15)', () => {
     const result = resolveAutotileVariant('wall', 0, 0, () => 'wall', autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: wallVariants() },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: wallVariants() },
     }));
     expect(result).not.toBeNull();
     expect(result!.spriteKey).toBe(autotileVariantKey('wall', 15));
@@ -56,7 +56,7 @@ describe('resolveAutotileVariant', () => {
       return 'floor';
     };
     const result = resolveAutotileVariant('wall', 1, 1, getNeighbour, autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: wallVariants() },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: wallVariants() },
     }));
     expect(result).not.toBeNull();
     expect(result!.spriteKey).toBe(autotileVariantKey('wall', 10));
@@ -69,7 +69,7 @@ describe('resolveAutotileVariant', () => {
       return 'wall';
     };
     const result = resolveAutotileVariant('wall', 0, 0, getNeighbour, autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: wallVariants() },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: wallVariants() },
     }));
     // W is null → mask bit 8=0. N,E,S are wall → mask 1|2|4 = 7
     expect(result).not.toBeNull();
@@ -82,6 +82,7 @@ describe('resolveAutotileVariant', () => {
       ice_wall: {
         familyMembers: familyMembers(['basalt_wall', 'ice_wall']),
         mode: 'family',
+        topology: 'wang4',
         variants: wallVariants(),
       },
     }));
@@ -95,6 +96,7 @@ describe('resolveAutotileVariant', () => {
       ice_wall: {
         familyMembers: familyMembers(['ice_wall']),
         mode: 'sameSprite',
+        topology: 'wang4',
         variants: wallVariants(),
       },
     }));
@@ -116,7 +118,7 @@ describe('resolveAutotileVariant', () => {
       return 'floor';
     };
     const result = resolveAutotileVariant('wall', 0, 0, getNeighbour, autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: incompleteVariants },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: incompleteVariants },
     }));
     expect(result).not.toBeNull();
     expect(result!.spriteKey).toBe(autotileVariantKey('wall', 0));
@@ -135,10 +137,91 @@ describe('resolveAutotileVariant', () => {
       return 'floor';
     };
     const result = resolveAutotileVariant('wall', 0, 0, getNeighbour, autotileRecord({
-      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', variants: variantsWithRef },
+      wall: { familyMembers: familyMembers(['wall']), mode: 'sameSprite', topology: 'wang4', variants: variantsWithRef },
     }));
     expect(result).not.toBeNull();
     expect(result!.spriteKey).toBe('wall_corner');
     expect(result!.transform).toEqual({ flipX: undefined, flipY: undefined, rotate: 90 });
+  });
+});
+
+describe('resolveAutotileVariant - blob47 topology', () => {
+  // Build a stub blob47 variant table that includes only specific masks we care about.
+  const lakeBare: AutotileVariantEntry = { atlas: 'test', index: 100, type: 'atlas' };
+  const lakeFull: AutotileVariantEntry = { atlas: 'test', index: 200, type: 'atlas' };
+  const lakeMissingNW: AutotileVariantEntry = { atlas: 'test', index: 256, type: 'atlas' };
+
+  function lake8(getNeighbour: (x: number, y: number) => string | null) {
+    const variants: Record<string, AutotileVariantEntry> = {
+      15: lakeBare, // 4 cards, 0 corners
+      127: lakeMissingNW, // 4 cards + NE+SE+SW (missing NW)
+      255: lakeFull, // 4 cards + 4 corners
+    };
+    return resolveAutotileVariant('lake', 0, 0, getNeighbour, {
+      lake: { familyMembers: familyMembers(['lake']), mode: 'sameSprite', topology: 'blob47', variants },
+    });
+  }
+
+  it('clears corner bits when adjacent cardinals are missing', () => {
+    // Only N and E cardinals, plus NE corner. Mask should be 3 | 16 = 19.
+    // S, W are floor so SE/SW/NW corner bits stay clear.
+    const getNeighbour = (x: number, y: number) => {
+      if (x === 0 && y === -1)
+        return 'lake'; // N
+      if (x === 1 && y === 0)
+        return 'lake'; // E
+      if (x === 1 && y === -1)
+        return 'lake'; // NE
+      return 'floor';
+    };
+    const variants: Record<string, AutotileVariantEntry> = { 19: lakeBare };
+    const result = resolveAutotileVariant('lake', 0, 0, getNeighbour, {
+      lake: { familyMembers: familyMembers(['lake']), mode: 'sameSprite', topology: 'blob47', variants },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.spriteKey).toBe(autotileVariantKey('lake', 19));
+  });
+
+  it('produces mask 255 (full interior) when all 8 neighbours connect', () => {
+    const result = lake8(() => 'lake');
+    expect(result).not.toBeNull();
+    expect(result!.spriteKey).toBe(autotileVariantKey('lake', 255));
+  });
+
+  it('produces mask 15 (cross) when only the 4 cardinals connect', () => {
+    const result = lake8((x, y) => {
+      if (x === 0 && y === -1)
+        return 'lake';
+      if (x === 1 && y === 0)
+        return 'lake';
+      if (x === 0 && y === 1)
+        return 'lake';
+      if (x === -1 && y === 0)
+        return 'lake';
+      return 'floor';
+    });
+    expect(result).not.toBeNull();
+    expect(result!.spriteKey).toBe(autotileVariantKey('lake', 15));
+  });
+
+  it('produces mask 127 (interior minus NW corner) when NW is missing', () => {
+    const result = lake8((x, y) => {
+      // 4 cardinals + NE + SE + SW corners; NW is floor.
+      if (x === -1 && y === -1)
+        return 'floor'; // NW empty
+      return 'lake';
+    });
+    expect(result).not.toBeNull();
+    expect(result!.spriteKey).toBe(autotileVariantKey('lake', 127));
+  });
+
+  it('falls back to base sprite when blob47 mask is not in the table', () => {
+    // Mask 0 (isolated) is not in the table → resolver returns null and the
+    // caller renders the base sprite key.
+    const variants: Record<string, AutotileVariantEntry> = { 255: lakeFull };
+    const result = resolveAutotileVariant('lake', 0, 0, () => 'floor', {
+      lake: { familyMembers: familyMembers(['lake']), mode: 'sameSprite', topology: 'blob47', variants },
+    });
+    expect(result).toBeNull();
   });
 });

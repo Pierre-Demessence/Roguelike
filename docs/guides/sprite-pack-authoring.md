@@ -78,9 +78,17 @@ clear when it doesn't. Out-of-bounds and unexplored cells never connect.
 | `wang4` | 4-neighbor | scattered | atlases where the autotile sprites are not contiguous (typical for Kenney/Oryx single-sprite picks) | full 16 with `symmetry.rotate` from 6 roles, or 16 explicit roles |
 | `wang4-strip` | 4-neighbor | contiguous strip (1×16 or 16×1) | atlases that ship a complete 16-cell strip | full 16, no rotation needed |
 | `wang4-9tile` | 4-neighbor | contiguous 3×3 | RPG Maker A2 / 9-tile tilesets | 9 of 16 masks; relies on map generator avoiding pipes/T-junctions or on `fallbacks` |
+| `blob47-partial-rotate` | 8-neighbor | scattered | partial blob47 sheets that distinguish corner-aware tiles (e.g. lakes/lava) | 28 of 47 canonical masks from 9 roles, plus graceful corner-bit degradation for the remaining 19 |
 
 Default for hand-painted Kenney/Oryx walls: `wang4` with `symmetry.rotate = true`
 and 6 roles (`isolated`, `edge`, `corner`, `tjunction`, `pipeV`, `interior`).
+
+For solid-body liquid features (water/lava lakes) on packs that ship a
+corner-aware sheet, prefer `blob47-partial-rotate`. The 4-neighbor presets
+collapse all 4-cardinal cases to a single "cross" tile, which renders incorrectly
+inside a body of water (where the visually correct tile is a fully solid
+interior). See [Roles for blob47-partial-rotate](#blob47-partial-rotate-roles)
+below.
 
 ### Roles and Canonical Orientation
 
@@ -211,6 +219,82 @@ masks (isolated, both pipes, all four T-junctions) are uncovered. The loader
 Overrides win over preset expansion; fallbacks fill in roles whose tile is
 not declared.
 
+### blob47-partial-rotate Roles
+
+`blob47-partial-rotate` is for **8-neighbor** autotiling — it distinguishes
+diagonal (corner) connections, which `wang4` cannot. Use it when the sheet
+provides a tile for "fully surrounded" interior that visually differs from
+the "4-cardinal cross" tile (typical of lake/lava/blob bodies).
+
+The preset accepts a partial sheet of 9 canonical roles plus `symmetry.rotate`,
+which expand to 28 of the 47 canonical 8-neighbor masks. Add the optional
+`tjunctionPartial` role to also cover the 8 "3-cardinal-1-corner" cases via
+rotate + flipY, `crossPartial` to cover the 4 "cross-with-1-corner"
+cases via rotate, and `crossDoublePartial` to cover the 4 "cross-with-2-
+adjacent-corners" cases via rotate. Every other reachable mask is filled
+in by **graceful degradation**: corner bits are dropped one-by-one until
+a covered mask is found, so the tile keeps the correct cardinal outline
+at the cost of inner-corner fills. The `lake` generator's smoothing
+pass exists primarily to reduce visible degradation artifacts in liquid
+bodies.
+
+| Role | Cardinals | Corners | Mask | After CW90 rotation |
+|---|---|---|---|---|
+| `edge` | S | — | 4 | 4, 8, 1, 2 |
+| `pipeV` | NS | — | 5 | 5, 10 (rot2 symmetric) |
+| `corner` | SE | — | 6 | 6, 12, 9, 3 |
+| `cornerFull` | SE | SE | 38 | 38, 76, 137, 19 |
+| `tjunction` | NES | — | 7 | 7, 14, 13, 11 |
+| `tjunctionPartial` | NES | SE | 39 | 39, 78, 141, 27 (+ flipY mirror covers 23, 46, 77, 139) |
+| `tjunctionFull` | NES | NE+SE | 55 | 55, 110, 205, 155 |
+| `interiorBare` | NESW | — | 15 | (rotation-invariant) |
+| `crossPartial` | NESW | SW | 79 | 79, 143, 31, 47 |
+| `crossDoublePartial` | NESW | SE+SW | 111 | 111, 207, 159, 63 |
+| `interior3` | NESW | NE+SE+SW (missing NW) | 127 | 127, 239, 223, 191 |
+| `interiorFull` | NESW | all 4 | 255 | (rotation-invariant) |
+
+Mask layout: bits 0–3 are cardinals (N=1, E=2, S=4, W=8); bits 4–7 are corners
+(NE=16, SE=32, SW=64, NW=128). A corner bit is meaningful only when both its
+adjacent cardinals are set, which collapses 256 raw combinations to 47.
+
+`symmetry.rotate=true` is **required** — the canonical role tile is rotated
+CW90 to fill the other orientations. Both halves of the mask (cardinals and
+corners) rotate independently within their 4-bit fields:
+
+- N → E → S → W → N
+- NE → SE → SW → NW → NE
+
+`fallbacks` are **not** supported for this preset. Pair it with a map
+generator that produces only the 28 covered masks; see the lake generator's
+"lake invariant" two-pass smoothing.
+
+Example (the engine's `liquid_wave`):
+
+```jsonc
+"liquid_wave": {
+  "type": "atlas", "atlas": "kenney", "index": 207, "materialChromakey": true,
+  "autotile": {
+    "preset": "blob47-partial-rotate",
+    "mode": "sameSprite",
+    "symmetry": { "rotate": true },
+    "tiles": {
+      "edge":          { "ref": "liquid_end" },
+      "pipeV":         { "ref": "liquid_path" },
+      "corner":        { "ref": "liquid_corner" },
+      "cornerFull":    { "ref": "liquid_cornerfull" },
+      "tjunction":     { "ref": "liquid_t" },
+      "tjunctionPartial": { "ref": "liquid_tpartial" },
+      "tjunctionFull": { "ref": "liquid_pathfull" },
+      "crossPartial":  { "ref": "liquid_crosspartial" },
+      "crossDoublePartial": { "ref": "liquid_crossdoublepartial" },
+      "interiorBare":  { "ref": "liquid_cross" },
+      "interior3":     { "ref": "liquid_tfull" },
+      "interiorFull":  { "ref": "liquid_middle" }
+    }
+  }
+}
+```
+
 ### Connection Modes
 
 - **`sameSprite`** (default): two cells connect only if they draw the exact
@@ -252,7 +336,7 @@ takes priority by ordering the rules.
 ## Validation
 
 The schema enforces at load time:
-- `autotile.preset` is one of `wang4`, `wang4-strip`, `wang4-9tile`.
+- `autotile.preset` is one of `wang4`, `wang4-strip`, `wang4-9tile`, `blob47-partial-rotate`.
 - Each declared role exists in the preset's role catalog.
 - `autotile.mode` is `"sameSprite"` or `"family"`.
 - `autotile.family` references an existing `families` entry.
