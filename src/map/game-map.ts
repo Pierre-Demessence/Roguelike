@@ -1,4 +1,3 @@
-import type { Position } from '@/components';
 import type { SavedMapData } from '@/persistence/save-load';
 import type { Tile, TileId } from '@/types/tile';
 
@@ -12,31 +11,16 @@ import {
 } from '@/persistence/save-load';
 import { getTileDef } from '@/types';
 
+import { ConnectorsGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator } from './generation/generators/index';
+import { runPipeline } from './generation/orchestrator';
+import { stoneDungeonV0 } from './generation/themes/index';
+
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
   x1: number;
   x2: number;
   y1: number;
   y2: number;
-}
-
-function createRect(x: number, y: number, w: number, h: number): Rect {
-  return { x1: x, x2: x + w, y1: y, y2: y + h };
-}
-
-function rectCenter(rect: Rect): Position {
-  return {
-    x: Math.floor((rect.x1 + rect.x2) / 2),
-    y: Math.floor((rect.y1 + rect.y2) / 2),
-  };
-}
-
-function rectsIntersect(a: Rect, b: Rect): boolean {
-  return a.x1 <= b.x2 && a.x2 >= b.x1 && a.y1 <= b.y2 && a.y2 >= b.y1;
-}
-
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 function randomVisualSeed(): number {
@@ -209,27 +193,7 @@ function parseTileVisualSeed(value: unknown, fallback: number, label: string): n
   return visualSeed;
 }
 
-function carveRoom(map: GameMap, room: Rect): void {
-  for (let y = room.y1 + 1; y < room.y2; y++) {
-    for (let x = room.x1 + 1; x < room.x2; x++) {
-      map.setTile(x, y, 'flagstone_floor' as TileId);
-    }
-  }
-}
-
-function carveHorizontalTunnel(map: GameMap, x1: number, x2: number, y: number): void {
-  for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
-    map.setTile(x, y, 'flagstone_floor' as TileId);
-  }
-}
-
-function carveVerticalTunnel(map: GameMap, y1: number, y2: number, x: number): void {
-  for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
-    map.setTile(x, y, 'flagstone_floor' as TileId);
-  }
-}
-
-/** Procedurally generate a dungeon with connected rooms; retries room placement up to maxRooms × 10 attempts. */
+/** Procedurally generate a dungeon via the role-based pipeline; retries on failure up to 8 attempts. */
 export function generateDungeon(
   width: number,
   height: number,
@@ -237,49 +201,40 @@ export function generateDungeon(
   roomMinSize: number,
   roomMaxSize: number,
 ): GameMap {
-  const map = new GameMap(width, height);
+  const baseSeed = Math.floor(Math.random() * 0x100000000);
 
-  // Retry with increasing attempts to guarantee at least one room
-  for (let i = 0; i < maxRooms * 10; i++) {
-    if (map.rooms.length >= maxRooms)
-      break;
-    const w = randomInt(roomMinSize, roomMaxSize);
-    const h = randomInt(roomMinSize, roomMaxSize);
-    const x = randomInt(1, width - w - 1);
-    const y = randomInt(1, height - h - 1);
-    const newRoom = createRect(x, y, w, h);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const seed = (baseSeed + attempt) >>> 0;
+    const roomsGen = new RoomsCorridorsGenerator({ maxRooms, roomMaxSize, roomMinSize });
 
-    if (map.rooms.some(other => rectsIntersect(newRoom, other))) {
-      continue;
-    }
+    const result = runPipeline({
+      height,
+      seed,
+      theme: stoneDungeonV0,
+      width,
+      steps: [
+        roomsGen,
+        new PlaceStairsGenerator(),
+        new ConnectorsGenerator(),
+      ],
+    });
 
-    carveRoom(map, newRoom);
-
-    if (map.rooms.length > 0) {
-      const prevCenter = rectCenter(map.rooms.at(-1)!);
-      const newCenter = rectCenter(newRoom);
-      if (Math.random() < 0.5) {
-        carveHorizontalTunnel(map, prevCenter.x, newCenter.x, prevCenter.y);
-        carveVerticalTunnel(map, prevCenter.y, newCenter.y, newCenter.x);
+    if ('tiles' in result) {
+      const map = new GameMap(width, height);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          map.tiles[y][x] = createTile(result.tiles[y][x], false, {});
+        }
       }
-      else {
-        carveVerticalTunnel(map, prevCenter.y, newCenter.y, prevCenter.x);
-        carveHorizontalTunnel(map, prevCenter.x, newCenter.x, newCenter.y);
-      }
+      map.rooms = roomsGen.rooms.map(r => ({
+        x1: r.x1,
+        x2: r.x2,
+        y1: r.y1,
+        y2: r.y2,
+      }));
+      return map;
     }
-
-    map.rooms.push(newRoom);
   }
 
-  if (map.rooms.length === 0) {
-    const fallback = createRect(Math.floor(width / 2) - 4, Math.floor(height / 2) - 4, 8, 8);
-    carveRoom(map, fallback);
-    map.rooms.push(fallback);
-  }
-
-  const lastRoom = map.rooms.at(-1)!;
-  const stairsPos = rectCenter(lastRoom);
-  map.setTile(stairsPos.x, stairsPos.y, 'stairs_down' as TileId);
-
-  return map;
+  throw new Error('Failed to generate a valid dungeon after 8 attempts.');
 }

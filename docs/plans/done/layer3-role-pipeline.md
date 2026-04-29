@@ -412,35 +412,35 @@ spells this out.
 
 ### Phase 1 — Types and module skeleton
 
-- [ ] Create `src/map/generation/roles.ts` with `Role`, `RoleCell`,
+- [x] Create `src/map/generation/roles.ts` with `Role`, `RoleCell`,
       `RoleGrid` types.
-- [ ] Create `src/map/generation/generator.ts` with `Generator`,
+- [x] Create `src/map/generation/generator.ts` with `Generator`,
       `GeneratorContract`, `GeneratorContext`, `WriteMode` types.
-- [ ] Create `src/map/generation/theme.ts` with `Theme`, `ThemeRule`,
+- [x] Create `src/map/generation/theme.ts` with `Theme`, `ThemeRule`,
       `applyTheme` function.
-- [ ] Create `src/map/generation/orchestrator.ts` with
+- [x] Create `src/map/generation/orchestrator.ts` with
       `PipelineConfig`, `PipelineResult`, `runPipeline` function.
-- [ ] Create `src/map/generation/index.ts` barrel re-exporting the
+- [x] Create `src/map/generation/index.ts` barrel re-exporting the
       public surface.
-- [ ] Add unit tests for `applyTheme`: matching cell → correct tile
+- [x] Add unit tests for `applyTheme`: matching cell → correct tile
       id; unmatched role → `{ error }` with role + cell context.
 
 ### Phase 2 — Orchestrator + contract validation
 
-- [ ] Implement `runPipeline`:
+- [x] Implement `runPipeline`:
   - Initialise empty `RoleGrid` (every cell `{ role: 'Wall' }`).
   - For each step, validate contract against current grid state:
     - `requires` roles must be present in the grid.
   - Run the step.
   - After step completes, verify `produces` roles are now present.
   - On any contract violation or step error, return `{ error }`.
-- [ ] After all steps, call `applyTheme`. On error, propagate.
-- [ ] Extract `spawn` and `stairs` positions from the role grid:
+- [x] After all steps, call `applyTheme`. On error, propagate.
+- [x] Extract `spawn` and `stairs` positions from the role grid:
       spawn is the first cell with role `Floor` in row-major order
       (y ascending, then x ascending); stairs is the sole cell
       with role `StairsDown`. Missing-floor or missing-stairs
       surfaces as an error from `runPipeline`.
-- [ ] Unit tests for the orchestrator:
+- [x] Unit tests for the orchestrator:
   - Empty pipeline → all-wall grid + theme error (no Floor exists,
     so spawn extraction fails).
   - Single Floor-producing step → succeeds.
@@ -449,33 +449,33 @@ spells this out.
 
 ### Phase 3 — RoomsCorridorsGenerator
 
-- [ ] Move the room-corridor algorithm out of `generateDungeon` in
+- [x] Move the room-corridor algorithm out of `generateDungeon` in
       `src/map/game-map.ts` and into
       `src/map/generation/generators/rooms-corridors.ts`.
-- [ ] The generator writes `Floor` for room and corridor cells,
+- [x] The generator writes `Floor` for room and corridor cells,
       leaves `Wall` everywhere else.
-- [ ] No more `setTile` / `createTile` calls; algorithm operates on
+- [x] No more `setTile` / `createTile` calls; algorithm operates on
       `RoleGrid`.
-- [ ] Unit tests: given fixed seed + dimensions, produces a grid
+- [x] Unit tests: given fixed seed + dimensions, produces a grid
       with the expected number of floor cells (snapshot test, not
       exact equality).
 
 ### Phase 4 — PlaceStairsGenerator + ConnectorsGenerator
 
-- [ ] Implement `PlaceStairsGenerator`: scan grid for floor cells,
+- [x] Implement `PlaceStairsGenerator`: scan grid for floor cells,
       pick one (deterministic by seed), overlay `StairsDown` role.
       Mirrors today's stair placement logic.
-- [ ] Implement `ConnectorsGenerator`: BFS from a fixed start floor
+- [x] Implement `ConnectorsGenerator`: BFS from a fixed start floor
       cell (e.g. lowest-x lowest-y); count reachable floor cells;
       verify the `StairsDown` cell is reachable. If not, return
       `{ error: 'connectivity check failed' }`.
-- [ ] Tests: place stairs in a known seed → expected position;
+- [x] Tests: place stairs in a known seed → expected position;
       connectivity check passes for valid pipeline; fails for
       synthetic disconnected grid.
 
 ### Phase 5 — Integrate into game-map
 
-- [ ] Replace the body of `generateDungeon` in
+- [x] Replace the body of `generateDungeon` in
       `src/map/game-map.ts` with:
   - Build the `PipelineConfig` (single dungeon variant for V0).
   - Call `runPipeline`.
@@ -484,49 +484,49 @@ spells this out.
     `GameMap.tiles` (`Tile[][]`) shape, using `createTile` from
     Layer 2's registry-aware module.
   - Apply `spawn` and `stairs` per the result.
-- [ ] Delete the now-orphaned room-corridor code from `game-map.ts`.
-- [ ] Update `src/map/test-room.ts` to use the orchestrator with a
+- [x] Delete the now-orphaned room-corridor code from `game-map.ts`.
+- [x] Update `src/map/test-room.ts` to use the orchestrator with a
       one-step pipeline that paints a floor rectangle (or directly
       construct a `Tile[][]` for tests — whichever is simpler).
-- [ ] Update `game-map.test.ts` to assert the new generation path
+- [x] Update `game-map.test.ts` to assert the new generation path
       (pipeline result → game map) succeeds for known seeds.
 
 ### Phase 6 — Theme and bootstrap
 
-- [ ] Create `src/map/generation/themes/stone-dungeon-v0.ts`.
-- [ ] Register / export it from
+- [x] Create `src/map/generation/themes/stone-dungeon-v0.ts`.
+- [x] Register / export it from
       `src/map/generation/themes/index.ts`.
-- [ ] No registry needed for V0 (single theme); the pipeline config
+- [x] No registry needed for V0 (single theme); the pipeline config
       is constructed at the call site with the imported theme.
 
 ### Phase 7 — Docs
 
-- [ ] Update `docs/agent/README.md`:
+- [x] Update `docs/agent/README.md`:
   - Generation now runs through `src/map/generation/` (orchestrator,
     generators, theme).
   - `generateDungeon` is now a thin wrapper around `runPipeline`.
-- [ ] Update the architecture doc Layer 3 section's
+- [x] Update the architecture doc Layer 3 section's
       "Status / Migration" notes to reflect what's actually
       implemented vs. deferred (Carve/Stamp modes, full generator
       catalog, validation profiles).
-- [ ] Update the pipeline companion doc with a note that V0 ships
+- [x] Update the pipeline companion doc with a note that V0 ships
       only `rooms_corridors`, `place_stairs`, `connectors`, and
       they're documented in the catalog already.
 
 ## Validation steps
 
-- [ ] `npm run typecheck` — clean.
-- [ ] `npm test` — all generation tests pass; existing game-map
+- [x] `npm run typecheck` — clean.
+- [x] `npm test` — all generation tests pass; existing game-map
       tests pass with the new pipeline.
-- [ ] Manual: launch the game, walk a dungeon. Visually and
+- [x] Manual: launch the game, walk a dungeon. Visually and
       gameplay-wise indistinguishable from pre-plan. Stairs work.
       Walls block. Spawn lands on floor.
-- [ ] Determinism: run pipeline with fixed seed, snapshot the
+- [x] Determinism: run pipeline with fixed seed, snapshot the
       resulting `Tile[][]`. Re-run, assert byte-equal.
-- [ ] Failure path: construct a synthetic generator that emits a
+- [x] Failure path: construct a synthetic generator that emits a
       `Door` role; confirm `applyTheme` fails with a clear error
       mentioning `'Door'` (no theme rule for it in V0).
-- [ ] Failure path: construct a synthetic generator with an empty
+- [x] Failure path: construct a synthetic generator with an empty
       pipeline; confirm orchestrator returns an error (no Floor).
 
 ## Files touched

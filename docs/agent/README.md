@@ -54,7 +54,16 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/content/` — Data-driven content definitions (templates via builders)
 - `src/content/enchantments.ts` — Pure data for named equipment enchantments
 - `src/mechanics/item-modifiers.ts` — Enhancement/enchantment stat, weight, targeting, and name helpers
-- `src/map/game-map.ts` — Dungeon generation
+- `src/map/game-map.ts` — Dungeon generation (thin wrapper around `runPipeline`)
+- `src/map/generation/` — Role-based generation pipeline (L3):
+  - `orchestrator.ts` — `runPipeline`: contract validation, step execution, theme application
+  - `generator.ts` — `Generator` interface + `GeneratorContract` types
+  - `roles.ts` — `Role`, `RoleCell`, `RoleGrid` types
+  - `theme.ts` — `Theme` interface + `applyTheme` role→TileId resolver
+  - `generators/rooms-corridors.ts` — Room-corridor algorithm extracted as a generator
+  - `generators/place-stairs.ts` — Stairs placement generator
+  - `generators/connectors.ts` — V0 connectivity verification (L4 replaces this)
+  - `themes/stone-dungeon-v0.ts` — Default theme mapping Wall/Floor/StairsDown to tile ids
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
   - `src/rendering/autotile-resolver.ts` — Wang4 mask computation + variant selection
   - `src/rendering/sprite-loader.ts` — Autotile config parsing, family/reference validation, variant pre-loading
