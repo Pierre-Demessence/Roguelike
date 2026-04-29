@@ -102,6 +102,33 @@ The current generator assigns basalt walls, flagstone floors, and stair-colored
 stairs by default. Future dungeon themes can assign different `materialId`
 values per tile without changing renderer code.
 
+### Autotile (Sprite Pack Layer)
+
+Sprites can declare an `autotile` block that makes them connect visually
+to adjacent tiles. This is a **sprite-pack data feature**, not a tile
+property — swapping a plain pack for an autotile-capable pack requires
+zero code changes.
+
+See the [Sprite Pack Authoring Guide](../guides/sprite-pack-authoring.md)
+for schema details, mask reference tables, and the 9-tile tileset mapping.
+
+**Lookup order during rendering:**
+1. Resolve terrain sprite key (including weighted `terrainVariants` pick).
+2. If the key has autotile data → resolver computes 4-bit Wang mask from
+   neighbour sprite keys (N=1, E=2, S=4, W=8) and returns the variant.
+3. If the variant is a transform ref → apply flipX → flipY → rotate at
+   draw time.
+4. Otherwise, fall through to the normal `resolveSpriteKey` path.
+
+**Key files:**
+- `src/rendering/autotile-resolver.ts` — mask computation + variant selection
+- `src/rendering/sprite-loader.ts` — autotile config parsing, family/reference
+  validation, variant pre-loading
+- `src/rendering/tile-renderer.ts` — `drawSpriteWithTransform` helper, resolver
+  integration in `drawTileSprite`
+
+The ASCII renderer does not invoke the autotile path.
+
 ### Toggle Mechanism
 
 The engine holds both renderer instances and swaps the active reference on

@@ -6,7 +6,7 @@ let urlCache: Record<string, string> | null = null;
 let customSpriteSource: LoadedSpriteSource | null = null;
 
 function emptySource(): LoadedSpriteSource {
-  return { generatedSpriteKeys: new Set(), spriteRules: [], sprites: {} };
+  return { autotile: {}, generatedSpriteKeys: new Set(), spriteRefs: {}, spriteRules: [], sprites: {} };
 }
 
 function isLoadedSpriteSource(source: LoadedSpriteSource | SpriteMap): source is LoadedSpriteSource {
@@ -17,7 +17,7 @@ function isLoadedSpriteSource(source: LoadedSpriteSource | SpriteMap): source is
 function normalizeSpriteSource(source: LoadedSpriteSource | SpriteMap): LoadedSpriteSource {
   if (isLoadedSpriteSource(source))
     return source;
-  return { generatedSpriteKeys: new Set(), spriteRules: [], sprites: source };
+  return { autotile: {}, generatedSpriteKeys: new Set(), spriteRefs: {}, spriteRules: [], sprites: source };
 }
 
 function currentSource(): LoadedSpriteSource {

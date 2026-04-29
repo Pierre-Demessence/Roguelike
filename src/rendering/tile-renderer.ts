@@ -1,4 +1,4 @@
-import type { LoadedSpriteSource, SpriteMap, SpritePackConfig } from './sprite-config';
+import type { LoadedSpriteSource, SpriteMap, SpritePackConfig, SpriteTransform } from './sprite-config';
 import type { EntityId, Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
@@ -8,6 +8,7 @@ import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
 import { defaultMaterialForTileType, getTerrainMaterial, terrainMaterialTintSources } from '@/types';
 
+import { resolveAutotileVariant } from './autotile-resolver';
 import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
 import { loadSpritePack } from './sprite-loader';
 import { resolveSpriteKey } from './sprite-resolver';
@@ -20,7 +21,7 @@ export class TileRenderer extends BaseRenderer {
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.spriteSource = { spriteRules: [], sprites: {} };
+    this.spriteSource = { autotile: {}, spriteRefs: {}, spriteRules: [], sprites: {} };
     this.memoryCanvas = document.createElement('canvas');
     const ctx = this.memoryCanvas.getContext('2d');
     if (!ctx)
@@ -78,19 +79,66 @@ export class TileRenderer extends BaseRenderer {
     }
   }
 
-  private drawTileSprite(col: number, row: number, tile: Tile): void {
+  private drawSpriteWithTransform(
+    sprite: HTMLCanvasElement,
+    x: number,
+    y: number,
+    transform: SpriteTransform,
+  ): void {
+    const cx = x + this.cellW / 2;
+    const cy = y + this.cellH / 2;
+    this.ctx.save();
+    this.ctx.translate(cx, cy);
+    if (transform.flipX)
+      this.ctx.scale(-1, 1);
+    if (transform.flipY)
+      this.ctx.scale(1, -1);
+    if (transform.rotate) {
+      this.ctx.rotate((transform.rotate * Math.PI) / 180);
+    }
+    this.ctx.drawImage(sprite, -this.cellW / 2, -this.cellH / 2, this.cellW, this.cellH);
+    this.ctx.restore();
+  }
+
+  private drawTileSprite(col: number, row: number, tile: Tile, map: GameMap, mx: number, my: number): void {
     const x = col * this.cellW;
     const y = row * this.cellH;
     const spriteKey = resolveTerrainSpriteKey(this.spriteSource, tile);
-    const key = resolveSpriteKey(this.spriteSource, {
-      glyph: TILE_GLYPHS[tile.type],
-      materialId: tile.materialId,
-      spriteKey,
-    });
+
+    // Autotile path: sprite key has autotile data → resolve variant.
+    const autotileResult = resolveAutotileVariant(spriteKey, mx, my, (nx, ny) => {
+      if (!map.isInBounds(nx, ny))
+        return null;
+      const nt = map.tiles[ny][nx];
+      if (!nt.explored)
+        return null;
+      return resolveTerrainSpriteKey(this.spriteSource, nt);
+    }, this.spriteSource.autotile);
+
+    let key: string | undefined;
+    let transform: SpriteTransform | undefined;
+
+    if (autotileResult) {
+      key = autotileResult.spriteKey;
+      transform = autotileResult.transform;
+    }
+    else {
+      key = resolveSpriteKey(this.spriteSource, {
+        glyph: TILE_GLYPHS[tile.type],
+        materialId: tile.materialId,
+        spriteKey,
+      });
+    }
+
     const sprite = key ? this.sprites[key] : undefined;
 
     if (sprite) {
-      this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
+      if (transform) {
+        this.drawSpriteWithTransform(sprite, x, y, transform);
+      }
+      else {
+        this.ctx.drawImage(sprite, x, y, this.cellW, this.cellH);
+      }
     }
     else {
       const glyph = TILE_GLYPHS[tile.type];
@@ -205,7 +253,7 @@ export class TileRenderer extends BaseRenderer {
         if (!tile.explored)
           continue;
 
-        this.drawTileSprite(vx, vy, tile);
+        this.drawTileSprite(vx, vy, tile, map, mx, my);
       }
     }
   }

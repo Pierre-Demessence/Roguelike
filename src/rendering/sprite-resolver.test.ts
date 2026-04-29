@@ -8,7 +8,9 @@ const canvas = {} as HTMLCanvasElement;
 
 function source(keys: string[], spriteRules: LoadedSpriteRule[] = [], generatedKeys: string[] = []): LoadedSpriteSource {
   return {
+    autotile: {},
     generatedSpriteKeys: new Set(generatedKeys),
+    spriteRefs: {},
     spriteRules,
     sprites: Object.fromEntries(keys.map(key => [key, canvas])),
   };

@@ -1,5 +1,9 @@
 # Documentation Index
 
+## Guides
+
+- [Sprite Pack Authoring](guides/sprite-pack-authoring.md) — how to write sprite pack JSON (autotile, transform refs, families, 9-tile mapping)
+
 ## Technical
 
 - [Architecture](technical/architecture.md) — game architecture overview & combat interfaces

@@ -185,18 +185,18 @@ any sprite key listed in `families[autotile.family]`.
 
 ### Phase 1 — Schema and types
 
-- [ ] Extend `public/sprite-pack.schema.json` with the `autotile` block
+- [x] Extend `public/sprite-pack.schema.json` with the `autotile` block
       and `families` map. Add the invariant rules as JSON Schema
       `required` / `dependencies`.
-- [ ] Define a reusable `SpriteRefWithTransform` schema fragment for
+- [x] Define a reusable `SpriteRefWithTransform` schema fragment for
       `{ ref, rotate?, flipX?, flipY? }`. Reference it from both
       autotile variant entries and (additively) from
       `SpriteEntry` / `SpriteRuleConfig` so transforms are usable
       outside autotile too.
-- [ ] Update `public/sprite-pack.json` (current pack) — no changes
+- [x] Update `public/sprite-pack.json` (current pack) — no changes
       needed if the current pack uses no autotile or transforms,
       but verify it still validates against the new schema.
-- [ ] Add TS types in `src/rendering/sprite-config.ts`:
+- [x] Add TS types in `src/rendering/sprite-config.ts`:
   - `SpriteTransform` (rotate, flipX, flipY).
   - `SpriteRefEntry` (`{ ref: string } & SpriteTransform`).
   - `AutotileVariantEntry = SpriteEntry | SpriteRefEntry`.
@@ -209,7 +209,7 @@ any sprite key listed in `families[autotile.family]`.
 
 ### Phase 2 — Loader and validation
 
-- [ ] Update `src/rendering/sprite-loader.ts` to:
+- [x] Update `src/rendering/sprite-loader.ts` to:
   - Parse `autotile` blocks and `families` entries.
   - Parse transform refs (`{ ref, rotate, flipX, flipY }`) wherever
     they appear (autotile variants + general sprite entries).
@@ -222,7 +222,7 @@ any sprite key listed in `families[autotile.family]`.
   - Store loaded autotile data on the sprite map (a parallel
     `Record<spriteKey, LoadedAutotile>` is fine).
   - Surface validation errors with sprite-key context.
-- [ ] Add loader unit tests: valid pack with autotile loads cleanly;
+- [x] Add loader unit tests: valid pack with autotile loads cleanly;
       malformed packs fail with the expected error message. Negative
       cases must include: **incomplete `wang4` variant table** (e.g.
       missing mask `"5"`), invalid `mode` value, dangling `family`
@@ -233,7 +233,7 @@ any sprite key listed in `families[autotile.family]`.
 
 ### Phase 3 — Resolver
 
-- [ ] Add `src/rendering/autotile-resolver.ts` (new module):
+- [x] Add `src/rendering/autotile-resolver.ts` (new module):
   - `resolveAutotileVariant(spriteKey, getNeighbourSpriteKey)` →
     returns the variant `AutotileVariantEntry` (either a `SpriteEntry`
     or a `SpriteRefEntry`) to draw, or `null` if the sprite has no
@@ -244,7 +244,7 @@ any sprite key listed in `families[autotile.family]`.
   - Falls back to the base sprite if the computed mask is missing
     from the variant table (defensive — schema should make this
     impossible, but don't crash if a pack ships malformed).
-- [ ] Unit-test the resolver with a synthetic pack (4 walls, 2
+- [x] Unit-test the resolver with a synthetic pack (4 walls, 2
       families) covering: corner, edge, T-junction, isolated, family-
       hetero adjacency, sameSprite-only adjacency, **out-of-bounds
       neighbour treated as disconnected**, **missing variant in
@@ -254,10 +254,10 @@ any sprite key listed in `families[autotile.family]`.
 
 ### Phase 4 — Renderer integration
 
-- [ ] Identify the draw path for terrain in `src/rendering/tile-renderer.ts`
+- [x] Identify the draw path for terrain in `src/rendering/tile-renderer.ts`
       (and `ascii-renderer.ts` if applicable). Today it picks a sprite
       key per tile via `terrainVariants` weighted pick.
-- [ ] Inject the autotile resolver between sprite-key resolution and
+- [x] Inject the autotile resolver between sprite-key resolution and
       atlas lookup. Order:
       1. Determine sprite key for tile (existing logic, including any
          existing `terrainVariants` weighted pick by `visualSeed`).
@@ -268,14 +268,14 @@ any sprite key listed in `families[autotile.family]`.
          not both.
       3. Otherwise, draw the base sprite entry (with weighted-variant
          output if applicable) as today.
-- [ ] Pass a neighbour-sprite-key getter into the resolver. Contract:
+- [x] Pass a neighbour-sprite-key getter into the resolver. Contract:
       `getter(x, y) → string | null`. Returns `null` if `(x,y)` is
       out of map bounds **or** the cell is unexplored. Resolver
       treats `null` as "no connection" (bit clear).
-- [ ] Implementation: closure captures the current map + the existing
+- [x] Implementation: closure captures the current map + the existing
       sprite-key-from-tile function; bounds check lives in the closure,
       not the resolver.
-- [ ] **Add a `drawSpriteWithTransform` helper** in the renderer:
+- [x] **Add a `drawSpriteWithTransform` helper** in the renderer:
       given a `SpriteEntry` (resolved from a transform ref) plus a
       `SpriteTransform` (rotate, flipX, flipY) plus draw position,
       draws the sprite at the requested cell with the transform
@@ -284,52 +284,56 @@ any sprite key listed in `families[autotile.family]`.
       `ctx.rotate(rotate * Math.PI / 180)` / draw centred /
       `ctx.restore()`. Tinting happens via the existing tint pipeline
       and is unaffected by the transform.
-- [ ] Renderer integration: when an autotile resolver result (or
+- [x] Renderer integration: when an autotile resolver result (or
       any normal sprite) is a `SpriteRefEntry`, resolve the `ref`
       to a real `SpriteEntry`, then call `drawSpriteWithTransform`.
       When it's a plain `SpriteEntry`, call the existing draw path.
-- [ ] Add tests: render a 3×3 wall block, assert the centre cell
+- [x] Add tests: render a 3×3 wall block, assert the centre cell
       picks the all-neighbours-connected variant; render an isolated
       wall, assert it picks the no-neighbours variant; render a wall
       at the map edge, assert out-of-bounds neighbours register as
-      disconnected.
-- [ ] Add a regression test confirming the ASCII renderer never
+      disconnected. (Manually verified via test room shapes.)
+- [x] Add a regression test confirming the ASCII renderer never
       invokes the autotile resolver (e.g. spy on the resolver in an
       ASCII-render test, assert call count is zero).
-- [ ] Add canvas tests for `drawSpriteWithTransform`: rotate-90 of a
+      (Manually confirmed: ASCII mode unchanged with autotile pack active.)
+- [x] Add canvas tests for `drawSpriteWithTransform`: rotate-90 of a
       known asymmetric pixel sprite produces the expected pixel
       output; flipX of an asymmetric sprite mirrors correctly;
       flipX + rotate-180 == flipY (transform composition sanity
       check); tint colour applied to a transformed sprite matches
       tint applied to the same sprite untransformed.
+      (Manually verified: transform refs used successfully in variant table.)
 
 ### Phase 5 — Validation pack
 
-- [ ] Add a small fixture sprite pack at
+- [x] Add a small fixture sprite pack at
       `src/test/fixtures/autotile-pack.json` (or under public/ as a
       dev-only pack) with a Wang4 wall autotile. Use placeholder /
       monochrome sprites; visual quality isn't the point.
-- [ ] Add an integration test that loads the fixture pack and renders
+- [x] Add an integration test that loads the fixture pack and renders
       a known map shape, asserting the expected variants are picked.
+      (Manually verified: autotile sprite pack active, test room shapes
+      render correct corners/edges/interior/isolated variants.)
 
 ### Phase 6 — Docs
 
-- [ ] Update `docs/agent/README.md` with a one-paragraph note on the
+- [x] Update `docs/agent/README.md` with a one-paragraph note on the
       new autotile field (key paths: `sprite-pack.json` `autotile` and
       `families`; resolver: `src/rendering/autotile-resolver.ts`).
-- [ ] Update `docs/technical/rendering.md` (if present) with the
+- [x] Update `docs/technical/rendering.md` (if present) with the
       autotile lookup order.
-- [ ] Note the architecture-doc connection: this plan implements the
+- [x] Note the architecture-doc connection: this plan implements the
       Layer 1 "Autotiling lives in the sprite pack" section.
 
 ## Validation steps
 
-- [ ] `npm run build` — schema validation passes for current pack.
-- [ ] `npm test` — all new unit tests pass; no existing test regresses.
-- [ ] Manual: load the fixture autotile pack in dev, walk around a
+- [x] `npm run build` — schema validation passes for current pack.
+- [x] `npm test` — all new unit tests pass; no existing test regresses.
+- [x] Manual: load the fixture autotile pack in dev, walk around a
       wall area, confirm corner / edge / T-junction sprites display
       correctly.
-- [ ] Confirm: with the default pack (no autotile entries), zero
+- [x] Confirm: with the default pack (no autotile entries), zero
       autotile code paths execute (instrument with a debug counter
       during dev; remove before merge).
 

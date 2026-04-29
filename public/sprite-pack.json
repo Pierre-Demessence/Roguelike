@@ -21,7 +21,7 @@
     "wall-cracked": { "type": "atlas", "atlas": "kenney", "index": 742, "materialChromakey": true },
     "wall-cracked2": { "type": "atlas", "atlas": "kenney", "index": 643, "materialChromakey": true },
 
-    "floor": { "type": "atlas", "atlas": "kenney", "index": 0, "materialChromakey": true },
+    "floor": { "type": "atlas", "atlas": "kenney", "index": 16, "materialChromakey": true },
     "floor-grass": { "type": "atlas", "atlas": "kenney", "index": 1, "materialChromakey": true },
     "floor-grass2": { "type": "atlas", "atlas": "kenney", "index": 5, "materialChromakey": true },
     "floor-grass3": { "type": "atlas", "atlas": "kenney", "index": 7, "materialChromakey": true },
@@ -97,7 +97,65 @@
 
     "corpse-skeleton": { "type": "atlas", "atlas": "kenney", "index": 735 },
 
-    "gold-1": { "type": "atlas", "atlas": "kenney", "index": 218 }
+    "gold-1": { "type": "atlas", "atlas": "kenney", "index": 218 },
+
+    "wall_corner": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 211,
+      "materialChromakey": true
+    },
+    "wall_edge": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 209,
+      "materialChromakey": true
+    },
+    "wall_path": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 210,
+      "materialChromakey": true
+    },
+    "wall_cross": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 212,
+      "materialChromakey": true
+    },
+    "wall_t": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 213,
+      "materialChromakey": true
+    },
+    "wallauto": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 843,
+      "materialChromakey": true,
+      "autotile": {
+        "mode": "sameSprite",
+        "variants": {
+          "0": { "type": "atlas", "atlas": "kenney", "index": 843 },
+          "1": { "ref": "wall_edge", "rotate": 180 },
+          "2": { "ref": "wall_edge", "rotate": 270 },
+          "3": { "ref": "wall_corner", "rotate": 270 },
+          "4": { "ref": "wall_edge", "rotate": 0 },
+          "5": { "ref": "wall_path", "rotate": 0 },
+          "6": { "ref": "wall_corner", "rotate": 0 },
+          "7": { "ref": "wall_t", "rotate": 0 },
+          "8": { "ref": "wall_edge", "rotate": 90 },
+          "9": { "ref": "wall_corner", "rotate": 180 },
+          "10": { "ref": "wall_path", "rotate": 90 },
+          "11": { "ref": "wall_t", "rotate": 270 },
+          "12": { "ref": "wall_corner", "rotate": 90 },
+          "13": { "ref": "wall_t", "rotate": 180 },
+          "14": { "ref": "wall_t", "rotate": 90 },
+          "15": { "ref": "wall_cross", "rotate": 0 }
+        }
+      }
+    }
   },
   "spriteRules": [],
   "terrainMaterials": {
@@ -116,10 +174,10 @@
       { "spriteKey": "floor-cracked", "weight": 10 }
     ],
     "wall": [
-      { "spriteKey": "wall", "weight": 10 },
-      { "spriteKey": "wall-column", "weight": 10 },
-      { "spriteKey": "wall-cracked", "weight": 10 },
-      { "spriteKey": "wall-cracked2", "weight": 10 }
+      { "spriteKey": "wallauto", "weight": 1000 },
+      { "spriteKey": "wall-column", "weight": 0 },
+      { "spriteKey": "wall-cracked", "weight": 0 },
+      { "spriteKey": "wall-cracked2", "weight": 0 }
     ]
   }
 }

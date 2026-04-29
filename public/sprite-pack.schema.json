@@ -55,103 +55,7 @@
       "type": "object",
       "description": "Sprite key → source mapping. Keys match renderer sprite keys: map tiles ('wall', 'floor'), entities ('dagger', 'human'), material variants ('dagger-iron'), or glyph fallbacks ('/', '@').",
       "additionalProperties": {
-        "oneOf": [
-          {
-            "type": "string",
-            "description": "Shorthand: URL string treated as { type: 'image', url: value }."
-          },
-          {
-            "type": "object",
-            "description": "Individual image sprite.",
-            "required": ["type", "url"],
-            "additionalProperties": false,
-            "properties": {
-              "type": { "const": "image" },
-              "url": {
-                "type": "string",
-                "description": "URL of the sprite image."
-              },
-              "materialChromakey": {
-                "type": "boolean",
-                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
-              },
-              "chromakeyColor": {
-                "type": "string",
-                "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-                "description": "Source color to chromakey instead of white (default: '#FFFFFF')."
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "Atlas sprite by flat tile index.",
-            "required": ["type", "atlas", "index"],
-            "additionalProperties": false,
-            "properties": {
-              "type": { "const": "atlas" },
-              "atlas": {
-                "type": "string",
-                "description": "Name of an atlas defined in the 'atlases' section."
-              },
-              "index": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Flat tile index (left-to-right, top-to-bottom)."
-              },
-              "materialChromakey": {
-                "type": "boolean",
-                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
-              },
-              "chromakeyColor": {
-                "type": "string",
-                "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-                "description": "Source color to chromakey instead of white."
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "Atlas sprite by pixel region (x, y, w, h).",
-            "required": ["type", "atlas", "x", "y"],
-            "additionalProperties": false,
-            "properties": {
-              "type": { "const": "atlas" },
-              "atlas": {
-                "type": "string",
-                "description": "Name of an atlas defined in the 'atlases' section."
-              },
-              "x": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "X offset in pixels."
-              },
-              "y": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Y offset in pixels."
-              },
-              "w": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "Region width in pixels (default: atlas tileWidth)."
-              },
-              "h": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "Region height in pixels (default: atlas tileHeight)."
-              },
-              "materialChromakey": {
-                "type": "boolean",
-                "description": "If true, chromakey pixels are colorized to the active material/race/class tint color."
-              },
-              "chromakeyColor": {
-                "type": "string",
-                "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-                "description": "Source color to chromakey instead of white."
-              }
-            }
-          }
-        ]
+        "$ref": "#/definitions/spriteEntry"
       }
     },
     "spriteRules": {
@@ -179,7 +83,7 @@
           },
           "sprite": {
             "description": "Sprite descriptor to use for this rule; same shape as entries in the 'sprites' map.",
-            "$ref": "#/properties/sprites/additionalProperties"
+            "$ref": "#/definitions/spriteEntry"
           }
         }
       }
@@ -218,9 +122,158 @@
         "stairsDown": { "$ref": "#/definitions/terrainVariantList" },
         "wall": { "$ref": "#/definitions/terrainVariantList" }
       }
+    },
+    "families": {
+      "type": "object",
+      "description": "Optional sprite families. A sprite with autotile mode 'family' connects to neighbours rendering any sprite key in the family. Keyed by family name.",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sprite key declared in the top-level sprites map."
+        }
+      }
     }
   },
   "definitions": {
+    "spriteTransform": {
+      "type": "object",
+      "description": "Optional rotation and flip transforms for a sprite.",
+      "additionalProperties": false,
+      "properties": {
+        "rotate": {
+          "type": "integer",
+          "enum": [0, 90, 180, 270],
+          "description": "Rotation in degrees clockwise (default: 0)."
+        },
+        "flipX": {
+          "type": "boolean",
+          "description": "Mirror horizontally before rotation (default: false)."
+        },
+        "flipY": {
+          "type": "boolean",
+          "description": "Mirror vertically before rotation (default: false)."
+        }
+      }
+    },
+    "spriteRefEntry": {
+      "type": "object",
+      "description": "Reference to another sprite key with optional transform.",
+      "required": ["ref"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sprite key to reference."
+        },
+        "rotate": { "$ref": "#/definitions/spriteTransform/properties/rotate" },
+        "flipX": { "$ref": "#/definitions/spriteTransform/properties/flipX" },
+        "flipY": { "$ref": "#/definitions/spriteTransform/properties/flipY" }
+      }
+    },
+    "concreteSpriteEntry": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Shorthand: URL string treated as { type: 'image', url: value }."
+        },
+        {
+          "type": "object",
+          "description": "Individual image sprite.",
+          "required": ["type", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "image" },
+            "url": { "type": "string", "description": "URL of the sprite image." },
+            "materialChromakey": { "type": "boolean", "description": "If true, chromakey pixels are colorized to the active material/race/class tint color." },
+            "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", "description": "Source color to chromakey instead of white (default: '#FFFFFF')." },
+            "autotile": { "$ref": "#/definitions/autotileConfig" }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Atlas sprite by flat tile index.",
+          "required": ["type", "atlas", "index"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "atlas" },
+            "atlas": { "type": "string", "description": "Name of an atlas defined in the 'atlases' section." },
+            "index": { "type": "integer", "minimum": 0, "description": "Flat tile index (left-to-right, top-to-bottom)." },
+            "materialChromakey": { "type": "boolean", "description": "If true, chromakey pixels are colorized to the active material/race/class tint color." },
+            "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", "description": "Source color to chromakey instead of white." },
+            "autotile": { "$ref": "#/definitions/autotileConfig" }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Atlas sprite by pixel region (x, y, w, h).",
+          "required": ["type", "atlas", "x", "y"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "atlas" },
+            "atlas": { "type": "string", "description": "Name of an atlas defined in the 'atlases' section." },
+            "x": { "type": "integer", "minimum": 0, "description": "X offset in pixels." },
+            "y": { "type": "integer", "minimum": 0, "description": "Y offset in pixels." },
+            "w": { "type": "integer", "minimum": 1, "description": "Region width in pixels (default: atlas tileWidth)." },
+            "h": { "type": "integer", "minimum": 1, "description": "Region height in pixels (default: atlas tileHeight)." },
+            "materialChromakey": { "type": "boolean", "description": "If true, chromakey pixels are colorized to the active material/race/class tint color." },
+            "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", "description": "Source color to chromakey instead of white." },
+            "autotile": { "$ref": "#/definitions/autotileConfig" }
+          }
+        }
+      ]
+    },
+    "spriteEntry": {
+      "oneOf": [
+        { "$ref": "#/definitions/concreteSpriteEntry" },
+        { "$ref": "#/definitions/spriteRefEntry" }
+      ]
+    },
+    "autotileVariantEntry": {
+      "oneOf": [
+        { "$ref": "#/definitions/concreteSpriteEntry" },
+        { "$ref": "#/definitions/spriteRefEntry" }
+      ]
+    },
+    "autotileConfig": {
+      "type": "object",
+      "description": "Autotile configuration for a sprite. Declares neighbour-connection rules and a variant table keyed by 4-bit Wang mask.",
+      "required": ["mode", "variants"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["sameSprite", "family"],
+          "description": "Connection mode: 'sameSprite' connects to neighbours rendering this sprite key; 'family' connects to neighbours in the named family."
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Family name from the top-level 'families' map. Required when mode is 'family'."
+        },
+        "shape": {
+          "type": "string",
+          "enum": ["wang4"],
+          "description": "Mask shape. 'wang4' = 4-bit, 16 variants (V1). Default: 'wang4'."
+        },
+        "variants": {
+          "type": "object",
+          "description": "Variant entries keyed by 4-bit mask string '0'..'15'. Each entry is either a full sprite descriptor or a transform reference to another sprite key.",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(0|1[0-5]|[0-9])$": { "$ref": "#/definitions/autotileVariantEntry" }
+          },
+          "minProperties": 16,
+          "maxProperties": 16
+        }
+      },
+      "if": { "properties": { "mode": { "const": "family" } } },
+      "then": { "required": ["family"] }
+    },
     "terrainVariantList": {
       "type": "array",
       "minItems": 1,

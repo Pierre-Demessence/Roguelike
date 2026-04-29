@@ -2,7 +2,7 @@ import type { AtlasIndexSpriteEntry, AtlasRegionSpriteEntry, ImageSpriteEntry, S
 
 import { describe, expect, it } from 'vitest';
 
-import { isAtlasIndex, normalizeAtlas, normalizeEntry, parseHexColor } from './sprite-loader';
+import { isAtlasIndex, isSpriteRefEntry, normalizeAtlas, normalizeEntry, parseHexColor } from './sprite-loader';
 
 // ---------------------------------------------------------------------------
 // parseHexColor
@@ -103,5 +103,98 @@ describe('isAtlasIndex', () => {
   it('returns false for image entry', () => {
     const entry: SpriteEntry = { type: 'image', url: '/a.png' };
     expect(isAtlasIndex(entry)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// isSpriteRefEntry
+// ---------------------------------------------------------------------------
+describe('isSpriteRefEntry', () => {
+  it('returns true for ref entries', () => {
+    expect(isSpriteRefEntry({ ref: 'target' })).toBe(true);
+  });
+
+  it('returns false for concrete entries', () => {
+    expect(isSpriteRefEntry({ type: 'image', url: '/a.png' })).toBe(false);
+    expect(isSpriteRefEntry({ atlas: 'a', index: 1, type: 'atlas' })).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// loadSpritePack — autotile & families validation
+// ---------------------------------------------------------------------------
+describe('loadSpritePack validation', () => {
+  const baseConfig = {
+    name: 'test',
+    atlases: {
+      kenney: { tileHeight: 16, tileWidth: 16, transparencyColor: '#000000', url: '/sprites/tileset-kenney.png' },
+    },
+    sprites: {
+      floor: { atlas: 'kenney', index: 0, materialChromakey: true, type: 'atlas' as const },
+    },
+  };
+
+  it('throws when a family references an unknown sprite', async () => {
+    const { loadSpritePack } = await import('./sprite-loader');
+    await expect(loadSpritePack({
+      ...baseConfig,
+      families: { walls: ['basalt_wall'] },
+    }, [])).rejects.toThrow(/unknown sprite/i);
+  });
+
+  it('throws when autotile family does not exist in families map', async () => {
+    const { loadSpritePack } = await import('./sprite-loader');
+    await expect(loadSpritePack({
+      ...baseConfig,
+      sprites: {
+        ...baseConfig.sprites,
+        wall: {
+          atlas: 'kenney',
+          autotile: { family: 'nonexistent', mode: 'family' as const, variants: {} },
+          index: 843,
+          type: 'atlas' as const,
+        },
+      },
+    }, [])).rejects.toThrow(/unknown family/i);
+  });
+
+  it('throws when a sprite ref points to an unknown sprite', async () => {
+    const { loadSpritePack } = await import('./sprite-loader');
+    await expect(loadSpritePack({
+      ...baseConfig,
+      sprites: {
+        ...baseConfig.sprites,
+        alias: { ref: 'nonexistent' },
+      },
+    }, [])).rejects.toThrow(/unknown sprite/i);
+  });
+
+  it('throws when a sprite ref points to another ref (chains not allowed)', async () => {
+    const { loadSpritePack } = await import('./sprite-loader');
+    await expect(loadSpritePack({
+      ...baseConfig,
+      sprites: {
+        ...baseConfig.sprites,
+        alias1: { ref: 'floor' },
+        alias2: { ref: 'alias1' },
+      },
+    }, [])).rejects.toThrow(/chains not allowed|points to another ref/i);
+  });
+
+  it('throws when a sprite ref points to an autotile sprite', async () => {
+    const { loadSpritePack } = await import('./sprite-loader');
+    await expect(loadSpritePack({
+      ...baseConfig,
+      sprites: {
+        ...baseConfig.sprites,
+        alias: { ref: 'wall' },
+        wall: {
+          atlas: 'kenney',
+          autotile: { mode: 'sameSprite' as const, variants: {} },
+          index: 843,
+          type: 'atlas' as const,
+        },
+      },
+    }, [])).rejects.toThrow(/points to autotile sprite/i);
   });
 });

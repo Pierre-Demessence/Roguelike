@@ -1,7 +1,9 @@
-import type { AtlasConfig, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig, TerrainVariantConfig } from './sprite-config';
+import type { AtlasConfig, ConcreteSpriteEntry, LoadedAutotile, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig, SpriteRefEntry, SpriteTransform, TerrainVariantConfig } from './sprite-config';
 
 import { TILE_SIZE } from '@/config/constants';
 import { mergeTerrainMaterials } from '@/types';
+
+import { autotileVariantKey } from './autotile-resolver';
 
 const DEFAULT_CHROMAKEY = '#FFFFFF';
 
@@ -51,8 +53,12 @@ function drawToCanvas(
   return c;
 }
 
+export function isSpriteRefEntry(entry: SpriteEntry): entry is SpriteRefEntry {
+  return 'ref' in entry;
+}
+
 export function isAtlasIndex(entry: SpriteEntry): entry is SpriteEntry & { index: number } {
-  return entry.type === 'atlas' && 'index' in entry;
+  return !isSpriteRefEntry(entry) && entry.type === 'atlas' && 'index' in entry;
 }
 
 function applyTransparencyColor(canvas: HTMLCanvasElement, colorHex: string): void {
@@ -177,11 +183,11 @@ function cloneTerrainVariants(variants: TerrainVariantConfig | undefined): Terra
 
 async function loadSpriteEntry(
   key: string,
-  raw: SpriteEntry | string,
+  raw: ConcreteSpriteEntry | string,
   atlasImages: ReadonlyMap<string, HTMLImageElement>,
   atlasConfigs: ReadonlyMap<string, AtlasConfig>,
 ): Promise<LoadedSpriteEntry> {
-  const entry = normalizeEntry(raw);
+  const entry = normalizeEntry(raw) as ConcreteSpriteEntry;
 
   let baseCanvas: HTMLCanvasElement;
 
@@ -277,10 +283,68 @@ export async function loadSpritePack(
   const spriteRules: LoadedSpriteRule[] = [];
   const generatedSpriteKeys = new Set<string>();
   const chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[] = [];
+  const autotile: Record<string, LoadedAutotile> = {};
+  const spriteRefs: Record<string, SpriteTransform> = {};
+  const families = config.families ?? {};
 
-  const spriteEntries = Object.entries(config.sprites);
+  // Validate families: every member must be a defined sprite key.
+  const declaredSpriteKeys = new Set(Object.keys(config.sprites));
+  for (const [familyName, members] of Object.entries(families)) {
+    for (const member of members) {
+      if (!declaredSpriteKeys.has(member)) {
+        throw new Error(`Family "${familyName}" references unknown sprite "${member}"`);
+      }
+    }
+  }
+
+  // Resolve ref entries before loading — transform refs cannot point at
+  // autotile sprites or other refs.
+  const resolvedEntries: Array<[string, ConcreteSpriteEntry | string]> = [];
+  for (const [key, raw] of Object.entries(config.sprites)) {
+    const entry = normalizeEntry(raw);
+    if (isSpriteRefEntry(entry)) {
+      const targetRaw = config.sprites[entry.ref];
+      if (targetRaw === undefined)
+        throw new Error(`Sprite ref "${key}" points to unknown sprite "${entry.ref}"`);
+      const targetEntry = normalizeEntry(targetRaw);
+      if (isSpriteRefEntry(targetEntry))
+        throw new Error(`Sprite ref "${key}" points to another ref "${entry.ref}" (chains not allowed)`);
+      if ('autotile' in targetEntry && targetEntry.autotile)
+        throw new Error(`Sprite ref "${key}" points to autotile sprite "${entry.ref}"`);
+      spriteRefs[key] = { flipX: entry.flipX, flipY: entry.flipY, rotate: entry.rotate };
+      resolvedEntries.push([key, targetRaw as ConcreteSpriteEntry | string]);
+    }
+    else {
+      resolvedEntries.push([key, raw as ConcreteSpriteEntry | string]);
+    }
+  }
+
+  // Collect autotile configs from non-ref entries.
+  for (const [key, raw] of Object.entries(config.sprites)) {
+    const entry = normalizeEntry(raw);
+    if (!isSpriteRefEntry(entry) && entry.autotile) {
+      if (entry.autotile.mode === 'family' && entry.autotile.family) {
+        const famMembers = families[entry.autotile.family];
+        if (!famMembers)
+          throw new Error(`Sprite "${key}" autotile references unknown family "${entry.autotile.family}"`);
+        autotile[key] = {
+          familyMembers: new Set(famMembers),
+          mode: 'family',
+          variants: entry.autotile.variants,
+        };
+      }
+      else {
+        autotile[key] = {
+          familyMembers: new Set([key]),
+          mode: 'sameSprite',
+          variants: entry.autotile.variants,
+        };
+      }
+    }
+  }
+
   const imageResults = await Promise.allSettled(
-    spriteEntries.map(async ([key, raw]) => loadSpriteEntry(key, raw, atlasImages, atlasConfigs)),
+    resolvedEntries.map(async ([key, raw]) => loadSpriteEntry(key, raw, atlasImages, atlasConfigs)),
   );
 
   for (const result of imageResults) {
@@ -292,13 +356,20 @@ export async function loadSpritePack(
     }
   }
 
-  const ruleEntries = (config.spriteRules ?? []).map((rule, index) => ({
-    rule,
-    spriteKey: `__spriteRule:${index}`,
-  }));
+  const ruleEntries = (config.spriteRules ?? []).map((rule, index) => {
+    const raw = rule.sprite;
+    const entry = normalizeEntry(raw);
+    if (isSpriteRefEntry(entry)) {
+      const targetRaw = config.sprites[entry.ref];
+      if (targetRaw !== undefined && !isSpriteRefEntry(normalizeEntry(targetRaw))) {
+        return { raw: targetRaw as ConcreteSpriteEntry | string, rule, spriteKey: `__spriteRule:${index}` };
+      }
+    }
+    return { raw: raw as ConcreteSpriteEntry | string, rule, spriteKey: `__spriteRule:${index}` };
+  });
   const ruleResults = await Promise.allSettled(
-    ruleEntries.map(async ({ rule, spriteKey }) => ({
-      entry: await loadSpriteEntry(spriteKey, rule.sprite, atlasImages, atlasConfigs),
+    ruleEntries.map(async ({ raw, rule, spriteKey }) => ({
+      entry: await loadSpriteEntry(spriteKey, raw, atlasImages, atlasConfigs),
       rule,
       spriteKey,
     })),
@@ -312,6 +383,31 @@ export async function loadSpritePack(
     }
     else {
       console.warn(`[sprite-loader] Sprite rule load failed:`, result.reason);
+    }
+  }
+
+  // Pre-load autotile variant canvases for concrete (non-ref) variants.
+  const autotileVariantLoads: Array<Promise<LoadedSpriteEntry>> = [];
+  const autotileVariantKeys: string[] = [];
+  for (const [spriteKey, cfg] of Object.entries(autotile)) {
+    for (const [mask, variant] of Object.entries(cfg.variants)) {
+      if ('ref' in variant)
+        continue; // ref variants are resolved at draw time
+      const vKey = autotileVariantKey(spriteKey, Number(mask));
+      autotileVariantKeys.push(vKey);
+      autotileVariantLoads.push(loadSpriteEntry(vKey, variant as ConcreteSpriteEntry, atlasImages, atlasConfigs));
+    }
+  }
+  if (autotileVariantLoads.length > 0) {
+    const variantResults = await Promise.allSettled(autotileVariantLoads);
+    for (let i = 0; i < variantResults.length; i++) {
+      const result = variantResults[i];
+      if (result.status === 'fulfilled') {
+        addLoadedSpriteEntry(sprites, chromakeySprites, result.value);
+      }
+      else {
+        console.warn(`[sprite-loader] Autotile variant load failed (${autotileVariantKeys[i]}):`, result.reason);
+      }
     }
   }
 
@@ -337,7 +433,9 @@ export async function loadSpritePack(
   }
 
   return {
+    autotile,
     generatedSpriteKeys,
+    spriteRefs,
     spriteRules,
     sprites,
     terrainMaterials: mergeTerrainMaterials(config.terrainMaterials),

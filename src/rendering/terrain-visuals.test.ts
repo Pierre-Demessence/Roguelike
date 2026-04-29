@@ -23,6 +23,8 @@ function floorTile(visualSeed: number): Tile {
 
 function source(keys: string[]): LoadedSpriteSource {
   return {
+    autotile: {},
+    spriteRefs: {},
     spriteRules: [],
     sprites: Object.fromEntries(keys.map(key => [key, canvas])),
     terrainVariants: {

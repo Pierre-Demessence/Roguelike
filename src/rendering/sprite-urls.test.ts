@@ -13,12 +13,14 @@ function setSource(source: LoadedSpriteSource): void {
 }
 
 afterEach(() => {
-  setSource({ spriteRules: [], sprites: {} });
+  setSource({ autotile: {}, spriteRefs: {}, spriteRules: [], sprites: {} });
 });
 
 describe('resolveSpriteUrl', () => {
   it('uses ordered tag rules between exact pair and base fallback', () => {
     setSource({
+      autotile: {},
+      spriteRefs: {},
       spriteRules: [
         { base: 'armor', spriteKey: '__spriteRule:0', tags: ['material.metal'] },
       ],
@@ -33,6 +35,8 @@ describe('resolveSpriteUrl', () => {
 
   it('keeps exact pair lookup ahead of ordered tag rules', () => {
     setSource({
+      autotile: {},
+      spriteRefs: {},
       spriteRules: [
         { base: 'armor', spriteKey: '__spriteRule:0', tags: ['material.metal'] },
       ],
@@ -48,7 +52,9 @@ describe('resolveSpriteUrl', () => {
 
   it('uses ordered tag rules before generated exact pairs', () => {
     setSource({
+      autotile: {},
       generatedSpriteKeys: new Set(['armor-iron']),
+      spriteRefs: {},
       spriteRules: [
         { base: 'armor', spriteKey: '__spriteRule:0', tags: ['material.metal'] },
       ],

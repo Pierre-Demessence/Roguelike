@@ -54,6 +54,9 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/mechanics/item-modifiers.ts` — Enhancement/enchantment stat, weight, targeting, and name helpers
 - `src/map/game-map.ts` — Dungeon generation
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
+  - `src/rendering/autotile-resolver.ts` — Wang4 mask computation + variant selection
+  - `src/rendering/sprite-loader.ts` — Autotile config parsing, family/reference validation, variant pre-loading
+  - `docs/guides/sprite-pack-authoring.md` — Author-facing guide (mask table, 9-tile mapping, transform refs)
 
 ## Invariants
 
