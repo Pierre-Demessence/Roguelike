@@ -214,7 +214,7 @@ export function generateDungeon(
     depth: 0,
     height,
     seed: baseSeed,
-    themeId: 'volcanic',
+    themeId: 'stone-dungeon',
     width,
   });
 

@@ -1,11 +1,10 @@
 import { registerGenerator } from '../generator-registry';
 import { CellularAutomataGenerator } from './cellular-automata';
-import { ConnectorsGenerator } from './connectors';
 import { LakeGenerator } from './lake';
 import { PlaceStairsGenerator } from './place-stairs';
 import { RoomsCorridorsGenerator } from './rooms-corridors';
 
-export { CellularAutomataGenerator, ConnectorsGenerator, LakeGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator };
+export { CellularAutomataGenerator, LakeGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator };
 
 registerGenerator('rooms_corridors', (params) => {
   return new RoomsCorridorsGenerator({
@@ -16,8 +15,6 @@ registerGenerator('rooms_corridors', (params) => {
 });
 
 registerGenerator('place_stairs', () => new PlaceStairsGenerator());
-
-registerGenerator('connectors', () => new ConnectorsGenerator());
 
 registerGenerator('cellular_automata', (params) => {
   return new CellularAutomataGenerator({
