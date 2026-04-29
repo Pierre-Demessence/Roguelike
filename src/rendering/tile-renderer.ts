@@ -10,7 +10,7 @@ import { allTileDefs, getTileDef } from '@/types';
 
 import { resolveAutotileVariant } from './autotile-resolver';
 import { BaseRenderer } from './base-renderer';
-import { loadSpritePack } from './sprite-loader';
+import { ensureTintedSprite, loadSpritePack } from './sprite-loader';
 import { resolveSpriteKey } from './sprite-resolver';
 import { resolveTerrainSpriteKey } from './terrain-visuals';
 
@@ -123,9 +123,9 @@ export class TileRenderer extends BaseRenderer {
     if (autotileResult) {
       key = autotileResult.spriteKey;
       transform = autotileResult.transform;
-      // Apply material tinting (chromakey variants are pre-generated as `${key}-${tileId}`).
-      const tinted = `${key}-${tile.tileId}`;
-      if (this.spriteSource.sprites[tinted] && this.spriteSource.generatedSpriteKeys?.has(tinted))
+      // Apply material tinting via lazy chromakey generation.
+      const tinted = ensureTintedSprite(this.spriteSource, key, tile.tileId);
+      if (tinted)
         key = tinted;
     }
     else {

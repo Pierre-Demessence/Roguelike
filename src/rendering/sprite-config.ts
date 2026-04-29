@@ -130,14 +130,28 @@ export interface LoadedSpriteRule {
   tags: readonly string[];
 }
 
+/** Base canvas + chromakey color for a sprite that supports material chromakey tinting. */
+export interface ChromakeyBase {
+  canvas: HTMLCanvasElement;
+  chromakeyColor: string;
+}
+
 export interface LoadedSpriteSource {
   /** Per-sprite-key autotile data. Keys only exist for sprites that declare autotile. */
   autotile: Record<string, LoadedAutotile>;
+  /**
+   * Per-base-sprite chromakey metadata. Drives lazy generation of `${baseKey}-${tintId}`
+   * variants on first lookup. Mutated by `ensureTintedSprite` as variants get cached
+   * into `sprites` / `generatedSpriteKeys`.
+   */
+  chromakeyBases?: Map<string, ChromakeyBase>;
   /** Sprite keys generated from chromakey tinting rather than declared by the pack. */
-  generatedSpriteKeys?: ReadonlySet<string>;
+  generatedSpriteKeys?: Set<string>;
   /** Transform metadata for sprite keys that are transform refs (`{ ref, rotate?, flipX?, flipY? }`). */
   spriteRefs: Record<string, SpriteTransform>;
   spriteRules: LoadedSpriteRule[];
   sprites: SpriteMap;
   terrainVariants?: TerrainVariantConfig;
+  /** tintId → fgColor lookup for lazy chromakey colorization. */
+  tintColors?: Map<string, string>;
 }

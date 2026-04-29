@@ -2,7 +2,7 @@ import type { LoadedSpriteSource, SpriteMap } from './sprite-config';
 
 import { resolveSpriteKey } from './sprite-resolver';
 
-let urlCache: Record<string, string> | null = null;
+let urlCache: Record<string, string> = {};
 let customSpriteSource: LoadedSpriteSource | null = null;
 
 function emptySource(): LoadedSpriteSource {
@@ -24,20 +24,21 @@ function currentSource(): LoadedSpriteSource {
   return customSpriteSource ?? emptySource();
 }
 
-function buildCache(): Record<string, string> {
-  const { sprites } = currentSource();
-  const urls: Record<string, string> = {};
-  for (const [key, canvas] of Object.entries(sprites)) {
-    urls[key] = canvas.toDataURL('image/png');
-  }
-  return urls;
+function getOrBuildUrl(source: LoadedSpriteSource, key: string): string | null {
+  const cached = urlCache[key];
+  if (cached)
+    return cached;
+  const canvas = source.sprites[key];
+  if (!canvas)
+    return null;
+  const url = canvas.toDataURL('image/png');
+  urlCache[key] = url;
+  return url;
 }
 
-/** Return a data-URI for a glyph's sprite (lazily generates all sprites on first call). */
+/** Return a data-URI for a glyph's sprite. */
 export function getSpriteUrl(glyph: string): string | null {
-  if (!urlCache)
-    urlCache = buildCache();
-  return urlCache[glyph] ?? null;
+  return getOrBuildUrl(currentSource(), glyph);
 }
 
 /**
@@ -50,20 +51,18 @@ export function resolveSpriteUrl(
   materialId?: string,
   spriteTags?: readonly string[],
 ): string | null {
-  if (!urlCache)
-    urlCache = buildCache();
-
-  const key = resolveSpriteKey(currentSource(), { glyph, materialId, spriteKey, spriteTags });
-  return key ? urlCache[key] ?? null : null;
+  const source = currentSource();
+  const key = resolveSpriteKey(source, { glyph, materialId, spriteKey, spriteTags });
+  return key ? getOrBuildUrl(source, key) : null;
 }
 
 /** Replace the sprite source used for URL generation and clear the cache. */
 export function setSpriteSource(source: LoadedSpriteSource | SpriteMap): void {
   customSpriteSource = normalizeSpriteSource(source);
-  urlCache = null;
+  urlCache = {};
 }
 
 /** Force rebuild of the URL cache on next access. */
 export function invalidateSpriteUrlCache(): void {
-  urlCache = null;
+  urlCache = {};
 }

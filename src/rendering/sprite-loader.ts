@@ -233,15 +233,43 @@ async function loadSpriteEntry(
 
 function addLoadedSpriteEntry(
   sprites: SpriteMap,
-  chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[],
+  chromakeyBases: Map<string, { canvas: HTMLCanvasElement; chromakeyColor: string }>,
   entry: LoadedSpriteEntry,
 ): void {
   const { baseCanvas, chromakeyColor, hasMaterialChromakey, key } = entry;
   sprites[key] = baseCanvas;
 
   if (hasMaterialChromakey) {
-    chromakeySprites.push({ canvas: baseCanvas, chromakeyColor, key });
+    chromakeyBases.set(key, { canvas: baseCanvas, chromakeyColor });
   }
+}
+
+/**
+ * Lazily generate (and cache) a chromakey-tinted variant of `${baseKey}-${tintId}`.
+ * Returns the variant key when available, otherwise undefined.
+ *
+ * Variants are generated on first lookup so startup does not pay the
+ * full chromakey × tint cartesian product. Subsequent lookups hit the
+ * pre-existing entry in `source.sprites`.
+ */
+export function ensureTintedSprite(
+  source: LoadedSpriteSource,
+  baseKey: string,
+  tintId: string,
+): string | undefined {
+  const variantKey = `${baseKey}-${tintId}`;
+  if (source.sprites[variantKey])
+    return variantKey;
+  const base = source.chromakeyBases?.get(baseKey);
+  if (!base)
+    return undefined;
+  const tintColor = source.tintColors?.get(tintId);
+  if (!tintColor)
+    return undefined;
+  const generated = colorizeChromakey(base.canvas, tintColor, base.chromakeyColor);
+  source.sprites[variantKey] = generated;
+  source.generatedSpriteKeys?.add(variantKey);
+  return variantKey;
 }
 
 /**
@@ -281,7 +309,11 @@ export async function loadSpritePack(
   const sprites: SpriteMap = {};
   const spriteRules: LoadedSpriteRule[] = [];
   const generatedSpriteKeys = new Set<string>();
-  const chromakeySprites: { key: string; canvas: HTMLCanvasElement; chromakeyColor: string }[] = [];
+  const chromakeyBases = new Map<string, { canvas: HTMLCanvasElement; chromakeyColor: string }>();
+  const tintColors = new Map<string, string>();
+  for (const tint of tintSources) {
+    tintColors.set(tint.id, tint.fgColor);
+  }
   const autotile: Record<string, LoadedAutotile> = {};
   const spriteRefs: Record<string, SpriteTransform> = {};
   const families = config.families ?? {};
@@ -348,7 +380,7 @@ export async function loadSpritePack(
 
   for (const result of imageResults) {
     if (result.status === 'fulfilled') {
-      addLoadedSpriteEntry(sprites, chromakeySprites, result.value);
+      addLoadedSpriteEntry(sprites, chromakeyBases, result.value);
     }
     else {
       console.warn(`[sprite-loader] Sprite load failed:`, result.reason);
@@ -377,7 +409,7 @@ export async function loadSpritePack(
   for (const result of ruleResults) {
     if (result.status === 'fulfilled') {
       const { entry, rule, spriteKey } = result.value;
-      addLoadedSpriteEntry(sprites, chromakeySprites, entry);
+      addLoadedSpriteEntry(sprites, chromakeyBases, entry);
       spriteRules.push({ base: rule.base, spriteKey, tags: [...rule.tags] });
     }
     else {
@@ -402,20 +434,10 @@ export async function loadSpritePack(
     for (let i = 0; i < variantResults.length; i++) {
       const result = variantResults[i];
       if (result.status === 'fulfilled') {
-        addLoadedSpriteEntry(sprites, chromakeySprites, result.value);
+        addLoadedSpriteEntry(sprites, chromakeyBases, result.value);
       }
       else {
         console.warn(`[sprite-loader] Autotile variant load failed (${autotileVariantKeys[i]}):`, result.reason);
-      }
-    }
-  }
-
-  for (const { canvas, chromakeyColor, key } of chromakeySprites) {
-    for (const tint of tintSources) {
-      const variantKey = `${key}-${tint.id}`;
-      if (!sprites[variantKey]) {
-        sprites[variantKey] = colorizeChromakey(canvas, tint.fgColor, chromakeyColor);
-        generatedSpriteKeys.add(variantKey);
       }
     }
   }
@@ -429,14 +451,22 @@ export async function loadSpritePack(
           generatedSpriteKeys.add(key);
       }
     }
+    if (fallback.chromakeyBases) {
+      for (const [key, base] of fallback.chromakeyBases) {
+        if (!chromakeyBases.has(key))
+          chromakeyBases.set(key, base);
+      }
+    }
   }
 
   return {
     autotile,
+    chromakeyBases,
     generatedSpriteKeys,
     spriteRefs,
     spriteRules,
     sprites,
     terrainVariants: cloneTerrainVariants(config.terrainVariants),
+    tintColors,
   };
 }

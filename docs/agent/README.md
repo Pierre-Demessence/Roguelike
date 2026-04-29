@@ -107,6 +107,12 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   have been removed (Layer 2 migration).
 - Actor chromakey tint sources include materials, races, and classes. Classed
   actors use class color/tint id; classless actors use race color/tint id.
+- Chromakey-tinted variants (`${baseKey}-${tintId}`) are generated **lazily on
+  first lookup** via `ensureTintedSprite` in `src/rendering/sprite-loader.ts`.
+  `loadSpritePack` records `chromakeyBases` + `tintColors` instead of
+  materializing the full sprite × tint cartesian product. Resolver,
+  tile renderer, and sprite-URL helper all go through `ensureTintedSprite`,
+  which caches results into `source.sprites` / `source.generatedSpriteKeys`.
 - Race `canHaveInventory` / `canHaveEquipment` flags default to true. False
   values override creature builder requests and are used for non-gear races.
 - Randomly generated equipment enhancement levels are capped by floor:

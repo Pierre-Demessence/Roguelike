@@ -41,6 +41,15 @@ highest-priority override. If a hand-authored exact key is itself chromakeyed,
 the renderer can use its generated tinted variant before falling back to the raw
 exact sprite.
 
+Chromakey variants are generated **lazily on first lookup** rather than
+eagerly at pack load time. `loadSpritePack` records each chromakey-eligible
+base sprite plus the registered tint colors; `ensureTintedSprite`
+(in `sprite-loader.ts`) colorizes and caches a `${baseKey}-${tintId}` canvas
+the first time the resolver, tile renderer, or sprite-URL helper requests it.
+This avoids materializing the full chromakey × tint cartesian product at
+startup and keeps the first-paint stall bounded by the entities actually on
+screen.
+
 `spriteRules` entries are ordered data, so authors can intentionally choose
 whether `helmet-material.metal` or `helmet-armor.heavy` wins when both tags are
 present. Rule sprites use the same descriptor shape as normal `sprites` entries:

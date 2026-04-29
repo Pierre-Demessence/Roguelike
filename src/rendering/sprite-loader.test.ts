@@ -1,8 +1,8 @@
-import type { AtlasIndexSpriteEntry, AtlasRegionSpriteEntry, ImageSpriteEntry, SpriteEntry } from './sprite-config';
+import type { AtlasIndexSpriteEntry, AtlasRegionSpriteEntry, ImageSpriteEntry, LoadedSpriteSource, SpriteEntry } from './sprite-config';
 
 import { describe, expect, it } from 'vitest';
 
-import { isAtlasIndex, isSpriteRefEntry, normalizeAtlas, normalizeEntry, parseHexColor } from './sprite-loader';
+import { ensureTintedSprite, isAtlasIndex, isSpriteRefEntry, normalizeAtlas, normalizeEntry, parseHexColor } from './sprite-loader';
 
 // ---------------------------------------------------------------------------
 // parseHexColor
@@ -196,5 +196,49 @@ describe('loadSpritePack validation', () => {
         },
       },
     }, [])).rejects.toThrow(/points to autotile sprite/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ensureTintedSprite — lazy chromakey variant generation
+// ---------------------------------------------------------------------------
+describe('ensureTintedSprite', () => {
+  const fakeCanvas = {} as HTMLCanvasElement;
+
+  function makeSource(opts: { withBase?: boolean; withTint?: boolean; preCachedVariant?: boolean } = {}): LoadedSpriteSource {
+    const sprites: Record<string, HTMLCanvasElement> = { armor: fakeCanvas };
+    if (opts.preCachedVariant)
+      sprites['armor-iron'] = fakeCanvas;
+    return {
+      autotile: {},
+      chromakeyBases: opts.withBase ? new Map([['armor', { canvas: fakeCanvas, chromakeyColor: '#ffffff' }]]) : new Map(),
+      generatedSpriteKeys: new Set<string>(),
+      spriteRefs: {},
+      spriteRules: [],
+      sprites,
+      tintColors: opts.withTint ? new Map([['iron', '#888888']]) : new Map(),
+    };
+  }
+
+  it('returns the cached variant key when sprites already contains it', () => {
+    const source = makeSource({ preCachedVariant: true, withBase: true, withTint: true });
+    expect(ensureTintedSprite(source, 'armor', 'iron')).toBe('armor-iron');
+  });
+
+  it('returns undefined when the base sprite has no chromakey metadata', () => {
+    const source = makeSource({ withBase: false, withTint: true });
+    expect(ensureTintedSprite(source, 'armor', 'iron')).toBeUndefined();
+    expect(source.sprites['armor-iron']).toBeUndefined();
+  });
+
+  it('returns undefined when the tint id is not registered', () => {
+    const source = makeSource({ withBase: true, withTint: false });
+    expect(ensureTintedSprite(source, 'armor', 'iron')).toBeUndefined();
+    expect(source.sprites['armor-iron']).toBeUndefined();
+  });
+
+  it('returns undefined for an unknown base sprite key', () => {
+    const source = makeSource({ withBase: true, withTint: true });
+    expect(ensureTintedSprite(source, 'unknown', 'iron')).toBeUndefined();
   });
 });
