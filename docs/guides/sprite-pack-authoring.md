@@ -49,12 +49,17 @@ Autotile makes adjacent tiles connect visually — walls flow into corners,
 edges, T-junctions, and interior fills instead of repeating the same sprite.
 
 A sprite declares an `autotile` block, and at draw time the renderer checks
-the four cardinal neighbours (N, E, S, W) to compute a **4-bit Wang mask**,
-then picks the matching variant from a table of 16 entries.
+the four cardinal neighbours (N, E, S, W) to compute a **4-bit Wang mask**
+(0–15), then picks the matching variant from a table the loader expanded
+from the **preset** declared by the author.
+
+You **never write the 16-entry mask table by hand**. You pick a preset and
+declare a small set of tiles by **role** (`edge`, `corner`, `interior`, …);
+the loader fills in the rest using rotation and the preset's mask layout.
 
 ### Wang Mask Convention
 
-Each neighbour that connects sets one bit:
+Each connected neighbour sets one bit:
 
 ```
 N = bit 0 (value 1)
@@ -63,169 +68,148 @@ S = bit 2 (value 4)
 W = bit 3 (value 8)
 ```
 
-Mask = N + E + S + W, range 0–15. Bit is **set** when the neighbour connects;
-**clear** (0) when it doesn't. Out-of-bounds and unexplored cells never
-connect.
+Mask = N + E + S + W, range 0–15. Bit is set when the neighbour connects;
+clear when it doesn't. Out-of-bounds and unexplored cells never connect.
 
-### Visual Reference Table
+### Choosing a Preset
 
-Map coordinates: North = up, East = right. Connected neighbours shown filled.
+| Preset | Topology | Layout | Best for | Coverage |
+|---|---|---|---|---|
+| `wang4` | 4-neighbor | scattered | atlases where the autotile sprites are not contiguous (typical for Kenney/Oryx single-sprite picks) | full 16 with `symmetry.rotate` from 6 roles, or 16 explicit roles |
+| `wang4-strip` | 4-neighbor | contiguous strip (1×16 or 16×1) | atlases that ship a complete 16-cell strip | full 16, no rotation needed |
+| `wang4-9tile` | 4-neighbor | contiguous 3×3 | RPG Maker A2 / 9-tile tilesets | 9 of 16 masks; relies on map generator avoiding pipes/T-junctions or on `fallbacks` |
 
-```
-Mask  0 (0000)  Isolated block — no neighbours connect
-      ░░░
-      ░█░
-      ░░░
+Default for hand-painted Kenney/Oryx walls: `wang4` with `symmetry.rotate = true`
+and 6 roles (`isolated`, `edge`, `corner`, `tjunction`, `pipeV`, `interior`).
 
-Mask  1 (0001)  Edge — connects N only
-      ░█░
-      ░█░
-      ░░░
+### Roles and Canonical Orientation
 
-Mask  2 (0010)  Edge — connects E only
-      ░░░
-      ░██
-      ░░░
+`wang4` defines these roles. With `symmetry.rotate = true`, declare the **canonical**
+orientation; the loader derives the other rotations clockwise.
 
-Mask  3 (0011)  Corner — N + E
-      ░█░
-      ░██
-      ░░░
+| Role | Canonical orient | Mask covered (rotate=true) | After rotation |
+|---|---|---|---|
+| `isolated` | none | 0 | (rotation-invariant) |
+| `edge` | S | 4 | 4, 8, 1, 2 |
+| `corner` | SE | 6 | 6, 12, 9, 3 |
+| `tjunction` | missingW | 7 | 7, 14, 13, 11 |
+| `pipeV` | NS | 5 | 5, 10 |
+| `pipeH` | EW | 10 | (only used when rotate is off) |
+| `interior` | all4 | 15 | (rotation-invariant) |
 
-Mask  4 (0100)  Edge — connects S only
-      ░░░
-      ░█░
-      ░█░
+When `symmetry.rotate = false`, you instead supply 16 explicit roles named after
+their orient (`N`, `E`, `S`, `W`, `NE`, `SE`, `SW`, `NW`, `NS`, `EW`,
+`missingN`, `missingE`, `missingS`, `missingW`, `iso`, `all4`).
 
-Mask  5 (0101)  Vertical pipe — N + S (no E/W)
-      ░█░
-      ░█░
-      ░█░
-
-Mask  6 (0110)  Corner — E + S
-      ░░░
-      ░██
-      ░█░
-
-Mask  7 (0111)  T-junction — N + E + S (missing W)
-      ░█░
-      ░██
-      ░█░
-
-Mask  8 (1000)  Edge — connects W only
-      ░░░
-      ██░
-      ░░░
-
-Mask  9 (1001)  Corner — N + W
-      ░█░
-      ██░
-      ░░░
-
-Mask 10 (1010)  Horizontal pipe — E + W (no N/S)
-      ░░░
-      ███
-      ░░░
-
-Mask 11 (1011)  T-junction — N + E + W (missing S)
-      ░█░
-      ███
-      ░░░
-
-Mask 12 (1100)  Corner — S + W
-      ░░░
-      ██░
-      ░█░
-
-Mask 13 (1101)  T-junction — N + S + W (missing E)
-      ░█░
-      ██░
-      ░█░
-
-Mask 14 (1110)  T-junction — E + S + W (missing N)
-      ░░░
-      ███
-      ░█░
-
-Mask 15 (1111)  Interior — all four neighbours connect
-      ░█░
-      ███
-      ░█░
-```
-
-### Defining Variants
-
-Variants are keyed by mask string `"0"` through `"15"`. Each value is a full
-sprite entry (concrete or transform ref). All 16 must be present — the schema
-rejects incomplete tables.
+### Defining Tiles
 
 ```jsonc
-"autotile": {
-  "mode": "sameSprite",
-  "variants": {
-    "0":  { "type": "atlas", "atlas": "kenney", "index": 5 },   // isolated
-    "1":  { "type": "atlas", "atlas": "kenney", "index": 6 },   // N edge
-    "2":  { "ref": "wall_edge", "rotate": 90 },                 // E edge (rotated)
-    // … all 16
-    "15": { "type": "atlas", "atlas": "kenney", "index": 10 }   // interior
+"wallauto": {
+  "type": "atlas",
+  "atlas": "kenney-roguelikedungeon",
+  "index": 843,
+  "autotile": {
+    "preset": "wang4",
+    "mode": "sameSprite",
+    "symmetry": { "rotate": true },
+    "tiles": {
+      "isolated":  { "type": "atlas", "atlas": "kenney-roguelikedungeon", "index": 843 },
+      "edge":      { "ref": "wall_edge_s" },
+      "corner":    { "ref": "wall_corner_se" },
+      "tjunction": { "ref": "wall_tjunction_missingW" },
+      "pipeV":     { "ref": "wall_pipe_ns" },
+      "interior":  { "ref": "wall_interior" }
+    }
   }
 }
 ```
 
-### Transform Refs for Variants
+Each tile may be either:
+- an **inline sprite entry** (`{ type, atlas, index, … }`), or
+- a **transform ref** (`{ ref, rotate?, flipX?, flipY? }`) pointing at a
+  separately-declared sprite.
 
-Instead of painting all 16 sprites by hand, paint a base set and rotate/flip:
+The loader applies rotation on top of any `rotate` already on a ref tile, so a
+ref pointing at a 90°-rotated sprite plus a derived 90° step ends up at 180°.
 
-- **4 edges** (masks 1, 2, 4, 8) — one edge sprite + 0°/90°/180°/270° rotate.
-- **4 outer corners** (masks 3, 6, 9, 12) — one corner sprite + same.
-- **4 inner corners / T-junctions** (masks 7, 11, 13, 14) — one sprite + rotate.
-- **Isolated** (mask 0) and **interior** (mask 15) — one sprite each.
-- Plus masks 5 and 10 (straight pipes) — one sprite each, or rotated edge.
-
-The fixture pack at `src/test/fixtures/autotile-pack.json` shows this in
-practice.
-
-### 9-Tile Tileset Mapping
-
-Many tilesets (RPG Maker, Kenney, Oryx, etc.) use a 3×3 grid of 9 tiles
-instead of 16:
-
-```
-[0] [1] [2]
-[3] [4] [5]
-[6] [7] [8]
-```
-
-Where typically `[0]` = isolated corner, `[1]` = top edge, `[2]` = other
-corner, `[3]` = left edge, `[4]` = interior, `[5]` = right edge, `[6]` =
-bottom-left corner, `[7]` = bottom edge, `[8]` = bottom-right corner.
-
-Mapping the 9 tiles to the 16 masks using transform refs:
+You can also redirect a missing role to another covered role with `fallbacks`:
 
 ```jsonc
-"0":  { "ref": "tileset_corner", "rotate": 0 },     // grid [0]
-"1":  { "ref": "tileset_edge",   "rotate": 0 },     // grid [1] top
-"2":  { "ref": "tileset_edge",   "rotate": 90 },    // grid [1] right
-"3":  { "ref": "tileset_corner", "rotate": 270 },   // grid [2] (rotated)
-"4":  { "ref": "tileset_edge",   "rotate": 180 },   // grid [1] bottom
-"5":  { "type": "atlas", "atlas": "ts", "index": 1 }, // grid [1] — straight pipe, no rotate needed
-"6":  { "ref": "tileset_corner", "rotate": 180 },   // grid [8] (rotated)
-"7":  { "type": "atlas", "atlas": "ts", "index": 1 }, // grid [1] — T-junction needs dedicated paint
-"8":  { "ref": "tileset_edge",   "rotate": 270 },   // grid [1] left
-"9":  { "ref": "tileset_corner", "rotate": 90 },    // grid [6] (rotated)
-"10": { "type": "atlas", "atlas": "ts", "index": 1 }, // grid [1] — horizontal pipe
-"11": { "type": "atlas", "atlas": "ts" /* dedicated */ }, // T-junction
-"12": { "ref": "tileset_corner", "rotate": 0 },     // grid [6] (flipped)
-"13": { "type": "atlas", "atlas": "ts" /* dedicated */ }, // T-junction
-"14": { "type": "atlas", "atlas": "ts" /* dedicated */ }, // T-junction
-"15": { "type": "atlas", "atlas": "ts", "index": 4 } // interior
+"autotile": {
+  "preset": "wang4",
+  "symmetry": { "rotate": true },
+  "tiles": {
+    "isolated": { "ref": "wall_iso" },
+    "edge":     { "ref": "wall_edge_s" },
+    "corner":   { "ref": "wall_corner_se" },
+    "interior": { "ref": "wall_interior" }
+  },
+  "fallbacks": {
+    "tjunction": "interior",
+    "pipeV":     "edge",
+    "pipeH":     "edge"
+  }
+}
 ```
 
-Note that a pure 9-tile set **does not cover all 16 masks** without
-additional tiles. Masks 5, 7, 10, 11, 13, 14 (pipes and T-junctions) need
-either dedicated sprites or careful reuse of edge/interior tiles. The simplest
-approach: paint at least edge, corner, and T-junction base sprites, then rotate
-to fill.
+Fallback values may be a role name, a `"baseSprite"` literal, or a numeric
+mask string (e.g. `"15"`).
+
+### Contiguous Layouts
+
+For `wang4-strip`:
+
+```jsonc
+"autotile": {
+  "preset": "wang4-strip",
+  "source": {
+    "atlas": "myatlas",
+    "layout": "contiguous",
+    "origin": [0, 0],
+    "shape":  [1, 16]
+  }
+}
+```
+
+The 16 cells are read in row-major order (or `colMajor` if you set
+`source.order`). Cell *i* maps directly to mask *i*.
+
+For `wang4-9tile`:
+
+```jsonc
+"autotile": {
+  "preset": "wang4-9tile",
+  "source": {
+    "atlas": "myatlas",
+    "layout": "contiguous",
+    "origin": [0, 0]
+  },
+  "fallbacks": {
+    "pipeV":     "interior",
+    "pipeH":     "interior",
+    "tjunction": "interior"
+  }
+}
+```
+
+The 9 cells map to outer corners, edges, and the interior; the remaining
+masks (isolated, both pipes, all four T-junctions) are uncovered. The loader
+**warns** at pack load time listing the uncovered masks. Three options:
+
+1. **Trust the map generator** — if rooms are guaranteed wide enough never
+   to produce isolated cells / pipes / T-junctions, accept the warning.
+2. **Declare role-keyed `fallbacks`** that redirect missing roles to a covered role
+   (or to `"baseSprite"` to fall back to the sprite's base entry).
+3. **Use `overrides`** to pin specific masks:
+
+   ```jsonc
+   "overrides": {
+     "0": { "type": "atlas", "atlas": "myatlas", "index": 42 }
+   }
+   ```
+
+Overrides win over preset expansion; fallbacks fill in roles whose tile is
+not declared.
 
 ### Connection Modes
 
@@ -242,7 +226,7 @@ to fill.
 ```
 
 A sprite with `"mode": "family", "family": "walls"` connects to any neighbour
-rendering `basalt_wall`, `ice_wall`, or `cut_stone_wall`.
+rendering one of those keys.
 
 ### Autotile vs. Weighted Variants
 
@@ -268,11 +252,17 @@ takes priority by ordering the rules.
 ## Validation
 
 The schema enforces at load time:
-- All 16 wang4 masks present when `autotile` is declared.
+- `autotile.preset` is one of `wang4`, `wang4-strip`, `wang4-9tile`.
+- Each declared role exists in the preset's role catalog.
 - `autotile.mode` is `"sameSprite"` or `"family"`.
 - `autotile.family` references an existing `families` entry.
 - `families` entries reference existing sprite keys.
 - Transform `ref` values point to existing, non-autotile, non-ref sprites.
 - `rotate` is 0, 90, 180, or 270.
+- `fallbacks` form no cycles.
+
+Uncovered masks emit a **warning** (not an error). Authors who know their
+map structure never produces those masks may accept the warning; otherwise
+add `fallbacks` or `overrides`.
 
 Load-time errors include the sprite key at fault.

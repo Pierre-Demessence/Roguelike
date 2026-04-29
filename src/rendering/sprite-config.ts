@@ -47,15 +47,70 @@ export type ConcreteSpriteEntry = AtlasIndexSpriteEntry | AtlasRegionSpriteEntry
 /** A variant inside an autotile table — either a concrete sprite or a transform reference. */
 export type AutotileVariantEntry = SpriteEntry | SpriteRefEntry;
 
+/**
+ * A tile in a preset's `tiles` map. Either a ref to a top-level sprite or an
+ * inline concrete descriptor, plus an optional canonical orient declaring
+ * which mask the painted tile depicts.
+ */
+export interface AutotileTile extends SpriteTransform {
+  atlas?: string;
+  chromakeyColor?: string;
+  h?: number;
+  index?: number;
+  materialChromakey?: boolean;
+  /** Canonical orientation of the painted tile. Required for ambiguous roles. */
+  orient?: string;
+  ref?: string;
+  type?: 'atlas' | 'image';
+  url?: string;
+  w?: number;
+  x?: number;
+  y?: number;
+}
+
+export interface AutotileSource {
+  atlas?: string;
+  layout?: 'contiguous' | 'scattered';
+  /** [col, row] in tile units inside the atlas; only meaningful for contiguous. */
+  order?: 'colMajor' | 'rowMajor';
+  origin?: [number, number];
+  /** [rows, cols]; defaults from preset when omitted. */
+  shape?: [number, number];
+}
+
+export interface AutotileSymmetry {
+  flipX?: boolean;
+  flipY?: boolean;
+  rotate?: boolean;
+}
+
 export interface AutotileConfig {
+  /**
+   * Default chromakey color for sprites generated from contiguous source.
+   * Inline `tiles` entries can override per tile.
+   */
+  chromakeyColor?: string;
+  /** Optional fallback rules for uncovered masks/roles. */
+  fallbacks?: Record<string, string>;
   /** Family name from the pack's top-level families map. Required when mode is 'family'. */
   family?: string;
-  /** Connection mode: 'sameSprite' or 'family'. */
-  mode: 'sameSprite' | 'family';
-  /** Mask shape. V1: 'wang4' (4-bit, 16 variants). */
-  shape?: 'wang4';
-  /** Variant table keyed by 4-bit mask string '0'..'15'. */
-  variants: Record<string, AutotileVariantEntry>;
+  /** Default materialChromakey for sprites generated from contiguous source. */
+  materialChromakey?: boolean;
+  /** Connection mode: 'sameSprite' or 'family'. Default: 'sameSprite'. */
+  mode?: 'family' | 'sameSprite';
+  /**
+   * Optional explicit overrides keyed by mask string '0'..'15'. Wins over
+   * preset/symmetry-derived entries.
+   */
+  overrides?: Record<string, AutotileVariantEntry>;
+  /** Preset name selecting topology and role vocabulary. */
+  preset: string;
+  /** Atlas + region for contiguous layouts. */
+  source?: AutotileSource;
+  /** Opt-in symmetry. With `rotate: true`, one canonical tile per role expands to all rotations. */
+  symmetry?: AutotileSymmetry;
+  /** Sparse role → tile map for scattered layouts (or overrides on contiguous). */
+  tiles?: Record<string, AutotileTile>;
 }
 
 export interface SpriteRuleConfig {

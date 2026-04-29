@@ -214,37 +214,95 @@
         { "$ref": "#/definitions/spriteRefEntry" }
       ]
     },
-    "autotileConfig": {
+    "autotileTile": {
       "type": "object",
-      "description": "Autotile configuration for a sprite. Declares neighbour-connection rules and a variant table keyed by 4-bit Wang mask.",
-      "required": ["mode", "variants"],
+      "description": "A tile inside an autotile preset's `tiles` map. Either a `ref` to a top-level sprite or an inline concrete sprite descriptor, plus an optional canonical `orient` declaring which mask the painted tile depicts.",
       "additionalProperties": false,
       "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "enum": ["image", "atlas"] },
+        "url": { "type": "string" },
+        "atlas": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0 },
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 },
+        "materialChromakey": { "type": "boolean" },
+        "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+        "rotate": { "$ref": "#/definitions/spriteTransform/properties/rotate" },
+        "flipX": { "$ref": "#/definitions/spriteTransform/properties/flipX" },
+        "flipY": { "$ref": "#/definitions/spriteTransform/properties/flipY" },
+        "orient": {
+          "type": "string",
+          "enum": ["iso", "N", "E", "S", "W", "NE", "SE", "SW", "NW", "NS", "EW", "all4", "missingN", "missingE", "missingS", "missingW"],
+          "description": "Canonical orientation of the painted tile. With symmetry.rotate=true the engine derives the other rotations from this orient."
+        }
+      }
+    },
+    "autotileConfig": {
+      "type": "object",
+      "description": "Preset-driven autotile configuration. Author supplies a small set of canonical role tiles and the engine expands them into the full 16-entry mask table via rotation and fallbacks.",
+      "required": ["preset"],
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": ["wang4", "wang4-strip", "wang4-9tile"],
+          "description": "Preset selecting topology, role vocabulary, and default layout shape."
+        },
         "mode": {
           "type": "string",
           "enum": ["sameSprite", "family"],
-          "description": "Connection mode: 'sameSprite' connects to neighbours rendering this sprite key; 'family' connects to neighbours in the named family."
+          "description": "Connection mode (default: 'sameSprite'). 'family' connects to neighbours rendering any sprite in the named family."
         },
         "family": {
           "type": "string",
           "minLength": 1,
           "description": "Family name from the top-level 'families' map. Required when mode is 'family'."
         },
-        "shape": {
-          "type": "string",
-          "enum": ["wang4"],
-          "description": "Mask shape. 'wang4' = 4-bit, 16 variants (V1). Default: 'wang4'."
-        },
-        "variants": {
+        "source": {
           "type": "object",
-          "description": "Variant entries keyed by 4-bit mask string '0'..'15'. Each entry is either a full sprite descriptor or a transform reference to another sprite key.",
+          "description": "Atlas region for contiguous layouts.",
           "additionalProperties": false,
+          "properties": {
+            "atlas": { "type": "string" },
+            "layout": { "type": "string", "enum": ["contiguous", "scattered"] },
+            "origin": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+            "shape": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+            "order": { "type": "string", "enum": ["rowMajor", "colMajor"] }
+          }
+        },
+        "symmetry": {
+          "type": "object",
+          "description": "Opt-in symmetry. With rotate=true the engine derives the other 3 rotations of each role tile.",
+          "additionalProperties": false,
+          "properties": {
+            "rotate": { "type": "boolean" },
+            "flipX": { "type": "boolean" },
+            "flipY": { "type": "boolean" }
+          }
+        },
+        "tiles": {
+          "type": "object",
+          "description": "Sparse role → tile map for scattered layouts. Role names depend on the preset.",
+          "additionalProperties": { "$ref": "#/definitions/autotileTile" }
+        },
+        "fallbacks": {
+          "type": "object",
+          "description": "Optional fallback rules: map a role name or mask to another role / mask whose tile should cover the uncovered cases.",
+          "additionalProperties": { "type": "string" }
+        },
+        "overrides": {
+          "type": "object",
+          "description": "Explicit mask → variant overrides; win over preset/symmetry derivation.",
+          "additionalProperties": { "$ref": "#/definitions/autotileVariantEntry" },
           "patternProperties": {
             "^(0|1[0-5]|[0-9])$": { "$ref": "#/definitions/autotileVariantEntry" }
-          },
-          "minProperties": 16,
-          "maxProperties": 16
-        }
+          }
+        },
+        "materialChromakey": { "type": "boolean" },
+        "chromakeyColor": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" }
       },
       "if": { "properties": { "mode": { "const": "family" } } },
       "then": { "required": ["family"] }

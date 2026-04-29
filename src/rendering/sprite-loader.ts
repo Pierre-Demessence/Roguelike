@@ -2,6 +2,7 @@ import type { AtlasConfig, ConcreteSpriteEntry, LoadedAutotile, LoadedSpriteRule
 
 import { TILE_SIZE } from '@/config/constants';
 
+import { expandAutotile } from './autotile-presets';
 import { autotileVariantKey } from './autotile-resolver';
 
 const DEFAULT_CHROMAKEY = '#FFFFFF';
@@ -353,24 +354,34 @@ export async function loadSpritePack(
   // Collect autotile configs from non-ref entries.
   for (const [key, raw] of Object.entries(config.sprites)) {
     const entry = normalizeEntry(raw);
-    if (!isSpriteRefEntry(entry) && entry.autotile) {
-      if (entry.autotile.mode === 'family' && entry.autotile.family) {
-        const famMembers = families[entry.autotile.family];
-        if (!famMembers)
-          throw new Error(`Sprite "${key}" autotile references unknown family "${entry.autotile.family}"`);
-        autotile[key] = {
-          familyMembers: new Set(famMembers),
-          mode: 'family',
-          variants: entry.autotile.variants,
-        };
-      }
-      else {
-        autotile[key] = {
-          familyMembers: new Set([key]),
-          mode: 'sameSprite',
-          variants: entry.autotile.variants,
-        };
-      }
+    if (isSpriteRefEntry(entry) || !entry.autotile)
+      continue;
+
+    const expanded = expandAutotile(key, entry.autotile, { atlasConfigs, atlasImages });
+    for (const warning of expanded.warnings) {
+      console.warn(`[sprite-loader] ${warning}`);
+    }
+
+    const mode = entry.autotile.mode ?? 'sameSprite';
+    if (mode === 'family') {
+      const familyName = entry.autotile.family;
+      if (!familyName)
+        throw new Error(`Sprite "${key}" autotile mode 'family' requires 'family' name`);
+      const famMembers = families[familyName];
+      if (!famMembers)
+        throw new Error(`Sprite "${key}" autotile references unknown family "${familyName}"`);
+      autotile[key] = {
+        familyMembers: new Set(famMembers),
+        mode: 'family',
+        variants: expanded.variants,
+      };
+    }
+    else {
+      autotile[key] = {
+        familyMembers: new Set([key]),
+        mode: 'sameSprite',
+        variants: expanded.variants,
+      };
     }
   }
 

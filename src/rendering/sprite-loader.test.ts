@@ -150,7 +150,7 @@ describe('loadSpritePack validation', () => {
         ...baseConfig.sprites,
         wall: {
           atlas: 'kenney',
-          autotile: { family: 'nonexistent', mode: 'family' as const, variants: {} },
+          autotile: { family: 'nonexistent', mode: 'family' as const, preset: 'wang4', tiles: {} },
           index: 843,
           type: 'atlas' as const,
         },
@@ -190,7 +190,7 @@ describe('loadSpritePack validation', () => {
         alias: { ref: 'wall' },
         wall: {
           atlas: 'kenney',
-          autotile: { mode: 'sameSprite' as const, variants: {} },
+          autotile: { mode: 'sameSprite' as const, preset: 'wang4', tiles: {} },
           index: 843,
           type: 'atlas' as const,
         },

@@ -52,24 +52,16 @@
       "index": 843,
       "materialChromakey": true,
       "autotile": {
+        "preset": "wang4",
         "mode": "sameSprite",
-        "variants": {
-          "0": { "type": "atlas", "atlas": "kenney", "index": 843 },
-          "1": { "ref": "wall_edge", "flipY": true },
-          "2": { "ref": "wall_edge", "rotate": 270 },
-          "3": { "ref": "wall_corner", "rotate": 270 },
-          "4": { "ref": "wall_edge", "rotate": 90 },
-          "5": { "ref": "wall_path", "rotate": 0 },
-          "6": { "ref": "wall_corner", "rotate": 0 },
-          "7": { "ref": "wall_t", "rotate": 0 },
-          "8": { "ref": "wall_edge", "rotate": 90 },
-          "9": { "ref": "wall_corner", "rotate": 180 },
-          "10": { "ref": "wall_path", "rotate": 90 },
-          "11": { "ref": "wall_t", "rotate": 270 },
-          "12": { "ref": "wall_corner", "rotate": 90 },
-          "13": { "ref": "wall_t", "rotate": 180 },
-          "14": { "ref": "wall_t", "rotate": 90 },
-          "15": { "ref": "wall_cross", "rotate": 0 }
+        "symmetry": { "rotate": true },
+        "tiles": {
+          "isolated": { "type": "atlas", "atlas": "kenney", "index": 843 },
+          "edge": { "ref": "wall_edge", "orient": "S" },
+          "corner": { "ref": "wall_corner", "orient": "SE" },
+          "tjunction": { "ref": "wall_t", "orient": "missingW" },
+          "pipeV": { "ref": "wall_path", "orient": "NS" },
+          "interior": { "ref": "wall_cross", "orient": "all4" }
         }
       }
     }
