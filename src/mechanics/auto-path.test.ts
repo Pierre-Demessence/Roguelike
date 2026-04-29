@@ -1,7 +1,8 @@
+import type { TileId } from '@/types/tile';
+
 import { describe, expect, it } from 'vitest';
 
 import { createTestMap } from '@/test/helpers';
-import { TileType } from '@/types/tile';
 
 import { findMapPath } from './map-pathfinding';
 
@@ -39,7 +40,7 @@ describe('auto-path integration scenarios', () => {
     markAllExplored(map);
     // Total wall dividing the map vertically
     for (let y = 0; y < 15; y++)
-      map.setTile(7, y, TileType.Wall);
+      map.setTile(7, y, 'basalt_wall' as TileId);
 
     expect(findMapPath(map, { x: 3, y: 3 }, { x: 10, y: 3 }, { requireExplored: true })).toBeNull();
   });
@@ -49,12 +50,12 @@ describe('auto-path integration scenarios', () => {
     // All walls, narrow 1-wide corridor
     for (let y = 0; y < 15; y++) {
       for (let x = 0; x < 15; x++)
-        map.setTile(x, y, TileType.Wall);
+        map.setTile(x, y, 'basalt_wall' as TileId);
     }
 
     // Corridor: (1,1) → (1,10) → (10,10)
-    for (let y = 1; y <= 10; y++) map.setTile(1, y, TileType.Floor);
-    for (let x = 1; x <= 10; x++) map.setTile(x, 10, TileType.Floor);
+    for (let y = 1; y <= 10; y++) map.setTile(1, y, 'flagstone_floor' as TileId);
+    for (let x = 1; x <= 10; x++) map.setTile(x, 10, 'flagstone_floor' as TileId);
     markAllExplored(map);
 
     const path = findMapPath(map, { x: 1, y: 1 }, { x: 10, y: 10 }, { requireExplored: true });

@@ -1,8 +1,9 @@
+import type { TileId } from '@/types/tile';
+
 import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 import { describe, expect, it } from 'vitest';
 
 import { createTestMap } from '@/test/helpers';
-import { TileMaterialId } from '@/types';
 
 describe('bresenhamLine', () => {
   it('returns a single point for same start and end', () => {
@@ -87,19 +88,19 @@ describe('hasLineOfSight', () => {
   it('returns false when a wall blocks the middle', () => {
     const map = createTestMap(20, 20);
     // Place a wall at (5, 5) blocking the line from (0,5) to (10,5)
-    map.tiles[5][5] = { blocked: true, blocksSight: true, explored: true, materialId: TileMaterialId.Flagstone, type: 1 as any, visible: true, visualSeed: 0 };
+    map.setTile(5, 5, 'basalt_wall' as TileId);
     expect(hasLineOfSight(map, 0, 5, 10, 5)).toBe(false);
   });
 
   it('ignores a wall at the origin tile', () => {
     const map = createTestMap(20, 20);
-    map.tiles[0][0] = { blocked: true, blocksSight: true, explored: true, materialId: TileMaterialId.Flagstone, type: 1 as any, visible: true, visualSeed: 0 };
+    map.setTile(0, 0, 'basalt_wall' as TileId);
     expect(hasLineOfSight(map, 0, 0, 5, 0)).toBe(true);
   });
 
   it('ignores a wall at the destination tile', () => {
     const map = createTestMap(20, 20);
-    map.tiles[0][10] = { blocked: true, blocksSight: true, explored: true, materialId: TileMaterialId.Flagstone, type: 1 as any, visible: true, visualSeed: 0 };
+    map.setTile(0, 10, 'basalt_wall' as TileId);
     expect(hasLineOfSight(map, 0, 0, 10, 0)).toBe(true);
   });
 });

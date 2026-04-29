@@ -1,6 +1,6 @@
 import type { Position } from '@/components';
 import type { SavedMapData } from '@/persistence/save-load';
-import type { Tile, TileMaterialId } from '@/types/tile';
+import type { Tile, TileId } from '@/types/tile';
 
 import {
   asArray,
@@ -10,7 +10,7 @@ import {
   asString,
 
 } from '@/persistence/save-load';
-import { defaultMaterialForTileType, TileType } from '@/types';
+import { getTileDef } from '@/types';
 
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {
@@ -43,32 +43,36 @@ function randomVisualSeed(): number {
   return Math.floor(Math.random() * 0x100000000);
 }
 
-function coordinateVisualSeed(x: number, y: number, type: TileType): number {
+function hashString(str: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function coordinateVisualSeed(x: number, y: number, tileId: TileId): number {
   let hash = 2166136261;
   hash ^= x;
   hash = Math.imul(hash, 16777619);
   hash ^= y;
   hash = Math.imul(hash, 16777619);
-  hash ^= type;
+  hash ^= hashString(tileId);
   hash = Math.imul(hash, 16777619);
   return hash >>> 0;
 }
 
-function createTile(type: TileType, explored: boolean, options: SetTileOptions = {}): Tile {
-  const isWall = type === TileType.Wall;
+function createTile(tileId: TileId, explored: boolean, options: SetTileOptions = {}): Tile {
   return {
-    blocked: isWall,
-    blocksSight: isWall,
     explored,
-    materialId: options.materialId ?? defaultMaterialForTileType(type),
-    type,
+    tileId,
     visible: false,
     visualSeed: options.visualSeed ?? randomVisualSeed(),
   };
 }
 
 interface SetTileOptions {
-  materialId?: TileMaterialId;
   visualSeed?: number;
 }
 
@@ -85,7 +89,7 @@ export class GameMap {
     for (let y = 0; y < height; y++) {
       this.tiles[y] = [];
       for (let x = 0; x < width; x++) {
-        this.tiles[y][x] = createTile(TileType.Wall, false);
+        this.tiles[y][x] = createTile('basalt_wall' as TileId, false);
       }
     }
   }
@@ -93,7 +97,7 @@ export class GameMap {
   blocksSight(x: number, y: number): boolean {
     if (!this.isInBounds(x, y))
       return true;
-    return this.tiles[y][x].blocksSight;
+    return getTileDef(this.tiles[y][x].tileId).blocksSight;
   }
 
   static fromJSON(data: SavedMapData): GameMap {
@@ -116,10 +120,10 @@ export class GameMap {
       parsedRow.forEach((tile, x) => {
         const parsedTile = asObject(tile, `Map.tiles[${y}][${x}]`);
         const tileLabel = `Map.tiles[${y}][${x}]`;
-        const type = parseTileType(asNumber(parsedTile.type, `${tileLabel}.type`), `${tileLabel}.type`);
-        const materialId = parseTileMaterialId(parsedTile.materialId, defaultMaterialForTileType(type), `${tileLabel}.materialId`);
-        const visualSeed = parseTileVisualSeed(parsedTile.visualSeed, coordinateVisualSeed(x, y, type), `${tileLabel}.visualSeed`);
-        map.setTile(x, y, type, { materialId, visualSeed });
+        const tileId = asString(parsedTile.tileId, `${tileLabel}.tileId`) as TileId;
+        getTileDef(tileId); // validates tileId is registered
+        const visualSeed = parseTileVisualSeed(parsedTile.visualSeed, coordinateVisualSeed(x, y, tileId), `${tileLabel}.visualSeed`);
+        map.setTile(x, y, tileId, { visualSeed });
         map.tiles[y][x].explored = asBoolean(parsedTile.explored, `Map.tiles[${y}][${x}].explored`);
         map.tiles[y][x].visible = false;
       });
@@ -132,7 +136,7 @@ export class GameMap {
   isBlocked(x: number, y: number): boolean {
     if (!this.isInBounds(x, y))
       return true;
-    return this.tiles[y][x].blocked;
+    return !getTileDef(this.tiles[y][x].tileId).passable;
   }
 
   isInBounds(x: number, y: number): boolean {
@@ -148,13 +152,12 @@ export class GameMap {
     }
   }
 
-  setTile(x: number, y: number, type: TileType, options: SetTileOptions = {}): void {
+  setTile(x: number, y: number, tileId: TileId, options: SetTileOptions = {}): void {
     if (!this.isInBounds(x, y))
       return;
     const previous = this.tiles[y][x];
-    const preserveVisuals = previous.type === type;
-    this.tiles[y][x] = createTile(type, previous.explored, {
-      materialId: options.materialId ?? (preserveVisuals ? previous.materialId : undefined),
+    const preserveVisuals = previous.tileId === tileId;
+    this.tiles[y][x] = createTile(tileId, previous.explored, {
       visualSeed: options.visualSeed ?? (preserveVisuals ? previous.visualSeed : undefined),
     });
   }
@@ -171,8 +174,7 @@ export class GameMap {
       })),
       tiles: this.tiles.map(row => row.map(tile => ({
         explored: tile.explored,
-        materialId: tile.materialId,
-        type: tile.type,
+        tileId: tile.tileId,
         visualSeed: tile.visualSeed,
       }))),
     };
@@ -197,20 +199,6 @@ function parseRoom(value: unknown, label: string): Rect {
   };
 }
 
-function parseTileType(value: number, label: string): TileType {
-  if (Object.values(TileType).includes(value as TileType)) {
-    return value as TileType;
-  }
-
-  throw new Error(`${label} is not a supported tile type.`);
-}
-
-function parseTileMaterialId(value: unknown, fallback: TileMaterialId, label: string): TileMaterialId {
-  if (value === undefined)
-    return fallback;
-  return asString(value, label);
-}
-
 function parseTileVisualSeed(value: unknown, fallback: number, label: string): number {
   if (value === undefined)
     return fallback;
@@ -224,20 +212,20 @@ function parseTileVisualSeed(value: unknown, fallback: number, label: string): n
 function carveRoom(map: GameMap, room: Rect): void {
   for (let y = room.y1 + 1; y < room.y2; y++) {
     for (let x = room.x1 + 1; x < room.x2; x++) {
-      map.setTile(x, y, TileType.Floor);
+      map.setTile(x, y, 'flagstone_floor' as TileId);
     }
   }
 }
 
 function carveHorizontalTunnel(map: GameMap, x1: number, x2: number, y: number): void {
   for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
-    map.setTile(x, y, TileType.Floor);
+    map.setTile(x, y, 'flagstone_floor' as TileId);
   }
 }
 
 function carveVerticalTunnel(map: GameMap, y1: number, y2: number, x: number): void {
   for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
-    map.setTile(x, y, TileType.Floor);
+    map.setTile(x, y, 'flagstone_floor' as TileId);
   }
 }
 
@@ -291,7 +279,7 @@ export function generateDungeon(
 
   const lastRoom = map.rooms.at(-1)!;
   const stairsPos = rectCenter(lastRoom);
-  map.setTile(stairsPos.x, stairsPos.y, TileType.StairsDown);
+  map.setTile(stairsPos.x, stairsPos.y, 'stairs_down' as TileId);
 
   return map;
 }

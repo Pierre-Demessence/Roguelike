@@ -2,20 +2,14 @@ import type { World } from './world';
 import type { GameMap } from '@/map/game-map';
 import type { TileTooltipData, TileTooltipEntity } from '@/ui/UIContext';
 
-import { TileType } from '@/types/tile';
-
-const tileLabels: Record<number, string> = {
-  [TileType.Floor]: 'Floor',
-  [TileType.StairsDown]: 'Stairs Down',
-  [TileType.Wall]: 'Wall',
-};
+import { getTileDef } from '@/types/tile';
 
 export function buildTileTooltipData(world: World, map: GameMap, x: number, y: number): TileTooltipData | null {
   if (!map.isInBounds(x, y))
     return null;
 
   const tile = map.tiles[y][x];
-  const tileLabel = tileLabels[tile.type] ?? 'Unknown';
+  const tileLabel = getTileDef(tile.tileId).name;
 
   if (!tile.explored)
     return null;

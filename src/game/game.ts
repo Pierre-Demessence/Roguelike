@@ -79,7 +79,6 @@ export class Game {
   /** Session-level event bus. Owned by Game (not World) so it survives world swaps. */
   private readonly events = new EventBus<GameEvent>();
   private gameSeconds = 0;
-
   private handleBeforeUnload = () => {
     if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
@@ -89,10 +88,11 @@ export class Game {
   };
 
   private killCount = 0;
+
   private lastAutoSaveElapsed = 0;
   private lastTickTime: number | null = null;
-
   private log: MessageLog;
+
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
@@ -105,10 +105,11 @@ export class Game {
   private tileRenderer: TileRenderer;
   /** Queued world-transitions applied between ticks (e.g. descend). */
   private readonly transitionQueue = new SceneTransitionQueue();
-
   private turnNumber = 0;
 
   private world = new World();
+
+  private worldSeed = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.log = new MessageLog();
@@ -448,7 +449,7 @@ export class Game {
       getPlayerPosition: () => this.world?.positions.get(this.playerId) ?? null,
       getSaveSlots: () => this.currentCharacterId ? buildSlotView(this.currentCharacterId, saveIndex.value) : [],
       getTileTooltipData: (x, y) => this.getTileTooltipData(x, y),
-      getTileType: (x, y) => this.map?.isInBounds(x, y) ? this.map.tiles[y][x].type : null,
+      getTileType: (x, y) => this.map?.isInBounds(x, y) ? this.map.tiles[y][x].tileId : null,
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteCharacter: id => this.deleteCharacter(id),
       onLoadSave: (characterId, index) => { void this.loadFromSlot(characterId, index); },
@@ -494,6 +495,7 @@ export class Game {
         playerId: this.playerId,
         state: 'playing',
         turnNumber: this.turnNumber,
+        worldSeed: this.worldSeed,
       },
     };
   }
@@ -669,6 +671,7 @@ export class Game {
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
     this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
     this.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
+    this.worldSeed = typeof engine.worldSeed === 'number' ? engine.worldSeed : 0;
     this.pendingAction = null;
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
@@ -1167,6 +1170,7 @@ export class Game {
     this.turnNumber = 0;
     this.elapsedTime = 0;
     this.gameSeconds = 0;
+    this.worldSeed = Math.floor(Math.random() * 0x100000000);
     this.lastAutoSaveElapsed = 0;
     this.log = new MessageLog();
     this.pendingAction = null;

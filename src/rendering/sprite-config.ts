@@ -1,5 +1,3 @@
-import type { TerrainMaterialConfigMap, TerrainMaterialPalette } from '@/types';
-
 export interface ImageSpriteEntry {
   autotile?: AutotileConfig;
   chromakeyColor?: string;
@@ -108,11 +106,6 @@ export interface SpritePackConfig {
    */
   sprites: Record<string, SpriteEntry | string>;
   /**
-   * Optional terrain material color overrides. These colors drive chromakey
-   * tinting for terrain sprites and glyph fallback colors.
-   */
-  terrainMaterials?: TerrainMaterialConfigMap;
-  /**
    * Weighted terrain sprite variants by base terrain key. The renderer picks a
    * stable variant per tile from the tile's persisted visual seed.
    */
@@ -146,6 +139,5 @@ export interface LoadedSpriteSource {
   spriteRefs: Record<string, SpriteTransform>;
   spriteRules: LoadedSpriteRule[];
   sprites: SpriteMap;
-  terrainMaterials?: TerrainMaterialPalette;
   terrainVariants?: TerrainVariantConfig;
 }

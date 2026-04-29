@@ -1,9 +1,10 @@
+import type { TileId } from '@/types/tile';
+
 import { describe, expect, it } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
 import { World } from '@/game/world';
-import { TileType } from '@/types/tile';
 
 import { createTestMap, entity } from '../test/helpers';
 import { buildTileTooltipData } from './tile-tooltip';
@@ -45,7 +46,7 @@ describe('buildTileTooltipData', () => {
     expect(data).not.toBeNull();
     expect(data!.visible).toBe(false);
     expect(data!.explored).toBe(true);
-    expect(data!.tileLabel).toBe('Floor (out of sight)');
+    expect(data!.tileLabel).toBe('Flagstone floor (out of sight)');
     expect(data!.entities).toHaveLength(0);
   });
 
@@ -57,31 +58,31 @@ describe('buildTileTooltipData', () => {
     expect(data).toEqual({
       entities: [],
       explored: true,
-      tileLabel: 'Floor',
+      tileLabel: 'Flagstone floor',
       visible: true,
     });
   });
 
   it('returns "Wall" label for wall tiles', () => {
     const map = makeVisibleMap();
-    map.setTile(2, 2, TileType.Wall);
+    map.setTile(2, 2, 'basalt_wall' as TileId);
     map.tiles[2][2].explored = true;
     map.tiles[2][2].visible = true;
     const world = new World();
 
     const data = buildTileTooltipData(world, map, 2, 2);
-    expect(data!.tileLabel).toBe('Wall');
+    expect(data!.tileLabel).toBe('Basalt wall');
   });
 
   it('returns "Stairs Down" label for stairs tiles', () => {
     const map = makeVisibleMap();
-    map.setTile(4, 4, TileType.StairsDown);
+    map.setTile(4, 4, 'stairs_down' as TileId);
     map.tiles[4][4].explored = true;
     map.tiles[4][4].visible = true;
     const world = new World();
 
     const data = buildTileTooltipData(world, map, 4, 4);
-    expect(data!.tileLabel).toBe('Stairs Down');
+    expect(data!.tileLabel).toBe('Stairs down');
   });
 
   it('lists a creature entity with level', () => {

@@ -1,9 +1,8 @@
 import type { LoadedSpriteSource } from './sprite-config';
 import type { Tile } from '@/types';
+import type { TileId } from '@/types/tile';
 
 import { describe, expect, it } from 'vitest';
-
-import { TileMaterialId, TileType } from '@/types';
 
 import { resolveTerrainSpriteKey, terrainSeedUnit } from './terrain-visuals';
 
@@ -11,11 +10,8 @@ const canvas = {} as HTMLCanvasElement;
 
 function floorTile(visualSeed: number): Tile {
   return {
-    blocked: false,
-    blocksSight: false,
     explored: true,
-    materialId: TileMaterialId.Flagstone,
-    type: TileType.Floor,
+    tileId: 'flagstone_floor' as TileId,
     visible: true,
     visualSeed,
   };
@@ -59,9 +55,9 @@ describe('resolveTerrainSpriteKey', () => {
     expect(resolveTerrainSpriteKey(spriteSource, floorTile(Math.floor(0x100000000 * 0.95)))).toBe('floor');
   });
 
-  it('accepts material-tinted variant sprites as available', () => {
-    const spriteSource = source(['floor-flagstone', 'floor-stones-flagstone']);
+  it('accepts terrain variant sprites as available', () => {
+    const spriteSource = source(['floor', 'floor-stones', 'floor-cracked']);
 
-    expect(resolveTerrainSpriteKey(spriteSource, floorTile(Math.floor(0x100000000 * 0.9)))).toBe('floor-stones');
+    expect(resolveTerrainSpriteKey(spriteSource, floorTile(Math.floor(0x100000000 * 0.85)))).toBe('floor-stones');
   });
 });

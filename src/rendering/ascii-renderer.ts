@@ -1,19 +1,15 @@
 import type { Renderable } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
-import type { Tile } from '@/types';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
 import { TILE_SIZE } from '@/config/constants';
-import { defaultMaterialForTileType, getTerrainMaterial } from '@/types';
+import { getTileDef } from '@/types';
 
-import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
+import { BaseRenderer } from './base-renderer';
 
-function tileColor(tile: Tile): string {
-  const material = getTerrainMaterial(tile.materialId, defaultMaterialForTileType(tile.type));
-  return tile.visible ? material.fgColor : material.darkFgColor;
-}
+const BG_COLOR = '#000';
 
 export class AsciiRenderer extends BaseRenderer {
   private asciiCharOffsetX: number;
@@ -32,7 +28,7 @@ export class AsciiRenderer extends BaseRenderer {
   }
 
   protected clear(): void {
-    this.ctx.fillStyle = COLORS.background;
+    this.ctx.fillStyle = BG_COLOR;
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     this.ctx.font = `${this.asciiFontSize}px monospace`;
     this.ctx.textBaseline = 'top';
@@ -102,8 +98,9 @@ export class AsciiRenderer extends BaseRenderer {
         if (!tile.explored)
           continue;
 
-        const glyph = TILE_GLYPHS[tile.type];
-        const fg = tileColor(tile);
+        const def = getTileDef(tile.tileId);
+        const glyph = def.glyph;
+        const fg = tile.visible ? (def.tint ?? '#fff') : (def.darkTint ?? '#444');
         this.drawCell(vx, vy, glyph, fg);
       }
     }

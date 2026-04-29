@@ -88,31 +88,6 @@
         }
       }
     },
-    "terrainMaterials": {
-      "type": "object",
-      "description": "Optional terrain material color overrides used for floor, wall, and stairs tinting.",
-      "additionalProperties": {
-        "type": "object",
-        "required": ["fgColor"],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Display name for this terrain material."
-          },
-          "fgColor": {
-            "type": "string",
-            "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-            "description": "Visible color used for chromakey terrain tinting."
-          },
-          "darkFgColor": {
-            "type": "string",
-            "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-            "description": "Color used by glyph renderers for explored-but-out-of-sight terrain."
-          }
-        }
-      }
-    },
     "terrainVariants": {
       "type": "object",
       "description": "Weighted terrain sprite variants by base terrain key. The renderer chooses a stable variant from each tile's visual seed.",

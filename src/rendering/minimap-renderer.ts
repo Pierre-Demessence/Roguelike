@@ -5,7 +5,7 @@ import type { GameMap } from '@/map/game-map';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
-import { TileType } from '@/types';
+import { getTileDef } from '@/types';
 
 const MINIMAP_COLORS = {
   background: '#000',
@@ -94,7 +94,7 @@ export class MinimapRenderer {
         if (!tile.explored)
           continue;
 
-        const color = this.tileColor(tile.type, tile.visible);
+        const color = this.tileColor(tile.tileId, tile.visible);
         ctx.fillStyle = color;
         ctx.fillRect(
           this.offsetX + mx * this.cellSize,
@@ -122,10 +122,11 @@ export class MinimapRenderer {
     this.ctx = canvas?.getContext('2d') ?? null;
   }
 
-  private tileColor(type: TileType, visible: boolean): string {
-    if (type === TileType.Wall)
+  private tileColor(tileId: string, visible: boolean): string {
+    const def = getTileDef(tileId as import('@/types/tile').TileId);
+    if (!def.passable && def.blocksSight)
       return visible ? MINIMAP_COLORS.wallVisible : MINIMAP_COLORS.wallExplored;
-    if (type === TileType.StairsDown)
+    if (def.passable && !def.blocksSight && tileId !== 'flagstone_floor')
       return visible ? MINIMAP_COLORS.stairsVisible : MINIMAP_COLORS.stairsExplored;
     return visible ? MINIMAP_COLORS.floorVisible : MINIMAP_COLORS.floorExplored;
   }

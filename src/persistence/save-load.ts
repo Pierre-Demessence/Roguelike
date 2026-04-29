@@ -1,15 +1,14 @@
 import type { AI, EntityId, Equipment, Equippable, Fighter, GoldDrop, Inventory, ItemInfo, Position, Renderable, UsableItem } from '@/components';
 import type { SaveMode } from '@/persistence/save-mode';
 import type { SessionSettings } from '@/persistence/settings';
-import type { GameState, TileType } from '@/types';
-import type { TileMaterialId } from '@/types/tile';
+import type { GameState } from '@/types';
 import type { Message } from '@/ui/message-log';
 
 import { asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 import { migrations } from '@/persistence/migrations';
 
-/** Current save format version (integer). 0 = dev, bump to 1+ for production. */
+/** Stays at 0 throughout dev — never bump until preprod/prod. */
 export const SAVE_VERSION = 0;
 
 export interface SavedWorldData {
@@ -34,9 +33,8 @@ export interface SavedWorldData {
 
 export interface SavedMapTile {
   explored: boolean;
-  materialId?: TileMaterialId;
-  type: TileType;
-  visualSeed?: number;
+  tileId: string;
+  visualSeed: number;
 }
 
 export interface SavedMapRoom {
@@ -67,6 +65,7 @@ export interface SavedEngineData {
   playerId: EntityId;
   state: Extract<GameState, 'playing'>;
   turnNumber: number;
+  worldSeed: number;
 }
 
 export interface SaveBlob {

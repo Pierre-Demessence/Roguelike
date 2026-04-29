@@ -1,7 +1,8 @@
+import type { TileId } from '@/types/tile';
+
 import { describe, expect, it } from 'vitest';
 
 import { createTestMap } from '@/test/helpers';
-import { TileType } from '@/types/tile';
 
 import {
   computeAffectedTiles,
@@ -90,7 +91,7 @@ describe('lineTiles', () => {
 
   it('stops at blocking tiles when enabled', () => {
     const map = createTestMap(20, 20);
-    map.setTile(3, 0, TileType.Wall);
+    map.setTile(3, 0, 'basalt_wall' as TileId);
     const tiles = lineTiles({ x: 0, y: 0 }, { x: 6, y: 0 }, undefined, true, map);
     // Should include tiles up to and including the wall at (3,0)
     expect(tiles.length).toBe(3);

@@ -10,14 +10,13 @@ import { EventBus } from '@pierre/ecs/event-bus';
 import { RenderOrder } from '@/components/renderable';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
-import { TileType } from '@/types/tile';
 import { MessageLog } from '@/ui/message-log';
 
 export function createTestMap(width = 20, height = 20): GameMap {
   const map = new GameMap(width, height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      map.setTile(x, y, TileType.Floor);
+      map.setTile(x, y, 'flagstone_floor' as import('@/types/tile').TileId);
     }
   }
   return map;

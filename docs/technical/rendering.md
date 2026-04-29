@@ -71,11 +71,13 @@ class color, while classless actors use their race color. The display foreground
 color follows the same class-over-race precedence unless a creature template
 provides an explicit override.
 
-Terrain tiles carry two visual fields in the map grid: `materialId` and
-`visualSeed`. `materialId` drives chromakey tinting and glyph fallback color;
-`visualSeed` picks a stable weighted variant so a floor crack does not reshuffle
-between renders or after loading a save. Sprite packs configure this with
-`terrainMaterials` and `terrainVariants`:
+Terrain tiles carry `tileId` and `visualSeed` in the map grid. `tileId` is a
+registered string (e.g. `'flagstone_floor'`, `'basalt_wall'`). Gameplay
+properties (`passable`, `blocksSight`, `movementCost`) and visual properties
+(`tint`, `darkTint`, `glyph`, `sprite`) are read from the tile registry
+via `getTileDef(tile.tileId)`. `visualSeed` picks a stable weighted variant
+so a floor crack does not reshuffle between renders or after loading a save.
+Sprite packs configure this with `terrainVariants`:
 
 ```jsonc
 {
@@ -83,10 +85,6 @@ between renders or after loading a save. Sprite packs configure this with
     "floor": { "type": "atlas", "atlas": "kenney", "index": 0, "materialChromakey": true },
     "floor-stones": { "type": "atlas", "atlas": "kenney", "index": 56, "materialChromakey": true },
     "floor-cracked": { "type": "atlas", "atlas": "kenney", "index": 312, "materialChromakey": true }
-  },
-  "terrainMaterials": {
-    "flagstone": { "fgColor": "#565c60", "darkFgColor": "#202326" },
-    "basalt": { "fgColor": "#7c8790", "darkFgColor": "#2d3338" }
   },
   "terrainVariants": {
     "floor": [
@@ -98,9 +96,11 @@ between renders or after loading a save. Sprite packs configure this with
 }
 ```
 
-The current generator assigns basalt walls, flagstone floors, and stair-colored
-stairs by default. Future dungeon themes can assign different `materialId`
-values per tile without changing renderer code.
+Tile tints for chromakey come from the tile def's `tint` field rather than a
+separate material palette (the `terrainMaterials` mechanism has been removed
+in the Layer 2 migration). The current generator places `basalt_wall`,
+`flagstone_floor`, and `stairs_down` tile ids. Future dungeon themes can
+assign different `tileId` values per tile without changing renderer code.
 
 ### Autotile (Sprite Pack Layer)
 

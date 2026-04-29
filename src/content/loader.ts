@@ -5,6 +5,8 @@ import { MATERIALS } from './materials';
 import { RACES } from './races';
 import { content } from './registry';
 
+import './tiles';
+
 content.registerRaces(RACES);
 content.registerClasses(CLASSES);
 content.registerBaseTypes(BASE_TYPES);

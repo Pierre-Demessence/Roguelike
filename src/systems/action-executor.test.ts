@@ -1,6 +1,7 @@
 import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ActionContext } from '@/systems/action-executor';
 import type { GameEvent } from '@/types/events';
+import type { TileId } from '@/types/tile';
 
 import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,6 @@ import { EquipmentSlot } from '@/components/equipment';
 import { World } from '@/game/world';
 import { executeWorldAction } from '@/systems/action-executor';
 import { createTestMap, entity } from '@/test/helpers';
-import { TileType } from '@/types/tile';
 import { MessageLog } from '@/ui/message-log';
 
 function emptyEquipmentSlots() {
@@ -79,7 +79,7 @@ describe('executeWorldAction', () => {
     it('returns blocked when wall', () => {
       const world = new World();
       const map = createTestMap();
-      map.setTile(6, 5, TileType.Wall);
+      map.setTile(6, 5, 'basalt_wall' as TileId);
       const id = entity(world).at(5, 5).renderable().build();
       const ctx = makeCtx(world, id, { map });
 
@@ -842,7 +842,7 @@ describe('executeWorldAction', () => {
     it('returns invalid when no line of sight', () => {
       const world = new World();
       const map = createTestMap();
-      map.setTile(7, 5, TileType.Wall);
+      map.setTile(7, 5, 'basalt_wall' as TileId);
       const actor = entity(world).at(5, 5).fighter().renderable().build();
       world.inventories.set(actor, { items: [] });
       addItem(world, actor);

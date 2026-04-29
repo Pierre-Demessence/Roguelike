@@ -18,7 +18,6 @@ import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
-import { TileType } from '@/types';
 
 export type ActionResult
   = 'ok'
@@ -430,7 +429,7 @@ function descend(ctx: ActionContext): ActionResult {
     return 'missing-component';
 
   const tile = ctx.map.tiles[pos.y][pos.x];
-  if (tile.type !== TileType.StairsDown) {
+  if (tile.tileId !== ('stairs_down' as import('@/types/tile').TileId)) {
     ctx.log.add('There are no stairs here.', { category: 'system', color: '#aaa', importance: 'minor' });
     return 'invalid';
   }

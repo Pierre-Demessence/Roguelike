@@ -1,7 +1,6 @@
 import type { AtlasConfig, ConcreteSpriteEntry, LoadedAutotile, LoadedSpriteRule, LoadedSpriteSource, SpriteEntry, SpriteMap, SpritePackConfig, SpriteRefEntry, SpriteTransform, TerrainVariantConfig } from './sprite-config';
 
 import { TILE_SIZE } from '@/config/constants';
-import { mergeTerrainMaterials } from '@/types';
 
 import { autotileVariantKey } from './autotile-resolver';
 
@@ -438,7 +437,6 @@ export async function loadSpritePack(
     spriteRefs,
     spriteRules,
     sprites,
-    terrainMaterials: mergeTerrainMaterials(config.terrainMaterials),
     terrainVariants: cloneTerrainVariants(config.terrainVariants),
   };
 }

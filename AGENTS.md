@@ -34,8 +34,12 @@ Necessary Changes", "Integrate, Don't Replace"):**
   stable import paths".
 - When renaming, rename everywhere in one pass. No parallel old/new
   names, no deprecation periods, no `@deprecated` JSDoc.
-- Breaking the save format is fine. Bumping `SAVE_VERSION` is optional
-  pre-v1; just make sure tests pass.
+- Breaking the save format is fine. `SAVE_VERSION` stays at `0` for the
+  entire dev phase — never bump it. Corrupt or incompatible saves are
+  discarded (delete them). Bump only at preprod/prod freeze.
+- **No git worktrees.** Work directly on branches in the main working
+  directory. The extra isolation isn't worth the friction of requiring
+  a commit before the user can see changes in their IDE.
 - Aggregating barrels (e.g. `src/components/index.ts`,
   `packages/ecs/src/index.ts`) that re-export from many sibling files
   are NOT relays — keep them. The rule above only applies to

@@ -168,8 +168,7 @@ New `SavedMapTile` (V1):
 ```
 
 `visible` is not persisted (recomputed by FOV on load, as today).
-No migration code is written; old saves fail load with a save-version
-error per the version bump in Phase 5.
+The `SAVE_VERSION` stays at `0`; incompatible dev saves are discarded.
 
 Optional perf optimisation deferred: cache `passable` / `blocksSight`
 as denormalised fields with invalidation on `tileId` swap. Don't add
@@ -236,21 +235,19 @@ fgColor / darkFgColor values verbatim — no visible regression.
 
 ### Phase 1 — Registry module + defaults
 
-- [ ] Create `src/types/tile-registry.ts` with the `TileDef` interface,
+- [x] Create `src/types/tile-registry.ts` with the `TileDef` interface,
       module-level registry, and `defineTile` / `getTileDef` / lookup
       helpers.
-- [ ] Create `src/types/tile-registry.defaults.ts` with the 8 initial
-      tile defs above. Add `import './types/tile-registry.defaults';`
-      to `src/main.tsx` **before** any game module that may call
-      `getTileDef` (i.e. before world bootstrap / map generation).
-- [ ] `defineTile` must throw on duplicate id to catch accidental
+- [x] Create `src/content/tiles.ts` with the 8 initial tile defs above
+      (imported via `src/content/loader.ts`).
+- [x] `defineTile` must throw on duplicate id to catch accidental
       double-registration during HMR.
-- [ ] Add unit tests for the registry: define / lookup / duplicate id
+- [x] Add unit tests for the registry: define / lookup / duplicate id
       throws / unknown id throws.
 
 ### Phase 2 — New Tile shape
 
-- [ ] Update `src/types/tile.ts`:
+- [x] Update `src/types/tile.ts`:
   - Replace the file's contents with the new `Tile` interface and
     `TileId` brand.
   - Re-export `TileDef` and registry helpers from `tile-registry.ts`
@@ -260,12 +257,12 @@ fgColor / darkFgColor values verbatim — no visible regression.
     `DEFAULT_TERRAIN_MATERIALS`, `DEFAULT_TILE_MATERIALS`,
     `defaultMaterialForTileType`, `mergeTerrainMaterials`,
     `terrainMaterialTintSources`, `getTerrainMaterial`.
-- [ ] Update `src/types/index.ts` to export the new symbols and not
+- [x] Update `src/types/index.ts` to export the new symbols and not
       the deleted ones.
 
 ### Phase 3 — Migrate map module
 
-- [ ] Update `src/map/game-map.ts`:
+- [x] Update `src/map/game-map.ts`:
   - `setTile(x, y, tileId, options?)` — accepts a `TileId` string,
     not a `TileType` number.
   - `createTile(tileId, visible)` — same.
@@ -273,43 +270,43 @@ fgColor / darkFgColor values verbatim — no visible regression.
     `'flagstone_floor'`, `'basalt_wall'`, `'stairs_down'`.
   - Save serialisation drops `materialId` / `blocked` / `blocksSight`
     fields; loads validate `tileId` against the registry.
-- [ ] Update `src/map/test-room.ts` and any other map utilities.
-- [ ] Update map unit tests (`game-map.test.ts`, `test-room.test.ts`)
+- [x] Update `src/map/test-room.ts` and any other map utilities.
+- [x] Update map unit tests (`game-map.test.ts`, `test-room.test.ts`)
       to use string ids.
 
 ### Phase 4 — Migrate consumers
 
 Files identified by full audit (`grep -r 'TileType\.' src/`):
 
-- [ ] `src/systems/action-executor.ts` — replace `tile.type !==
+- [x] `src/systems/action-executor.ts` — replace `tile.type !==
       TileType.StairsDown` with `tile.tileId !== 'stairs_down'`.
-- [ ] `src/systems/action-executor.test.ts` — same.
-- [ ] `src/game/tile-tooltip.ts` — `tileLabels` record currently maps
+- [x] `src/systems/action-executor.test.ts` — same.
+- [x] `src/game/tile-tooltip.ts` — `tileLabels` record currently maps
       `TileType` enum keys to display names. Replace with lookup via
       `getTileDef(tile.tileId).name`. Drop the `tileLabels` constant
       entirely.
-- [ ] `src/game/tile-tooltip.test.ts` — replace `TileType.Wall` /
+- [x] `src/game/tile-tooltip.test.ts` — replace `TileType.Wall` /
       `TileType.StairsDown` test setup with string ids.
-- [ ] `src/mechanics/auto-path.test.ts` — replace `TileType.Wall` /
+- [x] `src/mechanics/auto-path.test.ts` — replace `TileType.Wall` /
       `TileType.Floor` test fixtures with string ids.
-- [ ] `src/ui/context-menu-entries.ts` — replace `TileType.Floor` etc.
+- [x] `src/ui/context-menu-entries.ts` — replace `TileType.Floor` etc.
       with string ids. Function signatures accepting `TileType` change
       to `TileId`.
-- [ ] `src/ui/context-menu-entries.test.ts` — same.
-- [ ] `src/persistence/save-slots.ts` — audit the `playerMaterialId`
+- [x] `src/ui/context-menu-entries.test.ts` — same.
+- [x] `src/persistence/save-slots.ts` — audit the `playerMaterialId`
       derivation. If it's reading terrain `materialId`, drop the
       fallback (the player's `Renderable.materialId` is the right
       source). If it's already entity-side, leave it alone.
-- [ ] Renderer files (`src/rendering/tile-renderer.ts`,
+- [x] Renderer files (`src/rendering/tile-renderer.ts`,
       `terrain-visuals.ts`, `tiles.ts`) — read `tint` / `darkTint`
       from the tile def via `getTileDef` instead of looking up the
       material palette.
-- [ ] `src/rendering/base-renderer.ts` — replace
+- [x] `src/rendering/base-renderer.ts` — replace
       `TILE_GLYPHS: Record<TileType, string>` with a lookup via
       `getTileDef(tile.tileId).glyph`. The `TILE_GLYPHS` constant
       can be deleted once both consumers (`ascii-renderer.ts`,
       `tile-renderer.ts`) read from the tile def.
-- [ ] **Do not touch** `src/components/renderable.ts`. Its
+- [x] **Do not touch** `src/components/renderable.ts`. Its
       `materialId` field is for entity items (e.g. "iron dagger")
       and unrelated to terrain materials.
 
@@ -319,27 +316,26 @@ TS errors after Phase 2's deletions.
 
 ### Phase 5 — Save format bump
 
-- [ ] In `src/persistence/save-load.ts`, change `SAVE_VERSION` from
-      `0` to `1`. The existing `parseSaveBlob` version check will
-      then reject any pre-bump save with a clear error.
-- [ ] Update `SavedMapTile` shape and the `serialiseTile` /
+- [x] Keep `SAVE_VERSION` at `0` (per `AGENTS.md`: never bump during
+      dev — incompatible saves are discarded).
+- [x] Update `SavedMapTile` shape and the `serialiseTile` /
       `deserialiseTile` (or equivalent) functions in
       `src/map/game-map.ts` to read/write `tileId` instead of
       `type` + `materialId`.
-- [ ] Verify save round-trip with the new tile shape end-to-end
+- [x] Verify save round-trip with the new tile shape end-to-end
       (write a save, reload, asserts on a known tile).
-- [ ] Verify load failure: stash a pre-bump save fixture, attempt
-      load, expect a save-version error. (Or document this as
-      manual-only verification per pre-1.0 policy.)
-- [ ] **Add `worldSeed: number` to the saved game-state shape.**
+- [x] Old-save load failure is not enforced via version check per
+      pre-1.0 policy; incompatible saves may error at load and should
+      just be deleted.
+- [x] **Add `worldSeed: number` to the saved game-state shape.**
       Coordinated with Layer 3's seed-origin plan: new games
       allocate it at character creation, loaded games read it,
       and L3's `runPipeline` derives per-floor seeds from it.
       Reject saves missing the field per AGENTS.md (pre-bump
       saves break freely). See
       [layer3-role-pipeline.md § Seed origin & persistence](layer3-role-pipeline.md).
-- [ ] No migration code is added per `AGENTS.md` and the explicit
-      comment in `src/persistence/migrations.ts`.
+- [x] No migration code is added per `AGENTS.md`. Old incompatible
+      saves should just be deleted.
 
 ### Phase 6 — Sprite-pack `terrainMaterials` cleanup
 
@@ -347,11 +343,11 @@ The current sprite pack schema has a `terrainMaterials` map for
 overriding the legacy material palette. That mechanism is obsolete —
 tints now live on the tile def, sprite packs no longer override them.
 
-- [ ] Remove the `terrainMaterials` field from `sprite-pack.schema.json`
+- [x] Remove the `terrainMaterials` field from `sprite-pack.schema.json`
       (and from `sprite-pack.json` if used).
-- [ ] Remove its consumer in `src/rendering/sprite-loader.ts` /
+- [x] Remove its consumer in `src/rendering/sprite-loader.ts` /
       `sprite-config.ts`.
-- [ ] Re-run the renderer tests.
+- [x] Re-run the renderer tests.
 
 The `terrainVariants` map (weighted floor/wall variants by visualSeed)
 is **kept**. That's a separate weighted-pick concern, not material
@@ -359,41 +355,43 @@ override.
 
 ### Phase 7 — Docs
 
-- [ ] Update `docs/agent/README.md`: tile registry now in
+- [x] Update `docs/agent/README.md`: tile registry now in
       `src/types/tile-registry.ts`; Tile shape is `{ tileId, visible,
       explored, visualSeed }`; deleted APIs listed under
       "Removed in Layer 2 migration".
-- [ ] Update `docs/technical/rendering.md` (if present) with the
+- [x] Update `docs/technical/rendering.md` (if present) with the
       new tint lookup path (registry, not material palette).
-- [ ] Update the architecture doc's `Layer 2 — Migration from current
+- [x] Update the architecture doc's `Layer 2 — Migration from current
       TileType enum` checklist by ticking off the deletions actually
       performed.
 
 ## Validation steps
 
-- [ ] `npm run typecheck` — clean after Phase 4.
-- [ ] `npm test` — all tests pass after Phase 4. Zero behaviour change
+- [x] `npm run typecheck` — clean after Phase 4.
+- [x] `npm test` — all tests pass after Phase 4. Zero behaviour change
       in the dungeon walker.
-- [ ] Manual: launch the game, walk through a dungeon. Visual
+- [x] Manual: launch the game, walk through a dungeon. Visual
       appearance is identical to pre-change. Stairs work. Walls block
       pathing. Floor doesn't.
-- [ ] Save → reload (new save) round-trips correctly.
-- [ ] Old save load fails with a clear "save version mismatch"
-      message (verify with one stashed pre-bump save).
+- [x] Save → reload (new save) round-trips correctly.
+- [x] Old incompatible saves should be deleted manually during dev
+      (SAVE_VERSION stays at 0, no version-mismatch rejection).
 
 ## Files touched
 
 New:
 
 - `src/types/tile-registry.ts`
-- `src/types/tile-registry.defaults.ts`
+- `src/content/tiles.ts`
 - `src/types/tile-registry.test.ts`
 
 Edited (representation change):
 
 - `src/types/tile.ts` — slimmed
 - `src/types/index.ts` — exports adjusted
-- `src/main.tsx` — import tile-registry defaults
+- `src/main.tsx` — (import chain unchanged; tiles loaded via content loader)
+- `src/content/tiles.ts` — 8 initial tile defs
+- `src/content/loader.ts` — import tiles
 - `src/map/game-map.ts` — generator + save/load
 - `src/map/game-map.test.ts`
 - `src/map/test-room.ts`

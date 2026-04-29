@@ -1,8 +1,6 @@
-import type { TileType } from '@/types/tile';
+import type { TileId } from '@/types/tile';
 import type { ContextMenuEntry } from '@/ui/store';
 import type { TileTooltipData, TileTooltipEntity } from '@/ui/UIContext';
-
-import { TileType as TT } from '@/types/tile';
 
 export interface ContextMenuCallbacks {
   requestAutoPath: (x: number, y: number) => boolean;
@@ -73,7 +71,7 @@ export function buildContextMenuEntries(
   playerX: number,
   playerY: number,
   data: TileTooltipData,
-  tileType: TileType,
+  tileId: TileId,
   callbacks: ContextMenuCallbacks,
 ): ContextMenuEntry[] {
   const dx = tileX - playerX;
@@ -87,7 +85,7 @@ export function buildContextMenuEntries(
       continue;
     if (entity.isPlayer) {
       const playerActions: ContextMenuEntry[] = [];
-      if (tileType === TT.StairsDown && sameTile) {
+      if (tileId === ('stairs_down' as TileId) && sameTile) {
         playerActions.push({
           label: '🪜 Descend stairs',
           action: () => callbacks.submitAction({ type: 'descend' }),

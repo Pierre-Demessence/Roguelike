@@ -6,10 +6,10 @@ import type { Tile } from '@/types';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
-import { defaultMaterialForTileType, getTerrainMaterial, terrainMaterialTintSources } from '@/types';
+import { allTileDefs, getTileDef } from '@/types';
 
 import { resolveAutotileVariant } from './autotile-resolver';
-import { BaseRenderer, COLORS, TILE_GLYPHS } from './base-renderer';
+import { BaseRenderer } from './base-renderer';
 import { loadSpritePack } from './sprite-loader';
 import { resolveSpriteKey } from './sprite-resolver';
 import { resolveTerrainSpriteKey } from './terrain-visuals';
@@ -35,12 +35,14 @@ export class TileRenderer extends BaseRenderer {
     config: SpritePackConfig,
     tintSources: { id: string; fgColor: string }[],
   ): Promise<void> {
-    const terrainTintSources = terrainMaterialTintSources(config.terrainMaterials);
+    const terrainTintSources = allTileDefs()
+      .filter(d => d.tint)
+      .map(d => ({ id: d.id, fgColor: d.tint! }));
     this.spriteSource = await loadSpritePack(config, [...tintSources, ...terrainTintSources], this.spriteSource);
   }
 
   protected clear(): void {
-    this.ctx.fillStyle = COLORS.background;
+    this.ctx.fillStyle = '#000';
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     this.ctx.textBaseline = 'top';
   }
@@ -124,8 +126,8 @@ export class TileRenderer extends BaseRenderer {
     }
     else {
       key = resolveSpriteKey(this.spriteSource, {
-        glyph: TILE_GLYPHS[tile.type],
-        materialId: tile.materialId,
+        glyph: getTileDef(tile.tileId).glyph,
+        materialId: tile.tileId,
         spriteKey,
       });
     }
@@ -141,20 +143,16 @@ export class TileRenderer extends BaseRenderer {
       }
     }
     else {
-      const glyph = TILE_GLYPHS[tile.type];
+      const def = getTileDef(tile.tileId);
+      const glyph = def.glyph;
       if (glyph) {
-        const material = getTerrainMaterial(
-          tile.materialId,
-          defaultMaterialForTileType(tile.type),
-          this.spriteSource.terrainMaterials,
-        );
-        this.ctx.fillStyle = COLORS.background;
+        this.ctx.fillStyle = '#000';
         this.ctx.fillRect(x, y, this.cellW, this.cellH);
         this.ctx.save();
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.font = `${Math.floor(this.cellW * 0.8)}px monospace`;
-        this.ctx.fillStyle = material.fgColor;
+        this.ctx.fillStyle = def.tint ?? '#fff';
         this.ctx.fillText(glyph, x + this.cellW / 2, y + this.cellH / 2);
         this.ctx.restore();
       }

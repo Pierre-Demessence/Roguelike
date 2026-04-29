@@ -1,9 +1,8 @@
 import type { ContextMenuCallbacks } from './context-menu-entries';
+import type { TileId } from '@/types/tile';
 import type { TileTooltipData } from '@/ui/UIContext';
 
 import { describe, expect, it, vi } from 'vitest';
-
-import { TileType } from '@/types/tile';
 
 import { buildContextMenuEntries } from './context-menu-entries';
 
@@ -28,7 +27,7 @@ function emptyData(label = 'Floor'): TileTooltipData {
 describe('buildContextMenuEntries', () => {
   it('empty floor (not same tile) → Move here', () => {
     const cb = makeCallbacks();
-    const entries = buildContextMenuEntries(3, 3, 2, 3, emptyData(), TileType.Floor, cb);
+    const entries = buildContextMenuEntries(3, 3, 2, 3, emptyData(), 'flagstone_floor' as TileId, cb);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toContain('Move here');
     entries[0].action();
@@ -43,7 +42,7 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Floor',
       visible: true,
     };
-    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toContain('Wait');
     entries[0].action();
@@ -58,7 +57,7 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Floor',
       visible: true,
     };
-    const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
     const labels = entries.map(e => e.label);
     expect(labels).toContain('⚔️ Attack Goblin');
     expect(labels).toContain('🔍 Examine Goblin');
@@ -73,7 +72,7 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Floor',
       visible: true,
     };
-    const entries = buildContextMenuEntries(10, 10, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(10, 10, 5, 5, data, 'flagstone_floor' as TileId, cb);
     const labels = entries.map(e => e.label);
     expect(labels).not.toContain(expect.stringContaining('Attack'));
     expect(labels).toContain('🔍 Examine Orc');
@@ -93,7 +92,7 @@ describe('buildContextMenuEntries', () => {
         { name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
       ],
     };
-    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
     const grouped = entries.filter(e => e.children);
     expect(grouped).toHaveLength(2);
     const playerGroup = grouped.find(e => e.label.includes('(You)'))!;
@@ -113,7 +112,7 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Floor',
       visible: true,
     };
-    const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
     const labels = entries.map(e => e.label);
     expect(labels).not.toContain(expect.stringContaining('Pick up'));
     expect(labels.some(l => l.includes('Examine Iron Sword'))).toBe(true);
@@ -128,7 +127,7 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Stairs Down',
       visible: true,
     };
-    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.StairsDown, cb);
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'stairs_down' as TileId, cb);
     const labels = entries.map(e => e.label);
     expect(labels).toContain('🪜 Descend stairs');
     expect(labels).toContain('⏳ Wait');
@@ -147,7 +146,7 @@ describe('buildContextMenuEntries', () => {
         { name: 'Dead Goblin', dead: true, entityId: 2, fgColor: '#0f0', glyph: 'g', level: 1 },
       ],
     };
-    const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+    const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toContain('Wait');
   });
@@ -164,7 +163,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment', spriteKey: 'bone_club' },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
 
       const grouped = entries.filter(e => e.children);
       expect(grouped).toHaveLength(2);
@@ -185,7 +184,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const firstGroup = entries.find(e => e.children)!;
       const childLabels = firstGroup.children!.map(c => c.label);
       expect(childLabels).toContain('🔍 Examine');
@@ -205,7 +204,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const playerGroup = entries.find(e => e.label.includes('(You)'))!;
       expect(playerGroup).toBeDefined();
       expect(playerGroup.children!.some(c => c.label.includes('Wait'))).toBe(true);
@@ -225,7 +224,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const playerGroup = entries.find(e => e.label.includes('(You)'));
       expect(playerGroup).toBeDefined();
       expect(playerGroup!.label).toBe('Hero (You)');
@@ -244,7 +243,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
         ],
       };
-      const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       expect(entries.every(e => !e.children)).toBe(true);
       expect(entries.some(e => e.label.includes('Iron Sword'))).toBe(true);
     });
@@ -260,7 +259,7 @@ describe('buildContextMenuEntries', () => {
           { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const swordGroup = entries.find(e => e.label === 'Iron Sword')!;
       const examineAction = swordGroup.children!.find(c => c.label.includes('Examine'))!;
       examineAction.action();
@@ -280,7 +279,7 @@ describe('buildContextMenuEntries', () => {
           { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
         ],
       };
-      const entries = buildContextMenuEntries(5, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const goldGroup = entries.find(e => e.label === '10 Gold');
       expect(goldGroup).toBeDefined();
       const pickUp = goldGroup!.children!.find(c => c.label.includes('Pick up'));
@@ -299,7 +298,7 @@ describe('buildContextMenuEntries', () => {
           { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
         ],
       };
-      const entries = buildContextMenuEntries(6, 5, 5, 5, data, TileType.Floor, cb);
+      const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       expect(entries.every(e => !e.label.includes('Pick up'))).toBe(true);
     });
   });

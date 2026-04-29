@@ -158,12 +158,6 @@
     }
   },
   "spriteRules": [],
-  "terrainMaterials": {
-    "basalt": { "name": "Basalt", "fgColor": "#7c8790", "darkFgColor": "#2d3338" },
-    "flagstone": { "name": "Flagstone", "fgColor": "#565c60", "darkFgColor": "#202326" },
-    "marble": { "name": "Marble", "fgColor": "#b8b8aa", "darkFgColor": "#3a3a36" },
-    "stairs": { "name": "Weathered stair stone", "fgColor": "#c9a63a", "darkFgColor": "#4a3a10" }
-  },
   "terrainVariants": {
     "floor": [
       { "spriteKey": "floor", "weight": 100 },

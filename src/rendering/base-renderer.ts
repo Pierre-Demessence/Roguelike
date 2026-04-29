@@ -3,7 +3,6 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
 import { TILE_SIZE } from '@/config/constants';
-import { TileType } from '@/types';
 import { autoPathOverlay, hoveredTile, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 import { validateTarget } from '@/ui/targeting';
 
@@ -21,23 +20,6 @@ export interface CameraInfo {
   vpH: number;
   vpW: number;
 }
-
-/** Shared dungeon color palette for walls, floors, and stairs in visible/explored states. */
-export const COLORS = {
-  background: '#000',
-  floorFg: '#353535',
-  floorFgDark: '#1a1a1a',
-  stairsFg: '#ff0',
-  stairsFgDark: '#665500',
-  wallFg: '#826E32',
-  wallFgDark: '#30281A',
-};
-
-export const TILE_GLYPHS: Record<TileType, string> = {
-  [TileType.Floor]: '.',
-  [TileType.StairsDown]: '>',
-  [TileType.Wall]: '#',
-};
 
 /** Abstract rendering contract — subclasses implement clear/renderMap/renderEntities for a specific visual style. */
 export abstract class BaseRenderer {

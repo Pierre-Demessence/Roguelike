@@ -1,9 +1,9 @@
 import type { TargetingConfig } from '@/types/targeting';
+import type { TileId } from '@/types/tile';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestMap } from '@/test/helpers';
-import { TileType } from '@/types/tile';
 import { targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 
 import { cancelTargeting, confirmTarget, enterTargetingMode, updateTargetingHover, validateTarget } from './targeting';
@@ -82,7 +82,7 @@ describe('validateTarget', () => {
 
   it('returns invalid when LOS is blocked', () => {
     const map = createTestMap(20, 20);
-    map.setTile(7, 5, TileType.Wall);
+    map.setTile(7, 5, 'basalt_wall' as TileId);
     enterTargetingMode(makeConfig({ origin: { x: 5, y: 5 }, requiresLOS: true }));
     expect(validateTarget(10, 5, map)).toEqual({ reason: 'No line of sight', valid: false });
   });
@@ -100,7 +100,7 @@ describe('validateTarget', () => {
 
   it('checks range before LOS before custom', () => {
     const map = createTestMap(20, 20);
-    map.setTile(7, 5, TileType.Wall);
+    map.setTile(7, 5, 'basalt_wall' as TileId);
     const customValidate = vi.fn(() => ({ valid: true }));
     enterTargetingMode(makeConfig({
       maxRange: 2,

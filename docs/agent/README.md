@@ -39,6 +39,8 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 - `src/game/entity.ts` — Entity factory functions (delegates to world.spawn())
 - `src/config/constants.ts` — Game constants (map dims, FOV radius, tile size)
 - `src/types/system.ts` — System interface, TurnContext, GameState type
+- `src/types/tile-registry.ts` — Data-driven tile registry: `TileDef` shape, `defineTile`/`getTileDef` lookup, derived helpers (`isPassable`, `blocksSight`, `getMovementCost`)
+- `src/content/tiles.ts` — Initial 8 tile definitions (wall, floor, stairs, water, lava, chasm, 2 doors)
 - `src/types/item-tags.ts` — Canonical item gameplay tags and material compatibility tags (`as const`, no enums)
 - `src/systems/player-action.ts` — PlayerActionSystem
 - `src/systems/ai.ts` — processAI logic + AISystem
@@ -81,10 +83,13 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   order hand-authored exact key → first matching rule → generated chromakey key
   → base key → glyph. Generated chromakey keys are tracked separately so
   tintable base sprites do not hide more specific rules.
-- Terrain tiles store `materialId` and `visualSeed`. Sprite packs can define
-  `terrainMaterials` for chromakey/glyph colors and weighted `terrainVariants`
-  for `floor`, `wall`, and `stairsDown`; variants are selected deterministically
-  from the saved tile seed.
+- Tiles are `{ tileId, visible, explored, visualSeed }`. Gameplay properties
+  (`passable`, `blocksSight`, `movementCost`, tints) are read from the tile
+  registry via `getTileDef(tile.tileId)`. Sprite pack `terrainVariants`
+  are selected deterministically from the saved tile seed. Tile tints for
+  chromakey come from the tile def's `tint` field rather than a separate
+  material palette. The old `TileType` enum and `TileMaterialId` palette
+  have been removed (Layer 2 migration).
 - Actor chromakey tint sources include materials, races, and classes. Classed
   actors use class color/tint id; classless actors use race color/tint id.
 - Race `canHaveInventory` / `canHaveEquipment` flags default to true. False

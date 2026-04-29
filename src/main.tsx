@@ -215,8 +215,8 @@ canvas.addEventListener('contextmenu', (e) => {
   if (!data || !data.explored)
     return;
 
-  const tileType = actions.getTileType(tile.x, tile.y);
-  if (tileType == null)
+  const tileId = actions.getTileType(tile.x, tile.y);
+  if (tileId == null)
     return;
 
   const player = actions.getPlayerPosition();
@@ -229,7 +229,7 @@ canvas.addEventListener('contextmenu', (e) => {
     player.x,
     player.y,
     data,
-    tileType,
+    tileId,
     { requestAutoPath: (x, y) => actions.requestAutoPath(x, y), submitAction: a => actions.submitAction(a) },
   );
 
