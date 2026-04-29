@@ -409,13 +409,10 @@ export class Game {
   }
 
   private generateLevel(): void {
-    this.map = generateDungeon(MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX);
+    const generated = generateDungeon(MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX);
+    this.map = generated.map;
 
-    const firstRoom = this.map.rooms[0];
-    const spawnPos: Position = {
-      x: Math.floor((firstRoom.x1 + firstRoom.x2) / 2),
-      y: Math.floor((firstRoom.y1 + firstRoom.y2) / 2),
-    };
+    const spawnPos: Position = { x: generated.spawn.x, y: generated.spawn.y };
 
     if (this.playerId >= 0) {
       const oldWorld = this.world;

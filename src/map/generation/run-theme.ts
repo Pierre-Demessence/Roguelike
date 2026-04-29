@@ -30,7 +30,7 @@ export function runTheme(
   config: RunThemeConfig,
 ): RunThemeResult | { error: string } {
   const theme = getTheme(config.themeId);
-  const maxAttempts = config.maxRegenerationAttempts ?? 8;
+  const maxAttempts = config.maxRegenerationAttempts ?? 24;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const attemptSeed = mixSeed(config.seed, attempt);

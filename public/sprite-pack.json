@@ -155,6 +155,44 @@
           "15": { "ref": "wall_cross", "rotate": 0 }
         }
       }
+    },
+
+    "liquid_path": { "type": "atlas", "atlas": "kenney", "index": 204, "materialChromakey": true },
+    "liquid_corner": { "type": "atlas", "atlas": "kenney", "index": 205, "materialChromakey": true },
+    "liquid_t": { "type": "atlas", "atlas": "kenney", "index": 206, "materialChromakey": true },
+    "liquid_cross": { "type": "atlas", "atlas": "kenney", "index": 207, "materialChromakey": true },
+    "liquid_end": { "type": "atlas", "atlas": "kenney", "index": 208, "materialChromakey": true },
+    "liquid_middle": { "type": "atlas", "atlas": "kenney", "index": 253, "materialChromakey": true },
+    "liquid_pathfull": { "type": "atlas", "atlas": "kenney", "index": 254, "materialChromakey": true },
+    "liquid_cornerfull": { "type": "atlas", "atlas": "kenney", "index": 255, "materialChromakey": true },
+    "liquid_tfull": { "type": "atlas", "atlas": "kenney", "index": 256, "materialChromakey": true },
+
+    "liquid_wave": {
+      "type": "atlas",
+      "atlas": "kenney",
+      "index": 207,
+      "materialChromakey": true,
+      "autotile": {
+        "mode": "sameSprite",
+        "variants": {
+          "0": { "type": "atlas", "atlas": "kenney", "index": 843, "materialChromakey": true },
+          "1": { "ref": "liquid_end", "rotate": 180 },
+          "2": { "ref": "liquid_end", "rotate": 270 },
+          "3": { "ref": "liquid_corner", "rotate": 270 },
+          "4": { "ref": "liquid_end", "rotate": 0 },
+          "5": { "ref": "liquid_path", "rotate": 0 },
+          "6": { "ref": "liquid_corner", "rotate": 0 },
+          "7": { "ref": "liquid_t", "rotate": 0 },
+          "8": { "ref": "liquid_end", "rotate": 90 },
+          "9": { "ref": "liquid_corner", "rotate": 180 },
+          "10": { "ref": "liquid_path", "rotate": 90 },
+          "11": { "ref": "liquid_t", "rotate": 270 },
+          "12": { "ref": "liquid_corner", "rotate": 90 },
+          "13": { "ref": "liquid_t", "rotate": 180 },
+          "14": { "ref": "liquid_t", "rotate": 90 },
+          "15": { "ref": "liquid_cross", "rotate": 0 }
+        }
+      }
     }
   },
   "spriteRules": [],

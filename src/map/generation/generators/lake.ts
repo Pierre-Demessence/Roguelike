@@ -13,7 +13,7 @@ interface LakeParams {
 export class LakeGenerator implements Generator {
   readonly id = 'lake';
   readonly contract = {
-    produces: ['Surface'] as Role[],
+    produces: [] as Role[],
     readBase: ['Floor'] as Role[],
     requires: ['Floor'] as Role[],
     writeMode: 'overlay' as const,
@@ -74,8 +74,25 @@ export class LakeGenerator implements Generator {
       }
     }
 
+    // Erode lake: keep only cells whose 4-neighbours are all Floor (or already lake).
+    // This guarantees a 1-cell floor shore between the lake and any wall, and ensures
+    // the spawn-search never lands on a lake cell that touches a wall.
+    const lakeSet = new Set(lake.map(c => c.y * width + c.x));
+    const eroded = lake.filter(({ x, y }) => {
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height)
+          return false;
+        const role = grid[ny][nx].role;
+        if (role !== 'Floor' && !lakeSet.has(ny * width + nx))
+          return false;
+      }
+      return true;
+    });
+
     // Write Surface cells
-    for (const cell of lake) {
+    for (const cell of eroded) {
       grid[cell.y][cell.x] = { role: 'Surface', variant: surface };
     }
   }

@@ -194,21 +194,27 @@ function parseTileVisualSeed(value: unknown, fallback: number, label: string): n
   return visualSeed;
 }
 
-/** Procedurally generate a dungeon via the theme pipeline; retries on failure up to 8 attempts. */
+export interface GeneratedDungeon {
+  map: GameMap;
+  spawn: { x: number; y: number };
+  stairs: { x: number; y: number };
+}
+
+/** Procedurally generate a dungeon via the theme pipeline; retries on failure. */
 export function generateDungeon(
   width: number,
   height: number,
   _maxRooms: number,
   _roomMinSize: number,
   _roomMaxSize: number,
-): GameMap {
+): GeneratedDungeon {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
 
   const result = runTheme({
     depth: 0,
     height,
     seed: baseSeed,
-    themeId: 'stone-dungeon',
+    themeId: 'volcanic',
     width,
   });
 
@@ -226,7 +232,7 @@ export function generateDungeon(
   // Reconstruct rooms from the tile grid for L5 populators
   map.rooms = extractRooms(result.tiles, width, height);
 
-  return map;
+  return { map, spawn: result.spawn, stairs: result.stairs };
 }
 
 /**

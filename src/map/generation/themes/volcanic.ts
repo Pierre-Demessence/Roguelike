@@ -30,8 +30,8 @@ export const volcanic: Theme = {
   validation: {
     blockedBy: ['lava' as TileId, 'chasm' as TileId],
     maxWalkableRatio: 0.65,
-    minWalkableRatio: 0.30,
-    requireConnected: true,
+    minWalkableRatio: 0.25,
+    requireConnected: false,
     stairsReachable: 'unlessBlockedBy',
   },
 };

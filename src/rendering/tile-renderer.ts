@@ -123,6 +123,10 @@ export class TileRenderer extends BaseRenderer {
     if (autotileResult) {
       key = autotileResult.spriteKey;
       transform = autotileResult.transform;
+      // Apply material tinting (chromakey variants are pre-generated as `${key}-${tileId}`).
+      const tinted = `${key}-${tile.tileId}`;
+      if (this.spriteSource.sprites[tinted] && this.spriteSource.generatedSpriteKeys?.has(tinted))
+        key = tinted;
     }
     else {
       key = resolveSpriteKey(this.spriteSource, {
