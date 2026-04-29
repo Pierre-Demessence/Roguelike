@@ -69,8 +69,9 @@ export function validateGrid(input: ValidationInput): { error: string; code: str
     }
   }
 
-  // stairsReachable
-  if (p.stairsReachable === 'always') {
+  // stairsReachable: both modes use the same BFS (already run with blockedBy).
+  // 'always' runs with blockedBy=[]; 'unlessBlockedBy' adds extra impassable tiles.
+  if (p.stairsReachable === 'always' || p.stairsReachable === 'unlessBlockedBy') {
     if (!visited[stairs.y * width + stairs.x]) {
       return { code: 'stairs_unreachable', error: 'Stairs are unreachable from spawn.' };
     }

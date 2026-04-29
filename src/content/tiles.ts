@@ -96,3 +96,15 @@ defineTile({
   sprite: 'door_open',
   tint: '#7a5128',
 });
+
+// Volcanic theme variant — same sprite as basalt_wall, warmer tint
+defineTile({
+  id: 'rough_basalt_wall' as TileId,
+  name: 'Rough basalt wall',
+  blocksSight: true,
+  darkTint: '#2a1a14',
+  glyph: '#',
+  passable: false,
+  sprite: 'wall',
+  tint: '#8a6860',
+});
