@@ -143,5 +143,5 @@ function pickWeighted(entries: WeightedTiles, cell: RoleCell): TileId {
     if (target <= 0)
       return entry.tile;
   }
-  return entries.at(-1).tile;
+  return entries.at(-1)!.tile;
 }
