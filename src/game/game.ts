@@ -16,7 +16,7 @@ import { Scheduler } from '@pierre/ecs/scheduler';
 import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
-import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM, MAX_ROOMS, ROOM_MAX, ROOM_MIN } from '@/config/constants';
+import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClasses, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
@@ -409,7 +409,7 @@ export class Game {
   }
 
   private generateLevel(): void {
-    const generated = generateDungeon(MAP_WIDTH, MAP_HEIGHT, MAX_ROOMS, ROOM_MIN, ROOM_MAX);
+    const generated = generateDungeon(MAP_WIDTH, MAP_HEIGHT, this.dungeonLevel);
     this.map = generated.map;
 
     const spawnPos: Position = { x: generated.spawn.x, y: generated.spawn.y };

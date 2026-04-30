@@ -204,14 +204,12 @@ export interface GeneratedDungeon {
 export function generateDungeon(
   width: number,
   height: number,
-  _maxRooms: number,
-  _roomMinSize: number,
-  _roomMaxSize: number,
+  dungeonLevel: number,
 ): GeneratedDungeon {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
 
   const result = runTheme({
-    depth: 0,
+    depth: dungeonLevel,
     height,
     seed: baseSeed,
     themeId: 'stone-dungeon',
