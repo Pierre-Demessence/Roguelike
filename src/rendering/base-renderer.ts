@@ -3,6 +3,7 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
 import { TILE_SIZE } from '@/config/constants';
+import { isEntityTileVisibleForRender, isTileExploredForRender, isTileVisibleForRender } from '@/dev/dev-mode';
 import { autoPathOverlay, hoveredTile, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 import { validateTarget } from '@/ui/targeting';
 
@@ -122,12 +123,12 @@ export abstract class BaseRenderer {
       return;
 
     const tile = map.tiles[hovered.y][hovered.x];
-    if (!tile.explored)
+    if (!isTileExploredForRender(tile))
       return;
 
     const x = vx * this.cellW;
     const y = vy * this.cellH;
-    this.ctx.fillStyle = tile.visible
+    this.ctx.fillStyle = isTileVisibleForRender(tile)
       ? 'rgba(255, 255, 255, 0.15)'
       : 'rgba(255, 255, 255, 0.08)';
     this.ctx.fillRect(x, y, this.cellW, this.cellH);
@@ -211,7 +212,7 @@ export abstract class BaseRenderer {
           continue;
 
         const tile = map.tiles[wy][wx];
-        if (!tile.explored)
+        if (!isTileExploredForRender(tile))
           continue;
 
         const entities = world.spatial.getAt(wx, wy);
@@ -219,10 +220,10 @@ export abstract class BaseRenderer {
           continue;
 
         // Count entities that would be rendered on this tile. On visible
-        // tiles that's everything; on explored-but-not-visible tiles only
-        // stationary entities (items + corpses) render.
+        // tiles (or with showAllEntities) that's everything; on
+        // explored-but-not-visible tiles only stationary entities render.
         let renderedCount: number;
-        if (tile.visible) {
+        if (isEntityTileVisibleForRender(tile)) {
           renderedCount = entities.size;
         }
         else {

@@ -6,6 +6,7 @@ import type { Tile } from '@/types';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
+import { isEntityTileVisibleForRender, isTileExploredForRender, isTileVisibleForRender } from '@/dev/dev-mode';
 import { allTileDefs, getTileDef } from '@/types';
 
 import { resolveAutotileVariant } from './autotile-resolver';
@@ -164,7 +165,7 @@ export class TileRenderer extends BaseRenderer {
       }
     }
 
-    if (!tile.visible) {
+    if (!isTileVisibleForRender(tile)) {
       this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
@@ -186,8 +187,8 @@ export class TileRenderer extends BaseRenderer {
       if (!tile)
         continue;
       let memory = false;
-      if (!tile.visible) {
-        if (!tile.explored)
+      if (!isEntityTileVisibleForRender(tile)) {
+        if (!isTileExploredForRender(tile))
           continue;
         if (!this.isStationary(world, id))
           continue;
@@ -250,7 +251,7 @@ export class TileRenderer extends BaseRenderer {
           continue;
 
         const tile = map.tiles[my][mx];
-        if (!tile.explored)
+        if (!isTileExploredForRender(tile))
           continue;
 
         this.drawTileSprite(vx, vy, tile, map, mx, my);

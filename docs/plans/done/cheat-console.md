@@ -3,15 +3,16 @@
 ## Summary
 
 An interactive floating panel with buttons for developer/debug commands.
-Actions are organized by category (Player, World, Spawn, Debug) and use the
-existing UI primitives: `FloatingPanel` for the panel shell, `ContextMenu`
-with submenus for hierarchical pickers (e.g., spawn item → base type →
-material), and the targeting system for spatial actions (spawn at tile,
-teleport, kill specific entity).
+Actions are organized by category (Player, World, Spawn, Inspection, Debug)
+and use the existing UI primitives: `FloatingPanel` for the panel shell,
+`ContextMenu` with submenus for hierarchical pickers (e.g., spawn item →
+base type → material), and the targeting system for spatial actions
+(spawn at tile, teleport, kill specific entity).
 
-Accessible via a button in the `PanelLauncher`. Since this is a single-player
-game, there is no reason to restrict cheats behind a build flag. The panel is
-always available.
+Accessible via a button in the `PanelLauncher`. **Dev-only:** the entire
+module is gated by `import.meta.env.DEV` so it tree-shakes out of
+production builds. A solo player can't accidentally toggle god mode in a
+release build.
 
 **Dependency:** The targeting system (see `docs/plans/targeting-system.md`)
 must be implemented first. Spatial actions (`spawn`, `tp`, `kill single`)
@@ -23,10 +24,11 @@ rely on `enterTargetingMode()`.
 
 | # | Requirement |
 |---|-------------|
-| L1 | THE SYSTEM SHALL register a `'devtools'` static panel in the panel manager with a default position and a closed initial state. |
-| L2 | THE SYSTEM SHALL add a DevTools button to the `PanelLauncher` grid that toggles the devtools panel. |
+| L1 | THE SYSTEM SHALL register a `'devtools'` static panel in the panel manager with a default position and a closed initial state, **only when `import.meta.env.DEV` is true**. |
+| L2 | THE SYSTEM SHALL add a DevTools button to the `PanelLauncher` grid that toggles the devtools panel, **only when `import.meta.env.DEV` is true**. |
 | L3 | WHILE the game state is not `'playing'`, THE SYSTEM SHALL disable all devtools buttons (greyed out, no-op on click). |
 | L4 | THE SYSTEM SHALL NOT persist the devtools panel state in save files (transient panel). |
+| L5 | WHEN built for production (`import.meta.env.DEV === false`), THE SYSTEM SHALL exclude the entire devtools module from the bundle (tree-shaken). |
 
 ### Instant Actions
 
@@ -34,9 +36,17 @@ rely on `enterTargetingMode()`.
 |---|-------------|
 | I1 | WHEN the player clicks **Heal**, THE SYSTEM SHALL fully heal the player and re-run systems. |
 | I2 | WHEN the player clicks **God Mode**, THE SYSTEM SHALL toggle invulnerability on the player and visually indicate the active state (toggle button). |
-| I3 | WHEN the player clicks **Reveal Map**, THE SYSTEM SHALL reveal all tiles (remove fog of war) and re-run systems. |
-| I4 | WHEN the player clicks **Descend**, THE SYSTEM SHALL move the player to the next dungeon level. |
+| I3 | WHEN the player clicks **Reveal Map**, THE SYSTEM SHALL force every tile's `explored` flag to true and re-run systems. |
+| I4 | WHEN the player clicks **Floor Jump**, THE SYSTEM SHALL display an inline numeric input for floor number. WHEN confirmed, THE SYSTEM SHALL regenerate the dungeon at that floor (drops player on up-stairs). |
 | I5 | WHEN the player clicks **Kill All Visible**, THE SYSTEM SHALL kill all enemies currently visible to the player and re-run systems. |
+
+### Inspection Toggles (render-only, no game-state mutation)
+
+| # | Requirement |
+|---|-------------|
+| V1 | WHEN the player toggles **Disable FOV**, THE SYSTEM SHALL render every explored tile as if visible. The renderer is the only consumer affected; AI perception, FOV system, and game logic still use the real `visible`/`explored` flags. |
+| V2 | WHEN the player toggles **Show All Entities**, THE SYSTEM SHALL render entities regardless of the visibility cull, optionally with a dim tint for those outside live FOV. *Currently a no-op visually — every on-map entity is already drawn when its tile is lit. Becomes meaningful for upcoming hidden-entity features (undetected traps per `tile-terrain-evolution.md`, ambush/stealth enemies per `ai-behaviors.md`).* |
+| V3 | THE SYSTEM SHALL NOT persist inspection toggle state in save files. Toggles are session-only. |
 
 ### Spatial Actions (via Targeting System)
 
@@ -72,7 +82,8 @@ rely on `enterTargetingMode()`.
 | Reuse `ContextMenu` for hierarchical pickers | Already supports submenus with icons (base type → material). Zero new menu UI needed. |
 | Reuse targeting system for spatial actions | Already handles input interception, overlays, and validation. The targeting plan already includes a "Dev Spawn" use case. |
 | Add to `PanelLauncher` (no hotkey) | Consistent with how all panels are accessed. Can add a hotkey later. |
-| Always available (no dev-mode gate) | Single-player game — no competitive integrity concern. Gating adds complexity for no benefit. |
+| Always available (no dev-mode gate) | Single-player game — no competitive integrity concern. |
+| Dev-only via `import.meta.env.DEV` | Even for solo play, gameplay-affecting cheats (god mode, set stat, spawn) shouldn't ship in release builds where players might toggle them accidentally and ruin a run. Tree-shaking gives us zero production cost. |
 | Re-run systems after mutation | Ensures renderer picks up changes immediately without waiting for next player action. |
 | Thin facade over engine internals | DevTools actions call engine/world methods — no duplication of game logic. |
 | Guard on game state | Prevents confusing errors when clicking buttons from menu/death screen. |
@@ -87,10 +98,11 @@ PanelLauncher
   └── 🛠️ DevTools button → toggles devtools panel
 
 DevToolsPanel (FloatingPanel, id='devtools')
-  ├── Player section:  Heal | God | Hurt | Set Stat
-  ├── World section:   Reveal | Descend | Kill All
-  ├── Spawn section:   Enemy | Item | Consumable | Give Item
-  └── Debug section:   Teleport | Kill | Inspect
+  ├── Player section:     Heal | God | Hurt | Set Stat
+  ├── World section:      Reveal | Floor Jump | Kill All
+  ├── Inspection section: Disable FOV | Show All Entities
+  ├── Spawn section:      Enemy | Item | Consumable | Give Item
+  └── Debug section:      Teleport | Kill | Inspect
 
 ContextMenu (existing)
   └── used by Spawn/Give for base-type → material pickers
@@ -142,17 +154,18 @@ into labeled sections. Each section has a small header and a row of icon
 buttons.
 
 ```
-┌─ DevTools ──────────────────────────┐
-│ Player                              │
-│  [❤️ Heal] [🛡️ God] [💔 Hurt] [📊 Stat] │
-│ World                               │
-│  [👁️ Reveal] [🪜 Descend] [💀 Kill All] │
-│ Spawn                               │
-│  [👾 Enemy] [⚔️ Item] [🧪 Potion]  │
-│  [📦 Give]                          │
-│ Debug                               │
-│  [🔀 TP] [🎯 Kill] [🔍 Inspect]    │
-└─────────────────────────────────────┘
+┌─ DevTools ────────────────────────────────────────┐
+│ Player                                       │
+│  [❤️ Heal] [🛡️ God] [💔 Hurt] [📊 Stat]      │
+│ World                                        │
+│  [👁️ Reveal] [🪶 Jump] [💀 Kill All]           │
+│ Inspection                                   │
+│  [🌫️ Disable FOV] [👻 Show All]              │
+│ Spawn                                        │
+│  [👾 Enemy] [⚔️ Item] [🧪 Potion] [📦 Give]   │
+│ Debug                                        │
+│  [🔀 TP] [🎯 Kill] [🔍 Inspect]                 │
+└────────────────────────────────────────┘
 ```
 
 ### New Files
@@ -229,37 +242,38 @@ All configs use no range, no LOS, no AoE (single tile only).
 
 ### Phase 1: Panel Shell & Instant Actions
 
-- [ ] **1.1** Add `'devtools'` to `StaticPanelId` and `DEFAULT_PANELS` in `panel-manager.ts`.
-- [ ] **1.2** Add `🛠️ DevTools` button to `PanelLauncher.tsx`.
-- [ ] **1.3** Create `DevToolsPanel.tsx` with section layout and button grid (buttons are no-ops initially).
-- [ ] **1.4** Create `DevToolsPanel.module.css` with grid styles, section headers, toggle button states.
-- [ ] **1.5** Register `<DevToolsPanel />` in `App.tsx`.
-- [ ] **1.6** Create `src/game/devtools.ts` with `DevToolsActions` interface and logic functions.
-- [ ] **1.7** Expose minimal Game internals accessor and wire `devtools.ts` into `Game`.
-- [ ] **1.8** Implement instant actions: Heal, God Mode (toggle), Reveal Map, Descend, Kill All Visible.
+- [x] **1.1** Add `'devtools'` to `StaticPanelId` and `DEFAULT_PANELS` in `panel-manager.ts`.
+- [x] **1.2** Add `🛠️ DevTools` button to `PanelLauncher.tsx`.
+- [x] **1.3** Create `DevToolsPanel.tsx` with section layout and button grid (buttons are no-ops initially).
+- [x] **1.4** Create `DevToolsPanel.module.css` with grid styles, section headers, toggle button states.
+- [x] **1.5** Register `<DevToolsPanel />` in `App.tsx`.
+- [x] **1.6** Create `src/game/devtools.ts` with `DevToolsActions` interface and logic functions.
+- [x] **1.7** Expose minimal Game internals accessor and wire `devtools.ts` into `Game`.
+- [x] **1.8** Implement instant actions: Heal, God Mode (toggle), Reveal Map, Floor Jump, Kill All Visible.
+- [x] **1.9** Implement render-only inspection toggles: Disable FOV, Show All Entities. Wire flags into `BaseRenderer` entity/tile draw paths behind `if (devToggles.X)` checks. Confirm save/load is unaffected.
 
 ### Phase 2: Context Menu Pickers
 
-- [ ] **2.1** In `devtools.ts`, add `buildSpawnEnemyMenuEntries()` — flat list of enemy templates from registry.
-- [ ] **2.2** In `devtools.ts`, add `buildSpawnItemMenuEntries()` — grouped by category → base type → compatible materials.
-- [ ] **2.3** In `devtools.ts`, add `buildSpawnConsumableMenuEntries()` — flat list of consumable templates.
-- [ ] **2.4** In `devtools.ts`, add `buildGiveItemMenuEntries()` — same hierarchy as spawn item, but onConfirm adds to inventory instead of entering targeting.
-- [ ] **2.5** Wire Spawn Enemy / Spawn Item / Spawn Consumable / Give Item buttons to open context menus.
+- [x] **2.1** In `devtools.ts`, add `buildSpawnEnemyMenuEntries()` — flat list of enemy templates from registry.
+- [x] **2.2** In `devtools.ts`, add `buildSpawnItemMenuEntries()` — grouped by category → base type → compatible materials.
+- [x] **2.3** In `devtools.ts`, add `buildSpawnConsumableMenuEntries()` — flat list of consumable templates.
+- [x] **2.4** In `devtools.ts`, add `buildGiveItemMenuEntries()` — same hierarchy as spawn item, but onConfirm adds to inventory instead of entering targeting.
+- [x] **2.5** Wire Spawn Enemy / Spawn Item / Spawn Consumable / Give Item buttons to open context menus.
 
 ### Phase 3: Targeting Integration
 
-- [ ] **3.1** Wire Spawn Enemy/Item/Consumable context menu selections to `enterTargetingMode()` with `'dev-spawn'` config.
-- [ ] **3.2** Wire Teleport button to `enterTargetingMode()` with `'dev-tp'` config.
-- [ ] **3.3** Wire Kill button to `enterTargetingMode()` with `'dev-kill'` config (validate: non-player Fighter on tile).
-- [ ] **3.4** Wire Inspect button to `enterTargetingMode()` with `'dev-inspect'` config (validate: any entity on tile).
+- [x] **3.1** Wire Spawn Enemy/Item/Consumable context menu selections to `enterTargetingMode()` with `'dev-spawn'` config.
+- [x] **3.2** Wire Teleport button to `enterTargetingMode()` with `'dev-tp'` config.
+- [x] **3.3** Wire Kill button to `enterTargetingMode()` with `'dev-kill'` config (validate: non-player Fighter on tile).
+- [x] **3.4** Wire Inspect button to `enterTargetingMode()` with `'dev-inspect'` config (validate: any entity on tile).
 
 ### Phase 4: Input Actions & Polish
 
-- [ ] **4.1** Add inline stat editor UI (attribute dropdown + number input + Apply button) for Set Stat.
-- [ ] **4.2** Add inline number input for Hurt.
-- [ ] **4.3** Add message log feedback for all actions (e.g., "🛠️ Spawned Iron Dagger at (12, 8)").
-- [ ] **4.4** Disable all buttons when game state is not `'playing'`.
-- [ ] **4.5** Update `docs/technical/features.md` with DevTools panel entry.
+- [x] **4.1** Add inline stat editor UI (attribute dropdown + number input + Apply button) for Set Stat.
+- [x] **4.2** Add inline number input for Hurt.
+- [x] **4.3** Add message log feedback for all actions (e.g., "🛠️ Spawned Iron Dagger at (12, 8)").
+- [x] **4.4** Disable all buttons when game state is not `'playing'`.
+- [x] **4.5** Update `docs/technical/features.md` with DevTools panel entry.
 
 ## Edge Cases
 

@@ -57,6 +57,7 @@ import { cancelTargeting } from '@/ui/targeting';
 import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners } from '@/ui/ui-sync-listener';
 
 import { registerCombatLogListeners } from './combat-log-listener';
+import { createDevToolsApi } from './devtools';
 import { createPlayer, equipStartingItems, spawnEnemy, spawnItem } from './entity';
 import { buildTileTooltipData } from './tile-tooltip';
 import { World } from './world';
@@ -216,6 +217,21 @@ export class Game {
     this.tryAutoSave();
   }
 
+  /** Dev-only: jump directly to a specific floor, regenerating the level. */
+  private applyJumpToFloor(targetFloor: number): void {
+    this.dungeonLevel = Math.max(1, Math.floor(targetFloor));
+    this.generateLevel();
+    this.refreshMinimapSize();
+    this.log.add(`🛠️ Jumped to dungeon level ${this.dungeonLevel}.`, {
+      category: 'system',
+      color: '#fc6',
+      importance: 'important',
+    });
+    this.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
+    this.events.flush();
+    this.tryAutoSave();
+  }
+
   private attachWorldListeners(): void {
     // Detach any previously-registered handlers first so repeated calls
     // (new-game → load save → descend) don't stack duplicate handlers on
@@ -281,6 +297,22 @@ export class Game {
     };
   }
 
+  /** Build the dev-only cheats API. Closes over `this` so actions always see the latest world/map. */
+  private buildDevToolsApi() {
+    return createDevToolsApi(() => ({
+      events: this.events,
+      map: this.map,
+      playerId: this.playerId,
+      world: this.world,
+      jumpToFloor: floor => this.devJumpToFloor(floor),
+      refresh: () => this.refreshAfterTransition(),
+      log: (text) => {
+        this.log.add(text, { category: 'system', color: '#fc6', importance: 'minor' });
+        flushLogSignal(this.log);
+      },
+    }));
+  }
+
   private cancelAutoPath(): void {
     if (this.autoPath.length === 0)
       return;
@@ -300,6 +332,12 @@ export class Game {
     saveIndex.value = saveIndex.value.filter(s => s.characterId !== id);
     await deleteCharacterRecord(id);
     await this.refreshSaveIndex();
+  }
+
+  /** Dev-only: queue a transition to a specific floor (regenerates the level). */
+  private devJumpToFloor(targetFloor: number): void {
+    this.cancelAutoPath();
+    this.transitionQueue.replace(() => this.applyJumpToFloor(targetFloor));
   }
 
   dispose(): void {
@@ -447,6 +485,7 @@ export class Game {
 
   getActions(): EngineActions {
     return {
+      dev: import.meta.env.DEV ? this.buildDevToolsApi() : undefined,
       cancelAutoPath: () => this.cancelAutoPath(),
       getAllSaves: () => saveIndex.value,
       getCamera: () => this.renderer.getCamera(),
@@ -959,6 +998,12 @@ export class Game {
     // floor change is a black screen until the next tick.
     cameraFollowSystem.run(ctx);
     renderSystem.run(ctx);
+    playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
+      characterName: this.characterOptions?.name ?? '',
+      dungeonLevel: this.dungeonLevel,
+      gameSeconds: this.gameSeconds,
+      turnNumber: this.turnNumber,
+    });
   }
 
   private refreshMinimapSize(): void {

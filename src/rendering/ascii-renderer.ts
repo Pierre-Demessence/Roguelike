@@ -5,6 +5,7 @@ import type { GameMap } from '@/map/game-map';
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
 import { TILE_SIZE } from '@/config/constants';
+import { isEntityTileVisibleForRender, isTileExploredForRender, isTileVisibleForRender } from '@/dev/dev-mode';
 import { getTileDef } from '@/types';
 
 import { BaseRenderer } from './base-renderer';
@@ -55,8 +56,8 @@ export class AsciiRenderer extends BaseRenderer {
       if (!tile)
         continue;
       let memory = false;
-      if (!tile.visible) {
-        if (!tile.explored)
+      if (!isEntityTileVisibleForRender(tile)) {
+        if (!isTileExploredForRender(tile))
           continue;
         if (!this.isStationary(world, id))
           continue;
@@ -95,12 +96,12 @@ export class AsciiRenderer extends BaseRenderer {
           continue;
 
         const tile = map.tiles[my][mx];
-        if (!tile.explored)
+        if (!isTileExploredForRender(tile))
           continue;
 
         const def = getTileDef(tile.tileId);
         const glyph = def.glyph;
-        const fg = tile.visible ? (def.tint ?? '#fff') : (def.darkTint ?? '#444');
+        const fg = isTileVisibleForRender(tile) ? (def.tint ?? '#fff') : (def.darkTint ?? '#444');
         this.drawCell(vx, vy, glyph, fg);
       }
     }

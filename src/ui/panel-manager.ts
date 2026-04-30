@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 import { HUD_STRIP_HEIGHT } from '@/ui/snap';
 
-export type StaticPanelId = 'character' | 'encyclopedia' | 'inventory' | 'message-log' | 'minimap' | 'launcher' | 'power-budget';
+export type StaticPanelId = 'character' | 'devtools' | 'encyclopedia' | 'inventory' | 'message-log' | 'minimap' | 'launcher' | 'power-budget';
 
 /** Serializable state for a floating UI panel — persisted in save files via SessionSettings. */
 export interface PanelState {
@@ -16,7 +16,7 @@ export interface PanelState {
   zIndex: number;
 }
 
-const STATIC_IDS = new Set<string>(['character', 'encyclopedia', 'inventory', 'message-log', 'minimap', 'launcher', 'power-budget']);
+const STATIC_IDS = new Set<string>(['character', 'devtools', 'encyclopedia', 'inventory', 'message-log', 'minimap', 'launcher', 'power-budget']);
 
 export function isStaticPanel(id: string): id is StaticPanelId {
   return STATIC_IDS.has(id);
@@ -56,6 +56,16 @@ const DEFAULT_PANELS: Record<StaticPanelId, PanelState> = {
     x: window.innerWidth - 400 - OFFSET,
     y: window.innerHeight - 360 - 200 - HUD_STRIP_HEIGHT - OFFSET,
     zIndex: 1,
+  },
+  'devtools': {
+    bgOpacity: 0.95,
+    collapsed: false,
+    h: 380,
+    open: false,
+    w: 320,
+    x: Math.max(OFFSET, Math.floor((window.innerWidth - 320) / 2) - 200),
+    y: Math.max(OFFSET, Math.floor((window.innerHeight - 380) / 2)),
+    zIndex: 7,
   },
   'encyclopedia': {
     bgOpacity: 0.95,

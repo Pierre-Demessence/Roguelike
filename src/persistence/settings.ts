@@ -23,6 +23,9 @@ const PREFERENCES_KEY = 'roguelike-preferences';
 export function collectSessionSettings(): SessionSettings {
   const staticOnly: Record<string, PanelState> = {};
   for (const [id, state] of Object.entries(panels.value)) {
+    // DevTools is a transient dev-only panel — never travels with save blobs (plan L4).
+    if (id === 'devtools')
+      continue;
     if (isStaticPanel(id))
       staticOnly[id] = state;
   }

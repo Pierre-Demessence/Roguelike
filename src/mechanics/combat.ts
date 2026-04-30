@@ -22,6 +22,7 @@ import {
 } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getRace } from '@/content/registry';
+import { devToggles } from '@/dev/dev-mode';
 import { spawnGoldDrop } from '@/game/entity';
 import { getEffectiveAttributes } from '@/mechanics/effective-attributes';
 import { getCarryCapacity, getEncumbranceInfo, getTotalWeight } from '@/mechanics/weight';
@@ -351,9 +352,13 @@ function performSingleAttack(
     defFighter.blocksRemaining--;
   }
 
-  defFighter.hp -= result.damage;
+  // Dev god-mode: clamp incoming damage on the player to zero. Tree-shakes in production.
+  const damage = (import.meta.env.DEV && devToggles.godMode.value && world.players.has(defenderId))
+    ? 0
+    : result.damage;
+  defFighter.hp -= damage;
   events.emit({
-    amount: result.damage,
+    amount: damage,
     attackerId,
     attackerName: atkName,
     blockBypassed: result.blockBypassed,

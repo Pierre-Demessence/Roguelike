@@ -13,6 +13,7 @@ import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 
 import { canEquipToSlot, EquipmentSlot as ES, getEquippableSlots, isHandSlot } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
+import { devToggles } from '@/dev/dev-mode';
 import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
@@ -560,10 +561,14 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
       hitEntity = true;
       if (result.blocked)
         defFighter.blocksRemaining--;
-      defFighter.hp -= result.damage;
+      // Dev god-mode: clamp incoming damage on the player to zero.
+      const damage = (import.meta.env.DEV && devToggles.godMode.value && ctx.world.players.has(targetEntityId))
+        ? 0
+        : result.damage;
+      defFighter.hp -= damage;
 
       ctx.events.emit({
-        amount: result.damage,
+        amount: damage,
         attackerId: ctx.entityId,
         attackerName: actorName(ctx),
         blockBypassed: result.blockBypassed,

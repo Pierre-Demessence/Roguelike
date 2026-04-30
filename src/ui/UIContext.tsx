@@ -1,4 +1,5 @@
 import type { ItemCategory } from '@/components/item-info';
+import type { DevToolsApi } from '@/game/devtools';
 import type { GameMap } from '@/map/game-map';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { CameraInfo } from '@/rendering/base-renderer';
@@ -33,6 +34,8 @@ export interface TileTooltipData {
 
 /** Façade of game engine actions exposed to the Preact UI layer via context. */
 export interface EngineActions {
+  /** Dev-only cheat/debug API. Present only when `import.meta.env.DEV`. */
+  dev?: DevToolsApi;
   cancelAutoPath: () => void;
   getAllSaves: () => SaveSlotSummary[];
   getCamera: () => CameraInfo;

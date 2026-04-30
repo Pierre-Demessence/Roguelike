@@ -5,6 +5,7 @@ import type { GameMap } from '@/map/game-map';
 
 import { PositionDef } from '@/components';
 import { RenderableDef } from '@/components/renderable';
+import { isEntityTileVisibleForRender, isTileExploredForRender, isTileVisibleForRender } from '@/dev/dev-mode';
 import { getTileDef } from '@/types';
 
 const MINIMAP_COLORS = {
@@ -57,7 +58,7 @@ export class MinimapRenderer {
     for (const [id, pos] of world.query(PositionDef, RenderableDef)) {
       if (!map.isInBounds(pos.x, pos.y))
         continue;
-      if (!map.tiles[pos.y][pos.x].visible)
+      if (!isEntityTileVisibleForRender(map.tiles[pos.y][pos.x]))
         continue;
       if (world.dead.has(id))
         continue;
@@ -91,10 +92,10 @@ export class MinimapRenderer {
     for (let my = 0; my < map.height; my++) {
       for (let mx = 0; mx < map.width; mx++) {
         const tile = map.tiles[my][mx];
-        if (!tile.explored)
+        if (!isTileExploredForRender(tile))
           continue;
 
-        const color = this.tileColor(tile.tileId, tile.visible);
+        const color = this.tileColor(tile.tileId, isTileVisibleForRender(tile));
         ctx.fillStyle = color;
         ctx.fillRect(
           this.offsetX + mx * this.cellSize,

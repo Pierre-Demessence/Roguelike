@@ -19,6 +19,7 @@ const BUTTONS: LauncherButton[] = [
   { icon: '📖', label: 'Encyclopedia', panelId: 'encyclopedia' },
   { icon: '📜', label: 'Log', panelId: 'message-log' },
   { icon: '🗺️', label: 'Map', panelId: 'minimap' },
+  ...(import.meta.env.DEV ? [{ icon: '🛠️', label: 'DevTools', panelId: 'devtools' as const }] : []),
   { icon: '☰', label: 'Menu', action: () => pushScreen('pause-menu') },
 ];
 

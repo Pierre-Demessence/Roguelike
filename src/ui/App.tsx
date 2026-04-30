@@ -5,6 +5,7 @@ import { HudStrip } from './components/HudStrip';
 import { ItemTooltipOverlay } from './components/ItemTooltip';
 import { MapTooltip } from './components/MapTooltip';
 import { CharacterPanel } from './panels/CharacterPanel';
+import { DevToolsPanel } from './panels/DevToolsPanel';
 import { EncyclopediaPanel } from './panels/encyclopedia/EncyclopediaPanel';
 import { InspectPanel } from './panels/InspectPanel';
 import { InventoryPanel } from './panels/InventoryPanel';
@@ -45,6 +46,7 @@ export function App({ actions }: AppProps) {
       {showPanels && <MinimapPanel />}
       {showPanels && <PanelLauncher />}
       {showPanels && import.meta.env.DEV && <PowerBudgetPanel />}
+      {showPanels && import.meta.env.DEV && <DevToolsPanel />}
       {showPanels && <HudStrip />}
       {showPanels && <MapTooltip />}
       {showPanels && <ContextMenu />}

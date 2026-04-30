@@ -1,0 +1,152 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sectionLabel {
+  font-family: monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8aa;
+  border-bottom: 1px solid #233;
+  padding-bottom: 2px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 48px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #999;
+  cursor: pointer;
+  font-family: monospace;
+  padding: 4px 6px;
+  position: relative;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ddd;
+  border-color: #555;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btnActive {
+  border-color: #4a9;
+  color: #4a9;
+  background: rgba(68, 170, 153, 0.12);
+}
+
+.btnActive:hover:not(:disabled) {
+  background: rgba(68, 170, 153, 0.2);
+  color: #6cb;
+}
+
+.icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.label {
+  font-size: 0.75rem;
+  line-height: 1;
+  margin-top: 3px;
+}
+
+.toggleMark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  font-family: monospace;
+  line-height: 1;
+}
+
+.toggleMarkOn {
+  color: #4a9;
+}
+
+.toggleMarkOff {
+  color: #555;
+}
+
+.jumpRow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.jumpInput {
+  width: 48px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #ddd;
+  font-family: monospace;
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 4px;
+}
+
+.jumpInput:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.jumpInput:focus {
+  outline: none;
+  border-color: #4a9;
+}
+
+.statRow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.statSelect {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #ddd;
+  font-family: monospace;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+}
+
+.statSelect:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.statSelect:focus {
+  outline: none;
+  border-color: #4a9;
+}
