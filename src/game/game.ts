@@ -845,6 +845,8 @@ export class Game {
       let placed = false;
       for (let attempt = 0; attempt < 8 && !placed; attempt++) {
         const pos = this.randomInRoom(room);
+        if (this.map.isBlocked(pos.x, pos.y))
+          continue;
         if (this.world.isOccupied(pos.x, pos.y))
           continue;
         const template = creature({
@@ -869,6 +871,8 @@ export class Game {
 
     for (let i = 0; i < itemCount; i++) {
       const pos = this.randomInRoom(room);
+      if (this.map.isBlocked(pos.x, pos.y))
+        continue;
       if (this.world.isOccupied(pos.x, pos.y))
         continue;
       if (Math.random() < 0.4) {
