@@ -112,8 +112,6 @@ export class TileRenderer extends BaseRenderer {
       if (!map.isInBounds(nx, ny))
         return null;
       const nt = map.tiles[ny][nx];
-      if (!nt.explored)
-        return null;
       return resolveTerrainSpriteKey(this.spriteSource, nt);
     }, this.spriteSource.autotile);
 
