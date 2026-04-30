@@ -1,4 +1,5 @@
-import { registerTheme } from '../theme-registry';
+import { registerTheme } from '@/map/generation/theme-registry';
+
 import { stoneDungeon } from './stone-dungeon';
 import { volcanic } from './volcanic';
 

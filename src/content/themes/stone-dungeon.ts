@@ -1,4 +1,4 @@
-import type { Theme } from '../theme';
+import type { Theme } from '@/map/generation/theme';
 import type { TileId } from '@/types/tile';
 
 export const stoneDungeon: Theme = {

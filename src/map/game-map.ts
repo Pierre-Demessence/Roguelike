@@ -16,7 +16,7 @@ import { selectThemeForFloor } from './generation/floor-schedule';
 import { runTheme } from './generation/run-theme';
 
 import '@/map/generation/generators/index';
-import '@/map/generation/themes/index';
+import '@/content/themes/index';
 
 /** A room rectangle in map coordinates — x2/y2 are exclusive upper bounds. */
 export interface Rect {

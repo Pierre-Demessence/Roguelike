@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { runTheme } from '../run-theme';
+import { runTheme } from '@/map/generation/run-theme';
 
-import '../generators/index';
+import '@/map/generation/generators/index';
 import './index';
 
 describe('volcanic theme', () => {

@@ -6,7 +6,7 @@ import { runTheme } from './run-theme';
 import { registerTheme } from './theme-registry';
 
 import './generators/index';
-import './themes/index';
+import '@/content/themes/index';
 
 describe('runTheme', () => {
   it('produces byte-equal output for same (seed, depth)', () => {
