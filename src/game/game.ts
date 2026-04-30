@@ -701,6 +701,10 @@ export class Game {
 
     const ctx = this.buildContext();
     fovSystem.run(ctx);
+    // Camera was loaded from save, but ensureCameraEntity() falls back to
+    // (0,0) if the save predates camera persistence. Snap to player so the
+    // first frame is centered.
+    cameraFollowSystem.run(ctx);
     renderSystem.run(ctx);
   }
 
@@ -981,11 +985,9 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'paused')
       return;
     const ctx = this.buildContext();
-    // Camera follow normally runs in the tick pipeline. Renders that happen
-    // without a preceding tick (floor change, initial level gen, save load)
-    // would otherwise see a stale camera (e.g. left at (0,0) on a fresh
-    // World), producing a black-screen for one frame.
-    cameraFollowSystem.run(ctx);
+    // Camera follow runs in the tick pipeline (and explicitly in transition
+    // paths). Doing it here would snap the camera back to the player on every
+    // hover-driven render and break drag-pan / look-mode.
     renderSystem.run(ctx);
     this.renderMinimap();
   }

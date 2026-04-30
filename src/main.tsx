@@ -67,6 +67,14 @@ function pixelToTile(offsetX: number, offsetY: number): { x: number; y: number }
   };
 }
 
+// Middle-mouse drag pans the camera. On the next player turn, the
+// follow system snaps the camera back to the player automatically.
+let panDragging = false;
+let panLastX = 0;
+let panLastY = 0;
+let panAccumX = 0;
+let panAccumY = 0;
+
 canvas.addEventListener('mousemove', (e) => {
   const tile = pixelToTile(e.offsetX, e.offsetY);
   const prev = hoveredTile.peek();
@@ -89,14 +97,6 @@ canvas.addEventListener('mouseleave', () => {
   hoveredTile.value = null;
   actions.requestRender();
 });
-
-// Middle-mouse drag pans the camera. On the next player turn, the
-// follow system snaps the camera back to the player automatically.
-let panDragging = false;
-let panLastX = 0;
-let panLastY = 0;
-let panAccumX = 0;
-let panAccumY = 0;
 
 canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 1)
