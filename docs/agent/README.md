@@ -102,7 +102,11 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   order hand-authored exact key → first matching rule → generated chromakey key
   → base key → glyph. Generated chromakey keys are tracked separately so
   tintable base sprites do not hide more specific rules.
-- Tiles are `{ tileId, visible, explored, visualSeed }`. Gameplay properties
+- Tiles are `{ tileId, visualSeed }`. Per-perceiver visibility/exploration
+  lives on the `Vision` ECS component (`src/components/vision.ts`); the FOV
+  system iterates `(Position, Vision)` and writes `visible`/`explored`
+  byte arrays. V1 only the player has Vision — renderers/AI/tooltip read
+  `world.visions.get(playerId)`. Gameplay properties
   (`passable`, `blocksSight`, `movementCost`, tints) are read from the tile
   registry via `getTileDef(tile.tileId)`. Sprite pack `terrainVariants`
   are selected deterministically from the saved tile seed. Tile tints for

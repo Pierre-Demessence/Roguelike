@@ -19,18 +19,15 @@ describe('gameMap tile visuals', () => {
   it('persists tile visual seeds', () => {
     const map = new GameMap(2, 2);
     map.setTile(1, 1, 'flagstone_floor' as TileId, { visualSeed: 123 });
-    map.tiles[1][1].explored = true;
 
     const saved = map.toJSON();
     expect(saved.tiles[1][1]).toEqual({
-      explored: true,
       tileId: 'flagstone_floor',
       visualSeed: 123,
     });
 
     const loaded = GameMap.fromJSON(saved);
     expect(loaded.tiles[1][1]).toMatchObject({
-      explored: true,
       tileId: 'flagstone_floor',
       visualSeed: 123,
     });
@@ -40,7 +37,7 @@ describe('gameMap tile visuals', () => {
     const saved: SavedMapData = {
       height: 1,
       rooms: [],
-      tiles: [[{ explored: true, tileId: 'flagstone_floor', visualSeed: undefined! }]],
+      tiles: [[{ tileId: 'flagstone_floor', visualSeed: undefined! }]],
       width: 1,
     };
 

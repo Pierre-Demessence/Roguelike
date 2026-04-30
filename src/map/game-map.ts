@@ -4,7 +4,6 @@ import type { Tile, TileId } from '@/types/tile';
 
 import {
   asArray,
-  asBoolean,
   asNumber,
   asObject,
   asString,
@@ -51,11 +50,9 @@ function coordinateVisualSeed(x: number, y: number, tileId: TileId): number {
   return hash >>> 0;
 }
 
-function createTile(tileId: TileId, explored: boolean, options: SetTileOptions = {}): Tile {
+function createTile(tileId: TileId, options: SetTileOptions = {}): Tile {
   return {
-    explored,
     tileId,
-    visible: false,
     visualSeed: options.visualSeed ?? randomVisualSeed(),
   };
 }
@@ -77,7 +74,7 @@ export class GameMap {
     for (let y = 0; y < height; y++) {
       this.tiles[y] = [];
       for (let x = 0; x < width; x++) {
-        this.tiles[y][x] = createTile('basalt_wall' as TileId, false);
+        this.tiles[y][x] = createTile('basalt_wall' as TileId);
       }
     }
   }
@@ -112,8 +109,6 @@ export class GameMap {
         getTileDef(tileId); // validates tileId is registered
         const visualSeed = parseTileVisualSeed(parsedTile.visualSeed, coordinateVisualSeed(x, y, tileId), `${tileLabel}.visualSeed`);
         map.setTile(x, y, tileId, { visualSeed });
-        map.tiles[y][x].explored = asBoolean(parsedTile.explored, `Map.tiles[${y}][${x}].explored`);
-        map.tiles[y][x].visible = false;
       });
     });
 
@@ -131,21 +126,12 @@ export class GameMap {
     return x >= 0 && x < this.width && y >= 0 && y < this.height;
   }
 
-  /** Clear the visible flag on all tiles (explored state is preserved). */
-  resetVisibility(): void {
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) {
-        this.tiles[y][x].visible = false;
-      }
-    }
-  }
-
   setTile(x: number, y: number, tileId: TileId, options: SetTileOptions = {}): void {
     if (!this.isInBounds(x, y))
       return;
     const previous = this.tiles[y][x];
     const preserveVisuals = previous.tileId === tileId;
-    this.tiles[y][x] = createTile(tileId, previous.explored, {
+    this.tiles[y][x] = createTile(tileId, {
       visualSeed: options.visualSeed ?? (preserveVisuals ? previous.visualSeed : undefined),
     });
   }
@@ -161,7 +147,6 @@ export class GameMap {
         y: room.y1,
       })),
       tiles: this.tiles.map(row => row.map(tile => ({
-        explored: tile.explored,
         tileId: tile.tileId,
         visualSeed: tile.visualSeed,
       }))),
@@ -237,7 +222,7 @@ export function generateDungeon(theme: Theme, dungeonLevel: number): GeneratedDu
   const map = new GameMap(actualWidth, actualHeight);
   for (let y = 0; y < actualHeight; y++) {
     for (let x = 0; x < actualWidth; x++) {
-      map.tiles[y][x] = createTile(result.tiles[y][x], false, {});
+      map.tiles[y][x] = createTile(result.tiles[y][x], {});
     }
   }
 

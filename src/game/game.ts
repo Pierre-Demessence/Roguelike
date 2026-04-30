@@ -17,6 +17,7 @@ import { Scheduler } from '@pierre/ecs/scheduler';
 import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
+import { makeVision } from '@/components/vision';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
 import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
@@ -477,6 +478,8 @@ export class Game {
       equipStartingItems(this.world, this.playerId, this.characterOptions!.classId!, spawnPos);
     }
 
+    this.world.visions.set(this.playerId, makeVision(this.map.width, this.map.height));
+
     for (let i = 1; i < this.map.rooms.length; i++) {
       this.populateRoom(this.map.rooms[i]);
     }
@@ -553,13 +556,18 @@ export class Game {
 
   private getVisibleEnemyIds(): Set<number> {
     const ids = new Set<number>();
+    const playerVision = this.world.visions.get(this.playerId);
+    if (!playerVision)
+      return ids;
     for (const [id] of this.world.ais) {
       if (this.world.dead.has(id))
         continue;
       const pos = this.world.positions.get(id);
       if (!pos)
         continue;
-      if (this.map.isInBounds(pos.x, pos.y) && this.map.tiles[pos.y][pos.x].visible)
+      if (!this.map.isInBounds(pos.x, pos.y))
+        continue;
+      if (playerVision.visible[pos.y * playerVision.width + pos.x] !== 0)
         ids.add(id);
     }
     return ids;
@@ -1035,7 +1043,7 @@ export class Game {
     if (!pos)
       return false;
 
-    const path = findMapPath(this.map, { x: pos.x, y: pos.y }, { x: tx, y: ty }, { requireExplored: true });
+    const path = findMapPath(this.map, { x: pos.x, y: pos.y }, { x: tx, y: ty }, { fogOfWar: this.world.visions.get(this.playerId) });
     if (!path || path.length === 0) {
       this.log.add('No path to that tile.', { category: 'system', color: '#aaa', importance: 'minor' });
       flushLogSignal(this.log);

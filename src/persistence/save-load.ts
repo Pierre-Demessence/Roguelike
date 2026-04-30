@@ -32,7 +32,6 @@ export interface SavedWorldData {
 }
 
 export interface SavedMapTile {
-  explored: boolean;
   tileId: string;
   visualSeed: number;
 }

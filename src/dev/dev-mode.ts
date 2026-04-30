@@ -1,4 +1,4 @@
-import type { Tile } from '@/types/tile';
+import type { Vision } from '@/components';
 
 import { signal } from '@preact/signals';
 
@@ -8,8 +8,8 @@ export const DEV_MODE = import.meta.env.DEV;
 /**
  * Session-only render-toggles surfaced by the DevTools panel. Never
  * persisted; never read by game logic — only the renderer consults
- * these so AI / FOV / spawn rules continue to use the real
- * `tile.visible` / `tile.explored` flags.
+ * these so AI / FOV / spawn rules continue to use the real player
+ * Vision component.
  */
 export const devToggles = {
   disableFov: signal(false),
@@ -17,20 +17,36 @@ export const devToggles = {
   showAllEntities: signal(false),
 };
 
+function visibleAt(vision: Vision | undefined, x: number, y: number): boolean {
+  if (!vision)
+    return false;
+  if (x < 0 || y < 0 || x >= vision.width || y >= vision.height)
+    return false;
+  return vision.visible[y * vision.width + x] !== 0;
+}
+
+function exploredAt(vision: Vision | undefined, x: number, y: number): boolean {
+  if (!vision)
+    return false;
+  if (x < 0 || y < 0 || x >= vision.width || y >= vision.height)
+    return false;
+  return vision.explored[y * vision.width + x] !== 0;
+}
+
 /**
  * Should this tile render as currently-visible (full color, no fog overlay)?
- * Mirrors `tile.visible` unless Disable FOV is on.
+ * Mirrors the player's Vision unless Disable FOV is on.
  */
-export function isTileVisibleForRender(tile: Tile): boolean {
-  return devToggles.disableFov.value || tile.visible;
+export function isTileVisibleForRender(vision: Vision | undefined, x: number, y: number): boolean {
+  return devToggles.disableFov.value || visibleAt(vision, x, y);
 }
 
 /**
  * Should this tile render at all (it's been seen at least once)?
- * Mirrors `tile.explored` unless Disable FOV is on.
+ * Mirrors the player's Vision unless Disable FOV is on.
  */
-export function isTileExploredForRender(tile: Tile): boolean {
-  return devToggles.disableFov.value || tile.explored;
+export function isTileExploredForRender(vision: Vision | undefined, x: number, y: number): boolean {
+  return devToggles.disableFov.value || exploredAt(vision, x, y);
 }
 
 /**
@@ -39,6 +55,6 @@ export function isTileExploredForRender(tile: Tile): boolean {
  * is genuinely visible. Falsy results fall back to the renderer's normal
  * memory-mode logic (only stationary entities, dimmed alpha).
  */
-export function isEntityTileVisibleForRender(tile: Tile): boolean {
-  return devToggles.disableFov.value || devToggles.showAllEntities.value || tile.visible;
+export function isEntityTileVisibleForRender(vision: Vision | undefined, x: number, y: number): boolean {
+  return devToggles.disableFov.value || devToggles.showAllEntities.value || visibleAt(vision, x, y);
 }

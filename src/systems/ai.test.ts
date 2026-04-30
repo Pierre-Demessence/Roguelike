@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { World } from '@/game/world';
 import * as combat from '@/mechanics/combat';
 import { processAI } from '@/systems/ai';
-import { createTestMap, entity } from '@/test/helpers';
+import { createTestMap, entity, revealAll } from '@/test/helpers';
 
 describe('processAI behavior flags', () => {
   function setup(aiOverrides: { canMove?: boolean; canAttack?: boolean } = {}) {
@@ -15,11 +15,7 @@ describe('processAI behavior flags', () => {
     const enemy = entity(world).at(6, 5).fighter().renderable().ai(aiOverrides).build();
     world.blockers.add(enemy);
 
-    for (let y = 0; y < 20; y++) {
-      for (let x = 0; x < 20; x++) {
-        map.tiles[y][x].visible = true;
-      }
-    }
+    revealAll(world, player, map, true);
 
     return { enemy, map, player, world };
   }
@@ -52,11 +48,7 @@ describe('processAI behavior flags', () => {
     const enemy = entity(world).at(5, 5).fighter().renderable().ai().build();
     world.blockers.add(enemy);
 
-    for (let y = 0; y < 20; y++) {
-      for (let x = 0; x < 20; x++) {
-        map.tiles[y][x].visible = true;
-      }
-    }
+    revealAll(world, player, map, true);
 
     const posBefore = { ...world.positions.get(enemy)! };
     processAI(world, new EventBus(), enemy, player, map);
@@ -73,11 +65,7 @@ describe('processAI behavior flags', () => {
     const enemy = entity(world).at(5, 5).fighter().renderable().ai({ canMove: false }).build();
     world.blockers.add(enemy);
 
-    for (let y = 0; y < 20; y++) {
-      for (let x = 0; x < 20; x++) {
-        map.tiles[y][x].visible = true;
-      }
-    }
+    revealAll(world, player, map, true);
 
     const posBefore = { ...world.positions.get(enemy)! };
     processAI(world, new EventBus(), enemy, player, map);

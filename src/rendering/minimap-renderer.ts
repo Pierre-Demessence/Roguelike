@@ -1,5 +1,5 @@
 import type { CameraInfo } from './base-renderer';
-import type { EntityId } from '@/components';
+import type { EntityId, Vision } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
@@ -44,8 +44,10 @@ export class MinimapRenderer {
     ctx.fillStyle = MINIMAP_COLORS.background;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    this.renderTiles(map, ctx);
-    this.renderEntities(map, world, playerId, ctx);
+    const playerVision = world.visions.get(playerId);
+
+    this.renderTiles(map, playerVision, ctx);
+    this.renderEntities(map, world, playerId, playerVision, ctx);
     this.renderViewportRect(camera, ctx);
   }
 
@@ -53,12 +55,13 @@ export class MinimapRenderer {
     map: GameMap,
     world: World,
     playerId: EntityId,
+    playerVision: Vision | undefined,
     ctx: CanvasRenderingContext2D,
   ): void {
     for (const [id, pos] of world.query(PositionDef, RenderableDef)) {
       if (!map.isInBounds(pos.x, pos.y))
         continue;
-      if (!isEntityTileVisibleForRender(map.tiles[pos.y][pos.x]))
+      if (!isEntityTileVisibleForRender(playerVision, pos.x, pos.y))
         continue;
       if (world.dead.has(id))
         continue;
@@ -88,14 +91,14 @@ export class MinimapRenderer {
     }
   }
 
-  private renderTiles(map: GameMap, ctx: CanvasRenderingContext2D): void {
+  private renderTiles(map: GameMap, playerVision: Vision | undefined, ctx: CanvasRenderingContext2D): void {
     for (let my = 0; my < map.height; my++) {
       for (let mx = 0; mx < map.width; mx++) {
         const tile = map.tiles[my][mx];
-        if (!isTileExploredForRender(tile))
+        if (!isTileExploredForRender(playerVision, mx, my))
           continue;
 
-        const color = this.tileColor(tile.tileId, isTileVisibleForRender(tile));
+        const color = this.tileColor(tile.tileId, isTileVisibleForRender(playerVision, mx, my));
         ctx.fillStyle = color;
         ctx.fillRect(
           this.offsetX + mx * this.cellSize,

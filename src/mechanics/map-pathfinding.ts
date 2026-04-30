@@ -1,5 +1,6 @@
 import type { PathNode } from '@pierre/ecs/modules/pathfinding';
 
+import type { Vision } from '@/components';
 import type { GameMap } from '@/map/game-map';
 
 import { findPath } from '@pierre/ecs/modules/pathfinding';
@@ -7,19 +8,19 @@ import { findPath } from '@pierre/ecs/modules/pathfinding';
 export type { PathNode };
 
 export interface FindMapPathOptions {
+  /** Fog-of-war gate: when set, only tiles marked explored in this Vision are traversable. */
+  fogOfWar?: Vision;
   /** Abort the search past this accumulated cost. Defaults to the map's full chebyshev diameter at diagonal cost. */
   maxCost?: number;
-  /** When true, only tiles marked `explored` are traversable (fog-of-war gate). Defaults to `false`. */
-  requireExplored?: boolean;
 }
 
 /**
  * Roguelike adapter around {@link findPath} (from `@pierre/ecs/modules/pathfinding`).
  *
  * Consumers:
- * - `Game.requestAutoPath` — `requireExplored: true` (player can only
- *   route through fog-revealed tiles).
- * - `basicAI` — `requireExplored: false` (monsters are not fog-limited).
+ * - `Game.requestAutoPath` — passes player Vision in `fogOfWar` so the
+ *   route stays inside fog-revealed tiles.
+ * - `basicAI` — no `fogOfWar` (monsters are not fog-limited).
  */
 export function findMapPath(
   map: GameMap,
@@ -27,7 +28,7 @@ export function findMapPath(
   to: PathNode,
   options: FindMapPathOptions = {},
 ): PathNode[] | null {
-  const { maxCost = map.width * map.height * 3, requireExplored = false } = options;
+  const { fogOfWar, maxCost = map.width * map.height * 3 } = options;
 
   return findPath({
     from,
@@ -38,7 +39,7 @@ export function findMapPath(
         return false;
       if (map.isBlocked(x, y))
         return false;
-      if (requireExplored && !map.tiles[y][x].explored)
+      if (fogOfWar && fogOfWar.explored[y * fogOfWar.width + x] === 0)
         return false;
       return true;
     },

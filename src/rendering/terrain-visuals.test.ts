@@ -10,9 +10,7 @@ const canvas = {} as HTMLCanvasElement;
 
 function floorTile(visualSeed: number): Tile {
   return {
-    explored: true,
     tileId: 'flagstone_floor' as TileId,
-    visible: true,
     visualSeed,
   };
 }

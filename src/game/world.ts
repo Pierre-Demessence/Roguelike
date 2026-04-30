@@ -10,6 +10,7 @@ import type { Equipment, Inventory } from '@/components/inventory';
 import type { UsableItem } from '@/components/item-effect';
 import type { ItemInfo } from '@/components/item-info';
 import type { Renderable } from '@/components/renderable';
+import type { Vision } from '@/components/vision';
 import type { SavedWorldData } from '@/persistence/save-load';
 
 import { CameraDef } from '@pierre/ecs/modules/camera';
@@ -26,6 +27,7 @@ import { UsableItemDef } from '@/components/item-effect';
 import { ItemInfoDef } from '@/components/item-info';
 import { RenderableDef } from '@/components/renderable';
 import { ActiveTurnTag, BlockerTag, CameraTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from '@/components/tags';
+import { VisionDef } from '@/components/vision';
 
 /**
  * Game-specific ECS world. Registers every game component and tag on top of
@@ -55,6 +57,7 @@ export class World extends EcsWorld {
   readonly positions: ComponentStore<Position>;
 
   readonly renderables: ComponentStore<Renderable>;
+  readonly visions: ComponentStore<Vision>;
 
   constructor() {
     super();
@@ -70,6 +73,7 @@ export class World extends EcsWorld {
     this.inventories = this.registerComponent(InventoryDef);
     this.equipments = this.registerComponent(EquipmentDef);
     this.cameras = this.registerComponent(CameraDef);
+    this.visions = this.registerComponent(VisionDef);
 
     this.players = this.registerTag(PlayerTag);
     this.blockers = this.registerTag(BlockerTag);

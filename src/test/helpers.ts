@@ -2,12 +2,14 @@ import type { EntityId } from '@/components';
 import type { AI } from '@/components/ai';
 import type { Fighter } from '@/components/fighter';
 import type { Renderable } from '@/components/renderable';
+import type { Vision } from '@/components/vision';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { TurnContext } from '@/types/system';
 
 import { EventBus } from '@pierre/ecs/event-bus';
 
 import { RenderOrder } from '@/components/renderable';
+import { makeVision } from '@/components/vision';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
 import { MessageLog } from '@/ui/message-log';
@@ -125,4 +127,42 @@ export class EntityBuilder {
 
 export function entity(world: World): EntityBuilder {
   return new EntityBuilder(world);
+}
+
+/**
+ * Ensure `world.visions` has a Vision for `id` sized to `map`, then return it.
+ * Tests use this to seed/mutate per-perceiver fog-of-war state without driving the FOV system.
+ */
+export function ensureVision(world: World, id: EntityId, map: GameMap): Vision {
+  if (!world.positions.has(id))
+    world.positions.set(id, { x: 0, y: 0 });
+  let v = world.visions.get(id);
+  if (!v || v.width !== map.width || v.height !== map.height) {
+    v = makeVision(map.width, map.height);
+    world.visions.set(id, v);
+  }
+  return v;
+}
+
+/** Mark a single tile as currently visible (and explored) in the perceiver's Vision. */
+export function setTileVisible(world: World, id: EntityId, map: GameMap, x: number, y: number, value = true): void {
+  const v = ensureVision(world, id, map);
+  const idx = y * v.width + x;
+  v.visible[idx] = value ? 1 : 0;
+  if (value)
+    v.explored[idx] = 1;
+}
+
+/** Mark a single tile as explored (without changing current visibility) in the perceiver's Vision. */
+export function setTileExplored(world: World, id: EntityId, map: GameMap, x: number, y: number, value = true): void {
+  const v = ensureVision(world, id, map);
+  v.explored[y * v.width + x] = value ? 1 : 0;
+}
+
+/** Mark every tile in `map` as explored (and optionally visible) in the perceiver's Vision. */
+export function revealAll(world: World, id: EntityId, map: GameMap, alsoVisible = false): void {
+  const v = ensureVision(world, id, map);
+  v.explored.fill(1);
+  if (alsoVisible)
+    v.visible.fill(1);
 }

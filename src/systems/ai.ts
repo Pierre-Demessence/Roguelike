@@ -36,10 +36,12 @@ export function processAI(
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
 
-  const canSeePlayer = map.isInBounds(playerPos.x, playerPos.y)
-    && map.isInBounds(pos.x, pos.y)
-    && !!map.tiles[playerPos.y][playerPos.x].visible
-    && !!map.tiles[pos.y][pos.x].visible;
+  const playerVision = world.visions.get(playerId);
+  const inBounds = map.isInBounds(playerPos.x, playerPos.y) && map.isInBounds(pos.x, pos.y);
+  const canSeePlayer = inBounds
+    && !!playerVision
+    && playerVision.visible[playerPos.y * playerVision.width + playerPos.x] !== 0
+    && playerVision.visible[pos.y * playerVision.width + pos.x] !== 0;
 
   if (canSeePlayer) {
     ai.lastKnownPlayerPos = { ...playerPos };

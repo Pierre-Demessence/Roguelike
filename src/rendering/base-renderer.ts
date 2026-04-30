@@ -1,4 +1,4 @@
-import type { EntityId } from '@/components';
+import type { EntityId, Vision } from '@/components';
 import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 
@@ -30,6 +30,7 @@ export abstract class BaseRenderer {
   protected ctx: CanvasRenderingContext2D;
   private lastCamX = 0;
   private lastCamY = 0;
+  protected lastVision: Vision | undefined;
   protected vpH: number;
   protected vpW: number;
 
@@ -94,9 +95,11 @@ export abstract class BaseRenderer {
     this.lastCamX = camX;
     this.lastCamY = camY;
 
+    const [playerId] = world.players;
+    this.lastVision = playerId !== undefined ? world.visions.get(playerId) : undefined;
+
     this.renderMap(map, camX, camY);
     this.renderEntities(world, map, camX, camY);
-    const [playerId] = world.players;
     const playerPos = playerId !== undefined ? world.positions.get(playerId) : undefined;
     if (playerPos)
       this.renderPlayerIndicator(playerPos.x, playerPos.y, camX, camY);
@@ -122,13 +125,12 @@ export abstract class BaseRenderer {
     if (!map.isInBounds(hovered.x, hovered.y))
       return;
 
-    const tile = map.tiles[hovered.y][hovered.x];
-    if (!isTileExploredForRender(tile))
+    if (!isTileExploredForRender(this.lastVision, hovered.x, hovered.y))
       return;
 
     const x = vx * this.cellW;
     const y = vy * this.cellH;
-    this.ctx.fillStyle = isTileVisibleForRender(tile)
+    this.ctx.fillStyle = isTileVisibleForRender(this.lastVision, hovered.x, hovered.y)
       ? 'rgba(255, 255, 255, 0.15)'
       : 'rgba(255, 255, 255, 0.08)';
     this.ctx.fillRect(x, y, this.cellW, this.cellH);
@@ -211,8 +213,7 @@ export abstract class BaseRenderer {
         if (!map.isInBounds(wx, wy))
           continue;
 
-        const tile = map.tiles[wy][wx];
-        if (!isTileExploredForRender(tile))
+        if (!isTileExploredForRender(this.lastVision, wx, wy))
           continue;
 
         const entities = world.spatial.getAt(wx, wy);
@@ -223,7 +224,7 @@ export abstract class BaseRenderer {
         // tiles (or with showAllEntities) that's everything; on
         // explored-but-not-visible tiles only stationary entities render.
         let renderedCount: number;
-        if (isEntityTileVisibleForRender(tile)) {
+        if (isEntityTileVisibleForRender(this.lastVision, wx, wy)) {
           renderedCount = entities.size;
         }
         else {
@@ -303,7 +304,7 @@ export abstract class BaseRenderer {
         const wy = vy + camY;
         if (!map.isInBounds(wx, wy))
           continue;
-        if (!map.tiles[wy][wx].visible)
+        if (!isTileVisibleForRender(this.lastVision, wx, wy))
           continue;
 
         const dist = Math.max(Math.abs(wx - ox), Math.abs(wy - oy));

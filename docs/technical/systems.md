@@ -38,7 +38,7 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 | 1 | PlayerAction | `src/systems/player-action.ts` | — | Consumes pending action: world actions → generic executor; UI actions handled locally |
 | 2 | AI | `src/systems/ai.ts` | PlayerAction | Iterates `world.ais`, calls `processAI` per enemy |
 | 3 | Regen | `src/systems/regen.ts` | AI | Passive HP/MP regeneration via fractional accumulation |
-| 4 | FOV | `src/systems/fov.ts` | Regen | Recursive shadowcast from player position |
+| 4 | FOV | `src/systems/fov.ts` | Regen | Iterates `(Position, Vision)`; recomputes per-perceiver shadowcast and writes `visible`/`explored` byte arrays on each entity's `Vision` |
 | 5 | Render | `src/systems/render.ts` | FOV | Delegates to `renderer.render()` |
 
 ## Event Bus
@@ -117,7 +117,7 @@ These are utility functions that systems call — not systems themselves:
 | Combat | `src/mechanics/combat.ts` | `computeCombatStats(world, entityId)`, `meleeAttack(world, atkId, defId, log, atkStats, defStats)` |
 | Action Executor | `src/systems/action-executor.ts` | `executeWorldAction(ctx, action)` — entity-agnostic world action dispatch, component-gated |
 | AI | `src/systems/ai.ts` | `processAI(world, entityId, playerId, map, log)` |
-| FOV | `src/systems/fov.ts` | `computeFOV(cx, cy, range, isBlocked)` — pure, no World dependency |
+| FOV | `src/systems/fov.ts` | `recomputePerceiverVision(vision, map, ox, oy, range)` — drives `computeFieldOfView` from `@pierre/ecs/modules/grid-based` and writes the perceiver's `Vision` arrays |
 
 ## Spatial Index
 

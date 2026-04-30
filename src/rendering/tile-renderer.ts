@@ -165,7 +165,7 @@ export class TileRenderer extends BaseRenderer {
       }
     }
 
-    if (!isTileVisibleForRender(tile)) {
+    if (!isTileVisibleForRender(this.lastVision, mx, my)) {
       this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       this.ctx.fillRect(x, y, this.cellW, this.cellH);
     }
@@ -187,8 +187,8 @@ export class TileRenderer extends BaseRenderer {
       if (!tile)
         continue;
       let memory = false;
-      if (!isEntityTileVisibleForRender(tile)) {
-        if (!isTileExploredForRender(tile))
+      if (!isEntityTileVisibleForRender(this.lastVision, pos.x, pos.y)) {
+        if (!isTileExploredForRender(this.lastVision, pos.x, pos.y))
           continue;
         if (!this.isStationary(world, id))
           continue;
@@ -251,7 +251,7 @@ export class TileRenderer extends BaseRenderer {
           continue;
 
         const tile = map.tiles[my][mx];
-        if (!isTileExploredForRender(tile))
+        if (!isTileExploredForRender(this.lastVision, mx, my))
           continue;
 
         this.drawTileSprite(vx, vy, tile, map, mx, my);

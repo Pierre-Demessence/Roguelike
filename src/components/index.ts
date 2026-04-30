@@ -6,6 +6,7 @@ export type { Equipment, Inventory } from './inventory';
 export type { ItemEffect, UsableItem } from './item-effect';
 export type { ItemCategory, ItemInfo } from './item-info';
 export type { Renderable } from './renderable';
+export type { Vision } from './vision';
 export type { EntityId } from '@pierre/ecs/entity-id';
 export type { Position } from '@pierre/ecs/modules/transform';
 
@@ -20,4 +21,5 @@ export { ItemInfoDef } from './item-info';
 export { RenderOrder } from './renderable';
 export { RenderableDef } from './renderable';
 export { ActiveTurnTag, BlockerTag, CameraTargetTag, DeadTag, PlayerControlledTag, PlayerTag } from './tags';
+export { isCellExplored, isCellVisible, makeVision, VisionDef, visionIndex } from './vision';
 export { PositionDef } from '@pierre/ecs/modules/transform';

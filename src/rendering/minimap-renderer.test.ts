@@ -3,7 +3,7 @@ import type { CameraInfo } from './base-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 import { World } from '@/game/world';
-import { createTestMap, entity } from '@/test/helpers';
+import { createTestMap, entity, revealAll, setTileExplored, setTileVisible } from '@/test/helpers';
 
 import { MinimapRenderer } from './minimap-renderer';
 
@@ -59,15 +59,12 @@ describe('minimapRenderer', () => {
     renderer.updateSize(200, 200, 10, 10);
 
     const map = createTestMap(10, 10);
-    for (let y = 0; y < 10; y++) {
-      for (let x = 0; x < 10; x++)
-        map.tiles[y][x].explored = true;
-    }
-
-    map.tiles[5][5].visible = true;
-
     const world = new World();
-    renderer.render(map, world, -1, defaultCamera());
+    const playerId = entity(world).tagged('player').build();
+    revealAll(world, playerId, map);
+    setTileVisible(world, playerId, map, 5, 5, true);
+
+    renderer.render(map, world, playerId, defaultCamera());
 
     // Background clear + 100 explored tiles + viewport rect
     expect(ctx.fillRect).toHaveBeenCalled();
@@ -81,11 +78,9 @@ describe('minimapRenderer', () => {
     renderer.updateSize(200, 200, 20, 20);
 
     const map = createTestMap(20, 20);
-    map.tiles[5][5].explored = true;
-    map.tiles[5][5].visible = true;
-
     const world = new World();
     const playerId = entity(world).at(5, 5).renderable().tagged('player').build();
+    setTileVisible(world, playerId, map, 5, 5, true);
 
     renderer.render(map, world, playerId, defaultCamera());
     expect(ctx.fillRect).toHaveBeenCalled();
@@ -98,14 +93,13 @@ describe('minimapRenderer', () => {
     renderer.updateSize(200, 200, 20, 20);
 
     const map = createTestMap(20, 20);
-    map.tiles[3][3].explored = true;
-    map.tiles[3][3].visible = true;
-
     const world = new World();
+    const playerId = entity(world).tagged('player').build();
+    setTileVisible(world, playerId, map, 3, 3, true);
     entity(world).at(3, 3).renderable().ai().tagged('dead').build();
 
     ctx.fillRect.mockClear();
-    renderer.render(map, world, -1, defaultCamera());
+    renderer.render(map, world, playerId, defaultCamera());
 
     const callCount = ctx.fillRect.mock.calls.length;
     expect(callCount).toBeGreaterThan(0);
@@ -118,13 +112,12 @@ describe('minimapRenderer', () => {
     renderer.updateSize(200, 200, 20, 20);
 
     const map = createTestMap(20, 20);
-    map.tiles[3][3].explored = true;
-    map.tiles[3][3].visible = false;
-
     const world = new World();
+    const playerId = entity(world).tagged('player').build();
+    setTileExplored(world, playerId, map, 3, 3, true);
     entity(world).at(3, 3).renderable().ai().build();
 
-    renderer.render(map, world, -1, defaultCamera());
+    renderer.render(map, world, playerId, defaultCamera());
     expect(ctx.fillRect).toHaveBeenCalled();
   });
 
@@ -159,15 +152,12 @@ describe('minimapRenderer', () => {
     renderer.updateSize(200, 200, 20, 20);
 
     const map = createTestMap(20, 20);
-    map.tiles[1][1].explored = true;
-    map.tiles[1][1].visible = true;
-    map.tiles[2][2].explored = true;
-    map.tiles[2][2].visible = true;
-    map.tiles[3][3].explored = true;
-    map.tiles[3][3].visible = true;
-
     const world = new World();
     const playerId = entity(world).at(1, 1).renderable().tagged('player').build();
+    setTileVisible(world, playerId, map, 1, 1, true);
+    setTileVisible(world, playerId, map, 2, 2, true);
+    setTileVisible(world, playerId, map, 3, 3, true);
+
     entity(world).at(2, 2).renderable().ai().build();
 
     const itemId = world.createEntity();

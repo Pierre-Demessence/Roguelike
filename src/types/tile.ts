@@ -14,8 +14,6 @@ export {
 } from './tile-registry';
 
 export interface Tile {
-  explored: boolean;
   tileId: TileId;
-  visible: boolean;
   visualSeed: number;
 }

@@ -56,8 +56,8 @@ export class AsciiRenderer extends BaseRenderer {
       if (!tile)
         continue;
       let memory = false;
-      if (!isEntityTileVisibleForRender(tile)) {
-        if (!isTileExploredForRender(tile))
+      if (!isEntityTileVisibleForRender(this.lastVision, pos.x, pos.y)) {
+        if (!isTileExploredForRender(this.lastVision, pos.x, pos.y))
           continue;
         if (!this.isStationary(world, id))
           continue;
@@ -96,12 +96,12 @@ export class AsciiRenderer extends BaseRenderer {
           continue;
 
         const tile = map.tiles[my][mx];
-        if (!isTileExploredForRender(tile))
+        if (!isTileExploredForRender(this.lastVision, mx, my))
           continue;
 
         const def = getTileDef(tile.tileId);
         const glyph = def.glyph;
-        const fg = isTileVisibleForRender(tile) ? (def.tint ?? '#fff') : (def.darkTint ?? '#444');
+        const fg = isTileVisibleForRender(this.lastVision, mx, my) ? (def.tint ?? '#fff') : (def.darkTint ?? '#444');
         this.drawCell(vx, vy, glyph, fg);
       }
     }

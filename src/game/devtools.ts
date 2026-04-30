@@ -113,6 +113,7 @@ export function createDevToolsApi(getCtx: () => DevToolsContext): DevToolsApi {
     },
     killAllVisible: () => {
       const ctx = getCtx();
+      const playerVision = ctx.world.visions.get(ctx.playerId);
       let count = 0;
       for (const [id] of ctx.world.ais) {
         if (ctx.world.dead.has(id))
@@ -120,7 +121,7 @@ export function createDevToolsApi(getCtx: () => DevToolsContext): DevToolsApi {
         const pos = ctx.world.positions.get(id);
         if (!pos || !ctx.map.isInBounds(pos.x, pos.y))
           continue;
-        if (!ctx.map.tiles[pos.y][pos.x].visible)
+        if (!playerVision || playerVision.visible[pos.y * playerVision.width + pos.x] === 0)
           continue;
         killEntity(ctx.world, ctx.events, id, ctx.playerId);
         count++;
@@ -142,13 +143,17 @@ export function createDevToolsApi(getCtx: () => DevToolsContext): DevToolsApi {
     },
     revealMap: () => {
       const ctx = getCtx();
+      const playerVision = ctx.world.visions.get(ctx.playerId);
+      if (!playerVision) {
+        ctx.log('🛠️ No player vision to reveal');
+        return;
+      }
       let count = 0;
-      for (let y = 0; y < ctx.map.height; y++) {
-        for (let x = 0; x < ctx.map.width; x++) {
-          if (!ctx.map.tiles[y][x].explored) {
-            ctx.map.tiles[y][x].explored = true;
-            count++;
-          }
+      const explored = playerVision.explored;
+      for (let i = 0; i < explored.length; i++) {
+        if (explored[i] === 0) {
+          explored[i] = 1;
+          count++;
         }
       }
       ctx.log(`🛠️ Revealed ${count} tile${count === 1 ? '' : 's'}`);

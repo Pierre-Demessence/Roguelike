@@ -6,24 +6,22 @@ import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
 import { World } from '@/game/world';
 
-import { createTestMap, entity } from '../test/helpers';
+import { createTestMap, entity, revealAll, setTileExplored } from '../test/helpers';
 import { buildTileTooltipData } from './tile-tooltip';
 
-function makeVisibleMap(width = 10, height = 10) {
+function makeVisibleMap(world: World, width = 10, height = 10) {
   const map = createTestMap(width, height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      map.tiles[y][x].explored = true;
-      map.tiles[y][x].visible = true;
-    }
-  }
+  let [playerId] = world.players;
+  if (playerId === undefined)
+    playerId = entity(world).tagged('player').build();
+  revealAll(world, playerId, map, true);
   return map;
 }
 
 describe('buildTileTooltipData', () => {
   it('returns null for out-of-bounds coordinates', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
     expect(buildTileTooltipData(world, map, -1, 0)).toBeNull();
     expect(buildTileTooltipData(world, map, 0, -1)).toBeNull();
     expect(buildTileTooltipData(world, map, 10, 0)).toBeNull();
@@ -39,8 +37,8 @@ describe('buildTileTooltipData', () => {
   it('returns "out of sight" for explored but non-visible tiles', () => {
     const map = createTestMap();
     const world = new World();
-    map.tiles[3][3].explored = true;
-    map.tiles[3][3].visible = false;
+    const playerId = entity(world).tagged('player').build();
+    setTileExplored(world, playerId, map, 3, 3, true);
 
     const data = buildTileTooltipData(world, map, 3, 3);
     expect(data).not.toBeNull();
@@ -51,8 +49,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('returns tile label for empty visible floor', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const data = buildTileTooltipData(world, map, 5, 5);
     expect(data).toEqual({
@@ -64,30 +62,26 @@ describe('buildTileTooltipData', () => {
   });
 
   it('returns "Wall" label for wall tiles', () => {
-    const map = makeVisibleMap();
-    map.setTile(2, 2, 'basalt_wall' as TileId);
-    map.tiles[2][2].explored = true;
-    map.tiles[2][2].visible = true;
     const world = new World();
+    const map = makeVisibleMap(world);
+    map.setTile(2, 2, 'basalt_wall' as TileId);
 
     const data = buildTileTooltipData(world, map, 2, 2);
     expect(data!.tileLabel).toBe('Basalt wall');
   });
 
   it('returns "Stairs Down" label for stairs tiles', () => {
-    const map = makeVisibleMap();
-    map.setTile(4, 4, 'stairs_down' as TileId);
-    map.tiles[4][4].explored = true;
-    map.tiles[4][4].visible = true;
     const world = new World();
+    const map = makeVisibleMap(world);
+    map.setTile(4, 4, 'stairs_down' as TileId);
 
     const data = buildTileTooltipData(world, map, 4, 4);
     expect(data!.tileLabel).toBe('Stairs down');
   });
 
   it('lists a creature entity with level', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     entity(world)
       .at(3, 3)
@@ -106,8 +100,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('marks player entity with isPlayer flag', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     entity(world)
       .at(5, 5)
@@ -121,8 +115,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('marks dead entities with dead flag', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     entity(world)
       .at(2, 2)
@@ -136,8 +130,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes weapon equippables', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -166,8 +160,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes armor equippables', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -185,8 +179,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes shield equippables', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -204,8 +198,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes accessory equippables (no weapon/armor/shield stats)', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -220,8 +214,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes consumable items', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -236,8 +230,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('categorizes junk items', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     const id = entity(world)
       .at(1, 1)
@@ -251,8 +245,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('lists multiple entities on the same tile', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     entity(world)
       .at(4, 4)
@@ -287,8 +281,8 @@ describe('buildTileTooltipData', () => {
   });
 
   it('skips entities without a renderable component', () => {
-    const map = makeVisibleMap();
     const world = new World();
+    const map = makeVisibleMap(world);
 
     // Entity at position but no renderable
     const id = world.createEntity();
