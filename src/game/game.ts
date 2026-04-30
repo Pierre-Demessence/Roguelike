@@ -1,4 +1,5 @@
 import type { EntityId, Position } from '@/components';
+import type { Theme } from '@/map/generation/theme';
 import type { PathNode } from '@/mechanics/map-pathfinding';
 import type { SpawnTemplate } from '@/mechanics/power/spawn-planner';
 import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
@@ -16,11 +17,15 @@ import { Scheduler } from '@pierre/ecs/scheduler';
 import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
-import { MAP_HEIGHT, MAP_WIDTH, MAX_ITEMS_PER_ROOM } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { creature, materialItem } from '@/content/builders';
+import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
 import { content, getAllBaseTypes, getAllClasses, getAllClassIds, getAllMaterials, getAllRaces, getGameClass } from '@/content/registry';
 import { GameMap, generateDungeon } from '@/map/game-map';
+import { selectThemeForFloor } from '@/map/generation/floor-schedule';
+import { evaluateScalable } from '@/map/generation/scalable';
+import { DEFAULT_LOOT_ITEMS_PER_ROOM } from '@/map/generation/theme';
+import { getTheme } from '@/map/generation/theme-registry';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
 import { D as Dfloor, subBudgets } from '@/mechanics/power/difficulty';
@@ -100,6 +105,8 @@ export class Game {
   private renderer: BaseRenderer;
   private state: GameState = 'menu';
   private systems = new Scheduler<TurnContext>();
+  /** Theme active for the current floor; set in `generateLevel`. */
+  private theme: Theme = null!;
   private readonly tickRunner: TickRunner<TurnContext>;
   private readonly tickSource = new ManualTickSource();
   private tileRenderer: TileRenderer;
@@ -409,7 +416,9 @@ export class Game {
   }
 
   private generateLevel(): void {
-    const generated = generateDungeon(MAP_WIDTH, MAP_HEIGHT, this.dungeonLevel);
+    const { themeId } = selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, this.dungeonLevel);
+    this.theme = getTheme(themeId);
+    const generated = generateDungeon(this.theme, this.dungeonLevel);
     this.map = generated.map;
 
     const spawnPos: Position = { x: generated.spawn.x, y: generated.spawn.y };
@@ -664,6 +673,7 @@ export class Game {
     this.currentCharacterId = blob.characterId ?? null;
     saveMode.value = blob.mode ?? 'adventure';
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
+    this.theme = getTheme(selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, this.dungeonLevel).themeId);
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
     this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
@@ -719,6 +729,15 @@ export class Game {
     if (this.renderer === this.tileRenderer) {
       this.requestRender();
     }
+  }
+
+  /** Resolve the active theme's loot density for the current floor. */
+  private lootItemsPerRoomMax(): number {
+    const raw = evaluateScalable(
+      this.theme.loot.density?.itemsPerRoom ?? DEFAULT_LOOT_ITEMS_PER_ROOM,
+      this.dungeonLevel,
+    );
+    return Math.max(0, Math.floor(raw));
   }
 
   /** Build a fresh cycler bound to the current world's tag stores. Cheap — captures 3 refs. */
@@ -867,7 +886,7 @@ export class Game {
   }
 
   private populateRoom(room: { x1: number; y1: number; x2: number; y2: number }): void {
-    const itemCount = randomInt(0, MAX_ITEMS_PER_ROOM);
+    const itemCount = randomInt(0, this.lootItemsPerRoomMax());
 
     for (let i = 0; i < itemCount; i++) {
       const pos = this.randomInRoom(room);
@@ -917,7 +936,7 @@ export class Game {
     const D = this.dungeonLevel;
     const D0 = getCalibratedD0().D_0;
     const Dthis = Dfloor(D, D0);
-    const targetP = subBudgets(Dthis).loot / Math.max(1, MAX_ITEMS_PER_ROOM);
+    const targetP = subBudgets(Dthis).loot / Math.max(1, this.lootItemsPerRoomMax());
     const pick = generateItem({ floorD: D, targetP });
     if (!pick)
       return null;

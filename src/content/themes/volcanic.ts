@@ -5,7 +5,8 @@ export const volcanic: Theme = {
   id: 'volcanic',
   ambient: { fogTint: '#3a1410', lightLevel: 0.85 },
   displayName: 'Volcanic Caves',
-  loot: { entries: [] },
+  loot: { density: { itemsPerRoom: 2 }, entries: [] },
+  mapSize: { height: 60, width: 80 },
   monsters: { entries: [] },
   pipeline: [
     { params: { fillProbability: 0.48, iterations: 4 }, step: 'cellular_automata' },

@@ -4,7 +4,8 @@ import type { TileId } from '@/types/tile';
 export const stoneDungeon: Theme = {
   id: 'stone-dungeon',
   displayName: 'Stone Dungeon',
-  loot: { entries: [] },
+  loot: { density: { itemsPerRoom: 2 }, entries: [] },
+  mapSize: { height: 60, width: 80 },
   monsters: { entries: [] },
   validation: { requireConnected: true, stairsReachable: 'always' },
   pipeline: [

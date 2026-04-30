@@ -1,7 +1,7 @@
+import type { Theme } from './generation/theme';
 import type { SavedMapData } from '@/persistence/save-load';
 import type { Tile, TileId } from '@/types/tile';
 
-import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
 import {
   asArray,
   asBoolean,
@@ -12,8 +12,9 @@ import {
 } from '@/persistence/save-load';
 import { getTileDef } from '@/types';
 
-import { selectThemeForFloor } from './generation/floor-schedule';
 import { runTheme } from './generation/run-theme';
+import { evaluateScalable } from './generation/scalable';
+import { DEFAULT_THEME_HEIGHT, DEFAULT_THEME_WIDTH } from './generation/theme';
 
 import '@/map/generation/generators/index';
 import '@/content/themes/index';
@@ -203,19 +204,23 @@ export interface GeneratedDungeon {
 }
 
 /** Procedurally generate a dungeon via the theme pipeline; retries on failure. */
-export function generateDungeon(
-  width: number,
-  height: number,
-  dungeonLevel: number,
-): GeneratedDungeon {
+export function generateDungeon(theme: Theme, dungeonLevel: number): GeneratedDungeon {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
-  const { themeId } = selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, dungeonLevel);
+
+  const width = Math.max(
+    1,
+    Math.floor(evaluateScalable(theme.mapSize?.width ?? DEFAULT_THEME_WIDTH, dungeonLevel)),
+  );
+  const height = Math.max(
+    1,
+    Math.floor(evaluateScalable(theme.mapSize?.height ?? DEFAULT_THEME_HEIGHT, dungeonLevel)),
+  );
 
   const result = runTheme({
     depth: dungeonLevel,
     height,
     seed: baseSeed,
-    themeId,
+    themeId: theme.id,
     width,
   });
 
