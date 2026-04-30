@@ -108,3 +108,20 @@ defineTile({
   sprite: 'wall',
   tint: '#8a6860',
 });
+
+// Sentinel tile placed by the `trim_to_floor` generator step outside the
+// dilated cavern envelope. Must NOT belong to any autotile family so that
+// cavern wall tiles adjacent to void compute their mask with the bit
+// dropped and render their outer face cleanly. The 'void' sprite key is
+// intentionally absent from the sprite pack — the renderer falls back to
+// drawing a black background with the empty glyph.
+defineTile({
+  id: 'void' as TileId,
+  name: 'Void',
+  blocksSight: true,
+  darkTint: '#000',
+  glyph: ' ',
+  passable: false,
+  sprite: 'void',
+  tint: '#000',
+});

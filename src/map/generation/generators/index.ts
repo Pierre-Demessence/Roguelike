@@ -3,8 +3,9 @@ import { CellularAutomataGenerator } from './cellular-automata';
 import { LakeGenerator } from './lake';
 import { PlaceStairsGenerator } from './place-stairs';
 import { RoomsCorridorsGenerator } from './rooms-corridors';
+import { TrimToFloorGenerator } from './trim-to-floor';
 
-export { CellularAutomataGenerator, LakeGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator };
+export { CellularAutomataGenerator, LakeGenerator, PlaceStairsGenerator, RoomsCorridorsGenerator, TrimToFloorGenerator };
 
 registerGenerator('rooms_corridors', (params) => {
   return new RoomsCorridorsGenerator({
@@ -29,5 +30,11 @@ registerGenerator('lake', (params) => {
   return new LakeGenerator({
     sizeRatio: (params.sizeRatio as number) ?? 0.05,
     surface: (params.surface as string) ?? 'water',
+  });
+});
+
+registerGenerator('trim_to_floor', (params) => {
+  return new TrimToFloorGenerator({
+    ringThickness: params.ringThickness as number | undefined,
   });
 });

@@ -43,7 +43,12 @@ export function runPipeline(
       }
     }
 
-    const ctx = { grid, height, rng, width };
+    // Generators with writeMode 'crop' (e.g. trim_to_floor) resize the grid
+    // in place. Read dims from the grid each step so post-crop generators
+    // see the cropped bounds rather than the original config dims.
+    const ctxHeight = grid.length;
+    const ctxWidth = grid[0]?.length ?? 0;
+    const ctx = { grid, height: ctxHeight, rng, width: ctxWidth };
     const result = step.run(ctx);
     if (result && 'error' in result) {
       return { error: `Step "${step.id}" failed: ${result.error}` };

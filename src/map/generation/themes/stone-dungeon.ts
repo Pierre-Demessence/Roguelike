@@ -10,6 +10,7 @@ export const stoneDungeon: Theme = {
   pipeline: [
     { params: { maxRooms: 12, minRooms: 6, roomMaxSize: 10, roomMinSize: 4 }, step: 'rooms_corridors' },
     { params: {}, step: 'place_stairs' },
+    { params: { ringThickness: 1 }, step: 'trim_to_floor' },
   ],
   tileFor: {
     Decoration: { default: 'flagstone_floor' as TileId },
@@ -19,6 +20,7 @@ export const stoneDungeon: Theme = {
     StairsUp: { default: 'flagstone_floor' as TileId },
     Surface: { default: 'flagstone_floor' as TileId },
     Vault: { default: 'flagstone_floor' as TileId },
+    Void: 'void' as TileId,
     Wall: 'basalt_wall' as TileId,
   },
 };

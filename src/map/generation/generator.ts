@@ -1,6 +1,6 @@
 import type { Role, RoleGrid } from './roles';
 
-export type WriteMode = 'paint-fresh' | 'overlay' | 'carve' | 'stamp';
+export type WriteMode = 'paint-fresh' | 'overlay' | 'carve' | 'stamp' | 'crop';
 
 export interface GeneratorContract {
   produces?: Role[];

@@ -6,7 +6,8 @@ export type Role
     | 'Door'
     | 'StairsUp'
     | 'StairsDown'
-    | 'Vault';
+    | 'Vault'
+    | 'Void';
 
 export interface RoleCell {
   /** Decoration overlay rendered on top of the base tile. */

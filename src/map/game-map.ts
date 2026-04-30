@@ -223,15 +223,20 @@ export function generateDungeon(
     throw new Error(`Dungeon generation failed: ${result.error}`);
   }
 
-  const map = new GameMap(width, height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+  // Themes that crop their grid (e.g. via `trim_to_floor`) return tiles
+  // with smaller-than-requested dimensions; the GameMap follows the
+  // actual grid size, not the requested noise-grid size.
+  const actualHeight = result.tiles.length;
+  const actualWidth = result.tiles[0]?.length ?? 0;
+
+  const map = new GameMap(actualWidth, actualHeight);
+  for (let y = 0; y < actualHeight; y++) {
+    for (let x = 0; x < actualWidth; x++) {
       map.tiles[y][x] = createTile(result.tiles[y][x], false, {});
     }
   }
 
-  // Reconstruct rooms from the tile grid for L5 populators
-  map.rooms = extractRooms(result.tiles, width, height);
+  map.rooms = extractRooms(result.tiles, actualWidth, actualHeight);
 
   return { map, spawn: result.spawn, stairs: result.stairs };
 }

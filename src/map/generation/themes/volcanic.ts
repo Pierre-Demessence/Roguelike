@@ -12,6 +12,7 @@ export const volcanic: Theme = {
     { params: { sizeRatio: 0.08, surface: 'lava' }, step: 'lake' },
     { params: { sizeRatio: 0.04, surface: 'chasm' }, step: 'lake' },
     { params: {}, step: 'place_stairs' },
+    { params: { ringThickness: 1 }, step: 'trim_to_floor' },
   ],
   tileFor: {
     Decoration: { default: 'flagstone_floor' as TileId },
@@ -20,6 +21,7 @@ export const volcanic: Theme = {
     StairsDown: 'stairs_down' as TileId,
     StairsUp: { default: 'flagstone_floor' as TileId },
     Vault: { default: 'flagstone_floor' as TileId },
+    Void: 'void' as TileId,
     Wall: 'rough_basalt_wall' as TileId,
     Surface: {
       chasm: 'chasm' as TileId,
@@ -29,8 +31,10 @@ export const volcanic: Theme = {
   },
   validation: {
     blockedBy: ['lava' as TileId, 'chasm' as TileId],
-    maxWalkableRatio: 0.65,
-    minWalkableRatio: 0.25,
+    maxWalkableRatio: 0.95,
+    minBboxHeight: 20,
+    minBboxWidth: 30,
+    minWalkableRatio: 0.20,
     requireConnected: false,
     stairsReachable: 'unlessBlockedBy',
   },

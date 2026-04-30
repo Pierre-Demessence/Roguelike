@@ -7,6 +7,8 @@ const DEFAULTS: Required<ValidationProfile> = {
   blockedBy: [],
   maxDeadEnds: Infinity,
   maxWalkableRatio: 1,
+  minBboxHeight: 0,
+  minBboxWidth: 0,
   minLoopCount: 0,
   minWalkableRatio: 0,
   requireConnected: true,
@@ -25,6 +27,13 @@ export function validateGrid(input: ValidationInput): { error: string; code: str
   const { spawn, stairs, tiles } = input;
   const height = tiles.length;
   const width = tiles[0].length;
+
+  if (width < p.minBboxWidth || height < p.minBboxHeight) {
+    return {
+      code: 'bbox_too_small',
+      error: `Bbox ${width}x${height} below minimum ${p.minBboxWidth}x${p.minBboxHeight}`,
+    };
+  }
 
   const blockedSet = new Set(p.blockedBy);
 

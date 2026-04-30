@@ -21,6 +21,7 @@ const testTheme: Theme = {
     StairsUp: { default: 'flagstone_floor' as TileId },
     Surface: { default: 'flagstone_floor' as TileId },
     Vault: { default: 'flagstone_floor' as TileId },
+    Void: 'void' as TileId,
     Wall: 'basalt_wall' as TileId,
   },
 };

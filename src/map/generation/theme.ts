@@ -42,6 +42,10 @@ export interface ValidationProfile {
   blockedBy?: TileId[];
   maxDeadEnds?: number;
   maxWalkableRatio?: number;
+  /** Minimum height of the trimmed/playable grid in tiles. Used after `trim_to_floor`. */
+  minBboxHeight?: number;
+  /** Minimum width of the trimmed/playable grid in tiles. Used after `trim_to_floor`. */
+  minBboxWidth?: number;
   minLoopCount?: number;
   minWalkableRatio?: number;
   requireConnected?: boolean;

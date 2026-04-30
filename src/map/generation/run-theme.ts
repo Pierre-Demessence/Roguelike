@@ -32,6 +32,13 @@ export function runTheme(
   const theme = getTheme(config.themeId);
   const maxAttempts = config.maxRegenerationAttempts ?? 24;
 
+  let lastPipelineError: string | undefined;
+  let lastValidationError: { code: string; error: string } | undefined;
+  const failureCounts = new Map<string, number>();
+  const recordFailure = (code: string): void => {
+    failureCounts.set(code, (failureCounts.get(code) ?? 0) + 1);
+  };
+
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const attemptSeed = mixSeed(config.seed, attempt);
 
@@ -48,8 +55,11 @@ export function runTheme(
       width: config.width,
     });
 
-    if ('error' in pipelineResult)
+    if ('error' in pipelineResult) {
+      lastPipelineError = pipelineResult.error;
+      recordFailure(`pipeline:${pipelineResult.error}`);
       continue;
+    }
 
     // Validation
     if (theme.validation) {
@@ -59,8 +69,11 @@ export function runTheme(
         stairs: pipelineResult.stairs,
         tiles: pipelineResult.tiles,
       });
-      if (vErr)
+      if (vErr) {
+        lastValidationError = vErr;
+        recordFailure(vErr.code);
         continue;
+      }
     }
 
     return {
@@ -71,5 +84,19 @@ export function runTheme(
     };
   }
 
-  return { error: `Regeneration budget exhausted after ${maxAttempts} attempts.` };
+  const breakdown = [...failureCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([code, count]) => `${code}\u00D7${count}`)
+    .join(', ');
+  const lastDetail = lastValidationError
+    ? `last validation: [${lastValidationError.code}] ${lastValidationError.error}`
+    : lastPipelineError
+      ? `last pipeline: ${lastPipelineError}`
+      : 'no failure recorded';
+  console.warn(
+    `[run-theme] theme="${config.themeId}" exhausted ${maxAttempts} attempts. Failures: ${breakdown}. ${lastDetail}`,
+  );
+  return {
+    error: `Regeneration budget exhausted after ${maxAttempts} attempts (theme="${config.themeId}"). ${lastDetail}. Failure breakdown: ${breakdown}.`,
+  };
 }

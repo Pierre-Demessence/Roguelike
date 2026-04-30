@@ -69,7 +69,11 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   - `generators/rooms-corridors.ts` — Room-corridor algorithm
   - `generators/place-stairs.ts` — Stairs placement
   - `generators/connectors.ts` — V0 connectivity (still present; L4 has its own validator)
+  - `generators/cellular-automata.ts` — Cellular-automata cavern carving (volcanic biome)
+  - `generators/lake.ts` — Lake/surface stamping (lava, chasm, water)
+  - `generators/trim-to-floor.ts` — Post-step: dilate floor by K (default 1), replace cells outside dilation with `Void` role, crop grid to bbox of `(floor ∪ ring)`. Required for cavern themes so `void`-tile neighbors break wall autotile bleed at the cavern outer edge. Themes opt in via pipeline.
   - `themes/stone-dungeon.ts` — Default theme with full V1 shape
+  - `themes/volcanic.ts` — CA-based cavern theme; uses `trim_to_floor`
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
   - `src/rendering/autotile-resolver.ts` — Wang4 mask computation + variant selection
   - `src/rendering/sprite-loader.ts` — Autotile config parsing, family/reference validation, variant pre-loading

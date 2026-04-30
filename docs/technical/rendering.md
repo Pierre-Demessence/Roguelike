@@ -138,6 +138,16 @@ for schema details, mask reference tables, and the 9-tile tileset mapping.
 
 The ASCII renderer does not invoke the autotile path.
 
+**Void tile and the autotile boundary:** the `void` tile (placed by the
+`trim_to_floor` generator step outside a cavern's dilated envelope) has
+no sprite-pack entry and belongs to no autotile family. As a result,
+wall cells adjacent to void compute their connection mask with the
+corresponding bit dropped — the cavern's outer wall renders its outer
+edge cleanly instead of bleeding into hidden wall mass on the
+unexplored side. The renderer's fallback path for missing sprite keys
+draws a black background with the empty glyph, so void tiles render as
+solid black.
+
 ### Toggle Mechanism
 
 The engine holds both renderer instances and swaps the active reference on
