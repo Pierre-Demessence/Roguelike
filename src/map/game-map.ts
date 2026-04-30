@@ -1,6 +1,7 @@
 import type { SavedMapData } from '@/persistence/save-load';
 import type { Tile, TileId } from '@/types/tile';
 
+import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
 import {
   asArray,
   asBoolean,
@@ -11,6 +12,7 @@ import {
 } from '@/persistence/save-load';
 import { getTileDef } from '@/types';
 
+import { selectThemeForFloor } from './generation/floor-schedule';
 import { runTheme } from './generation/run-theme';
 
 import '@/map/generation/generators/index';
@@ -207,12 +209,13 @@ export function generateDungeon(
   dungeonLevel: number,
 ): GeneratedDungeon {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
+  const { themeId } = selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, dungeonLevel);
 
   const result = runTheme({
     depth: dungeonLevel,
     height,
     seed: baseSeed,
-    themeId: 'stone-dungeon',
+    themeId,
     width,
   });
 

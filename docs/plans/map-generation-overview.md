@@ -255,8 +255,10 @@ them here so they don't get rediscovered as gaps:
 
 - **Boss / vault DSL** — Vault role exists in L3, but a vault
   authoring DSL and stamping populator are a separate plan.
-- **Theme variants per depth** — One theme per floor in V1; per-
-  region or per-depth theme blends are a follow-up.
+- **Theme blends** — One theme per floor (selected via
+  `defineFloorSchedule`); per-region blending or mid-floor theme
+  transitions are a follow-up. The basic floor → theme schedule
+  shipped via `docs/plans/done/floor-schedule.md`.
 - **Wandering / respawn populators** — L5 V1 is a one-shot pass.
 - **Theme-conditional loot weights** — L5 reuses the global
   material generator unchanged.

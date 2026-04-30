@@ -637,6 +637,14 @@ requirement. Two pieces solve it:
 
 #### 1. Floor schedule (top-level data)
 
+> **Implemented** in `src/map/generation/floor-schedule.ts`. The
+> shipped API uses `themeId` (matching the registry) instead of the
+> `theme` key shown below, and `selectThemeForFloor(schedule, floor)`
+> returns `{ themeId, localDepth }`. Branches/side schedules are not
+> implemented; only the default linear schedule wired into
+> `generateDungeon` exists today. See
+> [docs/plans/done/floor-schedule.md](../../plans/done/floor-schedule.md).
+
 A single ordered list mapping absolute floor → theme. The runtime
 computes a **local depth** (0..1) for each entry: where in this
 branch's range are we?

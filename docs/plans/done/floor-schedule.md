@@ -125,19 +125,22 @@ Defer the context plumbing to a follow-up if no theme needs it yet.
 
 ### Slice B
 
-- [ ] Create `src/map/generation/floor-schedule.ts` with types,
+- [x] Create `src/map/generation/floor-schedule.ts` with types,
       `defineFloorSchedule`, `selectThemeForFloor`.
-- [ ] Tests: contiguous-range validation, clamp past end, localDepth
+- [x] Tests: contiguous-range validation, clamp past end, localDepth
       math, single-floor ranges.
-- [ ] Define `DEFAULT_SCHEDULE` (initially `[1,4]→stone-dungeon`,
+- [x] Define `DEFAULT_SCHEDULE` (initially `[1,4]→stone-dungeon`,
       `[5,99]→volcanic`).
-- [ ] Wire `selectThemeForFloor(DEFAULT_SCHEDULE, dungeonLevel)` in
+- [x] Wire `selectThemeForFloor(DEFAULT_SCHEDULE, dungeonLevel)` in
       `generateDungeon`. Remove the hardcoded `themeId: 'volcanic'`.
-- [ ] Decide & document Option 1 vs Option 2 for `runTheme.depth`.
-- [ ] Update [docs/gamedesign/research/map-generation-architecture.md](../gamedesign/research/map-generation-architecture.md)
+- [x] Decide & document Option 1 vs Option 2 for `runTheme.depth`.
+      Decision: **Option 1** (absolute floor) for V1. Themes that need
+      `localDepth` can pick it up from `selectThemeForFloor` directly
+      once a use case appears; deferred until then.
+- [x] Update [docs/gamedesign/research/map-generation-architecture.md](../gamedesign/research/map-generation-architecture.md)
       to point at the implemented module instead of describing it as
       future work, OR move that section to "implemented" with a link.
-- [ ] Remove the "Theme variants per depth" deferred row in
+- [x] Remove the "Theme variants per depth" deferred row in
       [docs/plans/map-generation-overview.md](map-generation-overview.md#L258)
       once shipped.
 
@@ -166,8 +169,11 @@ Slice A:
 
 Slice B:
 
-- `src/map/generation/floor-schedule.ts` (new)
+- `src/map/generation/floor-schedule.ts` (new — engine: types,
+  `defineFloorSchedule`, `selectThemeForFloor`)
 - `src/map/generation/floor-schedule.test.ts` (new)
+- `src/content/floor-schedule.ts` (new — `DEFAULT_FLOOR_SCHEDULE`
+  data; lives with other game-content registries)
 - `src/map/game-map.ts` (use schedule)
 - `docs/gamedesign/research/map-generation-architecture.md`
 - `docs/plans/map-generation-overview.md`
