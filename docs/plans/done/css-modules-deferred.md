@@ -47,19 +47,30 @@ plus hover/active variants.
 
 **Refactoring plan:**
 
-- [ ] Create a shared `item-slot.module.css` imported by `InventoryPanel`,
-      `equipment-grid`, `tooltip.module.css`, `ItemInspectPanel.module.css`,
-      and `InspectPanel.module.css`
-- [ ] Convert dynamic DnD class toggles (currently string-based) to use the
+- [x] Create a shared `item-slot.module.css` imported by `InventoryPanel`
+      and `equipment-grid` (kept `.item-slot__icon` / `.item-slot__glyph`
+      as `:global()` declarations — they are a cross-component visual
+      primitive written by `<ItemIcon>` and overridden via `:global()` in
+      `tooltip.module.css`, `ItemInspectPanel.module.css`, and
+      `InspectPanel.module.css`; converting them to scoped names would
+      require all three modules to import the shared module and use
+      `composes`, with no real isolation benefit)
+- [x] Convert dynamic DnD class toggles (currently string-based) to use the
       shared module's exported class names
-- [ ] Update compound selectors (`.item-slot.drag-over`) to use
-      `composes` or explicit dual-class patterns from the shared module
-- [ ] Update `tooltip.module.css`, `ItemInspectPanel.module.css`, and
+- [x] Update compound selectors (`.item-slot.drag-over`) to use
+      explicit dual-class patterns from the shared module
+- [x] ~~Update `tooltip.module.css`, `ItemInspectPanel.module.css`, and
       `InspectPanel.module.css` to import from `item-slot.module.css`
-      instead of using `:global()`
-- [ ] Extract `equip-grid` styles into `equipment-grid.module.css`
-- [ ] Extract `inv-container` / `inventory-panel` into `InventoryPanel.module.css`
-- [ ] Remove dead rules from `style.css`
+      instead of using `:global()`~~ — kept `:global()` as documented above
+- [x] Extract `equip-grid` styles into `equipment-grid.module.css`
+- [x] Extract `inv-container` / `inventory-panel` into `InventoryPanel.module.css`
+- [x] Remove dead rules from `style.css`
+
+**Note:** Original code applied `drag-over` to the outer `<section
+class="inventory-panel">` while the matching CSS rule targeted
+`.inv-container.drag-over` on the inner div, so visual feedback never
+fired. Migration moves the conditional class onto the inner container
+(`styles.containerDragOver`) to align JSX with the rule's intent.
 
 **Risk:** High — DnD feedback is visual+interactive; needs both manual and
 automated testing across all drag scenarios.
@@ -67,4 +78,4 @@ automated testing across all drag scenarios.
 ## Checklist
 
 - [x] FloatingPanel migration
-- [ ] Inventory/Equipment migration
+- [x] Inventory/Equipment migration

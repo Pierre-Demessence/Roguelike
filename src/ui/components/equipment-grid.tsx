@@ -10,6 +10,9 @@ import { buildEquipmentMenuEntries } from '@/ui/inventory-menu-entries';
 import { contextMenu, hoveredItemTooltip, playerStatus, rendererType } from '@/ui/store';
 import { useEngine } from '@/ui/UIContext';
 
+import gridStyles from './equipment-grid.module.css';
+import itemSlotStyles from './item-slot.module.css';
+
 export const activeDragSlot = signal<EquipmentSlot[] | null>(null);
 
 export interface DragData {
@@ -172,11 +175,12 @@ function EquipCell({
   }, [ghost, readOnly, slot, info, submitAction]);
 
   const cls = [
-    'item-slot item-slot--equip',
-    visible ? '' : 'item-slot--empty',
-    ghost === true ? 'item-slot--ghost' : '',
-    dragOver ? 'drag-over' : '',
-    compatible ? 'drag-compatible' : '',
+    itemSlotStyles.slot,
+    itemSlotStyles.slotEquip,
+    visible ? '' : itemSlotStyles.slotEmpty,
+    ghost === true ? itemSlotStyles.slotGhost : '',
+    dragOver ? itemSlotStyles.dragOver : '',
+    compatible ? itemSlotStyles.dragCompatible : '',
   ].filter(Boolean).join(' ');
 
   return (
@@ -197,7 +201,7 @@ function EquipCell({
     >
       {visible && info.glyph && info.fgColor
         ? <ItemIcon glyph={info.glyph} fgColor={info.fgColor} spriteKey={info.spriteKey} materialId={info.materialId} spriteTags={info.spriteTags} />
-        : <span class="item-slot__label">{label}</span>}
+        : <span class={itemSlotStyles.label}>{label}</span>}
     </div>
   );
 }
@@ -208,7 +212,7 @@ export function EquipmentGrid({ equipment, readOnly }: { equipment?: PlayerStatu
     return null;
 
   return (
-    <div class="equip-grid">
+    <div class={gridStyles.grid}>
       <EquipCell slot={ES.Head} label="He" {...getEquipmentSlotDisplay(eq, ES.Head)} gridArea="head" readOnly={readOnly} />
       <EquipCell slot={ES.Cloak} label="Cl" {...getEquipmentSlotDisplay(eq, ES.Cloak)} gridArea="cloak" readOnly={readOnly} />
       <EquipCell slot={ES.Ring1} label="R1" {...getEquipmentSlotDisplay(eq, ES.Ring1)} gridArea="r1" readOnly={readOnly} />

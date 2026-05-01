@@ -1,0 +1,46 @@
+.panel {
+  padding: 0.5rem 0.6rem;
+  border-top: 1px solid #333;
+  min-height: 100%;
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: 44px;
+  border: 1px dashed transparent;
+  border-radius: 3px;
+  padding: 2px;
+}
+
+.containerDragOver {
+  border-color: #6af;
+  background: #1a2a3a;
+}
+
+.containerEmpty {
+  font-size: 0.9rem;
+  color: #333;
+  padding: 0.5rem;
+}
+
+.weightBar {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #aaa;
+}
+
+.weightBarTextBurdened {
+  color: #cc4;
+}
+
+.weightBarTextStrained {
+  color: #e80;
+}
+
+.weightBarTextOverloaded {
+  color: #e33;
+}
