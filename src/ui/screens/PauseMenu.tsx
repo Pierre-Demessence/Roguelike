@@ -1,6 +1,7 @@
 import { saveMode } from '@/persistence/save-mode';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '../components/Overlay';
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 
@@ -13,9 +14,9 @@ export function PauseMenu() {
   }
 
   return (
-    <div class="overlay overlay--translucent">
-      <div class="overlay__content">
-        <h2 class="overlay__heading">Paused</h2>
+    <Overlay variant="translucent">
+      <OverlayContent>
+        <OverlayHeading>Paused</OverlayHeading>
         <MenuButton onClick={onResume}>
           Resume
         </MenuButton>
@@ -38,7 +39,7 @@ export function PauseMenu() {
         <MenuButton variant="danger" onClick={onQuit}>
           Save and Quit
         </MenuButton>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }

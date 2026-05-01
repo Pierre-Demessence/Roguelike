@@ -34,57 +34,7 @@ body {
   z-index: 1;
 }
 
-/* ── Overlay base ── */
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: auto;
-}
-
-.overlay[hidden] {
-  display: none;
-}
-
-.overlay--opaque {
-  background: #000;
-}
-
-.overlay--translucent {
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(2px);
-}
-
-.overlay__content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 2rem;
-}
-
-.overlay__content--wide {
-  width: min(56rem, calc(100vw - 2rem));
-}
-
-.overlay__heading {
-  font-family: monospace;
-  font-size: 1.5rem;
-  color: #aaa;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  margin-bottom: 0.5rem;
-}
-
-.overlay__heading--death {
-  color: #c33;
-  font-size: 2rem;
-  text-shadow: 0 0 20px rgba(204, 51, 51, 0.5);
-}
+/* Overlay chrome lives in src/ui/components/Overlay.module.css */
 
 /* ── Title art ── */
 

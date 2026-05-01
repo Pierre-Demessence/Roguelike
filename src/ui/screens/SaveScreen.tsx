@@ -3,6 +3,7 @@ import type { SaveSlotSummary } from '@/persistence/save-slots';
 import { useState } from 'preact/hooks';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '../components/Overlay';
 import { playerStatus, popScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './SaveScreen.module.css';
@@ -35,13 +36,13 @@ export function SaveScreen() {
   }
 
   return (
-    <div class="overlay overlay--translucent">
-      <div class="overlay__content overlay__content--wide">
-        <h2 class="overlay__heading">
+    <Overlay variant="translucent">
+      <OverlayContent wide>
+        <OverlayHeading>
           Save Game —
           {' '}
           {characterName}
-        </h2>
+        </OverlayHeading>
         <p class="screen-note">Auto-save is managed automatically. Use the manual slot to save on demand.</p>
         {error && <p class="screen-error">{error}</p>}
         <div class={styles.list}>
@@ -68,8 +69,8 @@ export function SaveScreen() {
         <MenuButton variant="dim" onClick={() => popScreen()}>
           Back
         </MenuButton>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }
 

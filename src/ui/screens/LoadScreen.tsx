@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '../components/Overlay';
 import { loadScreenCharacterOnly, playerStatus, popScreen, rendererType, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './LoadScreen.module.css';
@@ -52,14 +53,14 @@ export function LoadScreen() {
   }
 
   return (
-    <div class="overlay overlay--translucent">
-      <div class="overlay__content">
-        <h2 class="overlay__heading">
+    <Overlay variant="translucent">
+      <OverlayContent>
+        <OverlayHeading>
           Load Game
           {characterOnly && playerStatus.value?.characterName
             ? ` — ${playerStatus.value.characterName}`
             : ''}
-        </h2>
+        </OverlayHeading>
         {error && <p class="screen-error">{error}</p>}
         {saves.length === 0 && <p class={styles.empty}>No saves found.</p>}
         <div class={styles.list}>
@@ -130,8 +131,8 @@ export function LoadScreen() {
             </MenuButton>
           )}
         </div>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }
 

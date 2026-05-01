@@ -1,6 +1,7 @@
 import { saveMode } from '@/persistence/save-mode';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '../components/Overlay';
 import { deathData, loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './DeathScreen.module.css';
@@ -15,9 +16,9 @@ export function DeathScreen() {
   }
 
   return (
-    <div class="overlay overlay--opaque">
-      <div class="overlay__content">
-        <h2 class="overlay__heading overlay__heading--death">You Died</h2>
+    <Overlay variant="opaque">
+      <OverlayContent>
+        <OverlayHeading tone="death">You Died</OverlayHeading>
         <div class={styles.stats}>
           <div class={styles.stat}>
             <span class={styles.label}>Depth Reached</span>
@@ -36,7 +37,7 @@ export function DeathScreen() {
         <MenuButton onClick={onQuit}>
           Return to Menu
         </MenuButton>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }

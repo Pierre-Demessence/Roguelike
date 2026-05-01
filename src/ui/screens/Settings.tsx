@@ -1,6 +1,7 @@
 import { savePreferences } from '@/persistence/settings';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '../components/Overlay';
 import { resetLayout } from '../panel-manager';
 import { diceDisplayMode, gameState, popScreen, rendererType } from '../store';
 import { useEngine } from '../UIContext';
@@ -18,9 +19,9 @@ export function Settings() {
   }
 
   return (
-    <div class="overlay overlay--translucent">
-      <div class="overlay__content">
-        <h2 class="overlay__heading">Settings</h2>
+    <Overlay variant="translucent">
+      <OverlayContent>
+        <OverlayHeading>Settings</OverlayHeading>
 
         <div class={styles.row}>
           <span class={styles.label}>Dice Display</span>
@@ -67,7 +68,7 @@ export function Settings() {
         <MenuButton variant="dim" onClick={() => popScreen()}>
           Back
         </MenuButton>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }

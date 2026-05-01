@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 
 import { MenuButton } from '../components/MenuButton';
+import { Overlay, OverlayContent } from '../components/Overlay';
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './MainMenu.module.css';
@@ -33,8 +34,8 @@ export function MainMenu() {
   }
 
   return (
-    <div class="overlay overlay--opaque">
-      <div class="overlay__content">
+    <Overlay variant="opaque">
+      <OverlayContent>
         <pre class="menu-title" aria-label="Roguelike">
           {TITLE_ART}
         </pre>
@@ -90,8 +91,8 @@ export function MainMenu() {
         <MenuButton variant="dim" onClick={onStartTestRoom}>
           Test Room
         </MenuButton>
-      </div>
-    </div>
+      </OverlayContent>
+    </Overlay>
   );
 }
 

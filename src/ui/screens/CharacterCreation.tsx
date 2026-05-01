@@ -17,6 +17,7 @@ import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { ItemTooltipOverlay } from '@/ui/components/ItemTooltip';
 import { MenuButton } from '@/ui/components/MenuButton';
+import { Overlay, OverlayContent, OverlayHeading } from '@/ui/components/Overlay';
 
 import { popScreen, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
@@ -220,9 +221,9 @@ export function CharacterCreation() {
   }
 
   return (
-    <div class="overlay overlay--opaque">
-      <div class={`overlay__content ${styles.screen}`}>
-        <h2 class="overlay__heading">Create Character</h2>
+    <Overlay variant="opaque">
+      <OverlayContent class={styles.screen}>
+        <OverlayHeading>Create Character</OverlayHeading>
 
         {/* Name row */}
         <div class={styles.nameRow}>
@@ -372,8 +373,8 @@ export function CharacterCreation() {
             Start Game →
           </MenuButton>
         </div>
-      </div>
+      </OverlayContent>
       <ItemTooltipOverlay />
-    </div>
+    </Overlay>
   );
 }
