@@ -1,0 +1,176 @@
+.panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  border: 1px solid #333;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: monospace;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  will-change: transform;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 6px;
+  background: rgba(30, 30, 30, 0.95);
+  border-bottom: 1px solid #333;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.titlebar:active {
+  cursor: grabbing;
+}
+
+.title {
+  font-size: 0.9rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.opacity {
+  width: 40px;
+  height: 10px;
+  accent-color: #4a9;
+  cursor: pointer;
+}
+
+.btnCollapse,
+.btnClose {
+  font-family: monospace;
+  font-size: 0.9rem;
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  color: #555;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  padding: 0;
+  line-height: 1;
+}
+
+.btnCollapse:hover,
+.btnClose:hover {
+  color: #ccc;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.btnClose:hover {
+  color: #c66;
+  background: rgba(204, 68, 68, 0.15);
+}
+
+.content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.5rem;
+  min-height: 0;
+  scrollbar-color: #333 transparent;
+  scrollbar-width: thin;
+}
+
+.content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 2px;
+}
+
+.resize {
+  position: absolute;
+  z-index: 2;
+}
+
+.resizeRight {
+  top: 10px;
+  right: 0;
+  width: 5px;
+  bottom: 10px;
+  cursor: ew-resize;
+}
+
+.resizeBottom {
+  left: 10px;
+  bottom: 0;
+  height: 5px;
+  right: 10px;
+  cursor: ns-resize;
+}
+
+.resizeLeft {
+  top: 10px;
+  left: 0;
+  width: 5px;
+  bottom: 10px;
+  cursor: ew-resize;
+}
+
+.resizeTop {
+  left: 10px;
+  top: 0;
+  height: 5px;
+  right: 10px;
+  cursor: ns-resize;
+}
+
+.resizeTopLeft {
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+}
+
+.resizeTopRight {
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nesw-resize;
+}
+
+.resizeBottomLeft {
+  left: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nesw-resize;
+}
+
+.resizeCorner {
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+}

@@ -6,6 +6,8 @@ import { useCallback, useRef } from 'preact/hooks';
 import { bringToFront, panels, updatePanel } from '@/ui/panel-manager';
 import { computeSnap, HUD_STRIP_HEIGHT } from '@/ui/snap';
 
+import styles from './FloatingPanel.module.css';
+
 interface FloatingPanelProps {
   id: string;
   children: preact.ComponentChildren;
@@ -33,6 +35,7 @@ export function FloatingPanel({
 }: FloatingPanelProps) {
   const state: PanelState | undefined = panels.value[id];
 
+  const panelRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; snappedX: boolean; snappedY: boolean } | null>(null);
   const resizeRef = useRef<{ edge: Edge; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
 
@@ -55,7 +58,9 @@ export function FloatingPanel({
   const onTitlePointerDown = useCallback((e: PointerEvent) => {
     if (!state)
       return;
-    if ((e.target as HTMLElement).closest('.fp-btn'))
+    // Title bar contains buttons (collapse/close) and an opacity slider; clicks on
+    // those interactive controls must not start a drag.
+    if ((e.target as HTMLElement).closest('button, input'))
       return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -67,7 +72,7 @@ export function FloatingPanel({
     const d = dragRef.current;
     if (!d)
       return;
-    const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
+    const el = panelRef.current;
     if (!el || !state)
       return;
     const rawX = d.origX + (e.clientX - d.startX);
@@ -116,7 +121,7 @@ export function FloatingPanel({
       return;
     dragRef.current = null;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
+    const el = panelRef.current;
     const nx = el?.dataset.dragX ? Number(el.dataset.dragX) : d.origX;
     const ny = el?.dataset.dragY ? Number(el.dataset.dragY) : d.origY;
     const cx = Math.max(0, Math.min(nx, window.innerWidth - 60));
@@ -168,7 +173,7 @@ export function FloatingPanel({
       nx = r.origX + (r.origW - nw);
     if (growsUp)
       ny = r.origY + (r.origH - nh);
-    const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
+    const el = panelRef.current;
     if (el) {
       el.style.width = `${nw}px`;
       el.style.height = `${nh}px`;
@@ -182,7 +187,7 @@ export function FloatingPanel({
       return;
     resizeRef.current = null;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    const el = (e.currentTarget as HTMLElement).closest('.floating-panel') as HTMLElement | null;
+    const el = panelRef.current;
     let nw = el ? el.offsetWidth : r.origW;
     let nh = el ? el.offsetHeight : r.origH;
     nw = Math.max(minW, maxW ? Math.min(nw, maxW) : nw);
@@ -227,7 +232,8 @@ export function FloatingPanel({
 
   return (
     <div
-      class="floating-panel"
+      ref={panelRef}
+      class={styles.panel}
       style={{
         background: bgColor,
         height: state.collapsed ? '26px' : `${state.h}px`,
@@ -241,15 +247,15 @@ export function FloatingPanel({
     >
       {/* Title bar — drag handle */}
       <div
-        class="fp-titlebar"
+        class={styles.titlebar}
         onPointerDown={onTitlePointerDown}
         onPointerMove={onTitlePointerMove}
         onPointerUp={onTitlePointerUp}
       >
-        <span class="fp-title">{title}</span>
-        <div class="fp-controls">
+        <span class={styles.title}>{title}</span>
+        <div class={styles.controls}>
           <input
-            class="fp-opacity fp-btn"
+            class={styles.opacity}
             type="range"
             min="0.2"
             max="1"
@@ -258,18 +264,18 @@ export function FloatingPanel({
             onInput={onOpacityInput}
             title="Background opacity"
           />
-          <button class="fp-btn fp-btn--collapse" onClick={onCollapse} title={state.collapsed ? 'Expand' : 'Collapse'}>
+          <button class={styles.btnCollapse} onClick={onCollapse} title={state.collapsed ? 'Expand' : 'Collapse'}>
             {state.collapsed ? '▼' : '▲'}
           </button>
           {closable && (
-            <button class="fp-btn fp-btn--close" onClick={onClose} title="Close">×</button>
+            <button class={styles.btnClose} onClick={onClose} title="Close">×</button>
           )}
         </div>
       </div>
 
       {/* Content */}
       {!state.collapsed && (
-        <div class="fp-content">
+        <div class={styles.content}>
           {children}
         </div>
       )}
@@ -278,49 +284,49 @@ export function FloatingPanel({
       {!state.collapsed && (
         <>
           <div
-            class="fp-resize fp-resize--top"
+            class={`${styles.resize} ${styles.resizeTop}`}
             onPointerDown={e => onResizePointerDown('top', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--left"
+            class={`${styles.resize} ${styles.resizeLeft}`}
             onPointerDown={e => onResizePointerDown('left', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--right"
+            class={`${styles.resize} ${styles.resizeRight}`}
             onPointerDown={e => onResizePointerDown('right', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--bottom"
+            class={`${styles.resize} ${styles.resizeBottom}`}
             onPointerDown={e => onResizePointerDown('bottom', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--top-left"
+            class={`${styles.resize} ${styles.resizeTopLeft}`}
             onPointerDown={e => onResizePointerDown('top-left', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--top-right"
+            class={`${styles.resize} ${styles.resizeTopRight}`}
             onPointerDown={e => onResizePointerDown('top-right', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--bottom-left"
+            class={`${styles.resize} ${styles.resizeBottomLeft}`}
             onPointerDown={e => onResizePointerDown('bottom-left', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
           />
           <div
-            class="fp-resize fp-resize--corner"
+            class={`${styles.resize} ${styles.resizeCorner}`}
             onPointerDown={e => onResizePointerDown('corner', e)}
             onPointerMove={onResizePointerMove}
             onPointerUp={onResizePointerUp}
