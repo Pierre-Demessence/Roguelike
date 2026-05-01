@@ -61,7 +61,7 @@ export function LoadScreen() {
             ? ` — ${playerStatus.value.characterName}`
             : ''}
         </OverlayHeading>
-        {error && <p class="screen-error">{error}</p>}
+        {error && <p class={styles.error}>{error}</p>}
         {saves.length === 0 && <p class={styles.empty}>No saves found.</p>}
         <div class={styles.list}>
           {saves.map((save) => {

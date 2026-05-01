@@ -36,7 +36,7 @@ export function MainMenu() {
   return (
     <Overlay variant="opaque">
       <OverlayContent>
-        <pre class="menu-title" aria-label="Roguelike">
+        <pre class={styles.title} aria-label="Roguelike">
           {TITLE_ART}
         </pre>
         <MenuButton disabled={!preview} onClick={handleContinue}>
@@ -69,7 +69,7 @@ export function MainMenu() {
             </div>
           </div>
         )}
-        {error && <p class="screen-error">{error}</p>}
+        {error && <p class={styles.error}>{error}</p>}
         <MenuButton onClick={() => pushScreen('character-creation')}>
           New Game
         </MenuButton>

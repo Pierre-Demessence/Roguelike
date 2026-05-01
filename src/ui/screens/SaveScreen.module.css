@@ -67,3 +67,14 @@
   min-width: 0;
   width: 100%;
 }
+.note {
+  font-size: 0.9rem;
+  color: #7a7a7a;
+  text-align: center;
+}
+
+.error {
+  font-size: 0.9rem;
+  color: #d77;
+  text-align: center;
+}

@@ -135,3 +135,8 @@
   font-size: 0.9rem;
   color: #666;
 }
+.error {
+  font-size: 0.9rem;
+  color: #d77;
+  text-align: center;
+}

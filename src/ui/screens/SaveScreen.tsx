@@ -43,8 +43,8 @@ export function SaveScreen() {
           {' '}
           {characterName}
         </OverlayHeading>
-        <p class="screen-note">Auto-save is managed automatically. Use the manual slot to save on demand.</p>
-        {error && <p class="screen-error">{error}</p>}
+        <p class={styles.note}>Auto-save is managed automatically. Use the manual slot to save on demand.</p>
+        {error && <p class={styles.error}>{error}</p>}
         <div class={styles.list}>
           {slots.map(slot => (
             <article class={`${styles.card} ${slot.canManualSave ? '' : styles.cardDisabled}`} key={slot.index}>
