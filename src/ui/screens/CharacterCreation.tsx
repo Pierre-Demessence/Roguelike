@@ -16,6 +16,7 @@ import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 import { getValidClassIds, isClassAllowed, requiresClass } from '@/types/race';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { ItemTooltipOverlay } from '@/ui/components/ItemTooltip';
+import { MenuButton } from '@/ui/components/MenuButton';
 
 import { popScreen, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
@@ -364,12 +365,12 @@ export function CharacterCreation() {
 
         {/* Actions */}
         <div class={styles.actions}>
-          <button class="menu-btn menu-btn--dim" onClick={() => popScreen()} type="button">
+          <MenuButton variant="dim" onClick={() => popScreen()}>
             ← Back
-          </button>
-          <button class="menu-btn" disabled={!canStart} onClick={handleStart} type="button">
+          </MenuButton>
+          <MenuButton disabled={!canStart} onClick={handleStart}>
             Start Game →
-          </button>
+          </MenuButton>
         </div>
       </div>
       <ItemTooltipOverlay />

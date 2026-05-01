@@ -1,5 +1,6 @@
 import { saveMode } from '@/persistence/save-mode';
 
+import { MenuButton } from '../components/MenuButton';
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 
@@ -15,28 +16,28 @@ export function PauseMenu() {
     <div class="overlay overlay--translucent">
       <div class="overlay__content">
         <h2 class="overlay__heading">Paused</h2>
-        <button class="menu-btn" onClick={onResume}>
+        <MenuButton onClick={onResume}>
           Resume
-        </button>
+        </MenuButton>
         {saveMode.value === 'adventure' && (
-          <button class="menu-btn menu-btn--dim" onClick={() => pushScreen('save-screen')}>
+          <MenuButton variant="dim" onClick={() => pushScreen('save-screen')}>
             Save Game
-          </button>
+          </MenuButton>
         )}
         {saveMode.value === 'adventure' && (
-          <button class="menu-btn menu-btn--dim" onClick={openLoad}>
+          <MenuButton variant="dim" onClick={openLoad}>
             Load Game
-          </button>
+          </MenuButton>
         )}
-        <button
-          class="menu-btn menu-btn--dim"
+        <MenuButton
+          variant="dim"
           onClick={() => pushScreen('settings-screen')}
         >
           Settings
-        </button>
-        <button class="menu-btn menu-btn--danger" onClick={onQuit}>
+        </MenuButton>
+        <MenuButton variant="danger" onClick={onQuit}>
           Save and Quit
-        </button>
+        </MenuButton>
       </div>
     </div>
   );

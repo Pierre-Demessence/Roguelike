@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 
+import { MenuButton } from '../components/MenuButton';
 import { loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './MainMenu.module.css';
@@ -37,13 +38,9 @@ export function MainMenu() {
         <pre class="menu-title" aria-label="Roguelike">
           {TITLE_ART}
         </pre>
-        <button
-          class={`menu-btn ${preview ? '' : 'menu-btn--disabled'}`}
-          disabled={!preview}
-          onClick={handleContinue}
-        >
+        <MenuButton disabled={!preview} onClick={handleContinue}>
           Continue
-        </button>
+        </MenuButton>
         {preview && (
           <div class={styles.preview}>
             <div class={styles.previewTop}>
@@ -72,27 +69,27 @@ export function MainMenu() {
           </div>
         )}
         {error && <p class="screen-error">{error}</p>}
-        <button class="menu-btn" onClick={() => pushScreen('character-creation')}>
+        <MenuButton onClick={() => pushScreen('character-creation')}>
           New Game
-        </button>
-        <button
-          class="menu-btn menu-btn--dim"
+        </MenuButton>
+        <MenuButton
+          variant="dim"
           onClick={() => {
             loadScreenCharacterOnly.value = false;
             pushScreen('load-screen');
           }}
         >
           Load Game
-        </button>
-        <button
-          class="menu-btn menu-btn--dim"
+        </MenuButton>
+        <MenuButton
+          variant="dim"
           onClick={() => pushScreen('settings-screen')}
         >
           Settings
-        </button>
-        <button class="menu-btn menu-btn--dim" onClick={onStartTestRoom}>
+        </MenuButton>
+        <MenuButton variant="dim" onClick={onStartTestRoom}>
           Test Room
-        </button>
+        </MenuButton>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import type { SaveSlotSummary } from '@/persistence/save-slots';
 
 import { useState } from 'preact/hooks';
 
+import { MenuButton } from '../components/MenuButton';
 import { playerStatus, popScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './SaveScreen.module.css';
@@ -54,20 +55,19 @@ export function SaveScreen() {
               </div>
               {slot.metadata ? <SlotMetadata slot={slot} /> : <p class={styles.empty}>Empty slot</p>}
               <div class={styles.actions}>
-                <button
-                  class={`menu-btn ${slot.canManualSave ? '' : 'menu-btn--disabled'}`}
+                <MenuButton
                   disabled={!slot.canManualSave}
                   onClick={() => handleSave(slot)}
                 >
                   {slot.metadata ? 'Overwrite' : 'Save Here'}
-                </button>
+                </MenuButton>
               </div>
             </article>
           ))}
         </div>
-        <button class="menu-btn menu-btn--dim" onClick={() => popScreen()}>
+        <MenuButton variant="dim" onClick={() => popScreen()}>
           Back
-        </button>
+        </MenuButton>
       </div>
     </div>
   );

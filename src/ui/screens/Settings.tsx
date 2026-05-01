@@ -1,5 +1,6 @@
 import { savePreferences } from '@/persistence/settings';
 
+import { MenuButton } from '../components/MenuButton';
 import { resetLayout } from '../panel-manager';
 import { diceDisplayMode, gameState, popScreen, rendererType } from '../store';
 import { useEngine } from '../UIContext';
@@ -58,14 +59,14 @@ export function Settings() {
                 </button>
               </div>
             </div>
-            <button class="menu-btn menu-btn--dim" onClick={resetLayout}>
+            <MenuButton variant="dim" onClick={resetLayout}>
               Reset UI Layout
-            </button>
+            </MenuButton>
           </>
         )}
-        <button class="menu-btn menu-btn--dim" onClick={() => popScreen()}>
+        <MenuButton variant="dim" onClick={() => popScreen()}>
           Back
-        </button>
+        </MenuButton>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { saveMode } from '@/persistence/save-mode';
 
+import { MenuButton } from '../components/MenuButton';
 import { deathData, loadScreenCharacterOnly, pushScreen } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './DeathScreen.module.css';
@@ -28,13 +29,13 @@ export function DeathScreen() {
           </div>
         </div>
         {saveMode.value === 'adventure' && (
-          <button class="menu-btn menu-btn--dim" onClick={openLoad}>
+          <MenuButton variant="dim" onClick={openLoad}>
             Load Game
-          </button>
+          </MenuButton>
         )}
-        <button class="menu-btn" onClick={onQuit}>
+        <MenuButton onClick={onQuit}>
           Return to Menu
-        </button>
+        </MenuButton>
       </div>
     </div>
   );

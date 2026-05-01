@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 
 import { resolveSpriteUrl } from '@/rendering/sprite-urls';
 
+import { MenuButton } from '../components/MenuButton';
 import { loadScreenCharacterOnly, playerStatus, popScreen, rendererType, saveIndex } from '../store';
 import { useEngine } from '../UIContext';
 import styles from './LoadScreen.module.css';
@@ -120,13 +121,13 @@ export function LoadScreen() {
           })}
         </div>
         <div class={styles.footer}>
-          <button class="menu-btn menu-btn--dim" onClick={() => popScreen()}>
+          <MenuButton variant="dim" onClick={() => popScreen()}>
             Back
-          </button>
+          </MenuButton>
           {!characterOnly && import.meta.env.DEV && (
-            <button class="menu-btn menu-btn--small menu-btn--danger" onClick={handleDeleteAll}>
+            <MenuButton variant="danger" small onClick={handleDeleteAll}>
               DEV: Wipe All
-            </button>
+            </MenuButton>
           )}
         </div>
       </div>
