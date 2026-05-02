@@ -33,6 +33,7 @@
 ### Research
 
 - [Combat System Comparison](gamedesign/research/combat-system-comparison.md) — 6-game reference study
+- [Encounter Power Budget](gamedesign/research/encounter-power-budget.md) — per-encounter parity model, replacing Layer 5's resource-attrition budget
 - [Gold Currency Brainstorm](gamedesign/research/gold-currency-brainstorm.md) — 7 approaches with pros/cons, selected scalar + floor entities
 - [Map Generation](gamedesign/research/map-generation.md) — algorithms (BSP, CA, WFC, graph grammars), game design principles, reference games (Brogue, DCSS, Cogmind, Dead Cells)
 - [Map Generation Architecture](gamedesign/research/map-generation-architecture.md) — companion to the algorithm doc; data layers (sprite/tile/role/theme/population), depth scaling, theme bindings
