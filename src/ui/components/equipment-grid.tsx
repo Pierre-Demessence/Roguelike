@@ -84,8 +84,11 @@ function EquipCell({
       hoveredItemTooltip.value = {
         name: info.name,
         armorStats: info.armorStats,
+        enchantmentIds: info.enchantmentIds,
+        enhancement: info.enhancement,
         fgColor: info.fgColor!,
         itemEffect: info.itemEffect,
+        power: info.power,
         requirements: info.requirements,
         shieldStats: info.shieldStats,
         slot,

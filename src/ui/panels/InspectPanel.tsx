@@ -1,5 +1,6 @@
 import { useCallback } from 'preact/hooks';
 
+import { DevPowerBreakdown } from '@/ui/components/DevPowerBreakdown';
 import { EntityStatBlock } from '@/ui/components/entity-stats';
 import { EquipmentGrid, ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
@@ -43,6 +44,9 @@ export function InspectPanel({ entityId }: InspectPanelProps) {
             </div>
           )}
           {subtitle && <div class={styles.subtitle}>{subtitle}</div>}
+          {import.meta.env.DEV && status.power != null && (
+            <DevPowerBreakdown rows={status.powerBreakdown ?? []} total={status.power} />
+          )}
         </div>
 
         <div class={styles.body}>

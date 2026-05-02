@@ -1,3 +1,4 @@
+import { DevPowerBreakdown } from '@/ui/components/DevPowerBreakdown';
 import { EntityStatBlock } from '@/ui/components/entity-stats';
 import { EquipmentGrid } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
@@ -25,6 +26,9 @@ export function CharacterPanel() {
             <div class={styles.name}>{status.characterName}</div>
           )}
           {subtitle && <div class={styles.subtitle}>{subtitle}</div>}
+          {import.meta.env.DEV && status.power != null && (
+            <DevPowerBreakdown rows={status.powerBreakdown ?? []} total={status.power} />
+          )}
         </div>
 
         <div class={styles.body}>

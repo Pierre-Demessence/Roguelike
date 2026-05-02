@@ -1,5 +1,6 @@
 import { useCallback } from 'preact/hooks';
 
+import { DevPowerBreakdown } from '@/ui/components/DevPowerBreakdown';
 import { ItemIcon } from '@/ui/components/equipment-grid';
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { ArmorStatsBlock, EffectBlock, RequirementsBlock, ShieldStatsBlock, slotDisplayName, WeaponStatsBlock, WeightBlock } from '@/ui/components/ItemTooltip';
@@ -52,6 +53,9 @@ export function ItemInspectPanel({ entityId }: ItemInspectPanelProps) {
             {categoryLabel}
             {slotLabel && ` · ${slotLabel}`}
           </div>
+          {import.meta.env.DEV && status.power != null && (
+            <DevPowerBreakdown rows={status.powerBreakdown ?? []} total={status.power} />
+          )}
         </div>
 
         <div class={styles.body}>

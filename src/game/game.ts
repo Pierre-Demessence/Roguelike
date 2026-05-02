@@ -26,6 +26,8 @@ import { selectThemeForFloor } from '@/map/generation/floor-schedule';
 import { getTheme } from '@/map/generation/theme-registry';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
+import { pEquippableFromEntity } from '@/mechanics/power/entity-p';
+import { breakdownEquippableFromEntity } from '@/mechanics/power/p-breakdown';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -376,6 +378,8 @@ export class Game {
         glyph: r.glyph,
         itemEffect: item?.effect,
         materialId: r.materialId,
+        power: import.meta.env.DEV ? pEquippableFromEntity(this.world, entityId) : undefined,
+        powerBreakdown: import.meta.env.DEV ? breakdownEquippableFromEntity(this.world, entityId).rows : undefined,
         requirements: eq?.requirements,
         shieldStats: eq?.shieldStats,
         slot: eq?.slot,

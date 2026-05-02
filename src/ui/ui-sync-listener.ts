@@ -13,7 +13,8 @@ import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { D } from '@/mechanics/power/difficulty';
-import { computeFloorRealizedPower, getCalibratedD0, pFighterFromEntity } from '@/mechanics/power/entity-p';
+import { computeFloorRealizedPower, getCalibratedD0, pEquippableFromEntity, pFighterFromEntity } from '@/mechanics/power/entity-p';
+import { breakdownFighterFromEntity } from '@/mechanics/power/p-breakdown';
 import { xpRequiredForNextLevel } from '@/mechanics/progression';
 import { getCarryCapacity, getEncumbranceTier, getTotalWeight } from '@/mechanics/weight';
 import { logMessages, playerStatus, powerBudget } from '@/ui/store';
@@ -56,6 +57,7 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
         glyph: ir?.glyph ?? null,
         itemEffect: item?.effect,
         materialId: ir?.materialId,
+        power: import.meta.env.DEV ? pEquippableFromEntity(world, itemId) : undefined,
         requirements: eqp?.requirements,
         shieldStats: eqp?.shieldStats,
         spriteKey: ir?.spriteKey,
@@ -111,6 +113,8 @@ export function computeEntityStatus(world: World, entityId: EntityId): EntitySta
     mp: fighter.mp,
     mpRegen: stats.mpRegen,
     per: attrs.per,
+    power: import.meta.env.DEV ? pFighterFromEntity(world, entityId) : undefined,
+    powerBreakdown: import.meta.env.DEV ? breakdownFighterFromEntity(world, entityId).rows : undefined,
     raceName,
     spriteKey: r.spriteKey,
     spriteTags: r.spriteTags,
@@ -154,6 +158,7 @@ export function buildPlayerStatus(world: World, playerId: EntityId, opts: BuildP
       glyph: r?.glyph ?? '?',
       itemEffect: item?.effect,
       materialId: r?.materialId,
+      power: import.meta.env.DEV ? pEquippableFromEntity(world, itemId) : undefined,
       requirements: eq?.requirements,
       shieldStats: eq?.shieldStats,
       spriteKey: r?.spriteKey,

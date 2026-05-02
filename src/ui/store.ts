@@ -3,6 +3,7 @@ import type { Point } from '@pierre/ecs/modules/grid-based';
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item-effect';
 import type { DiceDisplayMode } from '@/mechanics/dice';
+import type { PBreakdownRow } from '@/mechanics/power/p-breakdown';
 import type { SaveSlotSummary } from '@/persistence/save-slots';
 import type { GameState } from '@/types/system';
 import type { TargetingConfig } from '@/types/targeting';
@@ -35,6 +36,8 @@ export interface EquipmentSlotInfo {
   glyph: string | null;
   itemEffect?: ItemEffect;
   materialId?: string;
+  // dev-only: realized P. undefined outside DEV builds.
+  power?: number;
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   spriteKey?: string;
@@ -55,6 +58,8 @@ export interface InventoryItemInfo {
   glyph: string;
   itemEffect?: ItemEffect;
   materialId?: string;
+  // dev-only: realized P. undefined outside DEV builds.
+  power?: number;
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   spriteKey?: string;
@@ -173,6 +178,10 @@ export interface EntityStatus {
   mp: number;
   mpRegen: number;
   per: number;
+  // dev-only: realized P (race + level + equipped gear). undefined outside DEV builds.
+  power?: number;
+  // dev-only: per-stat breakdown of `power`. undefined outside DEV builds.
+  powerBreakdown?: PBreakdownRow[];
   raceName: string;
   spriteKey?: string;
   spriteTags?: string[];
@@ -194,6 +203,10 @@ export interface ItemStatus {
   glyph?: string;
   itemEffect?: ItemEffect;
   materialId?: string;
+  // dev-only: realized P. undefined outside DEV builds.
+  power?: number;
+  // dev-only: per-stat breakdown of `power`. undefined outside DEV builds.
+  powerBreakdown?: PBreakdownRow[];
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   slot?: EquipmentSlot;
@@ -244,6 +257,8 @@ export interface HoveredItemData {
   fgColor: string;
   isEmpty?: boolean;
   itemEffect?: ItemEffect;
+  // dev-only: realized P. undefined outside DEV builds.
+  power?: number;
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   slot?: EquipmentSlot;

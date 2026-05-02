@@ -38,8 +38,11 @@ function InvSlot({ index, item }: { item: InventoryItemInfo; index: number }) {
     hoveredItemTooltip.value = {
       name: item.name,
       armorStats: item.armorStats,
+      enchantmentIds: item.enchantmentIds,
+      enhancement: item.enhancement,
       fgColor: item.fgColor,
       itemEffect: item.itemEffect,
+      power: item.power,
       requirements: item.requirements,
       shieldStats: item.shieldStats,
       slot: item.equippableSlot ?? undefined,

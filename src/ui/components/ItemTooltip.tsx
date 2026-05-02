@@ -31,6 +31,7 @@ interface ItemTooltipProps {
   armorStats?: ArmorStats;
   fgColor: string;
   itemEffect?: ItemEffect;
+  power?: number;
   requirements?: EquipRequirements;
   shieldStats?: ShieldStats;
   slot?: EquipmentSlot | null;
@@ -38,7 +39,7 @@ interface ItemTooltipProps {
   weight?: number;
 }
 
-export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirements, shieldStats, slot, weaponStats, weight }: ItemTooltipProps) {
+export function ItemTooltip({ name, armorStats, fgColor, itemEffect, power, requirements, shieldStats, slot, weaponStats, weight }: ItemTooltipProps) {
   const categoryLabel = weaponStats
     ? 'Weapon'
     : shieldStats
@@ -59,6 +60,7 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
         {categoryLabel}
         {slotLabel && ` · ${slotLabel}`}
       </div>
+      {import.meta.env.DEV && power != null && <DevPowerBlock power={power} />}
 
       {weaponStats && <WeaponStatsBlock stats={weaponStats} />}
       {armorStats && <ArmorStatsBlock stats={armorStats} />}
@@ -66,6 +68,16 @@ export function ItemTooltip({ name, armorStats, fgColor, itemEffect, requirement
       {itemEffect && <EffectBlock effect={itemEffect} />}
       {weight != null && weight > 0 && <WeightBlock weight={weight} />}
       {requirements && <RequirementsBlock requirements={requirements} />}
+    </div>
+  );
+}
+
+export function DevPowerBlock({ power }: { power: number }) {
+  return (
+    <div style={{ color: '#888', fontSize: '0.8rem', fontStyle: 'italic', marginTop: '0.2rem' }}>
+      <span style={{ color: '#777' }}>P (dev)</span>
+      {' '}
+      <span style={{ color: '#bbb' }}>{power.toFixed(2)}</span>
     </div>
   );
 }
@@ -185,6 +197,7 @@ export function ItemTooltipOverlay() {
     data?.armorStats,
     data?.shieldStats,
     data?.itemEffect,
+    data?.power,
     data?.requirements,
     data?.weight,
   ]);
@@ -227,6 +240,7 @@ export function ItemTooltipOverlay() {
         armorStats={stableData.armorStats}
         shieldStats={stableData.shieldStats}
         itemEffect={stableData.itemEffect}
+        power={stableData.power}
         requirements={stableData.requirements}
         weight={stableData.weight}
       />
