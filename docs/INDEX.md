@@ -15,6 +15,7 @@
 - [Features](technical/features.md) — implemented feature list
 - [Save and Load](technical/save-load.md) — persistence system
 - [Pathfinding & Auto-Pathing](technical/pathfinding.md) — A\* algorithm, auto-path controller, interrupt conditions
+- [Population System](technical/population.md) — Layer 5 populator architecture, theme tables, PlacementContext, determinism
 - [ECS Engine](../packages/ecs/docs/README.md) — project-agnostic ECS primitives (see linked README for full module docs)
 
 ## Design

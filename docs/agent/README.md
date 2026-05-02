@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-08-04
+last-updated: 2026-05-01
 applicable: ["src/**"]
 owner: agent
 ---
@@ -74,6 +74,13 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   - `generators/trim-to-floor.ts` — Post-step: dilate floor by K (default 1), replace cells outside dilation with `Void` role, crop grid to bbox of `(floor ∪ ring)`. Required for cavern themes so `void`-tile neighbors break wall autotile bleed at the cavern outer edge. Themes opt in via pipeline.
   - `themes/stone-dungeon.ts` — Default theme with full V1 shape
   - `themes/volcanic.ts` — CA-based cavern theme; uses `trim_to_floor`
+  - `population/types.ts` — `MonsterTable`, `LootTable`, `PrefabPool`, `PlacementContext`, `Populator`
+  - `population/registry.ts` — Populator registry (`registerPopulator` / `getPopulator`)
+  - `population/placement-context.ts` — Role-bucketed cell queries, occupancy tracking, deterministic RNG
+  - `population/default-monsters.ts` — Enemy placement via `spawnEnemiesForFloor` bin-packer
+  - `population/default-loot.ts` — Item placement via density × eligible cell count
+  - `population/prefab-stamp.ts` — Vault prefab stamping (V1 stub)
+  - `population/run-population.ts` — `runPopulation` orchestrator, invoked inside `runTheme`
 - `src/rendering/` — Dual-mode renderer (ASCII + tiles)
   - `src/rendering/autotile-resolver.ts` — Wang4 mask computation + variant selection
   - `src/rendering/sprite-loader.ts` — Autotile config parsing, family/reference validation, variant pre-loading

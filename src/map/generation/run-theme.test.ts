@@ -38,8 +38,6 @@ describe('runTheme', () => {
     registerTheme({
       id: 'impossible_test',
       displayName: 'Impossible',
-      loot: { entries: [] },
-      monsters: { entries: [] },
       validation: { maxWalkableRatio: 0.99, minWalkableRatio: 0.99 },
       pipeline: [
         { params: { maxRooms: 4, roomMaxSize: 6, roomMinSize: 3 }, step: 'rooms_corridors' },

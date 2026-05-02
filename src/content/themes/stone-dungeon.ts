@@ -4,10 +4,28 @@ import type { TileId } from '@/types/tile';
 export const stoneDungeon: Theme = {
   id: 'stone-dungeon',
   displayName: 'Stone Dungeon',
-  loot: { density: { itemsPerRoom: 2 }, entries: [] },
   mapSize: { height: 60, width: 80 },
-  monsters: { entries: [] },
   validation: { requireConnected: true, stairsReachable: 'always' },
+  loot: {
+    density: { base: 0.04 },
+    entries: [
+      { source: { kind: 'material' }, weight: 2 },
+      { source: { id: 'healPotion', kind: 'template' }, weight: 3 },
+    ],
+  },
+  monsters: {
+    entries: [
+      // Race-centric: each entry expands into one classless template
+      // (when the race allows it) plus one per compatible class. Use
+      // `spawnWeightMul` for theme-specific bias; depth/theme gating
+      // flows from the race registry.
+      { raceId: 'orc' },
+      { raceId: 'troll' },
+      { raceId: 'goblin' },
+      { raceId: 'gnome' },
+      { raceId: 'skeleton' },
+    ],
+  },
   pipeline: [
     { params: { maxRooms: 12, minRooms: 6, roomMaxSize: 10, roomMinSize: 4 }, step: 'rooms_corridors' },
     { params: {}, step: 'place_stairs' },

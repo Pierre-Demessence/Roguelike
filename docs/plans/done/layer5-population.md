@@ -488,5 +488,17 @@ If a future revision moves population reports into the save (for
 - Per-variant spawn density (e.g. lava cells get fewer monsters).
 - Theme-conditional loot weights (`volcanic` boosts fire rings).
 - Wandering / respawn populators (mid-floor population).
+
+## Implementation Checklist
+
+- [x] Phase 1 — Types & Registry (`population/types.ts`, `population/registry.ts`, updated `theme.ts`)
+- [x] Phase 2 — PlacementContext (`population/placement-context.ts`)
+- [x] Phase 3 — `default_monsters` populator (`population/default-monsters.ts`)
+- [x] Phase 4 — `default_loot` populator (`population/default-loot.ts`)
+- [x] Phase 5 — `prefab_stamp` stub & orchestrator (`population/prefab-stamp.ts`, `population/run-population.ts`)
+- [x] Phase 6 — `runTheme` integration (world threading, `population` field on result)
+- [x] Phase 7 — Theme tables (`stone-dungeon`, `volcanic` monster/loot tables)
+- [x] Phase 8 — Game cleanup (deleted `populateEnemies`, `populateRoom`, `randomInRoom`, `randomMaterialItem`, `lootItemsPerRoomMax`, `equipFromBudget`, `randomInt`; cleaned imports)
+- [x] Phase 9 — Documentation (`docs/technical/population.md`, updated `docs/INDEX.md` and `docs/agent/README.md`)
 - Encounter regions: generator-emitted tags consumed as spawn
   modifiers.

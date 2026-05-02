@@ -1,4 +1,6 @@
+import type { PopulatorReport } from './generation/population/types';
 import type { Theme } from './generation/theme';
+import type { World } from '@/game/world';
 import type { SavedMapData } from '@/persistence/save-load';
 import type { Tile, TileId } from '@/types/tile';
 
@@ -184,12 +186,13 @@ function parseTileVisualSeed(value: unknown, fallback: number, label: string): n
 
 export interface GeneratedDungeon {
   map: GameMap;
+  population: Record<string, PopulatorReport>;
   spawn: { x: number; y: number };
   stairs: { x: number; y: number };
 }
 
 /** Procedurally generate a dungeon via the theme pipeline; retries on failure. */
-export function generateDungeon(theme: Theme, dungeonLevel: number): GeneratedDungeon {
+export function generateDungeon(theme: Theme, dungeonLevel: number, world?: World): GeneratedDungeon {
   const baseSeed = Math.floor(Math.random() * 0x100000000);
 
   const width = Math.max(
@@ -207,6 +210,7 @@ export function generateDungeon(theme: Theme, dungeonLevel: number): GeneratedDu
     seed: baseSeed,
     themeId: theme.id,
     width,
+    world,
   });
 
   if ('error' in result) {
@@ -228,7 +232,7 @@ export function generateDungeon(theme: Theme, dungeonLevel: number): GeneratedDu
 
   map.rooms = extractRooms(result.tiles, actualWidth, actualHeight);
 
-  return { map, spawn: result.spawn, stairs: result.stairs };
+  return { map, population: result.population, spawn: result.spawn, stairs: result.stairs };
 }
 
 /**

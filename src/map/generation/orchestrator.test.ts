@@ -9,8 +9,6 @@ import { runPipeline } from './orchestrator';
 const testTheme: Theme = {
   id: 'test',
   displayName: 'Test',
-  loot: { entries: [] },
-  monsters: { entries: [] },
   pipeline: [],
   validation: { requireConnected: true },
   tileFor: {

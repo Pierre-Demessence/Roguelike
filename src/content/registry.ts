@@ -89,6 +89,16 @@ export function getAllClasses(): readonly GameClass[] {
   return classList;
 }
 
+/**
+ * Look up an item template by its content id (e.g. `'healPotion'`).
+ * Builders set `EntityTemplate.name` to the input `id`, so this is just
+ * a typed find — but the convention is non-obvious enough to warrant
+ * its own accessor and centralized error message.
+ */
+export function getItemTemplate(id: string): EntityTemplate | null {
+  return itemTemplates.find(t => t.name === id) ?? null;
+}
+
 export function getEnchantment(id: string): Enchantment {
   const enchantment = enchantmentMap.get(id);
   if (!enchantment)

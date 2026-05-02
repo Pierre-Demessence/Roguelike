@@ -1,3 +1,4 @@
+import type { LootTable, MonsterTable, PrefabPool } from './population/types';
 import type { Role, RoleCell, RoleGrid } from './roles';
 import type { TileId } from '@/types/tile';
 
@@ -7,8 +8,6 @@ import type { TileId } from '@/types/tile';
 export const DEFAULT_THEME_WIDTH = 80;
 /** Fallback noise-grid height when a theme does not declare `mapSize.height`. */
 export const DEFAULT_THEME_HEIGHT = 60;
-/** Fallback loot density when a theme does not declare `loot.density.itemsPerRoom`. */
-export const DEFAULT_LOOT_ITEMS_PER_ROOM = 2;
 
 // ---- Scalable params ----
 
@@ -69,22 +68,9 @@ export interface AmbientStyle {
   lightLevel?: number;
 }
 
-// ---- L5 placeholders ----
+// ---- L5 population types (re-exported for convenience) ----
 
-export interface SpawnTable {
-  /**
-   * V1 density knob: max items expected per populated room. Acts as the
-   * upper bound for `randomInt(0, max)` in room population, and as the
-   * normalizer when converting room loot budget to per-item rarity P.
-   * Floor-scalable; falls back to `DEFAULT_LOOT_ITEMS_PER_ROOM` when absent.
-   */
-  density?: { itemsPerRoom?: Scalable<number> };
-  entries: ReadonlyArray<unknown>;
-}
-
-export interface PrefabPool {
-  entries: ReadonlyArray<unknown>;
-}
+export type { LootTable, MonsterTable, PrefabPool } from './population/types';
 
 // ---- Map size ----
 
@@ -99,14 +85,14 @@ export interface Theme {
   readonly id: string;
   readonly ambient?: AmbientStyle;
   readonly displayName: string;
-  readonly loot: SpawnTable;
+  readonly loot?: LootTable;
   /**
    * Requested noise-grid dimensions for this theme. The actual map size
    * after `trim_to_floor` may be smaller. Falls back to engine defaults
    * (`DEFAULT_THEME_WIDTH` / `DEFAULT_THEME_HEIGHT`) when absent.
    */
   readonly mapSize?: ThemeMapSize;
-  readonly monsters: SpawnTable;
+  readonly monsters?: MonsterTable;
   readonly pipeline: ReadonlyArray<ConfiguredStep>;
   readonly prefabs?: PrefabPool;
   readonly tileFor: Readonly<Record<Role, TileBinding>>;

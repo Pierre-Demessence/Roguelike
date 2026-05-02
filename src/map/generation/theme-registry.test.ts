@@ -9,8 +9,6 @@ function makeTheme(id: string): Theme {
   return {
     id,
     displayName: id,
-    loot: { entries: [] },
-    monsters: { entries: [] },
     pipeline: [],
     tileFor: { Floor: 'flagstone_floor' as TileId, Wall: 'basalt_wall' as TileId } as Theme['tileFor'],
   };

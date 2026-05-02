@@ -1,7 +1,10 @@
+import type { PopulatorReport } from './population/types';
+import type { World } from '@/game/world';
 import type { TileId } from '@/types/tile';
 
 import { buildGenerator } from './generator-registry';
 import { runPipeline } from './orchestrator';
+import { runPopulation } from './population/run-population';
 import { evaluateParams } from './scalable';
 import { getTheme } from './theme-registry';
 import { validateGrid } from './validation';
@@ -13,10 +16,12 @@ export interface RunThemeConfig {
   seed: number;
   themeId: string;
   width: number;
+  /** When provided, population runs inside runTheme after validation. */
+  world?: World;
 }
 
 export interface RunThemeResult {
-  population: Record<string, unknown>;
+  population: Record<string, PopulatorReport>;
   spawn: { x: number; y: number };
   stairs: { x: number; y: number };
   tiles: TileId[][];
@@ -76,8 +81,24 @@ export function runTheme(
       }
     }
 
+    // Population (only when a World is provided)
+    let population: Record<string, PopulatorReport> = {};
+    if (config.world) {
+      const popResult = runPopulation(theme, {
+        depth: config.depth,
+        height: pipelineResult.grid.length,
+        roleMap: pipelineResult.grid,
+        seed: attemptSeed,
+        spawn: pipelineResult.spawn,
+        stairs: pipelineResult.stairs,
+        width: pipelineResult.grid[0]?.length ?? 0,
+        world: config.world,
+      });
+      population = popResult.reports;
+    }
+
     return {
-      population: {},
+      population,
       spawn: pipelineResult.spawn,
       stairs: pipelineResult.stairs,
       tiles: pipelineResult.tiles,

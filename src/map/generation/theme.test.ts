@@ -21,8 +21,6 @@ function testTheme(overrides: Partial<Theme> = {}): Theme {
   return {
     id: 'test',
     displayName: 'Test',
-    loot: { entries: [] },
-    monsters: { entries: [] },
     pipeline: [],
     validation: { requireConnected: true },
     tileFor: {

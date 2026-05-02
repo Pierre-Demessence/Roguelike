@@ -14,6 +14,8 @@ export interface PipelineConfig {
 }
 
 export interface PipelineResult {
+  /** Final role grid after all generators and before tile resolution. */
+  grid: RoleGrid;
   spawn: { x: number; y: number };
   stairs: { x: number; y: number };
   tiles: TileId[][];
@@ -73,7 +75,7 @@ export function runPipeline(
   if (!stairs)
     return { error: 'No StairsDown cell found in final grid.' };
 
-  return { spawn, stairs, tiles: themeResult.tiles };
+  return { grid, spawn, stairs, tiles: themeResult.tiles };
 }
 
 function createRng(seed: number): () => number {
