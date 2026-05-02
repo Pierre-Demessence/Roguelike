@@ -5,17 +5,25 @@ import type { Theme } from '@/map/generation/theme';
 
 import { materialItem } from '@/content/builders';
 import { getItemTemplate } from '@/content/registry';
-import { evaluateScalable } from '@/map/generation/scalable';
-import { D as Dfloor, subBudgets } from '@/mechanics/power/difficulty';
+import { D as Dfloor } from '@/mechanics/power/difficulty';
+import { jitter, LOOT_DENSITY, LOOT_FACTOR } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
 import { generateItem } from '@/mechanics/power/item-gen';
 
 /**
- * Default loot populator.
+ * Default loot populator (per-encounter parity model).
  *
- * Port of the current `populateRoom` density-budgeted item placement.
- * Density is per-table global — the drop count is fixed from Floor cell
- * count × density, then per-entry placement filters are applied.
+ * Density-driven flow that mirrors `default-monsters`:
+ *
+ * 1. `count = floor(density × eligibleFloorCells)` where density is
+ *    `theme.lootDensity ?? LOOT_DENSITY`.
+ * 2. For each drop, weighted-pick an entry, resolve its placement.
+ * 3. `targetP = D(depth) × LOOT_FACTOR × (1 ± VARIANCE)` per item.
+ *    `LOOT_FACTOR < 1` keeps loot a step below same-floor enemies so
+ *    every drop is not strictly best-in-slot.
+ *
+ * Variant placement falls back to role-only when the variant pool is
+ * empty (theme declares lava-only loot but the seed produced no lava).
  */
 export const defaultLoot = {
   id: 'default_loot',
@@ -26,72 +34,39 @@ export const defaultLoot = {
       return { dropped: 0, placed: 0 };
     }
 
-    // Build the initial eligible-cell pool from all Floor cells.
-    // Per-entry placement is applied as a filter per drop (step 4).
     const eligibleCells = ctx.roleCellsOf('Floor');
     if (eligibleCells.length === 0) {
       return { dropped: 0, placed: 0 };
     }
 
-    // Resolve density → total drop count
-    const resolvedDensity = evaluateScalable(table.density, ctx.depth);
-    const totalDrops = Math.max(0, Math.floor(resolvedDensity * eligibleCells.length));
-    if (totalDrops === 0) {
+    const density = theme.lootDensity ?? LOOT_DENSITY;
+    const count = Math.max(0, Math.floor(density * eligibleCells.length));
+    if (count === 0) {
       return { dropped: 0, placed: 0 };
     }
 
-    // Pre-compute targetP for material-kind entries
     const D0 = getCalibratedD0().D_0;
     const Dthis = Dfloor(ctx.depth, D0);
-    const targetP = subBudgets(Dthis).loot / Math.max(1, totalDrops);
+    const lootBaseP = Dthis * LOOT_FACTOR;
 
     let placed = 0;
     let dropped = 0;
     const maxRetries = 4;
 
-    for (let d = 0; d < totalDrops; d++) {
+    for (let d = 0; d < count; d++) {
       const entry = weightedPickEntry(table.entries, ctx.rng);
       if (!entry) {
         dropped++;
         continue;
       }
 
-      // Filter eligible cells by entry placement. When a variant is
-      // specified but yields zero cells (e.g. a `Surface/lava` placement
-      // on a seed that produced no lava cells), fall back to the
-      // role-only pool — this is intentional so the entry still has a
-      // chance to drop rather than being silently omitted.
-      let candidates: readonly { x: number; y: number }[];
-      const role = entry.placement?.role ?? 'Floor';
-      const variant = entry.placement?.variant;
-
-      if (variant !== undefined) {
-        candidates = ctx.variantCellsOf(role, variant);
-        if (candidates.length === 0) {
-          candidates = ctx.roleCellsOf(role);
-        }
-      }
-      else {
-        candidates = ctx.roleCellsOf(role);
-      }
-
-      // Retry with a different entry if the filtered pool is exhausted
+      let candidates = candidateCellsFor(ctx, entry);
       let entryAttempts = 0;
       while (candidates.length === 0 && entryAttempts < maxRetries) {
         const alt = weightedPickEntry(table.entries, ctx.rng);
         if (!alt)
           break;
-        const altRole = alt.placement?.role ?? 'Floor';
-        const altVariant = alt.placement?.variant;
-        if (altVariant !== undefined) {
-          candidates = ctx.variantCellsOf(altRole, altVariant);
-          if (candidates.length === 0) {
-            candidates = ctx.roleCellsOf(altRole);
-          }
-        }
-        else {
-          candidates = ctx.roleCellsOf(altRole);
-        }
+        candidates = candidateCellsFor(ctx, alt);
         entryAttempts++;
       }
 
@@ -100,7 +75,6 @@ export const defaultLoot = {
         continue;
       }
 
-      // Pick a random unoccupied cell from candidates
       let position: { x: number; y: number } | null = null;
       for (let attempt = 0; attempt < 8; attempt++) {
         const idx = Math.floor(ctx.rng() * candidates.length);
@@ -116,6 +90,7 @@ export const defaultLoot = {
         continue;
       }
 
+      const targetP = jitter(lootBaseP, ctx.rng);
       const template = resolveSource(entry, targetP, ctx.depth);
       if (!template) {
         dropped++;
@@ -126,9 +101,23 @@ export const defaultLoot = {
       placed++;
     }
 
-    return { dropped, placed };
+    return { diagnostics: { count, density, eligibleCells: eligibleCells.length }, dropped, placed };
   },
 };
+
+function candidateCellsFor(
+  ctx: PlacementContext,
+  entry: LootEntry,
+): readonly { x: number; y: number }[] {
+  const role = entry.placement?.role ?? 'Floor';
+  const variant = entry.placement?.variant;
+  if (variant !== undefined) {
+    const variantCells = ctx.variantCellsOf(role, variant);
+    if (variantCells.length > 0)
+      return variantCells;
+  }
+  return ctx.roleCellsOf(role);
+}
 
 function weightedPickEntry(
   entries: readonly LootEntry[],
@@ -156,7 +145,6 @@ function resolveSource(
     return getItemTemplate(source.id);
   }
 
-  // Material kind: call generateItem with the floor's targetP
   const pick = generateItem({ floorD, targetP });
   if (!pick)
     return null;

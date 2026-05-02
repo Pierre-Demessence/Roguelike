@@ -147,4 +147,42 @@ describe('defaultMonsters', () => {
     const report = defaultMonsters.run(theme, ctx);
     expect(report.placed + report.dropped).toBeGreaterThan(0);
   });
+
+  it('count tracks floor(density × eligibleCells) — default density', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      monsters: { entries: [{ raceId: 'orc' }] },
+    };
+    const ctx = makeContext(theme, 3);
+    const report = defaultMonsters.run(theme, ctx);
+    // 20×20 = 400 cells × 0.012 = 4.8 → floor = 4
+    expect(report.diagnostics?.count).toBe(4);
+    expect(report.diagnostics?.eligibleCells).toBe(400);
+    expect(report.diagnostics?.density).toBeCloseTo(0.012);
+  });
+
+  it('theme.monsterDensity overrides default density', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      monsterDensity: 0.05,
+      monsters: { entries: [{ raceId: 'orc' }] },
+    };
+    const ctx = makeContext(theme, 3);
+    const report = defaultMonsters.run(theme, ctx);
+    // 400 × 0.05 = 20
+    expect(report.diagnostics?.count).toBe(20);
+    expect(report.diagnostics?.density).toBeCloseTo(0.05);
+  });
+
+  it('zero density → 0 placements', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      monsterDensity: 0,
+      monsters: { entries: [{ raceId: 'orc' }] },
+    };
+    const ctx = makeContext(theme, 3);
+    const report = defaultMonsters.run(theme, ctx);
+    expect(report.placed).toBe(0);
+    expect(report.dropped).toBe(0);
+  });
 });

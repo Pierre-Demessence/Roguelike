@@ -5,9 +5,9 @@ export const stoneDungeon: Theme = {
   id: 'stone-dungeon',
   displayName: 'Stone Dungeon',
   mapSize: { height: 60, width: 80 },
+  milestone: 'normal',
   validation: { requireConnected: true, stairsReachable: 'always' },
   loot: {
-    density: { base: 0.04 },
     entries: [
       { source: { kind: 'material' }, weight: 2 },
       { source: { id: 'healPotion', kind: 'template' }, weight: 3 },

@@ -1,35 +1,32 @@
 import type { PlacementContext, PopulatorReport } from './types';
-import type { Role } from '@/map/generation/roles';
 import type { Theme } from '@/map/generation/theme';
-import type { SpawnTemplate } from '@/mechanics/power/spawn-planner';
 
-import { creature, materialItem } from '@/content/builders';
-import { getAllClassIds, getGameClass, getRace } from '@/content/registry';
-import { evaluateScalable } from '@/map/generation/scalable';
-import { D as Dfloor, subBudgets } from '@/mechanics/power/difficulty';
+import { D as Dfloor } from '@/mechanics/power/difficulty';
+import { jitter, MONSTER_DENSITY } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
-import { equipEnemy } from '@/mechanics/power/equip-enemy';
-import { pBaseRace } from '@/mechanics/power/p';
-import { spawnEnemiesForFloor } from '@/mechanics/power/spawn-planner';
-import { getValidClassIds, requiresClass } from '@/types/race';
+import { poolForFloor } from '@/mechanics/power/range-gating';
+
+import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplate } from './monster-spawning';
 
 /**
- * Default monster populator.
+ * Default monster populator (per-encounter parity model).
  *
- * `MonsterEntry` is race-centric: each entry is one race plus optional
- * theme-level overrides. The populator expands an entry into one
- * `SpawnTemplate` per compatible class (resolved through the race ↔ class
- * compatibility matrix in `getValidClassIds`), plus an optional classless
- * template when the race permits it. Range-gating fields (`minD`, `maxD`,
- * `spawnWeight`, `themes`) flow from the race registry onto each
- * `SpawnTemplate`, so `spawnEnemiesForFloor`'s built-in `poolForFloor`
- * filter does the depth/theme work without a parallel mechanism.
+ * Replaces the prior resource-attrition `subBudgets`/`spawnEnemiesForFloor`
+ * bin-packer with a density-driven flow:
  *
- * Class power is currently irrelevant — `GameClass` carries no
- * power-affecting fields, so every classed template inherits
- * `pBaseRace(race, 1)`. When classes gain power modifiers, swap to
- * `pBaseRace(race, 1) + pBaseClass(cls, 1)` here. Until then the
- * §5.2 per-entity cap is dormant.
+ * 1. `count = floor(density × eligibleCells)` — depth-independent, theme
+ *    can override via `theme.monsterDensity`.
+ * 2. For each slot: weighted-pick a template from the depth- and
+ *    theme-gated pool (`poolForFloor`).
+ * 3. `targetP = D(depth) × (1 ± VARIANCE)` — every monster aims at the
+ *    floor's target power, with global jitter.
+ * 4. `equipBudget = max(0, targetP - templateP)` — gear fills the gap
+ *    between race power and target. Strong race on its band → mostly
+ *    intrinsic; weak race on a deeper band → mostly gear.
+ *
+ * Race expansion (one classless + one-per-class) and the variant→role
+ * placement fallback live in `monster-spawning.ts` so the spice pass
+ * can reuse them.
  */
 export const defaultMonsters = {
   id: 'default_monsters',
@@ -40,178 +37,55 @@ export const defaultMonsters = {
       return { dropped: 0, placed: 0 };
     }
 
-    const allClassIds = getAllClassIds();
-    const spawnPool: EnemySpawnTemplate[] = [];
-
-    for (const entry of entries) {
-      const race = getRace(entry.raceId);
-      const racePower = pBaseRace(race, 1);
-      const placement = entry.placement ?? { role: 'Floor' as const };
-
-      // Carry race-level Gated fields onto each template, with optional
-      // theme-level overrides. spawnWeightMul is multiplicative on the
-      // race's effective weight (default 1).
-      const minD = entry.minD ?? race.minD;
-      const maxD = entry.maxD ?? race.maxD;
-      const themes = entry.themes ?? race.themes;
-      const baseWeight = race.spawnWeight ?? 1;
-      const spawnWeight = baseWeight * (entry.spawnWeightMul ?? 1);
-
-      // Classless template — only when the race is allowed to be
-      // classless (mode==='exclude', or 'include' with empty list does
-      // not allow classless; both handled by `requiresClass`).
-      if (!requiresClass(race)) {
-        spawnPool.push({
-          id: entry.raceId,
-          displayName: race.name,
-          maxD,
-          minD,
-          P: racePower,
-          placement,
-          raceId: entry.raceId,
-          spawnWeight,
-          themes,
-        });
-      }
-
-      // Classed templates — one per class compatible with this race.
-      const validClassIds = getValidClassIds(race, allClassIds);
-      for (const cid of validClassIds) {
-        const cls = getGameClass(cid);
-        spawnPool.push({
-          id: `${entry.raceId}-${cid}`,
-          classId: cid,
-          displayName: `${race.name} ${cls.name}`,
-          maxD,
-          minD,
-          P: racePower,
-          placement,
-          raceId: entry.raceId,
-          spawnWeight,
-          themes,
-        });
-      }
+    const spawnPool = buildSpawnPool(entries);
+    if (spawnPool.length === 0) {
+      return { dropped: 0, placed: 0 };
     }
 
-    if (spawnPool.length === 0) {
+    const eligibleCells = ctx.roleCellsOf('Floor');
+    if (eligibleCells.length === 0) {
+      return { dropped: 0, placed: 0 };
+    }
+
+    const density = theme.monsterDensity ?? MONSTER_DENSITY;
+    const count = Math.max(0, Math.floor(density * eligibleCells.length));
+    if (count === 0) {
       return { dropped: 0, placed: 0 };
     }
 
     const D0 = getCalibratedD0().D_0;
     const Dthis = Dfloor(ctx.depth, D0);
-    const enemyBudget = theme.monsters?.budgetOverride !== undefined
-      ? evaluateScalable(theme.monsters.budgetOverride, ctx.depth)
-      : subBudgets(Dthis).enemy;
 
-    const picks = spawnEnemiesForFloor<EnemySpawnTemplate>({
-      D: ctx.depth,
-      enemyBudget,
-      playerBand: Dthis,
-      pool: spawnPool,
-      rng: ctx.rng,
-      // Themes can opt into theme-tagged race filtering by setting
-      // `Race.themes` and matching on the theme id.
-      theme: theme.id,
-    });
+    const gated = poolForFloor(spawnPool, ctx.depth, theme.id);
+    if (gated.length === 0) {
+      return { diagnostics: { reason: 'no template eligible at this depth/theme' }, dropped: count, placed: 0 };
+    }
 
     let placed = 0;
     let dropped = 0;
-    const maxRetries = 8;
 
-    for (const pick of picks) {
-      const candidates = candidateCellsFor(ctx, pick.template.placement);
+    for (let i = 0; i < count; i++) {
+      const template = weightedPickTemplate(gated, ctx.rng);
+      if (!template) {
+        dropped++;
+        continue;
+      }
+
+      const candidates = candidateCellsFor(ctx, template.placement);
       if (candidates.length === 0) {
         dropped++;
         continue;
       }
 
-      let spawned = false;
-      for (let attempt = 0; attempt < maxRetries && !spawned; attempt++) {
-        const idx = Math.floor(ctx.rng() * candidates.length);
-        const pos = candidates[idx];
-        if (ctx.isOccupied(pos.x, pos.y))
-          continue;
+      const targetP = jitter(Dthis, ctx.rng);
+      const equipBudget = Math.max(0, targetP - template.P);
 
-        // creature() respects race.canHaveEquipment / canHaveInventory
-        // even when we pass true, so non-gear races remain non-gear.
-        const template = creature({
-          id: pick.template.id,
-          name: pick.template.displayName,
-          aiType: 'basic',
-          classId: pick.template.classId,
-          gold: 10,
-          hasEquipment: true,
-          hasInventory: true,
-          raceId: pick.template.raceId,
-        });
-
-        const enemyId = ctx.spawnAt(template, pos.x, pos.y);
-        equipMonster(ctx, enemyId, pick.equipBudget, ctx.depth);
+      if (spawnOneMonster(ctx, template, equipBudget, candidates))
         placed++;
-        spawned = true;
-      }
-
-      if (!spawned)
+      else
         dropped++;
     }
 
-    return { dropped, placed };
+    return { diagnostics: { count, density, eligibleCells: eligibleCells.length, gatedPoolSize: gated.length }, dropped, placed };
   },
 };
-
-interface EnemySpawnTemplate extends SpawnTemplate {
-  readonly classId?: string;
-  readonly displayName: string;
-  readonly placement: { readonly role: Role; readonly variant?: string };
-  readonly raceId: string;
-}
-
-/**
- * Resolve the candidate cell list for a placement spec. Variant-keyed
- * placements fall back to role-only when the variant has no cells —
- * this is intentional so a theme that declares `Surface/lava` placement
- * still spawns when a particular floor seed produced no lava cells.
- */
-function candidateCellsFor(
-  ctx: PlacementContext,
-  placement: { role: Role; variant?: string },
-): readonly { x: number; y: number }[] {
-  if (placement.variant !== undefined) {
-    const variantCells = ctx.variantCellsOf(placement.role, placement.variant);
-    if (variantCells.length > 0)
-      return variantCells;
-  }
-  return ctx.roleCellsOf(placement.role);
-}
-
-function equipMonster(
-  ctx: PlacementContext,
-  enemyId: number,
-  equipBudget: number,
-  floorD: number,
-): void {
-  if (equipBudget <= 0)
-    return;
-
-  const world = ctx.world;
-  const equip = world.equipments.get(enemyId);
-  if (!equip)
-    return;
-
-  const enemyPos = world.positions.get(enemyId);
-  if (!enemyPos)
-    return;
-
-  const result = equipEnemy({ equipBudget, floorD });
-  for (const picked of result.items) {
-    if (equip.slots[picked.slot] !== null)
-      continue;
-    const itemTemplate = materialItem(picked.baseTypeId, picked.materialId, {
-      enchantmentIds: picked.enchantmentIds,
-      enhancement: picked.enhancement,
-    });
-    const itemId = world.spawn(itemTemplate, { position: { x: enemyPos.x, y: enemyPos.y } });
-    world.positions.delete(itemId);
-    equip.slots[picked.slot] = itemId;
-  }
-}

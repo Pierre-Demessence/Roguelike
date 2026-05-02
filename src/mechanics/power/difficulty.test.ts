@@ -4,13 +4,11 @@ import { getAllClasses, getAllRaces, getGameClass, getRace } from '@/content/reg
 
 import {
   ALPHA,
-  BUDGET_SHARES,
   calibrateD0,
   D,
   enumerateStartingCombos,
   growth,
   pStartingPlayerForCombo,
-  subBudgets,
 } from './difficulty';
 
 import '@/content/loader';
@@ -53,21 +51,6 @@ describe('d(floor, d0)', () => {
       expect(cur).toBeGreaterThan(prev);
       prev = cur;
     }
-  });
-});
-
-describe('subbudgets', () => {
-  it('shares sum to 1', () => {
-    const total = BUDGET_SHARES.enemy + BUDGET_SHARES.loot + BUDGET_SHARES.hazard;
-    expect(total).toBeCloseTo(1.0, 10);
-  });
-
-  it('splits a budget into shares matching budget_shares', () => {
-    const sub = subBudgets(1000);
-    expect(sub.enemy).toBeCloseTo(700, 6);
-    expect(sub.loot).toBeCloseTo(200, 6);
-    expect(sub.hazard).toBeCloseTo(100, 6);
-    expect(sub.enemy + sub.loot + sub.hazard).toBeCloseTo(1000, 6);
   });
 });
 

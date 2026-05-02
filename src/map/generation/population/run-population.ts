@@ -7,6 +7,7 @@ import { defaultLoot } from './default-loot';
 import { defaultMonsters } from './default-monsters';
 import { createPlacementContext } from './placement-context';
 import { prefabStamp } from './prefab-stamp';
+import { spiceMonsters } from './spice-monsters';
 
 export interface RunPopulationArgs {
   readonly depth: number;
@@ -30,9 +31,10 @@ export interface RunPopulationResult {
  * succeeds. Builds the PlacementContext once, pre-marks spawn + stairs,
  * then runs populators in fixed order:
  *
- *   1. `default_monsters` — enemy placement via bin-packer
- *   2. `default_loot`    — item placement via density budget
- *   3. `prefab_stamp`    — Vault stamping (V1 stub)
+ *   1. `default_monsters`       — normal-tier monster placement (density-driven)
+ *   2. `default_monster_spice`  — OOD spice monsters at `D(depth + shift)`
+ *   3. `default_loot`           — item placement via density
+ *   4. `prefab_stamp`           — Vault stamping (V1 stub)
  *
  * If any populator throws, the error propagates — population failures
  * are build-time bugs, not runtime drift.
@@ -43,7 +45,7 @@ export function runPopulation(
 ): RunPopulationResult {
   const ctx = createPlacementContext(args);
 
-  const populators = [defaultMonsters, defaultLoot, prefabStamp];
+  const populators = [defaultMonsters, spiceMonsters, defaultLoot, prefabStamp];
   const reports: Record<string, PopulatorReport> = {};
 
   for (const populator of populators) {

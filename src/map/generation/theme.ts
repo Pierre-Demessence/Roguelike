@@ -81,17 +81,36 @@ export interface ThemeMapSize {
 
 // ---- Theme (full V1 shape) ----
 
+export type ThemeMilestone = 'boss' | 'normal' | 'shop';
+
 export interface Theme {
   readonly id: string;
   readonly ambient?: AmbientStyle;
   readonly displayName: string;
   readonly loot?: LootTable;
   /**
+   * Loot drops per eligible cell. Constant across depth. Falls back to
+   * `LOOT_DENSITY` from `mechanics/power/encounter-tuning` when absent.
+   */
+  readonly lootDensity?: number;
+  /**
    * Requested noise-grid dimensions for this theme. The actual map size
    * after `trim_to_floor` may be smaller. Falls back to engine defaults
    * (`DEFAULT_THEME_WIDTH` / `DEFAULT_THEME_HEIGHT`) when absent.
    */
   readonly mapSize?: ThemeMapSize;
+  /**
+   * Future-proofing for milestone floors (research §5 Q9). The pipeline
+   * does not branch on this yet — it is reserved so adding boss/shop
+   * floors later is a pure data change rather than a schema migration.
+   * Default `'normal'`.
+   */
+  readonly milestone?: ThemeMilestone;
+  /**
+   * Monsters per eligible cell. Constant across depth. Falls back to
+   * `MONSTER_DENSITY` from `mechanics/power/encounter-tuning` when absent.
+   */
+  readonly monsterDensity?: number;
   readonly monsters?: MonsterTable;
   readonly pipeline: ReadonlyArray<ConfiguredStep>;
   readonly prefabs?: PrefabPool;

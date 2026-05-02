@@ -58,8 +58,8 @@ describe('defaultLoot', () => {
   it('zero density → 0 placements', () => {
     const theme: Theme = {
       ...baseTheme,
+      lootDensity: 0,
       loot: {
-        density: { base: 0 },
         entries: [{ source: { kind: 'material' }, weight: 1 }],
       },
     };
@@ -79,8 +79,8 @@ describe('defaultLoot', () => {
   it('template source kind resolves a known item id', () => {
     const theme: Theme = {
       ...baseTheme,
+      lootDensity: 0.1,
       loot: {
-        density: { base: 0.1 },
         entries: [{ source: { id: 'healPotion', kind: 'template' }, weight: 1 }],
       },
     };
@@ -99,8 +99,8 @@ describe('defaultLoot', () => {
   it('material source kind generates items', () => {
     const theme: Theme = {
       ...baseTheme,
+      lootDensity: 0.1,
       loot: {
-        density: { base: 0.1 },
         entries: [{ source: { kind: 'material' }, weight: 1 }],
       },
     };
@@ -112,13 +112,43 @@ describe('defaultLoot', () => {
   it('unknown template id throws (or drops gracefully)', () => {
     const theme: Theme = {
       ...baseTheme,
+      lootDensity: 0.1,
       loot: {
-        density: { base: 0.1 },
         entries: [{ source: { id: 'no_such_item', kind: 'template' }, weight: 1 }],
       },
     };
     const ctx = makeContext(theme);
     const report = defaultLoot.run(theme, ctx);
     expect(report.placed).toBe(0);
+  });
+
+  it('count tracks floor(density × eligibleCells)', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      lootDensity: 0.1,
+      loot: {
+        entries: [{ source: { id: 'healPotion', kind: 'template' }, weight: 1 }],
+      },
+    };
+    const ctx = makeContext(theme, 1);
+    const report = defaultLoot.run(theme, ctx);
+    // 20×20 × 0.1 = 40
+    expect(report.diagnostics?.count).toBe(40);
+    expect(report.diagnostics?.eligibleCells).toBe(400);
+    expect(report.diagnostics?.density).toBeCloseTo(0.1);
+  });
+
+  it('default density (no theme override) uses LOOT_DENSITY', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      loot: {
+        entries: [{ source: { id: 'healPotion', kind: 'template' }, weight: 1 }],
+      },
+    };
+    const ctx = makeContext(theme, 1);
+    const report = defaultLoot.run(theme, ctx);
+    // 400 × 0.006 = 2.4 → floor = 2
+    expect(report.diagnostics?.count).toBe(2);
+    expect(report.diagnostics?.density).toBeCloseTo(0.006);
   });
 });

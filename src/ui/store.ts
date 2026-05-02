@@ -220,9 +220,6 @@ export const saveIndex = signal<SaveSlotSummary[]>([]);
  * See docs/gamedesign/power-budget.md and docs/agent/README.md.
  */
 export interface PowerBudgetSnapshot {
-  budgetEnemy: number;
-  budgetHazard: number;
-  budgetLoot: number;
   D_0: number;
   D_floor: number;
   dungeonLevel: number;

@@ -35,8 +35,6 @@ export interface MonsterEntry {
 }
 
 export interface MonsterTable {
-  /** Optional override; defaults to `subBudgets(Dthis).enemy`. */
-  readonly budgetOverride?: ScalableNumber;
   readonly entries: readonly MonsterEntry[];
 }
 
@@ -50,8 +48,6 @@ export interface LootEntry {
 }
 
 export interface LootTable {
-  /** Items per eligible cell, depth-scaled. */
-  readonly density: ScalableNumber;
   readonly entries: readonly LootEntry[];
 }
 

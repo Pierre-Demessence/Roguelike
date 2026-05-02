@@ -10,16 +10,16 @@ import { pAttrsDelta, pBaseRace, pBaseTypeMaterial } from './p';
  * Calibration & depth scaling — step 2 of the power-budget plan.
  *
  * Defines:
- * - `D(floor)` — the per-floor difficulty/power budget the generator may spend.
- * - `D_0` — calibration anchor derived from starting-player `P` so floor 1
- *   is anchored to the same `P` axis as every other floor.
- * - `subBudgets(D)` — the 70 % / 20 % / 10 % enemy/loot/hazard split
- *   (see docs/gamedesign/power-budget.md §2.2).
+ * - `D(floor)` — the per-floor target individual power. Every monster
+ *   on the floor is sized at `D(floor) ± variance`; loot at
+ *   `D(floor) · LOOT_FACTOR ± variance` (see encounter-tuning).
+ * - `D_0` — calibration anchor derived from starting-player `P` so
+ *   floor 1 is anchored to the same `P` axis as every other floor.
  *
- * Numeric constants here (`ALPHA`, `GROWTH_*`, `BUDGET_SHARES`) are
- * placeholder calibration anchors. Step 6 of the plan tunes them via
- * playtesting; the **shape** of the curve and the calibration mechanism
- * are the load-bearing claims of this file.
+ * Numeric constants here (`ALPHA`, `GROWTH_*`) are placeholder
+ * calibration anchors. Late-tune via playtesting; the **shape** of
+ * the curve and the calibration mechanism are the load-bearing
+ * claims of this file.
  */
 
 /**
@@ -37,23 +37,6 @@ export const GROWTH_SUPERLINEAR_COEFF = 0.4;
 export const GROWTH_SUPERLINEAR_EXPONENT = 1.3;
 
 /**
- * Per-floor sub-budget shares. Share-of-1, must sum to 1.
- * Themes can override these (e.g. Trap Gauntlet shifts hazard up),
- * but that's a future concern.
- */
-export const BUDGET_SHARES = {
-  enemy: 0.7,
-  hazard: 0.1,
-  loot: 0.2,
-} as const;
-
-export interface SubBudgets {
-  enemy: number;
-  hazard: number;
-  loot: number;
-}
-
-/**
  * Floor power growth above `D_0`. Linear with a small super-linear bend
  * so late-game scaling is felt without exploding the balance space.
  *
@@ -69,15 +52,6 @@ export function growth(floor: number): number {
 /** `D(floor) = D_0 + growth(floor)`. */
 export function D(floor: number, D0: number): number {
   return D0 + growth(floor);
-}
-
-/** Split a floor's total `D` into per-channel sub-budgets. */
-export function subBudgets(Dfloor: number): SubBudgets {
-  return {
-    enemy: Dfloor * BUDGET_SHARES.enemy,
-    hazard: Dfloor * BUDGET_SHARES.hazard,
-    loot: Dfloor * BUDGET_SHARES.loot,
-  };
 }
 
 /**

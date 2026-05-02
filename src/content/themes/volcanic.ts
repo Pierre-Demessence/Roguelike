@@ -6,8 +6,8 @@ export const volcanic: Theme = {
   ambient: { fogTint: '#3a1410', lightLevel: 0.85 },
   displayName: 'Volcanic Caves',
   mapSize: { height: 60, width: 80 },
+  milestone: 'normal',
   loot: {
-    density: { base: 0.04 },
     entries: [
       { source: { kind: 'material' }, weight: 2 },
       { source: { id: 'healPotion', kind: 'template' }, weight: 3 },

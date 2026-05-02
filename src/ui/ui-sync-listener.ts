@@ -12,7 +12,7 @@ import { getGameClass, getRace } from '@/content/registry';
 import { formatGameTime } from '@/game/game-time';
 import { computeCombatStats } from '@/mechanics/combat';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
-import { D, subBudgets } from '@/mechanics/power/difficulty';
+import { D } from '@/mechanics/power/difficulty';
 import { computeFloorRealizedPower, getCalibratedD0, pFighterFromEntity } from '@/mechanics/power/entity-p';
 import { xpRequiredForNextLevel } from '@/mechanics/progression';
 import { getCarryCapacity, getEncumbranceTier, getTotalWeight } from '@/mechanics/weight';
@@ -247,12 +247,8 @@ export function registerUiSyncListeners(events: EventBus<GameEvent>, getContext:
 function updatePowerBudgetSignal(ctx: UiSyncContext): void {
   const calibration = getCalibratedD0();
   const Dfloor = D(ctx.dungeonLevel, calibration.D_0);
-  const sub = subBudgets(Dfloor);
   const realized = computeFloorRealizedPower(ctx.world, ctx.playerId);
   powerBudget.value = {
-    budgetEnemy: sub.enemy,
-    budgetHazard: sub.hazard,
-    budgetLoot: sub.loot,
     D_0: calibration.D_0,
     D_floor: Dfloor,
     dungeonLevel: ctx.dungeonLevel,

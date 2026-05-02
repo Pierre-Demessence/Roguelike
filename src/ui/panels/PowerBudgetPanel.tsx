@@ -20,24 +20,21 @@ const TIPS = {
     'Target challenge power for this floor. '
     + 'D(floor) = D₀ · α · growth(floor). Floor 1 ≈ D₀.',
   enemies:
-    'Sum of P of every living enemy on this floor, vs the enemy '
-    + 'budget share (70% of D). Δ = realized − budget. Positive Δ = '
-    + 'floor is harder than the design target; negative = easier.',
+    'Sum of P of every living enemy on this floor. Per-encounter '
+    + 'parity model: each enemy is sized at D(floor) ± variance, so '
+    + 'realized total tracks count × D(floor).',
   hazards:
-    'Environmental hazards (traps, fire, etc.) are not wired yet. '
-    + 'Budget share (10% of D) is reserved for step 5+.',
+    'Environmental hazards (traps, fire, etc.) are not wired yet.',
   loot:
-    'Sum of P of every unequipped item on the floor, vs the loot '
-    + 'budget share (20% of D). Δ near 0 means item drops are '
-    + 'on-target for the floor.',
+    'Sum of P of every unequipped item on the floor. Each drop is '
+    + 'sized at D(floor) · LOOT_FACTOR ± variance.',
   pPlayer:
     'Current power of the player entity. Sum of stat-weighted '
     + 'attributes, racial baseline (level-scaled), equipped-item P, '
     + 'and any enchantments.',
   realized:
-    'Realized vs Budget. Left = actual P on the floor right now. '
-    + 'Right = the design budget derived from D. Large Δ flags '
-    + 'mispriced content or generator drift.',
+    'Realized P on the floor right now. Compare with D(floor) above '
+    + 'and the per-enemy/loot expected size in the tooltips.',
   spread:
     '(max − min) / mean across starting combos. Diagnostic: > 20% '
     + 'means starting combos are unbalanced (some players start '
@@ -64,8 +61,6 @@ export function PowerBudgetPanel() {
   const fmt = (n: number) => n.toFixed(1);
   const fmtPct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
-  const enemyDelta = snapshot.realizedEnemies - snapshot.budgetEnemy;
-  const lootDelta = snapshot.realizedLoot - snapshot.budgetLoot;
   const spreadAlert = snapshot.spread > 0.20;
 
   return (
@@ -98,24 +93,22 @@ export function PowerBudgetPanel() {
         </div>
 
         <div class={styles.section}>
-          <div class={styles.sectionTitle} title={TIPS.realized}>Budget vs Realized</div>
+          <div class={styles.sectionTitle} title={TIPS.realized}>Realized</div>
           <Row
-            hint={`Δ ${fmt(enemyDelta)}`}
             label={`Enemies (${snapshot.realizedEnemyCount})`}
             tip={TIPS.enemies}
-            value={`${fmt(snapshot.realizedEnemies)} / ${fmt(snapshot.budgetEnemy)}`}
+            value={fmt(snapshot.realizedEnemies)}
           />
           <Row
-            hint={`Δ ${fmt(lootDelta)}`}
             label={`Loot (${snapshot.realizedLootCount})`}
             tip={TIPS.loot}
-            value={`${fmt(snapshot.realizedLoot)} / ${fmt(snapshot.budgetLoot)}`}
+            value={fmt(snapshot.realizedLoot)}
           />
           <Row
             hint="not yet wired"
             label="Hazards (0)"
             tip={TIPS.hazards}
-            value={`${fmt(snapshot.realizedHazards)} / ${fmt(snapshot.budgetHazard)}`}
+            value={fmt(snapshot.realizedHazards)}
           />
         </div>
       </div>

@@ -13,6 +13,7 @@ runTheme(theme, { ..., world? })
   └── runPopulation(theme, { world, roleMap, ... })   ← only when world provided
         ├── createPlacementContext (role bucketing, occupancy set)
         ├── default_monsters.run(theme, ctx)
+        ├── default_monster_spice.run(theme, ctx)
         ├── default_loot.run(theme, ctx)
         └── prefab_stamp.run(theme, ctx)
 ```
@@ -30,17 +31,49 @@ runTheme(theme, { ..., world? })
 ## Registry
 
 Populators register via `registerPopulator(p)` and are looked up via
-`getPopulator(id)`. The three shipped populators (`default_monsters`,
-`default_loot`, `prefab_stamp`) auto-register on module load via
-`population/built-ins.ts`.
+`getPopulator(id)`. Four populators ship by default (`default_monsters`,
+`default_monster_spice`, `default_loot`, `prefab_stamp`) and
+auto-register on module load via `population/built-ins.ts`.
 
 ## Populator Order
 
 Fixed order in `runPopulation`:
-1. `default_monsters` — enemy placement via `spawnEnemiesForFloor`
-   bin-packer
-2. `default_loot` — item placement via density × eligible cell count
-3. `prefab_stamp` — Vault stamping (V1 stub, no-op)
+1. `default_monsters` — normal-tier monster placement (per-encounter
+   parity model: every monster is sized at `D(floor) ± VARIANCE`).
+2. `default_monster_spice` — small count of out-of-depth monsters
+   sized at `D(floor + SPICE_DEPTH_SHIFT) ± VARIANCE`. Forced 0 on
+   floor 1.
+3. `default_loot` — item placement via density × eligible cell count;
+   each drop sized at `D(floor) · LOOT_FACTOR ± VARIANCE`.
+4. `prefab_stamp` — Vault stamping (V1 stub, no-op).
+
+## Per-Encounter Parity Model
+
+Monster and loot sizing share a single tuning module
+(`src/mechanics/power/encounter-tuning.ts`):
+
+| Constant | Default | Meaning |
+| --- | --- | --- |
+| `MONSTER_DENSITY` | `0.012` | Monsters per `Floor` cell |
+| `LOOT_DENSITY` | `0.006` | Items per `Floor` cell |
+| `LOOT_FACTOR` | `0.85` | Loot target = `D · LOOT_FACTOR` |
+| `VARIANCE` | `0.25` | `±25 %` jitter on every targetP |
+| `SPICE_COUNT_WEIGHTS` | `[0.10, 0.50, 0.30, 0.10]` | P(0..3) spice |
+| `SPICE_DEPTH_SHIFT` | `+3` | Spice sized as if floor were 3 deeper |
+
+For each monster/loot slot:
+
+1. Resolve count: `floor(density × eligibleCells)`.
+2. Pick a template (weighted) from the depth/theme-gated pool.
+3. Compute `targetP = D(depth) × (1 ± VARIANCE)` (or shifted for spice;
+   scaled by `LOOT_FACTOR` for loot).
+4. For monsters: `equipBudget = max(0, targetP - templateP)` — gear
+   fills the gap between race power and target. Strong race on its
+   band spawns mostly intrinsic; weak race on a deeper band fills
+   with gear.
+
+This replaces the prior `subBudgets(D)` enemy/loot/hazard split and
+the `spawnEnemiesForFloor` bin-packer.
 
 ## Determinism
 
@@ -80,18 +113,22 @@ monsters: {
   ],
 },
 loot: {
-  density: { base: 0.04 },
   entries: [
     { source: { kind: 'material' }, weight: 2 },
     { source: { kind: 'template', id: 'healPotion' }, weight: 3 },
   ],
 },
+lootDensity: 0.006,        // theme override; defaults to LOOT_DENSITY
+monsterDensity: 0.012,      // theme override; defaults to MONSTER_DENSITY
+milestone: 'normal',        // 'normal' | 'boss' | 'shop'
 ```
 
 - `weight` — relative pick likelihood within the table
 - `minDepth` — first floor this entry becomes available
 - `placement` — restricts to specific role cells (default: `Floor`)
-- `density` — items per eligible cell, depth-scaled
+- `lootDensity` / `monsterDensity` — items/monsters per eligible cell
+  (theme-level; falls back to engine defaults)
+- `milestone` — reserved for floor-pacing rules; no behavior yet
 
 ## Save Format
 
