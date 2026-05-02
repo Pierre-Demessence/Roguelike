@@ -77,7 +77,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   - `population/types.ts` — `MonsterTable`, `LootTable`, `PrefabPool`, `PlacementContext`, `Populator`
   - `population/registry.ts` — Populator registry (`registerPopulator` / `getPopulator`)
   - `population/placement-context.ts` — Role-bucketed cell queries, occupancy tracking, deterministic RNG
-  - `population/default-monsters.ts` — Per-encounter parity monster placement (count from `monsterDensity × Floor cells`, every monster sized at `D(floor) ± VARIANCE`, gear fills `targetP - templateP`)
+  - `population/default-monsters.ts` — Per-encounter parity monster placement (count from `monsterDensity × Floor cells`, every monster sized at `D(floor) ± VARIANCE`, level derived from `RACE_FRACTION × targetP` via closed-form `solveMonsterLevel`, gear absorbs the residual)
   - `population/spice-monsters.ts` — Out-of-depth spice pass at `D(floor + SPICE_DEPTH_SHIFT)` (forced 0 on floor 1)
   - `population/monster-spawning.ts` — Shared race-expansion + weighted-pick + equip helpers (used by both monster passes)
   - `population/default-loot.ts` — Item placement via density × eligible cells; each drop sized at `D(floor) · LOOT_FACTOR ± VARIANCE`

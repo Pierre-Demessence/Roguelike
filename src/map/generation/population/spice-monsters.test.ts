@@ -114,4 +114,29 @@ describe('spiceMonsters', () => {
     const report = spiceMonsters.run(empty, ctx);
     expect(report.placed).toBe(0);
   });
+
+  it('spice monster avg level ≥ regular avg level at same floor', async () => {
+    const { defaultMonsters } = await import('./default-monsters');
+
+    function avgLevel(populator: { run: (t: Theme, c: ReturnType<typeof makeContext>) => unknown }, depth: number): number {
+      let total = 0;
+      let n = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const ctx = makeContext(depth, seed);
+        populator.run(baseTheme, ctx);
+        for (const [id] of ctx.world.renderables) {
+          const f = ctx.world.fighters.get(id);
+          if (f && ctx.world.ais.has(id)) {
+            total += f.level;
+            n++;
+          }
+        }
+      }
+      return n > 0 ? total / n : 0;
+    }
+
+    const regularAvg = avgLevel(defaultMonsters, 10);
+    const spiceAvg = avgLevel(spiceMonsters, 10);
+    expect(spiceAvg).toBeGreaterThanOrEqual(regularAvg);
+  });
 });

@@ -185,4 +185,34 @@ describe('defaultMonsters', () => {
     expect(report.placed).toBe(0);
     expect(report.dropped).toBe(0);
   });
+
+  it('deeper floors produce higher monster levels (avg over 10 seeds)', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      monsterDensity: 0.05,
+      monsters: { entries: [{ raceId: 'orc' }] },
+    };
+
+    function avgLevel(depth: number): number {
+      let total = 0;
+      let n = 0;
+      for (let seed = 1; seed <= 10; seed++) {
+        const ctx = makeContext(theme, depth, seed);
+        defaultMonsters.run(theme, ctx);
+        for (const [id] of ctx.world.renderables) {
+          const f = ctx.world.fighters.get(id);
+          if (f && ctx.world.ais.has(id)) {
+            total += f.level;
+            n++;
+          }
+        }
+      }
+      return n > 0 ? total / n : 0;
+    }
+
+    const lowAvg = avgLevel(1);
+    const highAvg = avgLevel(40);
+    expect(highAvg).toBeGreaterThan(lowAvg);
+    expect(lowAvg).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -1,9 +1,11 @@
 import type { PlacementContext, PopulatorReport } from './types';
 import type { Theme } from '@/map/generation/theme';
 
+import { getRace } from '@/content/registry';
 import { D as Dfloor } from '@/mechanics/power/difficulty';
-import { jitter, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT } from '@/mechanics/power/encounter-tuning';
+import { jitter, RACE_FRACTION, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
+import { solveMonsterLevel } from '@/mechanics/power/monster-level';
 import { poolForFloor } from '@/mechanics/power/range-gating';
 
 import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplate } from './monster-spawning';
@@ -79,9 +81,11 @@ export const spiceMonsters = {
       }
 
       const targetP = jitter(DthisShifted, ctx.rng);
-      const equipBudget = Math.max(0, targetP - template.P);
+      const race = getRace(template.raceId);
+      const { actualRaceP, level } = solveMonsterLevel(race, RACE_FRACTION * targetP);
+      const equipBudget = Math.max(0, targetP - actualRaceP);
 
-      if (spawnOneMonster(ctx, template, equipBudget, candidates))
+      if (spawnOneMonster(ctx, template, equipBudget, candidates, level))
         placed++;
       else
         dropped++;

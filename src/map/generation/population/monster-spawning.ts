@@ -137,6 +137,7 @@ export function spawnOneMonster(
   template: EnemySpawnTemplate,
   equipBudget: number,
   candidates: readonly { x: number; y: number }[],
+  level: number,
   maxRetries = 8,
 ): boolean {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -153,6 +154,7 @@ export function spawnOneMonster(
       gold: 10,
       hasEquipment: true,
       hasInventory: true,
+      level,
       raceId: template.raceId,
     });
 

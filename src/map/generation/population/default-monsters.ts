@@ -1,9 +1,11 @@
 import type { PlacementContext, PopulatorReport } from './types';
 import type { Theme } from '@/map/generation/theme';
 
+import { getRace } from '@/content/registry';
 import { D as Dfloor } from '@/mechanics/power/difficulty';
-import { jitter, MONSTER_DENSITY } from '@/mechanics/power/encounter-tuning';
+import { jitter, MONSTER_DENSITY, RACE_FRACTION } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
+import { solveMonsterLevel } from '@/mechanics/power/monster-level';
 import { poolForFloor } from '@/mechanics/power/range-gating';
 
 import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplate } from './monster-spawning';
@@ -78,9 +80,11 @@ export const defaultMonsters = {
       }
 
       const targetP = jitter(Dthis, ctx.rng);
-      const equipBudget = Math.max(0, targetP - template.P);
+      const race = getRace(template.raceId);
+      const { actualRaceP, level } = solveMonsterLevel(race, RACE_FRACTION * targetP);
+      const equipBudget = Math.max(0, targetP - actualRaceP);
 
-      if (spawnOneMonster(ctx, template, equipBudget, candidates))
+      if (spawnOneMonster(ctx, template, equipBudget, candidates, level))
         placed++;
       else
         dropped++;

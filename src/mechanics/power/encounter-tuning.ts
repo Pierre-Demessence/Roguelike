@@ -51,6 +51,30 @@ export const SPICE_DEPTH_SHIFT = 3;
 export const SPICE_COUNT_WEIGHTS: readonly number[] = [0.10, 0.50, 0.30, 0.10];
 
 /**
+ * Fraction of a monster's targetP allocated to its intrinsic race power
+ * (level-scaled HP/MP/regen). The remainder is absorbed by equipment.
+ *
+ * Lower → gear-heavier mobs (low-level glass cannons in good armor).
+ * Higher → stat-heavier mobs (high-level walls in starter gear).
+ * Default `0.5`.
+ */
+export const RACE_FRACTION = 0.5;
+
+/**
+ * Hard ceiling on derived monster level. Prevents pathological depths
+ * (or future cheese D-curves) from producing unbounded levels. Default
+ * `100`.
+ */
+export const MAX_MONSTER_LVL = 100;
+
+/**
+ * Below this growth-per-level (in P units), a race is treated as
+ * zero-growth — `solveMonsterLevel` returns `level = 1` and the full
+ * race share folds into the equipment budget. Default `0.01`.
+ */
+export const GROWTH_EPSILON = 0.01;
+
+/**
  * Apply ±VARIANCE jitter to a target value.
  */
 export function jitter(target: number, rng: () => number, variance = VARIANCE): number {

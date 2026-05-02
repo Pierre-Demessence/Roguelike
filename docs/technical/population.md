@@ -60,6 +60,9 @@ Monster and loot sizing share a single tuning module
 | `VARIANCE` | `0.25` | `±25 %` jitter on every targetP |
 | `SPICE_COUNT_WEIGHTS` | `[0.10, 0.50, 0.30, 0.10]` | P(0..3) spice |
 | `SPICE_DEPTH_SHIFT` | `+3` | Spice sized as if floor were 3 deeper |
+| `RACE_FRACTION` | `0.5` | Share of `targetP` allocated to race level (rest to gear) |
+| `MAX_MONSTER_LVL` | `100` | Hard ceiling on derived monster level |
+| `GROWTH_EPSILON` | `0.01` | Below this growth-per-level, race is treated as zero-growth |
 
 For each monster/loot slot:
 
@@ -67,10 +70,18 @@ For each monster/loot slot:
 2. Pick a template (weighted) from the depth/theme-gated pool.
 3. Compute `targetP = D(depth) × (1 ± VARIANCE)` (or shifted for spice;
    scaled by `LOOT_FACTOR` for loot).
-4. For monsters: `equipBudget = max(0, targetP - templateP)` — gear
-   fills the gap between race power and target. Strong race on its
-   band spawns mostly intrinsic; weak race on a deeper band fills
-   with gear.
+4. For monsters: derive level from a race-share of `targetP`:
+   - `raceTargetP = RACE_FRACTION × targetP`
+   - `level = solveMonsterLevel(race, raceTargetP)` (closed-form;
+     see `src/mechanics/power/monster-level.ts`)
+   - `equipBudget = max(0, targetP - pBaseRace(race, level))`
+   - Zero-growth races (e.g. constructs) stay at level 1 and absorb
+     the unspent share through equipment instead.
+
+Everything downstream of `targetP` is derived from P: tweak the
+`D(depth)` curve to make deeper floors scale harder, tweak attribute
+or HP/MP weights in `weights.ts` to change what a level "buys", and
+the level solver follows automatically.
 
 This replaces the prior `subBudgets(D)` enemy/loot/hazard split and
 the `spawnEnemiesForFloor` bin-packer.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { jitter, LOOT_DENSITY, LOOT_FACTOR, MONSTER_DENSITY, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT, VARIANCE } from './encounter-tuning';
+import { GROWTH_EPSILON, jitter, LOOT_DENSITY, LOOT_FACTOR, MAX_MONSTER_LVL, MONSTER_DENSITY, RACE_FRACTION, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT, VARIANCE } from './encounter-tuning';
 
 describe('encounter-tuning constants', () => {
   it('monster density > loot density', () => {
@@ -24,6 +24,21 @@ describe('encounter-tuning constants', () => {
   it('spice count weights non-negative', () => {
     for (const w of SPICE_COUNT_WEIGHTS)
       expect(w).toBeGreaterThanOrEqual(0);
+  });
+
+  it('race fraction in (0, 1)', () => {
+    expect(RACE_FRACTION).toBeGreaterThan(0);
+    expect(RACE_FRACTION).toBeLessThan(1);
+  });
+
+  it('max monster level positive', () => {
+    expect(MAX_MONSTER_LVL).toBeGreaterThan(1);
+    expect(Number.isInteger(MAX_MONSTER_LVL)).toBe(true);
+  });
+
+  it('growth epsilon small and positive', () => {
+    expect(GROWTH_EPSILON).toBeGreaterThan(0);
+    expect(GROWTH_EPSILON).toBeLessThan(1);
   });
 });
 
