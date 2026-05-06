@@ -92,7 +92,7 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
 
 - No enums — use `as const` objects (required by `erasableSyntaxOnly`)
 - No `private` constructor parameter properties (same reason)
-- Path aliases: `@/` → `src/`, `@pierre/ecs` → `packages/ecs/src/` (tsconfig.json + vite.config.ts + vitest.config.ts)
+- Path aliases: `@/` → `src/`. The ECS engine `@pierre/ecs` is a `file:`‑installed sibling repo (`../Entity-Cornponent-System-Engine`), resolved via npm.
 - Barrel re-exports in `components/`, `types/`, `systems/`
 - Formal system loop: `System` interface with `run(ctx: TurnContext)`
 - Turn order: PlayerAction → AI → Regen → FOV → Render (all player-input-gated — no system ticks without a player action; see `docs/technical/systems.md`)
@@ -146,9 +146,9 @@ Traditional roguelike game prototype — TypeScript + Canvas, zero dependencies.
   `moveEquipment` action for direct equipped-item moves/swaps between paired
   compatible slots.
 - Import components from `@/components` (barrel), not individual files
-- **ECS engine lives at `packages/ecs/`** as a separate package (`@pierre/ecs`). Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/world'`. ESLint blocks any `@/` import inside `packages/ecs/` — the engine must stay project-agnostic.
-- **`packages/ecs/docs/` is strictly engine-agnostic**: documents only code in `packages/ecs/src/`. Never reference game-specific code (builders, content, game entities, etc.). Game-specific usage belongs in `docs/technical/architecture.md`.
-- **Extending the engine**: when adding new engine code, follow [`packages/ecs/docs/extending-the-engine.md`](../../packages/ecs/docs/extending-the-engine.md). Default is **leave in consumer**; promote only with ≥2 real consumers. Core vs `modules/<domain>/` vs consumer is a three-layer triage.
+- **ECS engine lives in a sibling repo** ([Entity-Cornponent-System-Engine](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine)) and is consumed via `"@pierre/ecs": "file:../Entity-Cornponent-System-Engine"`. Import via `from '@pierre/ecs'` or subpath `from '@pierre/ecs/modules/<domain>'`. Engine-purity rules (no game-specific imports, no `@/`) are now enforced by the engine repo's own ESLint config, not in Roguelike.
+- **Engine docs** are strictly engine-agnostic and live in the engine repo under `docs/`. Game-specific usage belongs in `docs/technical/architecture.md`.
+- **Extending the engine**: see the engine repo's [`docs/extending-the-engine.md`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/extending-the-engine.md). Default is **leave in consumer**; promote only with ≥2 real consumers. Core vs `modules/<domain>/` vs consumer is a three-layer triage.
 
 ## Dev-only tools
 

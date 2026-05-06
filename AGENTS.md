@@ -8,8 +8,10 @@ Supplements the global instructions in `~/.copilot/instructions/`.
 This repo has no shipped clients, no frozen save format
 (`SAVE_VERSION = 0` in `src/persistence/save-load.ts` — the comment in
 `src/persistence/migrations.ts` explicitly says "Old saves can break
-freely"), no public API to preserve. The engine package (`@pierre/ecs`
-under `packages/ecs/`) is also pre-1.0 with no external consumers.
+freely"), no public API to preserve. The engine package (`@pierre/ecs`)
+lives in a sibling repo `Entity-Cornponent-System-Engine/` and is
+consumed via a `file:` install; it is also pre-1.0 with no external
+consumers.
 
 ## Prototype phase: systems first, content second
 
@@ -39,10 +41,9 @@ Necessary Changes", "Integrate, Don't Replace"):**
   discarded (delete them). Bump only at preprod/prod freeze.
 - **No git worktrees. Work on the current branch** unless explicitly
   told to create a new one. Don't branch off unless asked.
-- Aggregating barrels (e.g. `src/components/index.ts`,
-  `packages/ecs/src/index.ts`) that re-export from many sibling files
-  are NOT relays — keep them. The rule above only applies to
-  single-symbol passthrough files.
+- Aggregating barrels (e.g. `src/components/index.ts`) that re-export
+  from many sibling files are NOT relays — keep them. The rule above
+  only applies to single-symbol passthrough files.
 
 The cost-benefit of "minimum diff" is calibrated for production:
 review burden, frozen wire formats, bisect history. None of that

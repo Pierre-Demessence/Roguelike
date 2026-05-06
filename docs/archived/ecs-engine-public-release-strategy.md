@@ -1,8 +1,13 @@
 # ECS Engine Public Release Strategy
 
+> **ARCHIVED 2026-05-06** — Superseded by the actual extraction. The engine
+> now lives in a sibling repo `Entity-Cornponent-System-Engine/` and is
+> consumed by Roguelike via `file:` install. The git-subtree workflow
+> described below is no longer in use.
+
 Long-horizon companion to
-[general-purpose-ecs-roadmap.md](general-purpose-ecs-roadmap.md) and
-[architecture-roadmap.md](architecture-roadmap.md).
+[general-purpose-ecs-roadmap.md](../roadmap/general-purpose-ecs-roadmap.md)
+and [architecture-roadmap.md](../roadmap/architecture-roadmap.md).
 
 ## Status
 

@@ -36,8 +36,16 @@ See [docs/INDEX.md](docs/INDEX.md) for full documentation.
 
 ## ECS engine
 
-The ECS engine lives at [`packages/ecs/`](packages/ecs/) in this repo and is
-mirrored (read-only) to
-[`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine)
-via a GitHub Action. Contributions to the engine should be made here; the
-mirror is a snapshot for public reading.
+The ECS engine has been extracted into its own repo:
+[`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine).
+Roguelike consumes it as a local `file:` dependency, so clone both repos
+as siblings:
+
+```text
+parent/
+├─ Roguelike/                          # this repo
+└─ Entity-Cornponent-System-Engine/    # the engine
+```
+
+`npm install` then symlinks the engine into `node_modules/@pierre/ecs`.
+Edits inside the engine repo are picked up live (no rebuild/reinstall).

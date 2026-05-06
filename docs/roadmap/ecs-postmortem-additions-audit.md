@@ -13,14 +13,14 @@ engine code, and keep only the items that are still missing.
 This audit covers the example postmortems currently present under
 `packages/ecs/examples/`:
 
-- [Snake](../../packages/ecs/examples/snake/POSTMORTEM.md)
-- [Asteroids](../../packages/ecs/examples/asteroids/POSTMORTEM.md)
-- [Platformer](../../packages/ecs/examples/platformer/POSTMORTEM.md)
-- [Top-Down Shooter](../../packages/ecs/examples/top-down-shooter/POSTMORTEM.md)
-- [Card Battler](../../packages/ecs/examples/card-battler/POSTMORTEM.md)
-- [Rhythm](../../packages/ecs/examples/rhythm/POSTMORTEM.md)
-- [3D Platformer](../../packages/ecs/examples/platformer-3d/POSTMORTEM.md)
-- [Local Pong](../../packages/ecs/examples/local-pong/POSTMORTEM.md)
+- [Snake](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/snake/POSTMORTEM.md)
+- [Asteroids](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/asteroids/POSTMORTEM.md)
+- [Platformer](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/platformer/POSTMORTEM.md)
+- [Top-Down Shooter](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/top-down-shooter/POSTMORTEM.md)
+- [Card Battler](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/card-battler/POSTMORTEM.md)
+- [Rhythm](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/rhythm/POSTMORTEM.md)
+- [3D Platformer](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/platformer-3d/POSTMORTEM.md)
+- [Local Pong](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/local-pong/POSTMORTEM.md)
 
 ## Inclusion rule
 
@@ -37,17 +37,17 @@ they already exist in the engine today:
 
 | Suggested addition | Verified status | Evidence |
 |---|---|---|
-| `EcsWorld.clearAll()` | Already shipped | [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts), [packages/ecs/docs/world.md](../../packages/ecs/docs/world.md) |
-| `EcsWorld.endOfTick()` | Already shipped | [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts) |
-| `simpleComponent<T>()` | Already shipped | [packages/ecs/src/component-store.ts](../../packages/ecs/src/component-store.ts), [packages/ecs/docs/component-store.md](../../packages/ecs/docs/component-store.md) |
-| `FixedIntervalTickSource` | Already shipped | [packages/ecs/src/modules/tick/fixed-interval-tick-source.ts](../../packages/ecs/src/modules/tick/fixed-interval-tick-source.ts), [packages/ecs/src/modules/tick/README.md](../../packages/ecs/src/modules/tick/README.md) |
-| Pointer input support (`PointerProvider`) | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](../../packages/ecs/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
-| Raw viewport pointer coordinates on `PointerState` | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](../../packages/ecs/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/pointer-provider.test.ts](../../packages/ecs/src/modules/input/pointer-provider.test.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
-| Shared-provider ownership split in `modules/input` | Already shipped | [packages/ecs/src/modules/input/input-state.ts](../../packages/ecs/src/modules/input/input-state.ts), [packages/ecs/src/modules/input/input.test.ts](../../packages/ecs/src/modules/input/input.test.ts), [packages/ecs/src/modules/input/README.md](../../packages/ecs/src/modules/input/README.md) |
-| `registryComponent(...)` helper | Already shipped | [packages/ecs/src/component-store.ts](../../packages/ecs/src/component-store.ts), [packages/ecs/src/registry-component.test.ts](../../packages/ecs/src/registry-component.test.ts), [packages/ecs/docs/component-store.md](../../packages/ecs/docs/component-store.md) |
-| `modules/lifetime` | Already shipped | [packages/ecs/src/modules/lifetime/lifetime.ts](../../packages/ecs/src/modules/lifetime/lifetime.ts), [packages/ecs/src/modules/lifetime/README.md](../../packages/ecs/src/modules/lifetime/README.md) |
-| Spatial projection helpers (`cellOfPoint`, `cellsForAabb`, `cellsForCircle`) and grid-sync helper (`makeGridSyncOnMove`) | Already shipped | [packages/ecs/src/modules/spatial/projections.ts](../../packages/ecs/src/modules/spatial/projections.ts), [packages/ecs/src/modules/spatial/grid-sync.ts](../../packages/ecs/src/modules/spatial/grid-sync.ts), [packages/ecs/src/modules/spatial/README.md](../../packages/ecs/src/modules/spatial/README.md) |
-| `modules/render-dom` V1 | Already shipped | [packages/ecs/src/modules/render-dom/index.ts](../../packages/ecs/src/modules/render-dom/index.ts), [packages/ecs/src/modules/render-dom/dom-renderer.ts](../../packages/ecs/src/modules/render-dom/dom-renderer.ts), [packages/ecs/src/modules/render-dom/README.md](../../packages/ecs/src/modules/render-dom/README.md) |
+| `EcsWorld.clearAll()` | Already shipped | [packages/ecs/src/world.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/world.ts), [packages/ecs/docs/world.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/world.md) |
+| `EcsWorld.endOfTick()` | Already shipped | [packages/ecs/src/world.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/world.ts) |
+| `simpleComponent<T>()` | Already shipped | [packages/ecs/src/component-store.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/component-store.ts), [packages/ecs/docs/component-store.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/component-store.md) |
+| `FixedIntervalTickSource` | Already shipped | [packages/ecs/src/modules/tick/fixed-interval-tick-source.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/tick/fixed-interval-tick-source.ts), [packages/ecs/src/modules/tick/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/tick/README.md) |
+| Pointer input support (`PointerProvider`) | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/README.md) |
+| Raw viewport pointer coordinates on `PointerState` | Already shipped | [packages/ecs/src/modules/input/pointer-provider.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/pointer-provider.ts), [packages/ecs/src/modules/input/pointer-provider.test.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/pointer-provider.test.ts), [packages/ecs/src/modules/input/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/README.md) |
+| Shared-provider ownership split in `modules/input` | Already shipped | [packages/ecs/src/modules/input/input-state.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/input-state.ts), [packages/ecs/src/modules/input/input.test.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/input.test.ts), [packages/ecs/src/modules/input/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/input/README.md) |
+| `registryComponent(...)` helper | Already shipped | [packages/ecs/src/component-store.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/component-store.ts), [packages/ecs/src/registry-component.test.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/registry-component.test.ts), [packages/ecs/docs/component-store.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/component-store.md) |
+| `modules/lifetime` | Already shipped | [packages/ecs/src/modules/lifetime/lifetime.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/lifetime/lifetime.ts), [packages/ecs/src/modules/lifetime/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/lifetime/README.md) |
+| Spatial projection helpers (`cellOfPoint`, `cellsForAabb`, `cellsForCircle`) and grid-sync helper (`makeGridSyncOnMove`) | Already shipped | [packages/ecs/src/modules/spatial/projections.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/spatial/projections.ts), [packages/ecs/src/modules/spatial/grid-sync.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/spatial/grid-sync.ts), [packages/ecs/src/modules/spatial/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/spatial/README.md) |
+| `modules/render-dom` V1 | Already shipped | [packages/ecs/src/modules/render-dom/index.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-dom/index.ts), [packages/ecs/src/modules/render-dom/dom-renderer.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-dom/dom-renderer.ts), [packages/ecs/src/modules/render-dom/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-dom/README.md) |
 
 The first summary over-called these as future additions because it was
 based on the postmortems alone. The codebase check above is the source of
@@ -70,7 +70,7 @@ contract, and reconcile hook), but keeps policy-heavy behavior in
 consumers.
 
 **Verification.** V1 exists in
-[packages/ecs/src/modules/render-dom/index.ts](../../packages/ecs/src/modules/render-dom/index.ts)
+[packages/ecs/src/modules/render-dom/index.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-dom/index.ts)
 with implementation/tests in `dom-renderer.ts` / `dom-renderer.test.ts`.
 No lifecycle-event based DOM diffing primitive ships in core today.
 

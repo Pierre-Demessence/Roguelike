@@ -43,8 +43,8 @@ roguelike_save_{charId}_1      → manual save blob (with header)
 
 - `src/persistence/character-registry.ts` — CRUD operations, slot key helpers.
 - `src/persistence/name-generator.ts` — Fantasy name list and `generateName()`.
-- `packages/ecs/src/modules/save/save-storage.ts` — Abstract `SaveStorage` class, envelope types, checksum helpers.
-- `packages/ecs/src/modules/save/local-storage-backend.ts` — localStorage backend with atomic writes.
+- `@pierre/ecs/modules/save/save-storage.ts` ([engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/save-storage.ts)) — Abstract `SaveStorage` class, envelope types, checksum helpers.
+- `@pierre/ecs/modules/save/local-storage-backend.ts` ([engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/local-storage-backend.ts)) — localStorage backend with atomic writes.
 - `src/persistence/storage-provider.ts` — Roguelike-specific backend selection and key cleanup.
 
 ## Player Flow
@@ -190,10 +190,10 @@ roguelike_save_{charId}_{slot}_tmp    → temporary (during write only)
 
 ### Key Files
 
-- `packages/ecs/src/modules/save/save-storage.ts` — `SaveEnvelope`, `computeChecksum`,
+- `@pierre/ecs/modules/save/save-storage.ts` ([engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/save-storage.ts)) — `SaveEnvelope`, `computeChecksum`,
   abstract `SaveStorage` class.
-- `packages/ecs/src/modules/save/indexed-db-backend.ts` — `IndexedDBBackend` (default).
-- `packages/ecs/src/modules/save/local-storage-backend.ts` — `LocalStorageBackend` (fallback).
+- `@pierre/ecs/modules/save/indexed-db-backend.ts` ([engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/indexed-db-backend.ts)) — `IndexedDBBackend` (default).
+- `@pierre/ecs/modules/save/local-storage-backend.ts` ([engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/local-storage-backend.ts)) — `LocalStorageBackend` (fallback).
 - `src/persistence/storage-provider.ts` — Backend factory, `storage` singleton,
   `recoverOrphanedSaves()`.
 

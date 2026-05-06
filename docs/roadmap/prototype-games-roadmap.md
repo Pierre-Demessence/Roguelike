@@ -12,7 +12,7 @@ assumption baked into the current roguelike, used to validate that
 Rungs 1–8 landed. Remaining rung (9 networked pong) is backlog — pick
 from coverage gaps as real needs surface rather than working through
 them linearly. See
-[`packages/ecs/examples/README.md`](../../packages/ecs/examples/README.md)
+[`packages/ecs/examples/README.md`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/README.md)
 for per-example links and postmortems.
 
 ---
@@ -37,7 +37,7 @@ No shared `src/` with the roguelike. No shared content. No shared
 renderer.
 
 The folder already exists as a stub —
-see [packages/ecs/examples/README.md](../../packages/ecs/examples/README.md)
+see [packages/ecs/examples/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/examples/README.md)
 for the layout, rules, and the npm-workspaces prerequisite.
 
 Why inside `packages/ecs/` rather than a sibling `prototypes/` folder:

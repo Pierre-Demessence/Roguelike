@@ -16,7 +16,7 @@
 - [Save and Load](technical/save-load.md) — persistence system
 - [Pathfinding & Auto-Pathing](technical/pathfinding.md) — A\* algorithm, auto-path controller, interrupt conditions
 - [Population System](technical/population.md) — Layer 5 populator architecture, theme tables, PlacementContext, determinism
-- [ECS Engine](../packages/ecs/docs/README.md) — project-agnostic ECS primitives (see linked README for full module docs)
+- ECS Engine — project-agnostic ECS primitives now live in a sibling repo: [Entity-Cornponent-System-Engine](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine)
 
 ## Design
 
@@ -47,7 +47,7 @@
 - [ECS Module Backlog](roadmap/ecs-module-backlog.md) — shipped plus deferred/speculative/declined modules with promotion triggers
 - [ECS Postmortem Additions Audit](roadmap/ecs-postmortem-additions-audit.md) — verified missing additions from the example postmortems
 - [Prototype Games Roadmap](roadmap/prototype-games-roadmap.md) — ladder of small games validating the engine
-- [ECS Engine Public Release Strategy](roadmap/ecs-engine-public-release-strategy.md)
+- [ECS Engine Public Release Strategy](archived/ecs-engine-public-release-strategy.md) — archived; superseded by the actual extraction
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
 
 ## Plans

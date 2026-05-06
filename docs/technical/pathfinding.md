@@ -3,7 +3,7 @@
 ## A\* Pathfinding
 
 The A\* algorithm itself lives in
-[`@pierre/ecs/modules/pathfinding`](../../packages/ecs/src/modules/pathfinding/README.md)
+[`@pierre/ecs/modules/pathfinding`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/pathfinding/README.md)
 (grid-agnostic, pure function — no `GameMap` coupling, no ECS touch
 points). The roguelike consumes it via a thin adapter in
 [src/mechanics/map-pathfinding.ts](../../src/mechanics/map-pathfinding.ts):

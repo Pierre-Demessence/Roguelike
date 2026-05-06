@@ -15,9 +15,6 @@
     /* Bundler mode */
     "moduleResolution": "bundler",
     "paths": {
-      "@pierre/ecs": ["./packages/ecs/src/index.ts"],
-      "@pierre/ecs/modules/*": ["./packages/ecs/src/modules/*/index.ts"],
-      "@pierre/ecs/*": ["./packages/ecs/src/*.ts"],
       "@/*": ["./src/*"]
     },
 
@@ -34,5 +31,5 @@
     "skipLibCheck": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "packages/ecs/src"]
+  "include": ["src"]
 }

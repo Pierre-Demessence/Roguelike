@@ -26,7 +26,7 @@ interface System {
 
 ## System Scheduler
 
-See [ECS Scheduler](../../packages/ecs/docs/scheduler.md) for the engine primitive.
+See [ECS Scheduler](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/scheduler.md) for the engine primitive.
 
 The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 `runBefore` via the `System` interface (which extends `SchedulableSystem<TurnContext>`).
@@ -43,7 +43,7 @@ The game uses `Scheduler<TurnContext>` — systems declare `runAfter` /
 
 ## Event Bus
 
-See [ECS Event Bus](../../packages/ecs/docs/event-bus.md) for the engine primitive.
+See [ECS Event Bus](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/event-bus.md) for the engine primitive.
 
 The game instantiates `EventBus<GameEvent>` on `Game` and passes it via
 `TurnContext.events` / `ActionContext.events`. Systems emit events during
@@ -121,7 +121,7 @@ These are utility functions that systems call — not systems themselves:
 
 ## Spatial Index
 
-See [ECS Spatial Structure](../../packages/ecs/docs/spatial-structure.md) for the engine primitive (and [`src/modules/spatial/`](../../packages/ecs/src/modules/spatial/README.md) for the `HashGrid2D` backend).
+See [ECS Spatial Structure](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/spatial-structure.md) for the engine primitive (and [`src/modules/spatial/`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/spatial/README.md) for the `HashGrid2D` backend).
 
 World integrates the spatial index by subscribing `set`/`delete` handlers on
 the position store (via `EcsWorld.enableSpatial`). `world.move(id, x, y)` is
@@ -129,7 +129,7 @@ the only way to move entities — direct position mutation bypasses the index.
 
 ## Entity Query DSL
 
-See [ECS Query Builder](../../packages/ecs/docs/query.md) for the engine primitive.
+See [ECS Query Builder](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/query.md) for the engine primitive.
 
 `World.query()` provides typed overloads (1-4 component defs) that resolve
 defs to stores and return a `QueryBuilder`.

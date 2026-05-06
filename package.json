@@ -3,10 +3,6 @@
   "type": "module",
   "version": "0.0.0",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "packages/ecs/examples/*"
-  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -20,6 +16,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@pierre/ecs": "file:../Entity-Cornponent-System-Engine",
     "@preact/signals": "^2.9.0",
     "preact": "^10.29.0"
   },

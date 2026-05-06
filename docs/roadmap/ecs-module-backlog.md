@@ -89,7 +89,7 @@ Every entry follows the same rule: a module ships when **Path-A** (rule
 of three — three internal consumers), **Path-B** (one internal
 consumer + external canon), or **Path-C** (universal canon, zero
 consumers required) is satisfied. Nothing ships speculatively. See
-[../../packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md)
+[https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/extending-the-engine.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/extending-the-engine.md)
 for the full rule-book including Path-C guardrails.
 
 ---
@@ -99,7 +99,7 @@ for the full rule-book including Path-C guardrails.
 ### `modules/camera` V1 — ✅ shipped 2026-04-21
 
 See
-[packages/ecs/src/modules/camera/README.md](../../packages/ecs/src/modules/camera/README.md)
+[packages/ecs/src/modules/camera/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/camera/README.md)
 and plan
 [../plans/done/ecs-camera-module.md](../plans/done/ecs-camera-module.md).
 
@@ -128,7 +128,7 @@ Path-B promotion from a single consumer is how each lands.
 ### `RenderableDef` extensions V2 — ✅ shipped 2026-04-22
 
 See
-[packages/ecs/src/modules/render-canvas2d/README.md](../../packages/ecs/src/modules/render-canvas2d/README.md)
+[packages/ecs/src/modules/render-canvas2d/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-canvas2d/README.md)
 and plan
 [../plans/done/render-canvas2d-v2.md](../plans/done/render-canvas2d-v2.md).
 
@@ -299,7 +299,7 @@ the time comes.
 ### `modules/audio` V1 — ✅ shipped 2026-04-23
 
 See
-[packages/ecs/src/modules/audio/README.md](../../packages/ecs/src/modules/audio/README.md)
+[packages/ecs/src/modules/audio/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/audio/README.md)
 and plan
 [../plans/done/audio-module.md](../plans/done/audio-module.md).
 
@@ -398,7 +398,7 @@ dedicated scene graph. Picking a side speculatively is waste.
 ### `modules/render-dom` V1 — ✅ shipped 2026-04-23
 
 See
-[packages/ecs/src/modules/render-dom/README.md](../../packages/ecs/src/modules/render-dom/README.md)
+[packages/ecs/src/modules/render-dom/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/render-dom/README.md)
 and plan
 [../plans/done/render-dom-module.md](../plans/done/render-dom-module.md).
 
@@ -428,7 +428,7 @@ web games.
 ### `modules/scene-transition` V1 — ✅ shipped 2026-04-23
 
 See
-[packages/ecs/src/modules/scene-transition/README.md](../../packages/ecs/src/modules/scene-transition/README.md)
+[packages/ecs/src/modules/scene-transition/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/scene-transition/README.md)
 and plan
 [../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 
@@ -458,7 +458,7 @@ policies).
 ### `modules/save` V1 — ✅ shipped 2026-04-23
 
 See
-[packages/ecs/src/modules/save/README.md](../../packages/ecs/src/modules/save/README.md)
+[packages/ecs/src/modules/save/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/save/README.md)
 and plan
 [../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 
@@ -489,7 +489,7 @@ serialization.
 ### `modules/asset-loader` V1 — ✅ shipped 2026-04-24
 
 See
-[packages/ecs/src/modules/asset-loader/README.md](../../packages/ecs/src/modules/asset-loader/README.md)
+[packages/ecs/src/modules/asset-loader/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/asset-loader/README.md)
 and plan
 [../plans/done/asset-loader-module.md](../plans/done/asset-loader-module.md).
 
@@ -542,7 +542,7 @@ editor as the external authoring tool.
 ### `modules/pathfinding` V1 — ✅ shipped 2026-04-22
 
 See
-[packages/ecs/src/modules/pathfinding/README.md](../../packages/ecs/src/modules/pathfinding/README.md)
+[packages/ecs/src/modules/pathfinding/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/pathfinding/README.md)
 and plan
 [../plans/done/pathfinding-module.md](../plans/done/pathfinding-module.md).
 
@@ -570,7 +570,7 @@ millisecond on these maps.
 ### `modules/grid-based` V1 — ✅ shipped 2026-04-23
 
 See
-[packages/ecs/src/modules/grid-based/README.md](../../packages/ecs/src/modules/grid-based/README.md)
+[packages/ecs/src/modules/grid-based/README.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/modules/grid-based/README.md)
 and plan
 [../plans/done/ecs-bootstrap-top6-modules.md](../plans/done/ecs-bootstrap-top6-modules.md).
 

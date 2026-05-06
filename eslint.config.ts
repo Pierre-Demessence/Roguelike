@@ -3,7 +3,7 @@ import * as pluginImportX from 'eslint-plugin-import-x';
 
 export default antfu(
   {
-    ignores: ['docs/**', 'coverage/**', 'packages/*/docs/**'],
+    ignores: ['docs/**', 'coverage/**'],
     markdown: false,
     react: true,
     typescript: true,
@@ -96,24 +96,6 @@ export default antfu(
         type: 'natural',
         customGroups: [
           { elementNamePattern: '^(?:id|name)$', groupName: 'top' },
-        ],
-      }],
-    },
-  },
-  // Engine purity: packages/ecs/** must not import game-specific code.
-  // Anything outside its own package (@/*, relative parent escapes, @pierre/ecs self-imports)
-  // is a build-blocking error. This replaces the convention-only rule.
-  // Examples under packages/ecs/examples/** are excluded — they are consumer
-  // demos that intentionally import via the `@pierre/ecs` package alias.
-  {
-    files: ['packages/ecs/**/*.ts'],
-    ignores: ['packages/ecs/examples/**'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [
-          { group: ['@/*'], message: 'packages/ecs/ must not import from the game (@/). Keep the engine project-agnostic.' },
-          { group: ['@pierre/ecs', '@pierre/ecs/*'], message: 'packages/ecs/ files must use relative imports, not the package alias.' },
-          { group: ['**/../../src/*', '**/../../../src/*'], message: 'packages/ecs/ must not reach into src/. Keep the engine project-agnostic.' },
         ],
       }],
     },

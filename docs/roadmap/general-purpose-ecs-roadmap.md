@@ -87,7 +87,7 @@ Primitives enter the engine via one of three paths:
 
 Guardrails for Path B/C: minimal surface, demotable, cite the canon
 in the promotion rationale. See
-[packages/ecs/docs/extending-the-engine.md](../../packages/ecs/docs/extending-the-engine.md)
+[packages/ecs/docs/extending-the-engine.md](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/docs/extending-the-engine.md)
 for the full rule-book.
 
 Examples under each path:
@@ -250,9 +250,9 @@ reset).
 Prerequisite for plugin architecture (roadmap 4.4), network sync, and
 the dev inspector (roadmap 4.2) — all three can now subscribe.
 
-See [packages/ecs/src/lifecycle.ts](../../packages/ecs/src/lifecycle.ts)
+See [packages/ecs/src/lifecycle.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/lifecycle.ts)
 and the `lifecycle events` test block in
-[packages/ecs/src/world.test.ts](../../packages/ecs/src/world.test.ts).
+[packages/ecs/src/world.test.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/world.test.ts).
 
 ## M7. Lifetime ✅ DONE (Path B)
 
@@ -318,7 +318,7 @@ narrative makes sense:
 
 Plan: [../plans/done/ecs-generic-world.md](../plans/done/ecs-generic-world.md) (**B1**).
 
-`EcsWorld` in [packages/ecs/src/world.ts](../../packages/ecs/src/world.ts)
+`EcsWorld` in [packages/ecs/src/world.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/world.ts)
 owns the engine surface (entity id allocation, component/tag stores,
 queries, template spawn, serialization, opt-in spatial indexing, lifecycle
 bus). The roguelike's `World` in [src/game/world.ts](../../src/game/world.ts)
@@ -332,19 +332,19 @@ All five audit items from Section A that this step tracks have landed:
 - **A1** Multi-observer hooks — ✅ `ComponentStore.subscribe(event, fn)`
   keeps per-event handler arrays; spatial index, DEV validation, dev
   inspector, and plugins all attach independently.
-  See [component-store.ts](../../packages/ecs/src/component-store.ts).
+  See [component-store.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/component-store.ts).
 - **A2** Deferred destroy — ✅ `EcsWorld.queueDestroy(id)` +
   `flushDestroys()` + `endOfTick()` (which also flushes the lifecycle
   bus). Safe to call during system iteration.
-  See [world.ts](../../packages/ecs/src/world.ts).
+  See [world.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/world.ts).
 - **A3** Lifecycle events — ✅ (see M6 below).
 - **A6** System init/dispose — ✅ Scheduler calls `init(ctx)` on the
   next `run(ctx)` after `add()`, and `dispose(ctx)` after `remove()`
   or via `disposeAll(ctx)` at shutdown.
-  See [scheduler.ts](../../packages/ecs/src/scheduler.ts).
+  See [scheduler.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/scheduler.ts).
 - **A8** Composable templates — ✅ `composeTemplates(...templates)`
   shallow-merges components (last wins) and unions tags across inputs.
-  See [template.ts](../../packages/ecs/src/template.ts).
+  See [template.ts](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/blob/main/src/template.ts).
 
 ## Step 3 — Abstract the spatial module (M1) ✅ DONE
 
