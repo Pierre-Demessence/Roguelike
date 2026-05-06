@@ -105,6 +105,10 @@ export interface PlayerStatus {
   mp: number;
   mpRegen: number;
   per: number;
+  // dev-only: realized P (race + level + equipped gear). undefined outside DEV builds.
+  power?: number;
+  // dev-only: per-stat breakdown of `power`. undefined outside DEV builds.
+  powerBreakdown?: PBreakdownRow[];
   raceName: string;
   str: number;
   totalArmor: number;
