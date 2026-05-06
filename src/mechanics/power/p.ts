@@ -187,23 +187,27 @@ export function pBaseTypeMaterial(baseType: BaseType, material: Material): numbe
 /**
  * Power contribution from being a particular race at a particular level.
  *
- * Includes the racial baseline HP/MP pool, regen rates, and per-level
- * growth. Baseline attributes are NOT included here — they're priced
- * inside the entity's attributes vector (see pAttrsDelta), with the race
- * baseline subtracted to avoid double-counting.
+ * Includes the racial baseline HP/MP pool, regen rates, per-level growth,
+ * and the race attribute baseline (`Σ race.baseStats × attributeWeight`).
+ * `pAttrsDelta(attrs, race)` then prices only the *deviation* from this
+ * baseline, so the same attribute is never charged twice across a live
+ * entity's total `P`.
  */
 export function pBaseRace(race: Race, level: number): number {
   const w = W.race;
   const lvl = Math.max(1, level);
-  return (
-    race.baseHp * w.baseHp
+  let p = race.baseHp * w.baseHp
     + race.baseHpRegen * w.baseHpRegen
     + race.baseMp * w.baseMp
     + race.baseMpRegen * w.baseMpRegen
     + race.hpGrowth * w.hpGrowth * (lvl - 1)
     + race.mpGrowth * w.mpGrowth * (lvl - 1)
-    + (race.powerModifier ?? 0)
-  );
+    + (race.powerModifier ?? 0);
+
+  for (const key of Object.keys(race.baseStats) as (keyof Attributes)[]) {
+    p += race.baseStats[key] * attributeWeight(key);
+  }
+  return p;
 }
 
 /**

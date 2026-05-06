@@ -36,8 +36,12 @@ describe('solveMonsterLevel', () => {
     const baseP = pBaseRace(linearRace, 1);
     const growthP = pBaseRace(linearRace, 2) - baseP;
 
-    for (const targetMul of [1.5, 3, 7, 15]) {
-      const raceTargetP = baseP * targetMul;
+    // Multiplicative targets like baseP×7 used to be reachable when
+    // baseP was tiny, but now that pBaseRace prices race.baseStats the
+    // baseP floor is large enough that high multipliers exceed
+    // MAX_MONSTER_LVL. Use additive offsets in growthP units instead.
+    for (const levelsAbove of [3, 10, 30, 80]) {
+      const raceTargetP = baseP + levelsAbove * growthP;
       const { actualRaceP, level } = solveMonsterLevel(linearRace, raceTargetP);
       expect(level).toBeGreaterThan(1);
       expect(Math.abs(actualRaceP - raceTargetP)).toBeLessThanOrEqual(growthP / 2 + 1e-9);
@@ -77,7 +81,8 @@ describe('solveMonsterLevel', () => {
   it('growth just above epsilon still scales', () => {
     const slightGrowth: Race = { ...linearRace, hpGrowth: GROWTH_EPSILON * 100, mpGrowth: 0 };
     const baseP = pBaseRace(slightGrowth, 1);
-    const { level } = solveMonsterLevel(slightGrowth, baseP * 5);
+    const growthP = pBaseRace(slightGrowth, 2) - baseP;
+    const { level } = solveMonsterLevel(slightGrowth, baseP + growthP * 4);
     expect(level).toBeGreaterThan(1);
   });
 });

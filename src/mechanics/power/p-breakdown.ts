@@ -168,15 +168,10 @@ export function breakdownFighterFromEntity(world: World, eid: EntityId): PBreakd
   pushIf(rows, 'MP Regen', race.baseMpRegen * wRace.baseMpRegen);
   pushIf(rows, 'Race', race.powerModifier ?? 0);
 
-  // Per-attribute rows: race baseline + delta from baseline.
-  // NOTE: until the race-baseline calibration fix lands (see
-  // docs/plans/race-attribute-baseline-fix.md), `pBaseRace` does NOT
-  // include race.baseStats, so charging it here would diverge from
-  // pFighter. We mirror the current pricing instead: only the delta.
-  // After the fix, this section should also charge race.baseStats.
+  // Per-attribute rows: full effective attribute × weight (baseline
+  // priced via pBaseRace, delta via pAttrsDelta — sum is identical).
   for (const key of Object.keys(fighter.attributes) as (keyof Attributes)[]) {
-    const delta = fighter.attributes[key] - race.baseStats[key];
-    pushIf(rows, `Base ${attrLabel(key)}`, delta * attributeWeight(key));
+    pushIf(rows, `Base ${attrLabel(key)}`, fighter.attributes[key] * attributeWeight(key));
   }
 
   const equipment = world.equipments.get(eid);

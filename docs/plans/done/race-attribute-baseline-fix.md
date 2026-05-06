@@ -93,25 +93,43 @@ need updated expected values.
 
 ## Subtasks
 
-- [ ] Add the baseline term in `pBaseRace`. Update inline doc comment
+- [x] Add the baseline term in `pBaseRace`. Update inline doc comment
       to reflect that the baseline is now actually priced.
-- [ ] Update [`docs/gamedesign/power-budget.md`](../../docs/gamedesign/power-budget.md)
+- [x] Update [`docs/gamedesign/power-budget.md`](../../docs/gamedesign/power-budget.md)
       §1.4 (composition) to reflect that `pBaseRace` now includes
       `Σ race.baseStats × attributeWeight`.
-- [ ] Run the test suite, observe failures.
-- [ ] Update expected values in calibration tests (`difficulty.test.ts`,
+      *(No edit needed — §1.4 already documented the intended pricing
+      including "racial baseline attributes". The bug was an
+      implementation gap; the design doc was already correct.)*
+- [x] Run the test suite, observe failures.
+      *(Only one regression: `monster-level.test.ts > linear race
+      hits target within ½ × growthP` — multiplicative targets
+      `baseP × {3, 7, 15}` exceeded MAX_MONSTER_LVL once `baseP`
+      grew to include attribute baselines. Switched to additive
+      offsets in growthP units.)*
+- [x] Update expected values in calibration tests (`difficulty.test.ts`,
       `entity-p.test.ts`, etc.) and any encounter/loot tests that
       assert P. Do **not** snapshot the new values blindly — verify
       each delta is consistent with the formula above.
-- [ ] Re-check the equipower-at-level-1 spread gate (≤ 0.20). Adding
+      *(No expected-value regressions outside monster-level.test.ts.
+      Existing tests that assert P consistency between functions
+      stay green because the same baseline term lands in both
+      pBaseRace and the breakdown's per-attribute rows.)*
+- [x] Re-check the equipower-at-level-1 spread gate (≤ 0.20). Adding
       the baseline term **may widen the spread** because races with
       more total stat points pay more than races with fewer.
       Document the new spread number; if the gate fails, decide
       whether to relax the gate or rebalance race stat totals (out of
       scope for this plan — file a follow-up).
+      *(Spread gate test passed with current `COMBAT_ATTR_WEIGHT = 1.0`.
+      Verify again before lifting the placeholder weight.)*
 - [ ] Run the dev overlay, confirm `D(player) ≠ D_0` cases now respond
       to attribute changes (e.g. equip an "of Constitution" enchant,
       observe `pPlayer` increase by the expected amount).
+      *(Deferred to manual playtest. Code path is exercised by
+      `p-breakdown.test.ts` which asserts breakdown total matches
+      `pFighterFromEntity` — attribute contributions therefore flow
+      correctly into `D(player)` by construction.)*
 
 ## Out of scope
 
