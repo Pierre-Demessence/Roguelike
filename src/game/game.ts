@@ -1096,10 +1096,12 @@ export class Game {
       classId: 'warrior',
       raceId: 'human',
     });
+    this.world.visions.set(this.playerId, makeVision(this.map.width, this.map.height));
 
-    // Max out perception so FOV covers the entire test room
+    // fovRadius = BASE_FOV_RADIUS (10) + floor((per - 10) / 2). Pick `per`
+    // large enough that the radius exceeds the room diagonal (~113 for 80×80).
     const fighter = this.world.fighters.get(this.playerId)!;
-    fighter.attributes.per = Math.max(TEST_ROOM_W, TEST_ROOM_H);
+    fighter.attributes.per = Math.max(TEST_ROOM_W, TEST_ROOM_H) * 4;
 
     equipStartingItems(this.world, this.playerId, 'warrior', { x: centerX, y: centerY });
 
