@@ -39,6 +39,7 @@
 - [Map Generation Architecture](gamedesign/research/map-generation-architecture.md) — companion to the algorithm doc; data layers (sprite/tile/role/theme/population), depth scaling, theme bindings
 - [Map Generation Pipeline](gamedesign/research/map-generation-pipeline.md) — step composition model (paint-fresh / overlay / carve / stamp), ordering invariants, algorithm catalog with contracts
 - [Material Compatibility Taxonomy](gamedesign/research/material-compatibility-taxonomy.md) — selected tag-based material compatibility rationale
+- [Ranged Combat](gamedesign/research/ranged-combat.md) — design space for bows/crossbows/slingshots, V1 plan reusing throw targeting
 
 ## Roadmap
 

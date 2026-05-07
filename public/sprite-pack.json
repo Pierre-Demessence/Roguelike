@@ -40,6 +40,8 @@
     "battleaxe": { "type": "atlas", "atlas": "kenney", "index": 384, "materialChromakey": true },
     "greatMace": { "type": "atlas", "atlas": "kenney", "index": 380, "materialChromakey": true },
 
+    "handCrossbow": { "type": "atlas", "atlas": "kenney", "index": 282, "materialChromakey": true },
+
     "robe": { "type": "atlas", "atlas": "kenney", "index": 86, "materialChromakey": true },
     "armor": { "type": "atlas", "atlas": "kenney", "index": 82, "materialChromakey": true },
 

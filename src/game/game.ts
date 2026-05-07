@@ -15,6 +15,7 @@ import { TurnCycler } from '@pierre/ecs/modules/turn-based';
 import { Scheduler } from '@pierre/ecs/scheduler';
 import { TickRunner } from '@pierre/ecs/tick-runner';
 
+import { EquipmentSlot } from '@/components/equipment';
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
 import { makeVision } from '@/components/vision';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
@@ -28,6 +29,7 @@ import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
 import { pEquippableFromEntity } from '@/mechanics/power/entity-p';
 import { breakdownEquippableFromEntity } from '@/mechanics/power/p-breakdown';
+import { hasRangedTag } from '@/mechanics/ranged';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -44,6 +46,7 @@ import { isMaterialCompatible } from '@/types/material';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
 import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
+import { enterRangedTargeting } from '@/ui/ranged-targeting';
 import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, targetingState, topScreen } from '@/ui/store';
 import { cancelTargeting } from '@/ui/targeting';
 import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncListeners } from '@/ui/ui-sync-listener';
@@ -595,6 +598,12 @@ export class Game {
     if (event.key === 'F6') {
       event.preventDefault();
       this.openSaveScreen();
+      return;
+    }
+
+    if (event.key === 'f' || event.key === 'F') {
+      event.preventDefault();
+      this.tryEnterRangedTargeting();
       return;
     }
 
@@ -1201,6 +1210,48 @@ export class Game {
         flushLogSignal(this.log);
       }
     }
+  }
+
+  private tryEnterRangedTargeting(): void {
+    if (this.state !== 'playing')
+      return;
+
+    const status = playerStatus.peek();
+    if (!status)
+      return;
+
+    const mainHand = status.equipment.mainHand;
+    const offHand = status.equipment.offHand;
+
+    let slot: EquipmentSlot | null = null;
+    let weaponName = '';
+    let weaponStats = null;
+    if (mainHand.weaponStats && hasRangedTag(mainHand.spriteTags)) {
+      slot = EquipmentSlot.MainHand;
+      weaponName = mainHand.name ?? 'weapon';
+      weaponStats = mainHand.weaponStats;
+    }
+    else if (offHand.weaponStats && hasRangedTag(offHand.spriteTags)) {
+      slot = EquipmentSlot.OffHand;
+      weaponName = offHand.name ?? 'weapon';
+      weaponStats = offHand.weaponStats;
+    }
+
+    if (!slot || !weaponStats) {
+      this.log.add('You have no ranged weapon equipped.', { category: 'system', color: '#aaa', importance: 'minor' });
+      flushLogSignal(this.log);
+      return;
+    }
+
+    const playerPos = this.world.positions.get(this.playerId);
+    if (!playerPos)
+      return;
+
+    enterRangedTargeting(slot, weaponName, weaponStats, (a) => {
+      this.pendingAction = a;
+      this.runSystems();
+      this.maybeAutoSave();
+    }, { x: playerPos.x, y: playerPos.y });
   }
 }
 

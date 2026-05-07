@@ -6,6 +6,7 @@
 | Turn-based movement | ✅ | Cardinal movement via arrow keys |
 | Field of view | ✅ | Recursive shadowcasting, fog of war |
 | Melee combat | ✅ | D&D-style dice combat: 1d20 hit roll vs EV, weapon dice + STR mod - AC |
+| Ranged combat | ✅ | Fire equipped ranged weapons (e.g. hand crossbow) at visible enemies via the shared targeting mode (`f` keybind, or click an in-range visible enemy with a ranged weapon equipped). Distance-based accuracy falloff (`accuracyFalloffPerTile`), weapon-specific `range`, strict friendly fire (Bresenham trajectory hits the first fighter on the line), DEX-driven accuracy (mirrors throw), STR-driven damage (mirrors melee). Reuses `resolveAttack` and the throw `ItemThrown` event. V1: infinite ammo. |
 | Monster AI | ✅ | Chase behavior when visible to player; generic canMove/canAttack behavior flags for diverse entity archetypes |
 | Monster types | ✅ | Procedural race×class enemies: Human, Dwarf, Elf, Orc, Troll races combined with Warrior, Rogue, Mage classes; Troll is classless, Construct race for test dummies |
 | Race/Class system | ✅ | Race/class compatibility matrix; race-based HP/MP/stat derivation; class-over-race actor colors for tintable sprites; race-level inventory/equipment capability flags for non-gear bodies; procedural enemy generation from all valid race×class combinations |

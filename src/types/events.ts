@@ -107,6 +107,9 @@ export interface TurnCompletedEvent {
 }
 
 export interface ItemThrownEvent {
+  // For thrown items: did the item land on the intended tile (DEX accuracy roll)?
+  // For ranged weapon shots: did the projectile hit a fighter on its trajectory?
+  // Reused for both ranged and throw V1; may split into a dedicated event in V2.
   accurate: boolean;
   itemId: EntityId;
   itemName: string;

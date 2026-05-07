@@ -13,6 +13,9 @@ export const BASE_TYPES: BaseType[] = [
   { id: 'trident', name: 'Trident', accuracyBonus: 0, baseCritChance: 5, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materialTags: [MaterialTag.WeaponMace], slot: EquipmentSlot.MainHand, tags: [Tag.WeaponPolearm, Tag.WeaponOneHanded], weight: 5 },
   { id: 'spear', name: 'Spear', accuracyBonus: 0, baseCritChance: 5, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '/', materialTags: [MaterialTag.WeaponMace], slot: EquipmentSlot.MainHand, tags: [Tag.WeaponPolearm, Tag.WeaponOneHanded], weight: 5 },
 
+  // --- Weapons (Ranged, 1H) ---
+  { id: 'handCrossbow', name: 'Hand Crossbow', accuracyBonus: 0, accuracyFalloffPerTile: 5, baseCritChance: 5, category: 'weapon', critMultiplier: 2, damageDice: 1, damageSides: 6, glyph: '}', materialTags: [MaterialTag.WeaponClub], range: 6, slot: EquipmentSlot.MainHand, tags: [Tag.WeaponRanged, Tag.WeaponOneHanded], weight: 4 },
+
   // --- Weapons (2H) ---
   { id: 'greatsword', name: 'Greatsword', accuracyBonus: -1, baseCritChance: 4, category: 'weapon', critMultiplier: 2, damageDice: 2, damageSides: 6, glyph: '/', materialTags: [MaterialTag.WeaponLongBlade], slot: EquipmentSlot.MainHand, tags: [Tag.WeaponBlade, Tag.WeaponSword, Tag.WeaponLongBlade, Tag.WeaponTwoHanded], twoHanded: true, weight: 8 },
   { id: 'battleaxe', name: 'Battleaxe', accuracyBonus: -2, baseCritChance: 5, category: 'weapon', critMultiplier: 3, damageDice: 1, damageSides: 12, glyph: '/', materialTags: [MaterialTag.WeaponAxe], slot: EquipmentSlot.MainHand, tags: [Tag.WeaponAxe, Tag.WeaponTwoHanded], twoHanded: true, weight: 9 },

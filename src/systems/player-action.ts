@@ -30,6 +30,7 @@ const WORLD_ACTION_TYPES = new Set<string>([
   'unequip',
   'dropItem',
   'throwItem',
+  'rangedAttack',
 ]);
 
 /** Consume the pending player action — delegates world actions to the generic executor, handles UI actions locally. */

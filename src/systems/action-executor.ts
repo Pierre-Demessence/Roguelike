@@ -17,6 +17,7 @@ import { devToggles } from '@/dev/dev-mode';
 import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
+import { hasRangedTag } from '@/mechanics/ranged';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 
@@ -623,6 +624,165 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
   return 'ok';
 }
 
+function rangedAttack(ctx: ActionContext, weaponSlot: EquipmentSlot, targetX: number, targetY: number): ActionResult {
+  const equipment = ctx.world.equipments.get(ctx.entityId);
+  if (!equipment)
+    return 'missing-component';
+
+  const weaponItemId = equipment.slots[weaponSlot];
+  if (weaponItemId === null || weaponItemId === undefined)
+    return 'invalid';
+
+  const weaponEquippable = ctx.world.equippables.get(weaponItemId);
+  const weaponStats = weaponEquippable?.weaponStats;
+  if (!weaponStats)
+    return 'invalid';
+
+  const weaponRenderable = ctx.world.renderables.get(weaponItemId);
+  if (!hasRangedTag(weaponRenderable?.spriteTags)) {
+    ctx.log.add('That weapon cannot fire.', { category: 'system', color: '#f88' });
+    return 'invalid';
+  }
+
+  const pos = ctx.world.positions.get(ctx.entityId);
+  if (!pos)
+    return 'missing-component';
+
+  const fighter = ctx.world.fighters.get(ctx.entityId);
+  if (!fighter)
+    return 'missing-component';
+
+  const distance = Math.max(Math.abs(targetX - pos.x), Math.abs(targetY - pos.y));
+  if (distance < 1) {
+    ctx.log.add('You cannot fire at your own tile.', { category: 'system', color: '#aaa', importance: 'minor' });
+    return 'invalid';
+  }
+
+  const maxRange = weaponStats.range ?? 1;
+  if (distance > maxRange) {
+    ctx.log.add('Out of range.', { category: 'system', color: '#f88' });
+    return 'invalid';
+  }
+
+  if (!hasLineOfSight(ctx.map, pos.x, pos.y, targetX, targetY)) {
+    ctx.log.add('No line of sight.', { category: 'system', color: '#f88' });
+    return 'invalid';
+  }
+
+  // Strict friendly fire: trajectory hits the FIRST blocking entity along the line.
+  // Walk the Bresenham line skipping the origin; first fighter found takes the shot.
+  const trajectory = bresenhamLine(pos.x, pos.y, targetX, targetY);
+  let hitId: EntityId | undefined;
+  let hitX = targetX;
+  let hitY = targetY;
+  for (let i = 1; i < trajectory.length; i++) {
+    const p = trajectory[i]!;
+    const blockerId = ctx.world.getBlockingAt(p.x, p.y);
+    if (blockerId !== undefined && ctx.world.fighters.get(blockerId)) {
+      hitId = blockerId;
+      hitX = p.x;
+      hitY = p.y;
+      break;
+    }
+  }
+
+  const weaponName = weaponRenderable?.name ?? 'weapon';
+  const isPlayer = ctx.world.players.has(ctx.entityId);
+
+  // Apply distance accuracy falloff as a flat malus to the attacker's accuracy stat
+  // (DEX-driven via the same shape as throw accuracy, baked into the weapon's accuracyBonus path).
+  const falloffPerTile = weaponStats.accuracyFalloffPerTile ?? 0;
+
+  ctx.events.emit({
+    accurate: hitId !== undefined,
+    itemId: weaponItemId,
+    itemName: weaponName,
+    landingX: hitX,
+    landingY: hitY,
+    targetX,
+    targetY,
+    throwerId: ctx.entityId,
+    type: 'ItemThrown',
+  });
+  ctx.log.add(`Fired ${weaponName}.`, { category: 'combat', color: '#ff8' });
+
+  if (hitId === undefined) {
+    // Shot into open space — no hit.
+    return 'ok';
+  }
+
+  // Resolve combat. Reuse the attacker's normal stats (STR damage) but override
+  // the weapon's accuracyBonus to bake in the distance falloff so resolveAttack
+  // sees the right accuracy without needing a new field.
+  const attackerStats = computeCombatStats(ctx.world, ctx.entityId);
+  const adjustedWeapon = {
+    ...weaponStats,
+    accuracyBonus: weaponStats.accuracyBonus - distance * falloffPerTile,
+  };
+  const rangedStats: typeof attackerStats = {
+    ...attackerStats,
+    isDualWielding: false,
+    offHandWeapon: null,
+    weapon: adjustedWeapon,
+  };
+
+  const defenderStats = computeCombatStats(ctx.world, hitId);
+  const defFighter = ctx.world.fighters.get(hitId)!;
+  const defName = ctx.world.renderables.get(hitId)?.name ?? '?';
+  const result = resolveAttack(rangedStats, defenderStats, defFighter.blocksRemaining);
+
+  if (!result.hit) {
+    ctx.events.emit({
+      attackerId: ctx.entityId,
+      attackerName: actorName(ctx),
+      defenderId: hitId,
+      defenderName: defName,
+      hitChance: result.hitChance,
+      isPlayerAttacker: isPlayer,
+      type: 'AttackMissed',
+      weaponName,
+    });
+    return 'ok';
+  }
+
+  if (result.blocked)
+    defFighter.blocksRemaining--;
+
+  const damage = (import.meta.env.DEV && devToggles.godMode.value && ctx.world.players.has(hitId))
+    ? 0
+    : result.damage;
+  defFighter.hp -= damage;
+
+  ctx.events.emit({
+    amount: damage,
+    attackerId: ctx.entityId,
+    attackerName: actorName(ctx),
+    blockBypassed: result.blockBypassed,
+    blocked: result.blocked,
+    blockReduction: result.blockReduction,
+    critMultiplier: result.critMultiplier,
+    defenderName: defName,
+    effectiveArmor: result.effectiveArmor,
+    entityId: hitId,
+    hitChance: result.hitChance,
+    isCrit: result.isCrit,
+    isPlayerAttacker: isPlayer,
+    negatedBy: result.negatedBy,
+    newHp: defFighter.hp,
+    preCritDamage: result.preCritDamage,
+    rawDamage: result.rawDamage,
+    totalArmor: result.totalArmor,
+    type: 'DamageTaken',
+    weaponName,
+  });
+
+  if (defFighter.hp <= 0 && !ctx.world.dead.has(hitId)) {
+    killEntity(ctx.world, ctx.events, hitId, ctx.entityId);
+  }
+
+  return 'ok';
+}
+
 export function executeWorldAction(ctx: ActionContext, action: WorldAction): ActionResult {
   switch (action.type) {
     case 'move':
@@ -645,5 +805,7 @@ export function executeWorldAction(ctx: ActionContext, action: WorldAction): Act
       return dropItem(ctx, action.itemIndex);
     case 'throwItem':
       return throwItem(ctx, action.itemIndex, action.targetX, action.targetY);
+    case 'rangedAttack':
+      return rangedAttack(ctx, action.weaponSlot, action.targetX, action.targetY);
   }
 }

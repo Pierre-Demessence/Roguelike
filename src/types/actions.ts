@@ -10,7 +10,8 @@ export type WorldAction
     | { type: 'moveEquipment'; fromSlot: EquipmentSlot; toSlot: EquipmentSlot }
     | { type: 'unequip'; slot: EquipmentSlot }
     | { type: 'dropItem'; itemIndex: number }
-    | { type: 'throwItem'; itemIndex: number; targetX: number; targetY: number };
+    | { type: 'throwItem'; itemIndex: number; targetX: number; targetY: number }
+    | { type: 'rangedAttack'; weaponSlot: EquipmentSlot; targetX: number; targetY: number };
 
 export type UIAction
   = | { type: 'toggleRenderer' }

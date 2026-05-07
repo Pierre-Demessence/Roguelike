@@ -1051,4 +1051,157 @@ describe('executeWorldAction', () => {
       vi.restoreAllMocks();
     });
   });
+
+  describe('rangedAttack', () => {
+    function equipRangedWeapon(world: World, actorId: number, slot: EquipmentSlot, opts: { name?: string; range?: number; falloff?: number; ranged?: boolean } = {}): number {
+      const weapon = world.createEntity();
+      world.renderables.set(weapon, {
+        name: opts.name ?? 'Hand Crossbow',
+        fgColor: '#ccc',
+        glyph: '}',
+        renderOrder: 2,
+        spriteTags: opts.ranged === false ? [] : ['weapon.ranged'],
+      });
+      world.equippables.set(weapon, {
+        slot: EquipmentSlot.MainHand,
+        weaponStats: weaponStats({
+          accuracyFalloffPerTile: opts.falloff ?? 0,
+          range: opts.range ?? 6,
+        }),
+      });
+      const equipment = world.equipments.get(actorId) ?? { slots: emptyEquipmentSlots() };
+      equipment.slots[slot] = weapon;
+      world.equipments.set(actorId, equipment);
+      return weapon;
+    }
+
+    function rangedAction(slot: EquipmentSlot, tx: number, ty: number) {
+      return { targetX: tx, targetY: ty, type: 'rangedAttack' as const, weaponSlot: slot };
+    }
+
+    function collectCombatEvents(events: EventBus<GameEvent>): GameEvent[] {
+      const collected: GameEvent[] = [];
+      events.on('ItemThrown', e => collected.push(e));
+      events.on('DamageTaken', e => collected.push(e));
+      events.on('AttackMissed', e => collected.push(e));
+      events.on('EntityDied', e => collected.push(e));
+      return collected;
+    }
+
+    it('returns invalid when no weapon equipped in slot', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      const ctx = makeCtx(world, actor);
+
+      expect(executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 7, 5))).toBe('invalid');
+    });
+
+    it('returns invalid when equipped weapon lacks ranged tag', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand, { name: 'Long Sword', ranged: false });
+      const ctx = makeCtx(world, actor);
+
+      const result = executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 7, 5));
+
+      expect(result).toBe('invalid');
+      expect(ctx.log.messages.some(m => m.text.includes('cannot fire'))).toBe(true);
+    });
+
+    it('returns invalid when target out of range', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand, { range: 3 });
+      const ctx = makeCtx(world, actor);
+
+      const result = executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 12, 5));
+
+      expect(result).toBe('invalid');
+      expect(ctx.log.messages.some(m => m.text.includes('Out of range'))).toBe(true);
+    });
+
+    it('returns invalid when no line of sight', () => {
+      const world = new World();
+      const map = createTestMap();
+      map.setTile(7, 5, 'basalt_wall' as TileId);
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand);
+      const ctx = makeCtx(world, actor, { map });
+
+      const result = executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 9, 5));
+
+      expect(result).toBe('invalid');
+      expect(ctx.log.messages.some(m => m.text.includes('No line of sight'))).toBe(true);
+    });
+
+    it('hits enemy in range and emits ItemThrown', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand);
+      const target = entity(world).at(8, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      const result = executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 8, 5));
+      ctx.events.flush();
+
+      expect(result).toBe('ok');
+      const thrown = events.find(e => e.type === 'ItemThrown');
+      expect(thrown).toBeDefined();
+      const combat = events.filter(e => e.type === 'DamageTaken' || e.type === 'AttackMissed');
+      expect(combat.length).toBeGreaterThanOrEqual(1);
+      vi.restoreAllMocks();
+    });
+
+    it('strict friendly fire: trajectory hits intermediate fighter, not the declared target', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand);
+      const ally = entity(world).at(6, 5).fighter().renderable({ name: 'Ally' }).build();
+      world.blockers.add(ally);
+      const target = entity(world).at(8, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 8, 5));
+      ctx.events.flush();
+
+      const damageEvt = events.find(e => e.type === 'DamageTaken');
+      const missEvt = events.find(e => e.type === 'AttackMissed');
+      const hitId = damageEvt?.type === 'DamageTaken' ? damageEvt.entityId : missEvt?.type === 'AttackMissed' ? missEvt.defenderId : undefined;
+      expect(hitId).toBe(ally);
+      vi.restoreAllMocks();
+    });
+
+    it('shot into open space resolves without combat events', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.equipments.set(actor, { slots: emptyEquipmentSlots() });
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand);
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      const result = executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 8, 5));
+      ctx.events.flush();
+
+      expect(result).toBe('ok');
+      expect(events.some(e => e.type === 'ItemThrown')).toBe(true);
+      expect(events.filter(e => e.type === 'DamageTaken' || e.type === 'AttackMissed')).toHaveLength(0);
+    });
+  });
 });

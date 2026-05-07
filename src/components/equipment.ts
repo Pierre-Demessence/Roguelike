@@ -18,6 +18,7 @@ export type EquipmentSlot = (typeof EquipmentSlot)[keyof typeof EquipmentSlot];
 
 export interface WeaponStats {
   accuracyBonus: number;
+  accuracyFalloffPerTile?: number;
   armorPenFlat: number;
   armorPenPercent: number;
   baseCritChance: number;
@@ -26,6 +27,7 @@ export interface WeaponStats {
   damageBonus: number;
   damageDice: number;
   damageSides: number;
+  range?: number;
   twoHanded: boolean;
 }
 
@@ -107,6 +109,7 @@ function parseWeaponStats(raw: unknown, label: string): WeaponStats {
   const p = asObject(raw, label);
   return {
     accuracyBonus: asNumber(p.accuracyBonus, `${label}.accuracyBonus`),
+    accuracyFalloffPerTile: p.accuracyFalloffPerTile == null ? undefined : asNumber(p.accuracyFalloffPerTile, `${label}.accuracyFalloffPerTile`),
     armorPenFlat: p.armorPenFlat == null ? 0 : asNumber(p.armorPenFlat, `${label}.armorPenFlat`),
     armorPenPercent: p.armorPenPercent == null ? 0 : asNumber(p.armorPenPercent, `${label}.armorPenPercent`),
     baseCritChance: p.baseCritChance == null ? 0 : asNumber(p.baseCritChance, `${label}.baseCritChance`),
@@ -115,6 +118,7 @@ function parseWeaponStats(raw: unknown, label: string): WeaponStats {
     damageBonus: p.damageBonus == null ? 0 : asNumber(p.damageBonus, `${label}.damageBonus`),
     damageDice: asNumber(p.damageDice, `${label}.damageDice`),
     damageSides: asNumber(p.damageSides, `${label}.damageSides`),
+    range: p.range == null ? undefined : asNumber(p.range, `${label}.range`),
     twoHanded: p.twoHanded == null ? false : !!p.twoHanded,
   };
 }

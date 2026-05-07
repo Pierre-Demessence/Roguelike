@@ -320,6 +320,7 @@ function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): 
         slot: bt.slot,
         weaponStats: {
           accuracyBonus: bt.accuracyBonus ?? 0,
+          accuracyFalloffPerTile: bt.accuracyFalloffPerTile,
           armorPenFlat: bt.armorPenFlat ?? 0,
           armorPenPercent: 0,
           baseCritChance: bt.baseCritChance ?? 0,
@@ -328,6 +329,7 @@ function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): 
           damageBonus: mat.damageMod ?? 0,
           damageDice: bt.damageDice ?? 1,
           damageSides: bt.damageSides ?? 4,
+          range: bt.range,
           twoHanded: bt.twoHanded ?? false,
         },
       },

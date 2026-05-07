@@ -10,6 +10,8 @@ export interface BaseType extends Gated {
   // Armor stats
   acBonus?: number;
   accuracyBonus?: number;
+  // Weapon stats
+  accuracyFalloffPerTile?: number;
   allowedMaterialIds?: string[];
   armorPenFlat?: number;
   baseCritChance?: number;
@@ -20,7 +22,6 @@ export interface BaseType extends Gated {
   blockValue?: number;
   category: BaseTypeCategory;
   critMultiplier?: number;
-  // Weapon stats
   damageDice?: number;
   damageSides?: number;
   evBonus?: number;
@@ -33,6 +34,7 @@ export interface BaseType extends Gated {
    * See docs/gamedesign/power-budget.md §1.2.
    */
   powerModifier?: number;
+  range?: number;
   slot: EquipmentSlot;
   tags: BaseTypeTag[];
   twoHanded?: boolean;

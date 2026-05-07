@@ -1,12 +1,14 @@
 import { render } from 'preact';
 
+import { EquipmentSlot } from '@/components/equipment';
 import { Game } from '@/game/game';
+import { hasRangedTag } from '@/mechanics/ranged';
 import { loadPreferences } from '@/persistence/settings';
 import { App } from '@/ui/App';
 import { buildContextMenuEntries } from '@/ui/context-menu-entries';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
-import { contextMenu, gameState, hoveredTile, mouseClientPos, targetingState } from '@/ui/store';
+import { contextMenu, gameState, hoveredTile, mouseClientPos, playerStatus, targetingState } from '@/ui/store';
 import { cancelTargeting, confirmTarget, updateTargetingHover } from '@/ui/targeting';
 
 import './style.css';
@@ -177,6 +179,14 @@ canvas.addEventListener('click', (e) => {
     return;
   }
 
+  // Ranged auto-fire: visible enemy + ranged weapon equipped + within range → fire
+  const rangedShot = tryBuildRangedShot(tile.x, tile.y);
+  if (rangedShot) {
+    actions.cancelAutoPath();
+    actions.submitAction(rangedShot);
+    return;
+  }
+
   // Distant tile → auto-path (plans via A* and steps tick-by-tick; cancels
   // on any visible enemy after each step, giving "1 step then stop" near
   // enemies). Falls back to a naive single-step only if no path exists
@@ -185,6 +195,41 @@ canvas.addEventListener('click', (e) => {
     actions.submitAction(tileToAction(tile.x, tile.y));
   }
 });
+
+function tryBuildRangedShot(tx: number, ty: number): import('@/types/actions').ActionType | null {
+  const status = playerStatus.peek();
+  if (!status)
+    return null;
+
+  const data = actions.getTileTooltipData(tx, ty);
+  if (!data || !data.visible)
+    return null;
+  const enemy = data.entities.find(e => !e.isPlayer && !e.dead && e.level != null);
+  if (!enemy)
+    return null;
+
+  let slot: EquipmentSlot | null = null;
+  let range = 0;
+  if (status.equipment.mainHand.weaponStats && hasRangedTag(status.equipment.mainHand.spriteTags)) {
+    slot = EquipmentSlot.MainHand;
+    range = status.equipment.mainHand.weaponStats.range ?? 1;
+  }
+  else if (status.equipment.offHand.weaponStats && hasRangedTag(status.equipment.offHand.spriteTags)) {
+    slot = EquipmentSlot.OffHand;
+    range = status.equipment.offHand.weaponStats.range ?? 1;
+  }
+  if (!slot)
+    return null;
+
+  const player = actions.getPlayerPosition();
+  if (!player)
+    return null;
+  const dist = Math.max(Math.abs(tx - player.x), Math.abs(ty - player.y));
+  if (dist < 1 || dist > range)
+    return null;
+
+  return { targetX: tx, targetY: ty, type: 'rangedAttack', weaponSlot: slot };
+}
 
 function tileToAction(tx: number, ty: number): import('@/types/actions').ActionType {
   const player = actions.getPlayerPosition();

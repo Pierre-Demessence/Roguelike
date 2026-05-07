@@ -19,6 +19,50 @@ describe('equippableDef modifier fields', () => {
     expect(() => EquippableDef.deserialize({ enhancement: 10, slot: EquipmentSlot.Body }, 'equippables[0]')).toThrow('0 to 9');
     expect(() => EquippableDef.deserialize({ enhancement: 1.5, slot: EquipmentSlot.Body }, 'equippables[0]')).toThrow('0 to 9');
   });
+
+  it('round-trips ranged weapon fields (range, accuracyFalloffPerTile)', () => {
+    const original = {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 1,
+        accuracyFalloffPerTile: 5,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 5,
+        blockBypass: 0,
+        critMultiplier: 2,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 6,
+        range: 6,
+        twoHanded: false,
+      },
+    };
+    const serialized = EquippableDef.serialize(original);
+    const eq = EquippableDef.deserialize(serialized, 'equippables[0]');
+    expect(eq.weaponStats?.range).toBe(6);
+    expect(eq.weaponStats?.accuracyFalloffPerTile).toBe(5);
+  });
+
+  it('defaults missing range/accuracyFalloffPerTile to undefined for old saves', () => {
+    const eq = EquippableDef.deserialize({
+      slot: EquipmentSlot.MainHand,
+      weaponStats: {
+        accuracyBonus: 0,
+        armorPenFlat: 0,
+        armorPenPercent: 0,
+        baseCritChance: 0,
+        blockBypass: 0,
+        critMultiplier: 2,
+        damageBonus: 0,
+        damageDice: 1,
+        damageSides: 6,
+        twoHanded: false,
+      },
+    }, 'equippables[0]');
+    expect(eq.weaponStats?.range).toBeUndefined();
+    expect(eq.weaponStats?.accuracyFalloffPerTile).toBeUndefined();
+  });
 });
 
 describe('hand-slot compatibility helpers', () => {
