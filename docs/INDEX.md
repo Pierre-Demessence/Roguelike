@@ -42,13 +42,10 @@
 
 ## Roadmap
 
-- [Architecture Roadmap](roadmap/architecture-roadmap.md) — engine/ECS improvement tiers
-- [General-Purpose ECS Roadmap](roadmap/general-purpose-ecs-roadmap.md) — long-horizon engine layering
-- [ECS Module Backlog](roadmap/ecs-module-backlog.md) — shipped plus deferred/speculative/declined modules with promotion triggers
-- [ECS Postmortem Additions Audit](roadmap/ecs-postmortem-additions-audit.md) — verified missing additions from the example postmortems
-- [Prototype Games Roadmap](roadmap/prototype-games-roadmap.md) — ladder of small games validating the engine
-- [ECS Engine Public Release Strategy](archived/ecs-engine-public-release-strategy.md) — archived; superseded by the actual extraction
 - [Idea Box](roadmap/IDEA-BOX.md) — brainstormed feature ideas
+- [ECS Engine Public Release Strategy](archived/ecs-engine-public-release-strategy.md) — archived; superseded by the actual extraction
+
+> Engine-scope roadmaps (architecture, module backlog, postmortem audit, general-purpose ECS, prototype games) now live in the [engine repo](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine/tree/main/docs/roadmap).
 
 ## Plans
 
