@@ -13,6 +13,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: roguelike
+
 jobs:
   lint:
     name: Lint
@@ -20,14 +24,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: roguelike
+      - uses: actions/checkout@v4
+        with:
+          repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: roguelike/package-lock.json
       - uses: actions/cache@v4
         with:
-          path: .eslintcache
-          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.ts') }}
+          path: roguelike/.eslintcache
+          key: eslint-${{ runner.os }}-${{ hashFiles('roguelike/eslint.config.ts') }}
           restore-keys: eslint-${{ runner.os }}-
       - run: npm ci
       - run: npm run lint
@@ -38,10 +49,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: roguelike
+      - uses: actions/checkout@v4
+        with:
+          repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: roguelike/package-lock.json
       - run: npm ci
       - run: npm test
 
@@ -51,9 +69,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: roguelike
+      - uses: actions/checkout@v4
+        with:
+          repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: roguelike/package-lock.json
       - run: npm ci
       - run: npm run build

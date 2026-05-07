@@ -19,19 +19,29 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: roguelike
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: roguelike
+      - uses: actions/checkout@v4
+        with:
+          repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: roguelike/package-lock.json
       - run: npm ci
       - run: npm run build
         env:
           BASE_URL: /Roguelike/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: roguelike/dist
 
   deploy:
     name: Deploy
