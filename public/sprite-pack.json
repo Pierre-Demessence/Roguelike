@@ -39,6 +39,9 @@
     "greatsword": { "type": "atlas", "atlas": "kenney", "index": 426, "materialChromakey": true },
     "battleaxe": { "type": "atlas", "atlas": "kenney", "index": 384, "materialChromakey": true },
     "greatMace": { "type": "atlas", "atlas": "kenney", "index": 380, "materialChromakey": true },
+    "spear": { "type": "atlas", "atlas": "kenney", "index": 183, "materialChromakey": true },
+    "halberd": { "type": "atlas", "atlas": "kenney", "index": 431, "materialChromakey": true },
+    "trident": { "type": "atlas", "atlas": "kenney", "index": 280, "materialChromakey": true },
 
     "handCrossbow": { "type": "atlas", "atlas": "kenney", "index": 282, "materialChromakey": true },
 
