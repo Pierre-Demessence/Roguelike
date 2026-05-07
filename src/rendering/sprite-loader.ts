@@ -8,17 +8,31 @@ import { autotileVariantKey } from './autotile-resolver';
 const DEFAULT_CHROMAKEY = '#FFFFFF';
 
 const DISALLOWED_SCHEMES = /^(?:javascript|data|file):/i;
+const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
+const TRAILING_SLASH = /\/$/;
+
+function resolveAssetUrl(url: string): string {
+  if (ABSOLUTE_URL.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
+  if (url.startsWith('/')) {
+    return base.replace(TRAILING_SLASH, '') + url;
+  }
+  return url;
+}
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   if (DISALLOWED_SCHEMES.test(url)) {
     return Promise.reject(new Error(`Disallowed URL scheme: ${url}`));
   }
+  const resolved = resolveAssetUrl(url);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+    img.onerror = () => reject(new Error(`Failed to load image: ${resolved}`));
     img.crossOrigin = 'anonymous';
-    img.src = url;
+    img.src = resolved;
   });
 }
 

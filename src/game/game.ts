@@ -1154,7 +1154,7 @@ export class Game {
   }
 
   private tryAutoLoadSpritePack(): void {
-    fetch(`/sprite-pack.json?t=${Date.now()}`)
+    fetch(`${import.meta.env.BASE_URL}sprite-pack.json?t=${Date.now()}`)
       .then((res) => {
         if (!res.ok) {
           console.warn('[sprite-pack] No sprite-pack.json found:', res.status);
