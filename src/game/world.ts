@@ -13,7 +13,7 @@ import type { Renderable } from '@/components/renderable';
 import type { Vision } from '@/components/vision';
 import type { SavedWorldData } from '@/persistence/save-load';
 
-import { CameraDef } from '@pierre/ecs/modules/camera';
+import { CameraDef, makeCamera } from '@pierre/ecs/modules/camera';
 import { transferEntities } from '@pierre/ecs/modules/scene-transition';
 import { PositionDef } from '@pierre/ecs/modules/transform';
 import { EcsWorld } from '@pierre/ecs/world';
@@ -97,7 +97,7 @@ export class World extends EcsWorld {
     if (existing !== undefined)
       return existing;
     const id = this.createEntity();
-    this.cameras.set(id, { viewportH: 0, viewportW: 0, x: 0, y: 0 });
+    this.cameras.set(id, makeCamera({ viewportH: 0, viewportW: 0, x: 0, y: 0 }));
     this.cameraTag.add(id);
     return id;
   }
