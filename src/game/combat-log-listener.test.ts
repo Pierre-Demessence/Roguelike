@@ -1,6 +1,7 @@
 import type { GameEvent } from '@/types/events';
 
 import { EventBus } from '@pierre/ecs';
+import { eid } from '@pierre/ecs/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { buildDamageDetail, registerCombatLogListeners } from '@/game/combat-log-listener';
@@ -229,9 +230,9 @@ describe('registerCombatLogListeners', () => {
   function emitEntityDied(bus: EventBus<GameEvent>): void {
     bus.emit({
       name: 'goblin',
-      entityId: 1,
+      entityId: eid(1),
       isPlayer: false,
-      killerId: 2,
+      killerId: eid(2),
       type: 'EntityDied',
     });
     bus.flush();
@@ -273,7 +274,7 @@ describe('registerCombatLogListeners', () => {
     registerCombatLogListeners(bus, log);
     bus.emit({
       amount: 25,
-      entityId: 1,
+      entityId: eid(1),
       entityName: 'Hero',
       isPlayer: true,
       totalXp: 25,
@@ -281,7 +282,7 @@ describe('registerCombatLogListeners', () => {
       xpToNextLevel: 100,
     });
     bus.emit({
-      entityId: 1,
+      entityId: eid(1),
       entityName: 'Hero',
       gainedStats: { str: 1, wil: 2 },
       isPlayer: true,
@@ -302,7 +303,7 @@ describe('registerCombatLogListeners', () => {
     registerCombatLogListeners(bus, log);
     bus.emit({
       amount: 25,
-      entityId: 2,
+      entityId: eid(2),
       entityName: 'Orc',
       isPlayer: false,
       totalXp: 25,
@@ -310,7 +311,7 @@ describe('registerCombatLogListeners', () => {
       xpToNextLevel: 100,
     });
     bus.emit({
-      entityId: 2,
+      entityId: eid(2),
       entityName: 'Orc',
       gainedStats: { str: 1 },
       isPlayer: false,

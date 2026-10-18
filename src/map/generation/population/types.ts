@@ -1,5 +1,6 @@
 import type { EntityTemplate } from '@pierre/ecs/template';
 
+import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { Role, RoleCell } from '@/map/generation/roles';
 import type { ScalableNumber, Theme } from '@/map/generation/theme';
@@ -83,7 +84,7 @@ export interface PlacementContext {
    */
   readonly rng: () => number;
   roleCellsOf: (role: Role) => readonly { readonly x: number; readonly y: number }[];
-  spawnAt: (template: EntityTemplate, x: number, y: number) => number;
+  spawnAt: (template: EntityTemplate, x: number, y: number) => EntityId;
   variantCellsOf: (role: Role, variant: string) => readonly { readonly x: number; readonly y: number }[];
 }
 

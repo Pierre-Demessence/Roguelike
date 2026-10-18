@@ -18,6 +18,7 @@ import { TickRunner } from '@pierre/ecs/tick-runner';
 import { EquipmentSlot } from '@/components/equipment';
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
 import { makeVision } from '@/components/vision';
+import { NO_ENTITY } from '@/config/constants';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { materialItem } from '@/content/builders';
 import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
@@ -32,7 +33,7 @@ import { breakdownEquippableFromEntity } from '@/mechanics/power/p-breakdown';
 import { hasRangedTag } from '@/mechanics/ranged';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
-import { asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
+import { asEntityId, asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
 import { saveMode } from '@/persistence/save-mode';
 import { buildSlotView, deleteSlot, listAllSaves, loadFromSlot as loadGameFromSlot, saveToSlot as saveGameToSlot } from '@/persistence/save-slots';
 import { applySessionSettings, collectSessionSettings } from '@/persistence/settings';
@@ -93,7 +94,7 @@ export class Game {
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
   private pendingAction: ActionType | null = null;
-  private playerId: EntityId = -1;
+  private playerId: EntityId = NO_ENTITY;
   private renderer: BaseRenderer;
   private state: GameState = 'menu';
   private systems = new Scheduler<TurnContext>();
@@ -315,7 +316,7 @@ export class Game {
     }
   }
 
-  private computeEntityStatus(entityId: number) {
+  private computeEntityStatus(entityId: EntityId) {
     return computeEntityStatus(this.world, entityId);
   }
 
@@ -345,7 +346,7 @@ export class Game {
     this.lastTickTime = Date.now();
   }
 
-  private examineEntity(entityId: number): void {
+  private examineEntity(entityId: EntityId): void {
     const r = this.world.renderables.get(entityId);
     if (!r)
       return;
@@ -418,7 +419,7 @@ export class Game {
 
     // Create the world before map generation so populators can spawn
     // entities directly into it during runTheme → runPopulation.
-    const oldWorld = this.playerId >= 0 ? this.world : null;
+    const oldWorld = this.playerId !== NO_ENTITY ? this.world : null;
     this.world = new World();
     this.world.ensureCameraEntity();
 
@@ -665,7 +666,7 @@ export class Game {
     nextWorld.ensureCameraEntity();
     const nextMap = GameMap.fromJSON(blob.map);
     const nextLog = MessageLog.fromJSON(blob.log);
-    const nextPlayerId = asNumber(engine.playerId, 'Save engine playerId');
+    const nextPlayerId = asEntityId(engine.playerId, 'Save engine playerId');
 
     if (!nextWorld.players.has(nextPlayerId)) {
       throw new Error('Save data is missing the player entity.');
@@ -1050,7 +1051,7 @@ export class Game {
     this.characterOptions = { ...opts, name: characterName };
     this.world = new World();
     this.world.ensureCameraEntity();
-    this.playerId = -1;
+    this.playerId = NO_ENTITY;
     this.currentCharacterId = character.id;
     this.dungeonLevel = 1;
     this.killCount = 0;
@@ -1081,7 +1082,7 @@ export class Game {
     closeAllDynamic();
     this.world = new World();
     this.world.ensureCameraEntity();
-    this.playerId = -1;
+    this.playerId = NO_ENTITY;
     this.currentCharacterId = null;
     this.dungeonLevel = 0;
     this.killCount = 0;

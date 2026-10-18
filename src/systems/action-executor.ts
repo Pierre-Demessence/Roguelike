@@ -11,6 +11,7 @@ import type { MessageLog } from '@/ui/message-log';
 
 import { bresenhamLine, hasLineOfSight } from '@pierre/ecs/modules/grid-based';
 
+import { PositionDef } from '@/components';
 import { canEquipToSlot, EquipmentSlot as ES, getEquippableSlots, isHandSlot } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
 import { devToggles } from '@/dev/dev-mode';
@@ -72,7 +73,7 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
 
   const fromX = pos.x;
   const fromY = pos.y;
-  ctx.world.move(ctx.entityId, nx, ny);
+  ctx.world.move(PositionDef, ctx.entityId, { x: nx, y: ny });
   ctx.events.emit({
     entityId: ctx.entityId,
     fromX,
@@ -84,7 +85,7 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
   return 'ok';
 }
 
-function pickup(ctx: ActionContext, targetId?: number): ActionResult {
+function pickup(ctx: ActionContext, targetId?: EntityId): ActionResult {
   const pos = ctx.world.positions.get(ctx.entityId);
   if (!pos)
     return 'missing-component';
@@ -117,7 +118,7 @@ function pickup(ctx: ActionContext, targetId?: number): ActionResult {
     return 'invalid';
   }
 
-  const itemId = targetId != null ? (itemIds.includes(targetId as EntityId) ? targetId as EntityId : itemIds[0]) : itemIds[0];
+  const itemId = targetId != null ? (itemIds.includes(targetId) ? targetId : itemIds[0]) : itemIds[0];
   const carried = getTotalWeight(ctx.world, ctx.entityId);
   const capacity = getCarryCapacity(ctx.world, ctx.entityId);
   const itemWeight = getItemWeight(ctx.world, itemId);
@@ -221,7 +222,7 @@ interface EquipSlotArgs {
   equip: Equipment;
   equippable: Equippable;
   inv: Inventory;
-  itemId: number;
+  itemId: EntityId;
   itemIndex: number;
   slot: EquipmentSlot;
 }
@@ -264,7 +265,7 @@ function performSlotEquip({ ctx, equip, equippable, inv, itemId, itemIndex, slot
   if (slot === ES.MainHand && equippable.weaponStats?.twoHanded) {
     unequipSlotToInventory(ctx, ES.OffHand, false);
   }
-  clearDuplicateHandReference(equip, itemId as EntityId, slot);
+  clearDuplicateHandReference(equip, itemId, slot);
 
   const currentId = equip.slots[slot];
   if (currentId !== null) {

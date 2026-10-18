@@ -84,16 +84,16 @@ describe('playerControlled / ActiveTurn / CameraTarget tags', () => {
     }
 
     it('activeEntityId determines which entity receives input', () => {
-      const { map, summon, world } = setupHeroAndSummon();
+      const { hero, map, summon, world } = setupHeroAndSummon();
 
-      world.activeTurn.delete(0); // remove from hero
+      world.activeTurn.delete(hero); // remove from hero
       world.activeTurn.add(summon);
 
       const ctx = createTestContext({
         activeEntityId: summon,
         map,
         pendingAction: { dx: -1, dy: 0, type: 'move' },
-        playerId: 0,
+        playerId: hero,
         world,
       });
 

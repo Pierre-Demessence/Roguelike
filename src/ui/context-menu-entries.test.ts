@@ -2,6 +2,7 @@ import type { ContextMenuCallbacks } from './context-menu-entries';
 import type { TileId } from '@/types/tile';
 import type { TileTooltipData } from '@/ui/UIContext';
 
+import { eid } from '@pierre/ecs/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildContextMenuEntries } from './context-menu-entries';
@@ -18,7 +19,7 @@ function makeCallbacks(): ContextMenuCallbacks & { calls: unknown[][] } {
   };
 }
 
-const PLAYER = { name: 'Hero', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true } as const;
+const PLAYER = { name: 'Hero', entityId: eid(1), fgColor: '#fff', glyph: '@', isPlayer: true } as const;
 
 function emptyData(label = 'Floor'): TileTooltipData {
   return { entities: [], explored: true, tileLabel: label, visible: true };
@@ -52,7 +53,7 @@ describe('buildContextMenuEntries', () => {
   it('adjacent enemy → Attack + Examine (no Move here)', () => {
     const cb = makeCallbacks();
     const data: TileTooltipData = {
-      entities: [{ name: 'Goblin', entityId: 42, fgColor: '#0f0', glyph: 'g', level: 2 }],
+      entities: [{ name: 'Goblin', entityId: eid(42), fgColor: '#0f0', glyph: 'g', level: 2 }],
       explored: true,
       tileLabel: 'Floor',
       visible: true,
@@ -67,7 +68,7 @@ describe('buildContextMenuEntries', () => {
   it('distant enemy → Examine + Move to (no Attack)', () => {
     const cb = makeCallbacks();
     const data: TileTooltipData = {
-      entities: [{ name: 'Orc', entityId: 10, fgColor: '#0f0', glyph: 'O', level: 3 }],
+      entities: [{ name: 'Orc', entityId: eid(10), fgColor: '#0f0', glyph: 'O', level: 3 }],
       explored: true,
       tileLabel: 'Floor',
       visible: true,
@@ -89,7 +90,7 @@ describe('buildContextMenuEntries', () => {
       visible: true,
       entities: [
         PLAYER,
-        { name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+        { name: 'Iron Sword', entityId: eid(99), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
       ],
     };
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -101,13 +102,13 @@ describe('buildContextMenuEntries', () => {
     expect(swordGroup.children!.some(c => c.label.includes('Pick up'))).toBe(true);
     expect(swordGroup.children!.some(c => c.label.includes('Examine'))).toBe(true);
     swordGroup.children!.find(c => c.label.includes('Pick up'))!.action();
-    expect(cb.submitAction).toHaveBeenCalledWith({ targetId: 99, type: 'pickup' });
+    expect(cb.submitAction).toHaveBeenCalledWith({ targetId: eid(99), type: 'pickup' });
   });
 
   it('items on different tile → no Pick up, just Move', () => {
     const cb = makeCallbacks();
     const data: TileTooltipData = {
-      entities: [{ name: 'Iron Sword', entityId: 99, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' }],
+      entities: [{ name: 'Iron Sword', entityId: eid(99), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' }],
       explored: true,
       tileLabel: 'Floor',
       visible: true,
@@ -142,8 +143,8 @@ describe('buildContextMenuEntries', () => {
       tileLabel: 'Floor',
       visible: true,
       entities: [
-        { name: 'You', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true },
-        { name: 'Dead Goblin', dead: true, entityId: 2, fgColor: '#0f0', glyph: 'g', level: 1 },
+        { name: 'You', entityId: eid(1), fgColor: '#fff', glyph: '@', isPlayer: true },
+        { name: 'Dead Goblin', dead: true, entityId: eid(2), fgColor: '#0f0', glyph: 'g', level: 1 },
       ],
     };
     const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -159,8 +160,8 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment', spriteKey: 'bone_club' },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: eid(11), fgColor: '#cba', glyph: '!', itemCategory: 'equipment', spriteKey: 'bone_club' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -180,8 +181,8 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: eid(11), fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -200,8 +201,8 @@ describe('buildContextMenuEntries', () => {
         visible: true,
         entities: [
           PLAYER,
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: eid(11), fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -219,9 +220,9 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Hero', entityId: 1, fgColor: '#fff', glyph: '@', isPlayer: true },
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
+          { name: 'Hero', entityId: eid(1), fgColor: '#fff', glyph: '@', isPlayer: true },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: eid(11), fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -240,7 +241,7 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -255,15 +256,15 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: 'Iron Sword', entityId: 10, fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
-          { name: 'Bone Club', entityId: 11, fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
+          { name: 'Iron Sword', entityId: eid(10), fgColor: '#aaa', glyph: '/', itemCategory: 'equipment' },
+          { name: 'Bone Club', entityId: eid(11), fgColor: '#cba', glyph: '!', itemCategory: 'equipment' },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
       const swordGroup = entries.find(e => e.label === 'Iron Sword')!;
       const examineAction = swordGroup.children!.find(c => c.label.includes('Examine'))!;
       examineAction.action();
-      expect(cb.submitAction).toHaveBeenCalledWith({ entityId: 10, type: 'examine' });
+      expect(cb.submitAction).toHaveBeenCalledWith({ entityId: eid(10), type: 'examine' });
     });
   });
 
@@ -276,7 +277,7 @@ describe('buildContextMenuEntries', () => {
         visible: true,
         entities: [
           PLAYER,
-          { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
+          { name: '10 Gold', entityId: eid(20), fgColor: '#fd0', glyph: '$', goldAmount: 10 },
         ],
       };
       const entries = buildContextMenuEntries(5, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);
@@ -285,7 +286,7 @@ describe('buildContextMenuEntries', () => {
       const pickUp = goldGroup!.children!.find(c => c.label.includes('Pick up'));
       expect(pickUp).toBeDefined();
       pickUp!.action();
-      expect(cb.submitAction).toHaveBeenCalledWith({ targetId: 20, type: 'pickup' });
+      expect(cb.submitAction).toHaveBeenCalledWith({ targetId: eid(20), type: 'pickup' });
     });
 
     it('not on same tile with gold → no Pick up action', () => {
@@ -295,7 +296,7 @@ describe('buildContextMenuEntries', () => {
         tileLabel: 'Floor',
         visible: true,
         entities: [
-          { name: '10 Gold', entityId: 20, fgColor: '#fd0', glyph: '$', goldAmount: 10 },
+          { name: '10 Gold', entityId: eid(20), fgColor: '#fd0', glyph: '$', goldAmount: 10 },
         ],
       };
       const entries = buildContextMenuEntries(6, 5, 5, 5, data, 'flagstone_floor' as TileId, cb);

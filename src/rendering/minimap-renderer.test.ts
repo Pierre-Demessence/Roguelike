@@ -2,6 +2,7 @@ import type { CameraInfo } from './base-renderer';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { NO_ENTITY } from '@/config/constants';
 import { World } from '@/game/world';
 import { createTestMap, entity, revealAll, setTileExplored, setTileVisible } from '@/test/helpers';
 
@@ -49,7 +50,7 @@ describe('minimapRenderer', () => {
     const renderer = new MinimapRenderer();
     const map = createTestMap(10, 10);
     const world = new World();
-    expect(() => renderer.render(map, world, -1, defaultCamera())).not.toThrow();
+    expect(() => renderer.render(map, world, NO_ENTITY, defaultCamera())).not.toThrow();
   });
 
   it('renders explored tiles', () => {
@@ -131,7 +132,7 @@ describe('minimapRenderer', () => {
     const world = new World();
 
     const camera: CameraInfo = { camX: 10, camY: 5, cellH: 32, cellW: 32, vpH: 15, vpW: 20 };
-    renderer.render(map, world, -1, camera);
+    renderer.render(map, world, NO_ENTITY, camera);
 
     expect(ctx.strokeRect).toHaveBeenCalledTimes(1);
   });
@@ -142,7 +143,7 @@ describe('minimapRenderer', () => {
     renderer.setCanvas(canvas);
 
     renderer.updateSize(50, 50, 1000, 1000);
-    expect(() => renderer.render(createTestMap(10, 10), new World(), -1, defaultCamera())).not.toThrow();
+    expect(() => renderer.render(createTestMap(10, 10), new World(), NO_ENTITY, defaultCamera())).not.toThrow();
   });
 
   it('identifies player/enemy/item entities', () => {
@@ -180,7 +181,7 @@ describe('minimapRenderer', () => {
 
     renderer.setCanvas(null);
     ctx.fillRect.mockClear();
-    renderer.render(createTestMap(10, 10), new World(), -1, defaultCamera());
+    renderer.render(createTestMap(10, 10), new World(), NO_ENTITY, defaultCamera());
 
     expect(ctx.fillRect).not.toHaveBeenCalled();
   });

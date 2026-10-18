@@ -1,4 +1,7 @@
-import type { Vision } from '@/components';
+import type { Query } from '@pierre/ecs/query';
+
+import type { EntityId, Position, Vision } from '@/components';
+import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 
@@ -41,18 +44,38 @@ export function recomputePerceiverVision(
   vision.dirty = false;
 }
 
+/**
+ * Per-world query reporting entities whose position changed since the previous
+ * FOV pass. Change windows live in the query, so it is built once per world
+ * and iterated every pass; a new world's first pass reports every position.
+ */
+const movedQueries = new WeakMap<World, Query<[Position]>>();
+
+function movedSinceLastPass(world: World): Set<EntityId> {
+  let query = movedQueries.get(world);
+  if (!query) {
+    query = world.query(PositionDef).changed(world.positions);
+    movedQueries.set(world, query);
+  }
+  const moved = new Set<EntityId>();
+  for (const [id] of query)
+    moved.add(id);
+  return moved;
+}
+
 export const fovSystem: System = {
   name: 'FOV',
   reads: [PositionDef, FighterDef, VisionDef],
   runAfter: ['AI'],
   run(ctx) {
+    const moved = movedSinceLastPass(ctx.world);
     for (const [id, pos, vision] of ctx.world.query(PositionDef, VisionDef)) {
       const range = ctx.world.fighters.has(id)
         ? computeCombatStats(ctx.world, id).fovRadius
         : vision.range;
 
       const dimsChanged = vision.width !== ctx.map.width || vision.height !== ctx.map.height;
-      const positionChanged = ctx.world.positions.isDirty(id);
+      const positionChanged = moved.has(id);
       const rangeChanged = vision.range !== range;
 
       if (!dimsChanged && !positionChanged && !rangeChanged && !vision.dirty)

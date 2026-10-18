@@ -1,6 +1,7 @@
 import type { EntityTemplate } from '@pierre/ecs/template';
 
 import type { PlacementContext } from './types';
+import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { Role, RoleCell } from '@/map/generation/roles';
 
@@ -121,7 +122,7 @@ export function createPlacementContext(args: CreatePlacementContextArgs): Placem
       return roleBuckets.get(role) ?? [];
     },
 
-    spawnAt(template: EntityTemplate, x: number, y: number): number {
+    spawnAt(template: EntityTemplate, x: number, y: number): EntityId {
       const id = world.spawn(template, { position: { x, y } });
       occupied.add(key(x, y, width));
       return id;

@@ -63,7 +63,7 @@ describe('world', () => {
       const world = new World();
       const id = entity(world).at(1, 1).build();
 
-      world.move(id, 3, 4);
+      world.move(PositionDef, id, { x: 3, y: 4 });
 
       expect(world.spatial.getAt(1, 1)?.has(id) ?? false).toBe(false);
       expect(world.spatial.getAt(3, 4)?.has(id)).toBe(true);
@@ -105,9 +105,9 @@ describe('world', () => {
 
     it('excludes entities with excluded tags', () => {
       const world = new World();
-      entity(world).at(1, 1).renderable().fighter().tagged('blocker').build();
+      const first = entity(world).at(1, 1).renderable().fighter().tagged('blocker').build();
       const alive = entity(world).at(2, 2).renderable().fighter().tagged('blocker').build();
-      world.dead.add(0); // mark first as dead
+      world.dead.add(first); // mark first as dead
 
       const results = world.query(PositionDef, FighterDef).without(world.dead).run();
 
@@ -150,18 +150,17 @@ describe('world', () => {
     });
   });
 
-  describe('dirty flags', () => {
-    it('marks store dirty on set', () => {
+  describe('change detection', () => {
+    it('reports a position as changed on set and on move()', () => {
       const world = new World();
       const id = entity(world).at(0, 0).build();
+      const changed = world.query(PositionDef).changed(world.positions);
 
-      expect(world.positions.isDirty(id)).toBe(true);
+      expect(Array.from(changed, ([e]) => e)).toEqual([id]);
+      expect([...changed]).toHaveLength(0);
 
-      world.clearAllDirty();
-      expect(world.positions.isDirty(id)).toBe(false);
-
-      world.move(id, 1, 1);
-      expect(world.positions.isDirty(id)).toBe(true);
+      world.move(PositionDef, id, { x: 1, y: 1 });
+      expect(Array.from(changed, ([e]) => e)).toEqual([id]);
     });
   });
 });

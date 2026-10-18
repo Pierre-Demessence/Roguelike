@@ -1,6 +1,7 @@
 import type { ActionType } from '@/types/actions';
 import type { EquipmentSlotInfo, InventoryItemInfo } from '@/ui/store';
 
+import { eid } from '@pierre/ecs/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
@@ -9,7 +10,7 @@ import { buildEquipmentMenuEntries, buildInventoryMenuEntries } from '@/ui/inven
 function makeItem(overrides: Partial<InventoryItemInfo> = {}): InventoryItemInfo {
   return {
     name: 'Potion',
-    entityId: 10,
+    entityId: eid(10),
     equippableSlot: null,
     equippableSlots: [],
     fgColor: '#fff',
@@ -131,20 +132,20 @@ describe('buildInventoryMenuEntries', () => {
 
   it('examine dispatches examine action with entityId', () => {
     const submit = vi.fn<(a: ActionType) => void>();
-    const item = makeItem({ name: 'Gem', entityId: 42 });
+    const item = makeItem({ name: 'Gem', entityId: eid(42) });
     const entries = buildInventoryMenuEntries(0, item, { submitAction: submit });
 
     const examineEntry = entries.find(e => e.label.includes('Examine'));
     expect(examineEntry).toBeDefined();
     examineEntry!.action();
-    expect(submit).toHaveBeenCalledWith({ entityId: 42, type: 'examine' });
+    expect(submit).toHaveBeenCalledWith({ entityId: eid(42), type: 'examine' });
   });
 });
 
 describe('buildEquipmentMenuEntries', () => {
   it('shows Unequip and Examine for occupied slot', () => {
     const submit = vi.fn<(a: ActionType) => void>();
-    const info = makeSlotInfo({ name: 'Iron Sword', entityId: 5, fgColor: '#f00', glyph: '†' });
+    const info = makeSlotInfo({ name: 'Iron Sword', entityId: eid(5), fgColor: '#f00', glyph: '†' });
     const entries = buildEquipmentMenuEntries(EquipmentSlot.MainHand, info, submit);
 
     expect(entries).toHaveLength(2);
@@ -155,7 +156,7 @@ describe('buildEquipmentMenuEntries', () => {
     submit.mockClear();
     expect(entries[1].label).toContain('Examine');
     entries[1].action();
-    expect(submit).toHaveBeenCalledWith({ entityId: 5, type: 'examine' });
+    expect(submit).toHaveBeenCalledWith({ entityId: eid(5), type: 'examine' });
   });
 
   it('returns empty for empty slot', () => {

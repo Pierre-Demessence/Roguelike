@@ -3,7 +3,7 @@ import type { EntityId } from '@pierre/ecs/entity-id';
 
 import type { EquipmentSlot } from './equipment';
 
-import { asArray, asNumber, asObject } from '@pierre/ecs/validation';
+import { asArray, asEntityId, asObject } from '@pierre/ecs/validation';
 
 export interface Inventory {
   items: EntityId[];
@@ -19,7 +19,7 @@ export const InventoryDef: ComponentDef<Inventory> = {
   deserialize(raw, label) {
     const p = asObject(raw, label);
     return {
-      items: asArray(p.items, `${label}.items`).map((e, i) => asNumber(e, `${label}.items[${i}]`)),
+      items: asArray(p.items, `${label}.items`).map((e, i) => asEntityId(e, `${label}.items[${i}]`)),
     };
   },
 };
@@ -30,7 +30,7 @@ export const EquipmentDef: ComponentDef<Equipment> = {
   deserialize(raw, label) {
     const p = asObject(raw, label);
     const slots = asObject(p.slots, `${label}.slots`);
-    const slot = (key: string) => slots[key] == null ? null : asNumber(slots[key], `${label}.slots.${key}`);
+    const slot = (key: string) => slots[key] == null ? null : asEntityId(slots[key], `${label}.slots.${key}`);
     return {
       slots: {
         amulet: slot('amulet'),

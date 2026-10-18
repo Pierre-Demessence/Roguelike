@@ -1,3 +1,4 @@
+import type { EntityId } from '@/components';
 import type { ItemCategory } from '@/components/item-info';
 import type { DevToolsApi } from '@/game/devtools';
 import type { GameMap } from '@/map/game-map';
@@ -13,7 +14,7 @@ import { useContext } from 'preact/hooks';
 export interface TileTooltipEntity {
   name: string;
   dead?: boolean;
-  entityId: number;
+  entityId: EntityId;
   fgColor: string;
   glyph: string;
   goldAmount?: number;

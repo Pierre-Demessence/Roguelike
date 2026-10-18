@@ -1,5 +1,6 @@
 import type { EquipmentSlotInfo, PlayerStatus } from '@/ui/store';
 
+import { eid } from '@pierre/ecs/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
@@ -27,7 +28,7 @@ describe('getEquipmentSlotDisplay', () => {
   it('ghosts a two-handed main-hand weapon into the off-hand display', () => {
     const greatsword: EquipmentSlotInfo = {
       name: 'Greatsword',
-      entityId: 10,
+      entityId: eid(10),
       fgColor: '#ccc',
       glyph: '/',
       weaponStats: {
@@ -54,7 +55,7 @@ describe('getEquipmentSlotDisplay', () => {
   it('does not ghost when the off hand has a real item', () => {
     const greatsword: EquipmentSlotInfo = {
       name: 'Greatsword',
-      entityId: 10,
+      entityId: eid(10),
       fgColor: '#ccc',
       glyph: '/',
       weaponStats: {
@@ -70,7 +71,7 @@ describe('getEquipmentSlotDisplay', () => {
         twoHanded: true,
       },
     };
-    const buckler: EquipmentSlotInfo = { name: 'Buckler', entityId: 11, fgColor: '#ccc', glyph: ')' };
+    const buckler: EquipmentSlotInfo = { name: 'Buckler', entityId: eid(11), fgColor: '#ccc', glyph: ')' };
     const equipment = { ...emptyEquipment(), mainHand: greatsword, offHand: buckler };
 
     expect(getEquipmentSlotDisplay(equipment, EquipmentSlot.OffHand)).toEqual({

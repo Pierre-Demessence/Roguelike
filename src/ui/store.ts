@@ -1,5 +1,6 @@
 import type { Point } from '@pierre/ecs/modules/grid-based';
 
+import type { EntityId } from '@/components';
 import type { ArmorStats, EquipmentSlot, EquipRequirements, ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ItemEffect } from '@/components/item-effect';
 import type { DiceDisplayMode } from '@/mechanics/dice';
@@ -30,7 +31,7 @@ export interface EquipmentSlotInfo {
   armorStats?: ArmorStats;
   enchantmentIds?: string[];
   enhancement?: number;
-  entityId: number | null;
+  entityId: EntityId | null;
   equippableSlots?: EquipmentSlot[];
   fgColor: string | null;
   glyph: string | null;
@@ -51,7 +52,7 @@ export interface InventoryItemInfo {
   armorStats?: ArmorStats;
   enchantmentIds?: string[];
   enhancement?: number;
-  entityId: number;
+  entityId: EntityId;
   equippableSlot: EquipmentSlot | null;
   equippableSlots: EquipmentSlot[];
   fgColor: string;

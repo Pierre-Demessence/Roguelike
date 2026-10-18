@@ -9,6 +9,7 @@ import type { EquipmentSlotInfo, PlayerStatus } from '@/ui/store';
 import { useMemo, useState } from 'preact/hooks';
 
 import { BASELINE_RACE_ID, DEFAULT_CLASS_ID, DEFAULT_RACE_ID } from '@/config/character-creation';
+import { NO_ENTITY } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp, materialItem } from '@/content/builders';
 import { getAllClasses, getAllClassIds, getAllRaces, getGameClass, getRace } from '@/content/registry';
 import { generateName } from '@/persistence/name-generator';
@@ -87,7 +88,7 @@ function buildEquipmentPreview(classId: string | undefined): PlayerStatus['equip
     eq[slot] = {
       name: r.name,
       armorStats: e.armorStats,
-      entityId: -1,
+      entityId: NO_ENTITY, // the preview has no world; any non-null id marks the slot occupied
       fgColor: r.fgColor,
       glyph: r.glyph,
       materialId: r.materialId,

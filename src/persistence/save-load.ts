@@ -78,7 +78,7 @@ export interface SaveBlob {
   version: number;
   world: SavedWorldData;
 }
-export { asArray, asBoolean, asNumber, asObject, asString } from '@pierre/ecs/validation';
+export { asArray, asBoolean, asEntityId, asNumber, asObject, asString } from '@pierre/ecs/validation';
 
 /** Parse and validate a JSON save string, upgrading older save versions to current. */
 export function parseSaveBlob(raw: string): SaveBlob {

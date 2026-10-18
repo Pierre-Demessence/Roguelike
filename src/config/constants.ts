@@ -1,4 +1,11 @@
+import type { EntityId } from '@/components';
 import type { Attributes } from '@/components/fighter';
+
+/**
+ * Sentinel for "no entity yet" (e.g. the player before a game starts). Not a valid
+ * engine id: never pass it to a world.
+ */
+export const NO_ENTITY = -1 as EntityId;
 
 /** Size of each map cell in pixels (width and height). */
 export const TILE_SIZE = 32;

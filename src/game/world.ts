@@ -1,4 +1,4 @@
-import type { ComponentStore, TagStore } from '@pierre/ecs/component-store';
+import type { ComponentStoreLike, TagStore } from '@pierre/ecs/component-store';
 import type { Camera } from '@pierre/ecs/modules/camera';
 
 import type { EntityId, Position } from '@/components';
@@ -15,6 +15,7 @@ import type { SavedWorldData } from '@/persistence/save-load';
 
 import { CameraDef, makeCamera } from '@pierre/ecs/modules/camera';
 import { transferEntities } from '@pierre/ecs/modules/scene-transition';
+import { HashGrid2D } from '@pierre/ecs/modules/spatial';
 import { PositionDef } from '@pierre/ecs/modules/transform';
 import { EcsWorld } from '@pierre/ecs/world';
 
@@ -39,25 +40,27 @@ import { VisionDef } from '@/components/vision';
  */
 export class World extends EcsWorld {
   readonly activeTurn: TagStore;
-  readonly ais: ComponentStore<AI>;
+  readonly ais: ComponentStoreLike<AI>;
   readonly blockers: TagStore;
-  readonly cameras: ComponentStore<Camera>;
+  readonly cameras: ComponentStoreLike<Camera>;
   readonly cameraTag: TagStore;
   readonly cameraTarget: TagStore;
   readonly dead: TagStore;
-  readonly equipments: ComponentStore<Equipment>;
-  readonly equippables: ComponentStore<Equippable>;
-  readonly fighters: ComponentStore<Fighter>;
-  readonly goldDrops: ComponentStore<GoldDrop>;
-  readonly inventories: ComponentStore<Inventory>;
-  readonly itemEffects: ComponentStore<UsableItem>;
-  readonly itemInfos: ComponentStore<ItemInfo>;
+  readonly equipments: ComponentStoreLike<Equipment>;
+  readonly equippables: ComponentStoreLike<Equippable>;
+  readonly fighters: ComponentStoreLike<Fighter>;
+  readonly goldDrops: ComponentStoreLike<GoldDrop>;
+  readonly inventories: ComponentStoreLike<Inventory>;
+  readonly itemEffects: ComponentStoreLike<UsableItem>;
+  readonly itemInfos: ComponentStoreLike<ItemInfo>;
   readonly playerControlled: TagStore;
   readonly players: TagStore;
-  readonly positions: ComponentStore<Position>;
+  readonly positions: ComponentStoreLike<Position>;
 
-  readonly renderables: ComponentStore<Renderable>;
-  readonly visions: ComponentStore<Vision>;
+  readonly renderables: ComponentStoreLike<Renderable>;
+  /** Position index; typed as the concrete grid so `getAt` / `findAt` stay available. */
+  readonly spatial: HashGrid2D;
+  readonly visions: ComponentStoreLike<Vision>;
 
   constructor() {
     super();
@@ -83,7 +86,7 @@ export class World extends EcsWorld {
     this.cameraTag = this.registerTag(CameraTag);
     this.cameraTarget = this.registerTag(CameraTargetTag);
 
-    this.enableSpatial(PositionDef);
+    this.spatial = this.enableSpatial(PositionDef, new HashGrid2D());
   }
 
   /**

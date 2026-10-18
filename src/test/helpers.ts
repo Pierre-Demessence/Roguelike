@@ -10,6 +10,7 @@ import { EventBus } from '@pierre/ecs/event-bus';
 
 import { RenderOrder } from '@/components/renderable';
 import { makeVision } from '@/components/vision';
+import { NO_ENTITY } from '@/config/constants';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
 import { MessageLog } from '@/ui/message-log';
@@ -30,7 +31,7 @@ export function createMockRenderer(): BaseRenderer {
 
 export function createTestContext(overrides: Partial<TurnContext> = {}): TurnContext {
   const world = overrides.world ?? new World();
-  const playerId = overrides.playerId ?? -1;
+  const playerId = overrides.playerId ?? NO_ENTITY;
   return {
     activeEntityId: overrides.activeEntityId ?? playerId,
     dungeonLevel: overrides.dungeonLevel ?? 1,

@@ -1,3 +1,4 @@
+import type { EntityId } from '@/components';
 import type { Fighter } from '@/components/fighter';
 import type { GameEvent } from '@/types/events';
 import type { Race } from '@/types/race';
@@ -53,7 +54,7 @@ function createFighter(
   world: World,
   name: string,
   overrides: Partial<Fighter> = {},
-): number {
+): EntityId {
   const raceId = overrides.raceId ?? 'human';
   const race = getRace(raceId);
   const level = overrides.level ?? 1;

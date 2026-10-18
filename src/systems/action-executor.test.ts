@@ -1,3 +1,4 @@
+import type { EntityId } from '@/components';
 import type { ShieldStats, WeaponStats } from '@/components/equipment';
 import type { ActionContext } from '@/systems/action-executor';
 import type { GameEvent } from '@/types/events';
@@ -52,7 +53,7 @@ function shieldStats(overrides: Partial<ShieldStats> = {}): ShieldStats {
   };
 }
 
-function makeCtx(world: World, entityId: number, extras: Partial<ActionContext> = {}): ActionContext {
+function makeCtx(world: World, entityId: EntityId, extras: Partial<ActionContext> = {}): ActionContext {
   return {
     entityId,
     events: new EventBus<GameEvent>(),
@@ -729,7 +730,7 @@ describe('executeWorldAction', () => {
   });
 
   describe('throwItem', () => {
-    function addItem(world: World, actorId: number, name = 'Rock'): number {
+    function addItem(world: World, actorId: EntityId, name = 'Rock'): EntityId {
       const item = world.createEntity();
       world.renderables.set(item, { name, fgColor: '#888', glyph: '*', renderOrder: 2 });
       world.itemInfos.set(item, { category: 'consumable', weight: 1 });
@@ -1053,7 +1054,7 @@ describe('executeWorldAction', () => {
   });
 
   describe('rangedAttack', () => {
-    function equipRangedWeapon(world: World, actorId: number, slot: EquipmentSlot, opts: { name?: string; range?: number; falloff?: number; ranged?: boolean } = {}): number {
+    function equipRangedWeapon(world: World, actorId: EntityId, slot: EquipmentSlot, opts: { name?: string; range?: number; falloff?: number; ranged?: boolean } = {}): EntityId {
       const weapon = world.createEntity();
       world.renderables.set(weapon, {
         name: opts.name ?? 'Hand Crossbow',

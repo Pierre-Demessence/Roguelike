@@ -1,4 +1,5 @@
 import type { PlacementContext } from './types';
+import type { EntityId } from '@/components';
 import type { Role } from '@/map/generation/roles';
 import type { SpawnTemplate } from '@/mechanics/power/spawn-planner';
 import type { Race } from '@/types/race';
@@ -167,7 +168,7 @@ export function spawnOneMonster(
 
 function equipMonster(
   ctx: PlacementContext,
-  enemyId: number,
+  enemyId: EntityId,
   equipBudget: number,
   floorD: number,
 ): void {
