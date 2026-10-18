@@ -25,3 +25,8 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Local tool state
+.obsidian/
+.playwright-mcp/
+.VSCodeCounter/

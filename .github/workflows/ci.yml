@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          ref: 8a36ef26878fbdff3b76d70c2327f1619be7f1fd
           path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
@@ -54,6 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          ref: 8a36ef26878fbdff3b76d70c2327f1619be7f1fd
           path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
@@ -74,6 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pierre-Demessence/Entity-Cornponent-System-Engine
+          ref: 8a36ef26878fbdff3b76d70c2327f1619be7f1fd
           path: Entity-Cornponent-System-Engine
       - uses: actions/setup-node@v4
         with:
