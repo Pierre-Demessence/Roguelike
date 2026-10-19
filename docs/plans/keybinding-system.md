@@ -1,6 +1,6 @@
 # Keybinding System — Reference Panel + Input Remapping
 
-> Merges two IDEA-BOX items:
+> Merges two backlog ideas:
 >
 > - **Keybind reference panel** (Short) — In-game controls cheat sheet (press ?)
 > - **Input remapping** (Mid) — Customizable keybindings with conflict detection
@@ -29,11 +29,11 @@ detection. Persist custom bindings to `localStorage`.
 
 ```
 Today:
-  engine.ts  → keydown → mapKeyToAction()  (hardcoded in input.ts)
+  game.ts    → keydown → mapKeyToAction()  (hardcoded in input.ts)
   panel-keys.ts → keydown → PANEL_KEYS map  (hardcoded)
 
 After:
-  engine.ts  → keydown → keybindingRegistry.resolve(key) → ActionType | PanelToggle | null
+  game.ts    → keydown → keybindingRegistry.resolve(key) → ActionType | PanelToggle | null
   panel-keys.ts reads from same registry (or merged into engine listener)
 ```
 
@@ -123,7 +123,7 @@ On load: merge with defaults (new actions get default key; removed actions are d
 - [ ] **9. Persistence** — save on every rebind, load on app init, reset button.
 - [ ] **10. Update initial help message** — dynamically build from registry instead of magic string.
 - [ ] **11. Manual testing** — verify rebinding, conflicts, persistence, reset, panel display.
-- [ ] **12. Update docs** — technical/features.md, technical/codebase.md, roadmap/IDEA-BOX checkboxes.
+- [ ] **12. Update docs** — README controls, `docs/backlog.md` entries.
 
 ## Edge Cases
 

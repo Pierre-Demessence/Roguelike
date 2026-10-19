@@ -77,7 +77,7 @@ Several planned features land on top of this assumption:
 ### 3.1 Dungeon generation v2
 
 Current map generation is "rooms connected by hallways" (see
-[docs/gamedesign/research/map-generation.md](map-generation.md)),
+[docs/technical/map-generation.md](../technical/map-generation.md)),
 but the roadmap includes cellular/organic cave layouts, theme-gated
 biomes, and set-piece rooms. **Encounter boundaries stop being
 obvious** — in a cave there is no "room" to place enemies in. The
@@ -254,14 +254,14 @@ This works with any of §4.1-§4.5.
 
 ## 7. References
 
-- [docs/gamedesign/power-budget.md](../power-budget.md) §2.2, §4.1,
+- [docs/gamedesign/power-budget.md](../gamedesign/power-budget.md) §2.2, §4.1,
   §5.1, §5.2, §5.4 — the budget machinery this doc critiques.
-- [docs/gamedesign/research/ai-behaviors.md](ai-behaviors.md) —
+- [docs/research/ai-behaviors.md](ai-behaviors.md) —
   AI pipeline that provides the alerting primitives for §4.3.
-- [docs/gamedesign/research/map-generation.md](map-generation.md) —
+- [docs/technical/map-generation.md](../technical/map-generation.md) —
   dungeon layout directions that change what "room" / "encounter
   slot" means.
-- [docs/roadmap/IDEA-BOX.md](../../roadmap/IDEA-BOX.md) — **Group
-  / pack spawning**, **Class equipment restrictions**, **Enemy
-  inventory & equipping** entries are all sub-pieces of the
+- [docs/backlog.md](../backlog.md) — the **Group
+  / pack spawning**, **Class equipment restrictions** and **Enemy
+  inventory & equipping** ideas are all sub-pieces of the
   encounter-first model.

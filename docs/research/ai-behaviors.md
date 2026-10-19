@@ -11,7 +11,7 @@ The AI system is simple and functional:
 
 - **`basic`**: Tracks the player via line-of-sight, chases the last known position, attacks when adjacent. Governed by `canAttack` and `canMove` flags.
 - **`confused`**: Does nothing (placeholder for status effects).
-- All AI entities share the same pathfinding (greedy step-toward-target with diagonal/axis fallback).
+- All AI entities share the same pathfinding: A* through `findMapPath` (`src/systems/ai.ts:114`).
 - Combat uses the generic action executor — same code path as player actions.
 - `allowedActions` capability set exists but isn't used by the decision layer yet.
 
