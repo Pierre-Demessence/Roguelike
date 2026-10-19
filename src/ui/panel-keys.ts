@@ -1,5 +1,6 @@
 import type { StaticPanelId } from '@/ui/panel-manager';
 
+import { isIgnoredKey } from '@/ui/input';
 import { togglePanel } from '@/ui/panel-manager';
 import { gameState, topScreen } from '@/ui/store';
 
@@ -18,6 +19,8 @@ function handlePanelKey(e: KeyboardEvent): void {
   if (topScreen.value !== null)
     return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+    return;
+  if (isIgnoredKey(e))
     return;
 
   const panelId = PANEL_KEYS[e.key];

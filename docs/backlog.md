@@ -1,17 +1,9 @@
 # Backlog
 
-Everything not done. One line per entry, with a `file:line` pointer where it points at code. Tags: `[M0]` fix before M1, `[M1]` to `[M4]` milestone of [roadmap.md](roadmap.md), `[pull: X]` do when feature X starts, `[later]` when a concrete need appears.
+Everything not done. One line per entry, with a `file:line` pointer where it points at code. Tags: `[M1]` to `[M4]` milestone of [roadmap.md](roadmap.md), `[pull: X]` do when feature X starts, `[later]` when a concrete need appears.
 
 ## Bugs
 
-- [M0] In permadeath, an in-flight autosave can land after `deleteCharacterRecord`, recreating an unloadable ghost character; `handlePlayerDeath` awaits the in-flight save first. `src/game/game.ts:563-570`
-- [M0] Save, load and delete errors are swallowed by `void` promises; screens never show them and Save looks successful on quota errors. `src/game/game.ts:390`, `:394`, `:402-406`
-- [M0] The "Menu" launcher opens the pause menu without pausing; keys and timers keep running. `src/ui/panels/PanelLauncher.tsx:23`, `src/game/game.ts:470-490`
-- [M0] Key handlers ignore Ctrl/Meta/Alt (Ctrl+F enters targeting, Ctrl+C toggles a panel); bare Shift cancels auto-path. `src/game/game.ts:492-553`, `src/ui/panel-keys.ts:19-30`
-- [M0] `justDropped` / `justDismissedMenu` are cleared only by a canvas click, so the next map click after a drag-drop is swallowed. `src/main.tsx:33-48`, `:146-155`
-- [M0] Floor change keeps inspect panels open on ids that now name other entities; inspect data is a snapshot that never refreshes. `src/game/game.ts:136-163`, `:287-309`
-- [M0] Main canvas viewport is computed once and CSS-stretched, so a resize distorts tiles. `src/rendering/base-renderer.ts:47-51`, `src/style.css:22-25`
-- [M0] Minimap buffer stays 300×150 (the `|| 200` fallback never fires) and is stretched to the panel. `src/game/game.ts:760`, `:920`, `src/rendering/minimap-renderer.ts:138-150`
 - `MapTooltip` and the hover highlight go stale when the camera scrolls under an idle mouse. `src/ui/components/MapTooltip.tsx:76-82`, `src/main.tsx:79-86`
 - `armorPenPercent` has power weight 0.05 per point, which looks calibrated for a 0..100 value; as a fraction a full 1.0 prices at 0.05 P. `src/mechanics/power/weights.ts`
 - Content gating is almost unused (only the Club sets `minD`/`maxD`), and gating compares against the floor number, not `D(floor)`. This is the cause of floor-1 over-gearing. `src/mechanics/power/range-gating.ts:66`, [research/early-game-overgear.md](research/early-game-overgear.md)
@@ -51,7 +43,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - `reorderInventory` logic is duplicated. `src/systems/player-action.ts:9-20`, `src/game/game.ts:1075-1083`
 - `Game.startNewGame` builds a throwaway `World` and sets `dungeonLevel = 1` before `generateLevel(1)` replaces both. `src/game/game.ts:994-998`
 - Autotile neighbour lookup reads unexplored tiles; the `+N` stack badge counts entities that may not draw. `src/rendering/tile-renderer.ts:112-118`, `src/rendering/base-renderer.ts:228-229`
-- `Game` has no tests: auto-path orchestration, state machine transitions and the save-load round trip on a real `World` are not covered.
+- `Game` tests (`src/game/game.test.ts`, jsdom through `src/test/game-harness.ts`) cover pause, key handling, save errors, minimap size and window resize; auto-path orchestration, state machine transitions and the save-load round trip on a real `World` are not covered.
 - `validateGrid` BFS uses `queue.shift()` (quadratic). `src/map/generation/validation.ts:56-73`
 
 ## Tests

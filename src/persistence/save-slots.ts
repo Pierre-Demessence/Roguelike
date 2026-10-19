@@ -4,6 +4,7 @@ import type { Game } from '@/game/game';
 
 import { getGameClass, getRace } from '@/content/registry';
 
+import { withCharacterLock } from './character-lock';
 import { AUTO_SAVE_SLOT, getSlotKey, SLOTS_PER_CHARACTER } from './character-registry';
 import { parseSaveBlob, SAVE_VERSION } from './save-load';
 import { canManualSave, saveMode } from './save-mode';
@@ -114,8 +115,9 @@ export async function saveToSlot(characterId: string, index: number, engine: Sav
 
   const metadata = createMetadata(characterId, index, blob);
 
+  // The blob above is a snapshot taken now; only the write waits for earlier work on this character.
   try {
-    await storage.save(getSlotKey(characterId, index), JSON.stringify(blob), metadata);
+    await withCharacterLock(characterId, () => storage.save(getSlotKey(characterId, index), JSON.stringify(blob), metadata));
   }
   catch (error) {
     throw toStorageError(error);
@@ -140,7 +142,7 @@ export async function deleteSlot(characterId: string, index: number): Promise<vo
   assertValidSlot(index);
 
   try {
-    await storage.delete(getSlotKey(characterId, index));
+    await withCharacterLock(characterId, () => storage.delete(getSlotKey(characterId, index)));
   }
   catch (error) {
     throw toStorageError(error);

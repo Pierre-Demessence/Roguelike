@@ -18,17 +18,17 @@ export function LoadScreen() {
   const saves = list.filter(s => s.metadata !== null);
   const [error, setError] = useState<string | null>(null);
 
-  function handleLoad(save: SaveSlotSummary): void {
+  async function handleLoad(save: SaveSlotSummary): Promise<void> {
     try {
       setError(null);
-      actions.onLoadSave(save.characterId, save.index);
+      await actions.onLoadSave(save.characterId, save.index);
     }
     catch (loadError) {
-      setError(getErrorMessage(loadError));
+      setError(getErrorMessage(loadError, 'Load failed.'));
     }
   }
 
-  function handleDelete(save: SaveSlotSummary): void {
+  async function handleDelete(save: SaveSlotSummary): Promise<void> {
     if (!save.metadata) {
       return;
     }
@@ -37,18 +37,29 @@ export function LoadScreen() {
       return;
     }
 
-    setError(null);
-    actions.onDeleteSave(save.characterId, save.index);
+    try {
+      setError(null);
+      await actions.onDeleteSave(save.characterId, save.index);
+    }
+    catch (deleteError) {
+      setError(getErrorMessage(deleteError, 'Delete failed.'));
+    }
   }
 
-  function handleDeleteAll(): void {
+  async function handleDeleteAll(): Promise<void> {
     if (!window.confirm('DEV: Delete ALL characters and saves? This cannot be undone.')) {
       return;
     }
 
-    const uniqueCharIds = [...new Set(saveIndex.value.map(s => s.characterId))];
-    for (const id of uniqueCharIds) {
-      actions.onDeleteCharacter(id);
+    try {
+      setError(null);
+      const uniqueCharIds = [...new Set(saveIndex.value.map(s => s.characterId))];
+      for (const id of uniqueCharIds) {
+        await actions.onDeleteCharacter(id);
+      }
+    }
+    catch (deleteError) {
+      setError(getErrorMessage(deleteError, 'Delete failed.'));
     }
   }
 
@@ -71,7 +82,7 @@ export function LoadScreen() {
 
             return (
               <div class={styles.rowWrapper} key={`${save.characterId}-${save.index}`}>
-                <button class={styles.row} onClick={() => handleLoad(save)}>
+                <button class={styles.row} onClick={() => void handleLoad(save)}>
                   {spriteUrl && (
                     <img class={styles.sprite} src={spriteUrl} alt="" draggable={false} />
                   )}
@@ -111,7 +122,7 @@ export function LoadScreen() {
                 {save.metadata && (
                   <button
                     class={styles.delete}
-                    onClick={() => handleDelete(save)}
+                    onClick={() => void handleDelete(save)}
                     title="Delete save"
                   >
                     ✕
@@ -126,7 +137,7 @@ export function LoadScreen() {
             Back
           </MenuButton>
           {!characterOnly && import.meta.env.DEV && (
-            <MenuButton variant="danger" small onClick={handleDeleteAll}>
+            <MenuButton variant="danger" small onClick={() => void handleDeleteAll()}>
               DEV: Wipe All
             </MenuButton>
           )}
@@ -148,6 +159,6 @@ function formatTimestamp(savedAt: string): string {
   return Number.isNaN(parsed.getTime()) ? savedAt : parsed.toLocaleString();
 }
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Load failed.';
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
 }

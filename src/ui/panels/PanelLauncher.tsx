@@ -1,8 +1,9 @@
 import type { StaticPanelId } from '@/ui/panel-manager';
+import type { EngineActions } from '@/ui/UIContext';
 
 import { FloatingPanel } from '@/ui/components/FloatingPanel';
 import { panels, togglePanel } from '@/ui/panel-manager';
-import { pushScreen } from '@/ui/store';
+import { useEngine } from '@/ui/UIContext';
 
 import styles from './PanelLauncher.module.css';
 
@@ -10,7 +11,7 @@ interface LauncherButton {
   icon: string;
   label: string;
   panelId?: StaticPanelId;
-  action?: () => void;
+  action?: (actions: EngineActions) => void;
 }
 
 const BUTTONS: LauncherButton[] = [
@@ -20,10 +21,11 @@ const BUTTONS: LauncherButton[] = [
   { icon: '📜', label: 'Log', panelId: 'message-log' },
   { icon: '🗺️', label: 'Map', panelId: 'minimap' },
   ...(import.meta.env.DEV ? [{ icon: '🛠️', label: 'DevTools', panelId: 'devtools' as const }] : []),
-  { icon: '☰', label: 'Menu', action: () => pushScreen('pause-menu') },
+  { icon: '☰', label: 'Menu', action: actions => actions.onPause() },
 ];
 
 export function PanelLauncher() {
+  const actions = useEngine();
   return (
     <FloatingPanel id="launcher" title="Panels" closable={false} minW={120} minH={50}>
       <div class={styles.grid}>
@@ -32,7 +34,7 @@ export function PanelLauncher() {
           const onClick = () => {
             if (btn.panelId)
               togglePanel(btn.panelId);
-            else btn.action?.();
+            else btn.action?.(actions);
           };
           return (
             <button

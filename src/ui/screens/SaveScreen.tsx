@@ -16,7 +16,7 @@ export function SaveScreen() {
   const characterName = playerStatus.value?.characterName
     || (slots[0]?.metadata?.characterName ?? slots[1]?.metadata?.characterName ?? 'Character');
 
-  function handleSave(slot: SaveSlotSummary): void {
+  async function handleSave(slot: SaveSlotSummary): Promise<void> {
     if (!slot.canManualSave) {
       return;
     }
@@ -27,7 +27,7 @@ export function SaveScreen() {
 
     try {
       setError(null);
-      actions.onSaveToSlot(slot.index);
+      await actions.onSaveToSlot(slot.index);
       popScreen();
     }
     catch (saveError) {
@@ -58,7 +58,7 @@ export function SaveScreen() {
               <div class={styles.actions}>
                 <MenuButton
                   disabled={!slot.canManualSave}
-                  onClick={() => handleSave(slot)}
+                  onClick={() => void handleSave(slot)}
                 >
                   {slot.metadata ? 'Overwrite' : 'Save Here'}
                 </MenuButton>

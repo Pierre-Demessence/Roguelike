@@ -46,7 +46,7 @@ One folder per concern under `src/`; no per-file listings (they go stale).
 
 - No enums and no constructor parameter properties (`erasableSyntaxOnly`, `tsconfig.json`); use `as const` objects.
 - `@/` maps to `src/` in `tsconfig.json`, `vite.config.ts` and `vitest.config.ts`.
-- Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`). `scripts/docs.test.ts` fails on a broken relative link in `README.md`, `AGENTS.md` or `docs/**/*.md`.
+- Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`). Tests that need a DOM (a real `Game`, panels, keys) start with `// @vitest-environment jsdom`; `src/test/game-harness.ts` builds a `Game` with a faked canvas context. `scripts/docs.test.ts` fails on a broken relative link in `README.md`, `AGENTS.md` or `docs/**/*.md`.
 - `World extends EcsWorld` (`src/game/world.ts`). Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step.
 - Turn order is PlayerAction, FOV, AI, Regen, CameraFollow, Render (`TURN_SYSTEMS` in `src/game/turn-pipeline.ts`, which owns the tick). Nothing ticks without a player action. AI and Regen run only when the player's world action returned `'ok'` (`ctx.turnSpent`); a rejected action costs no turn.
 - Content files hold data only; registration happens in `src/content/loader.ts`.

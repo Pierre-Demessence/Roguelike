@@ -4,15 +4,6 @@ The identity is a living dungeon: a simulation on top of a roguelike. Creatures 
 
 Each system lands with the minimum content that makes it judgeable in a real run, then gets a written keep / rework / cut verdict from a playtest. Engine work is pull-only: the engine changes when a game milestone needs it.
 
-## M0: Resume (correctness)
-
-Every `[M0]` entry in [backlog.md](backlog.md), in two groups, each starting with a failing regression test:
-
-1. Combat and stat correctness: effective maxima for heals and level-up, ranged falloff and one accuracy function shared with the tooltip, throws use effective attributes, ranged damage uses DEX.
-2. Persistence and UI correctness: permadeath autosave race, surfaced async errors, Menu pause, modifier keys, stuck click flags, inspect panels on floor change, canvas and minimap sizing.
-
-Done when: 100 simulated descents to floor 8 produce no entity merge or crash.
-
 ## M1: One complete, fun 30-minute run in a living dungeon
 
 Slices in order, each with a kill or rework signal. Deterministic seeding (per-floor seeds from `worldSeed`, one run RNG stream) comes first: the simulation harness, playtest capture and bug reproduction need it.

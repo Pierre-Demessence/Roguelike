@@ -35,9 +35,10 @@ import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
 import { cameraFollowSystem, fovSystem, renderSystem } from '@/systems';
 import { isMaterialCompatible } from '@/types/material';
-import { mapKeyToAction } from '@/ui/input';
+import { isIgnoredKey, mapKeyToAction } from '@/ui/input';
+import { clearInspected, registerInspectListeners } from '@/ui/inspect';
 import { MessageLog } from '@/ui/message-log';
-import { closeAllDynamic, closeDynamicPanel, inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
+import { inspectPanelId, itemPanelId, openDynamicPanel } from '@/ui/panel-manager';
 import { enterRangedTargeting } from '@/ui/ranged-targeting';
 import { autoPathOverlay, contextMenu, deathData, gameState as gameStateSignal, inspectedEntities, inspectedItems, playerStatus, popAllScreens, popScreen, pushScreen, rendererType, saveIndex, targetingState, topScreen } from '@/ui/store';
 import { cancelTargeting } from '@/ui/targeting';
@@ -77,6 +78,13 @@ export class Game {
     }
   };
 
+  private handleResize = () => {
+    // Both renderers draw on the same canvas, so both refit it.
+    this.asciiRenderer.resize();
+    this.tileRenderer.resize();
+    this.requestRender();
+  };
+
   private killCount = 0;
 
   private lastAutoSaveElapsed = 0;
@@ -112,6 +120,7 @@ export class Game {
 
     window.addEventListener('keydown', e => this.handleInput(e));
     window.addEventListener('beforeunload', this.handleBeforeUnload);
+    window.addEventListener('resize', this.handleResize);
     this.autoSaveIntervalId = window.setInterval(() => this.handleRealtimeTick(), 1000);
 
     this.tryAutoLoadSpritePack();
@@ -183,26 +192,15 @@ export class Game {
       if (event.entityId === this.playerId && this.autoPath.length > 0)
         this.cancelAutoPath();
     }));
+    offs.push(registerInspectListeners(this.events, () => this.world));
     offs.push(this.events.on('EntityDied', (event) => {
       if (!event.isPlayer) {
         this.killCount++;
         this.pipeline.requestAutoSave();
       }
-      if (inspectedEntities.value.has(event.entityId)) {
-        const map = new Map(inspectedEntities.value);
-        map.delete(event.entityId);
-        inspectedEntities.value = map;
-        closeDynamicPanel(inspectPanelId(event.entityId));
-      }
     }));
-    offs.push(this.events.on('ItemPickedUp', (event) => {
+    offs.push(this.events.on('ItemPickedUp', () => {
       this.pipeline.requestAutoSave();
-      if (inspectedItems.value.has(event.itemId)) {
-        const map = new Map(inspectedItems.value);
-        map.delete(event.itemId);
-        inspectedItems.value = map;
-        closeDynamicPanel(itemPanelId(event.itemId));
-      }
     }));
 
     this.detachWorldListeners = () => {
@@ -261,8 +259,23 @@ export class Game {
 
   private async deleteCharacter(id: string): Promise<void> {
     saveIndex.value = saveIndex.value.filter(s => s.characterId !== id);
-    await deleteCharacterRecord(id);
-    await this.refreshSaveIndex();
+    try {
+      await deleteCharacterRecord(id);
+    }
+    finally {
+      // Also on failure: the optimistic removal above must not outlive a delete that did not happen.
+      await this.refreshSaveIndex();
+    }
+  }
+
+  private async deleteSave(characterId: string, index: number): Promise<void> {
+    saveIndex.value = saveIndex.value.filter(s => !(s.characterId === characterId && s.index === index));
+    try {
+      await deleteSlot(characterId, index);
+    }
+    finally {
+      await this.refreshSaveIndex();
+    }
   }
 
   /** Dev-only: queue a transition to a specific floor (regenerates the level). */
@@ -275,6 +288,7 @@ export class Game {
     this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    window.removeEventListener('resize', this.handleResize);
     this.detachWorldListeners?.();
   }
 
@@ -387,21 +401,23 @@ export class Game {
       getTileType: (x, y) => this.map?.isInBounds(x, y) ? this.map.tiles[y][x].tileId : null,
       loadSpritePack: config => this.loadSpritePack(config),
       onDeleteCharacter: id => this.deleteCharacter(id),
-      onLoadSave: (characterId, index) => { void this.loadFromSlot(characterId, index); },
+      onDeleteSave: (characterId, index) => this.deleteSave(characterId, index),
+      onLoadSave: (characterId, index) => this.loadFromSlot(characterId, index),
       onNewGame: opts => this.startNewGame(opts),
+      onPause: () => this.pauseGame(),
       onQuit: () => this.quitToMenu(),
       onResume: () => this.resumeGame(),
-      onSaveToSlot: (index) => { void this.saveToSlot(index).then(() => this.refreshSaveIndex()); },
       onSetRenderer: type => this.setRenderer(type),
       onStartTestRoom: () => this.startTestRoom(),
       panCamera: (dx, dy) => this.panCamera(dx, dy),
       requestAutoPath: (x, y) => this.requestAutoPath(x, y),
       requestRender: () => this.requestRender(),
+      resizeMinimap: () => this.resizeMinimap(),
       setMinimapCanvas: canvas => this.setMinimapCanvas(canvas),
       submitAction: action => this.submitAction(action),
-      onDeleteSave: (characterId, index) => {
-        saveIndex.value = saveIndex.value.filter(s => !(s.characterId === characterId && s.index === index));
-        void deleteSlot(characterId, index).then(() => this.refreshSaveIndex());
+      onSaveToSlot: async (index) => {
+        await this.saveToSlot(index);
+        await this.refreshSaveIndex();
       },
     };
   }
@@ -480,17 +496,15 @@ export class Game {
       return;
     }
 
-    if (this.state === 'playing' && !top) {
-      this.state = 'paused';
-      gameStateSignal.value = 'paused';
-      if (targetingState.peek())
-        cancelTargeting();
-      pushScreen('pause-menu');
-    }
+    if (!top)
+      this.pauseGame();
   }
 
   private handleInput(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+      return;
+
+    if (isIgnoredKey(event))
       return;
 
     // Targeting mode intercepts all input
@@ -566,6 +580,7 @@ export class Game {
         .then(() => this.refreshSaveIndex())
         .catch((err) => {
           console.error('[permadeath] Failed to delete character saves:', err);
+          void this.refreshSaveIndex();
         });
     }
   }
@@ -620,9 +635,7 @@ export class Game {
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
-    inspectedEntities.value = new Map();
-    inspectedItems.value = new Map();
-    closeAllDynamic();
+    clearInspected();
 
     const fighter = this.world.fighters.get(this.playerId);
     const renderable = this.world.renderables.get(this.playerId);
@@ -686,11 +699,8 @@ export class Game {
   }
 
   private openSaveScreen(): void {
-    this.syncElapsedTime();
-    this.state = 'paused';
-    gameStateSignal.value = 'paused';
     // F6 enters the same stacked flow as Pause -> Save so Back returns to pause instead of gameplay.
-    pushScreen('pause-menu');
+    this.pauseGame();
     pushScreen('save-screen');
   }
 
@@ -713,15 +723,26 @@ export class Game {
     this.requestRender();
   }
 
+  /** Stops the clock and all gameplay input, then opens the pause menu. Every way into the pause menu goes through here. */
+  private pauseGame(): void {
+    if (this.state !== 'playing')
+      return;
+    this.cancelAutoPath();
+    this.syncElapsedTime();
+    this.state = 'paused';
+    gameStateSignal.value = 'paused';
+    if (targetingState.peek())
+      cancelTargeting();
+    pushScreen('pause-menu');
+  }
+
   private quitToMenu(): void {
     this.cancelAutoPath();
     this.syncElapsedTime();
     this.tryAutoSave();
     popAllScreens();
     playerStatus.value = null;
-    inspectedEntities.value = new Map();
-    inspectedItems.value = new Map();
-    closeAllDynamic();
+    clearInspected();
     this.lastTickTime = null;
     this.currentCharacterId = null;
     this.state = 'menu';
@@ -755,10 +776,7 @@ export class Game {
   private refreshMinimapSize(): void {
     if (!this.map)
       return;
-    const canvas = this.minimap.getCanvas();
-    if (canvas) {
-      this.minimap.updateSize(canvas.width || 200, canvas.height || 200, this.map.width, this.map.height);
-    }
+    this.minimap.fit(this.map.width, this.map.height);
   }
 
   private async refreshSaveIndex(): Promise<void> {
@@ -803,6 +821,11 @@ export class Game {
     // paths). Doing it here would snap the camera back to the player on every
     // hover-driven render and break drag-pan / look-mode.
     renderSystem.run(ctx);
+    this.renderMinimap();
+  }
+
+  private resizeMinimap(): void {
+    this.refreshMinimapSize();
     this.renderMinimap();
   }
 
@@ -916,10 +939,8 @@ export class Game {
 
   private setMinimapCanvas(canvas: HTMLCanvasElement | null): void {
     this.minimap.setCanvas(canvas);
-    if (canvas && this.map) {
-      this.minimap.updateSize(canvas.width || 200, canvas.height || 200, this.map.width, this.map.height);
-      this.renderMinimap();
-    }
+    if (canvas && this.map)
+      this.resizeMinimap();
   }
 
   private setRenderer(type: 'ascii' | 'tiles'): void {
@@ -986,9 +1007,7 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
-    inspectedEntities.value = new Map();
-    inspectedItems.value = new Map();
-    closeAllDynamic();
+    clearInspected();
     saveMode.value = character.mode;
     this.characterOptions = { ...opts, name: characterName };
     this.world = new World();
@@ -1018,9 +1037,7 @@ export class Game {
     popAllScreens();
     deathData.value = null;
     playerStatus.value = null;
-    inspectedEntities.value = new Map();
-    inspectedItems.value = new Map();
-    closeAllDynamic();
+    clearInspected();
     this.world = new World();
     this.world.ensureCameraEntity();
     this.playerId = NO_ENTITY;

@@ -5,6 +5,7 @@ import { Game } from '@/game/game';
 import { hasRangedTag } from '@/mechanics/ranged';
 import { loadPreferences } from '@/persistence/settings';
 import { App } from '@/ui/App';
+import { createClickSuppressor } from '@/ui/click-suppressor';
 import { buildContextMenuEntries } from '@/ui/context-menu-entries';
 import { initPanelKeys } from '@/ui/panel-keys';
 import { initPanelManager } from '@/ui/panel-manager';
@@ -30,8 +31,10 @@ canvas.addEventListener('dragover', (e) => {
   e.dataTransfer!.dropEffect = 'move';
 });
 
-let justDropped = false;
-let justDismissedMenu = false;
+// A drag-drop can be followed by a click on some browsers, but usually is not, so the mark expires quickly.
+const dropClick = createClickSuppressor(250);
+// Long enough for a slow press; the mark only exists for presses that started on the canvas, which then click it.
+const menuDismissClick = createClickSuppressor(1500);
 
 // Fires before the ContextMenu component's document-capture mousedown handler
 window.addEventListener('mousedown', (e) => {
@@ -40,12 +43,14 @@ window.addEventListener('mousedown', (e) => {
   const menu = document.querySelector('[data-context-menu]');
   if (menu?.contains(e.target as Node))
     return;
-  justDismissedMenu = true;
+  // Only a left press on the canvas is followed by a canvas click; a panel press or a right/middle press is not.
+  if (e.target === canvas && e.button === 0)
+    menuDismissClick.arm();
 }, true);
 
 canvas.addEventListener('drop', (e) => {
   e.preventDefault();
-  justDropped = true;
+  dropClick.arm();
   const raw = e.dataTransfer?.getData('text/plain');
   if (!raw)
     return;
@@ -143,15 +148,11 @@ window.addEventListener('mouseup', (e) => {
 });
 
 canvas.addEventListener('click', (e) => {
-  if (justDropped) {
-    justDropped = false;
+  // Evaluate both so a click consumes every mark, not just the first.
+  const swallowDrop = dropClick.consume();
+  const swallowMenuDismiss = menuDismissClick.consume();
+  if (swallowDrop || swallowMenuDismiss)
     return;
-  }
-
-  if (justDismissedMenu) {
-    justDismissedMenu = false;
-    return;
-  }
 
   if (gameState.peek() !== 'playing')
     return;

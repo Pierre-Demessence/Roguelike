@@ -47,18 +47,24 @@ export interface EngineActions {
   getTileTooltipData: (x: number, y: number) => TileTooltipData | null;
   getTileType: (x: number, y: number) => TileId | null;
   loadSpritePack: (config: SpritePackConfig) => Promise<void>;
-  onDeleteCharacter: (characterId: string) => void;
-  onDeleteSave: (characterId: string, index: number) => void;
-  onLoadSave: (characterId: string, index: number) => void;
+  /** Rejects when storage fails; the screen shows the error. */
+  onDeleteCharacter: (characterId: string) => Promise<void>;
+  onDeleteSave: (characterId: string, index: number) => Promise<void>;
+  /** Rejects when the slot is empty, corrupted or unsupported; the screen shows the error. */
+  onLoadSave: (characterId: string, index: number) => Promise<void>;
   onNewGame: (opts: CharacterCreationOptions) => void;
+  /** Pauses the game and opens the pause menu. */
+  onPause: () => void;
   onQuit: () => void;
   onResume: () => void;
-  onSaveToSlot: (index: number) => void;
+  onSaveToSlot: (index: number) => Promise<void>;
   onSetRenderer: (type: 'ascii' | 'tiles') => void;
   onStartTestRoom: () => void;
   panCamera: (dx: number, dy: number) => void;
   requestAutoPath: (x: number, y: number) => boolean;
   requestRender: () => void;
+  /** Refits the minimap's drawing buffer to its displayed size. */
+  resizeMinimap: () => void;
   setMinimapCanvas: (canvas: HTMLCanvasElement | null) => void;
   submitAction: (action: ActionType) => void;
 }

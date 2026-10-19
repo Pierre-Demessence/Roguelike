@@ -19,10 +19,10 @@ body {
   width: 100%;
 }
 
+/* Natural size: the renderer sizes the buffer to the window, so scaling it with CSS would distort tiles. */
 #game {
   display: block;
-  width: 100%;
-  height: 100%;
+  margin: 0 auto;
   image-rendering: pixelated;
   cursor: crosshair;
 }

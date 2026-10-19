@@ -19,14 +19,14 @@ export function MainMenu() {
   const mostRecentSave = getMostRecentSave();
   const preview = mostRecentSave?.metadata;
 
-  function handleContinue(): void {
+  async function handleContinue(): Promise<void> {
     if (!mostRecentSave) {
       return;
     }
 
     try {
       setError(null);
-      onLoadSave(mostRecentSave.characterId, mostRecentSave.index);
+      await onLoadSave(mostRecentSave.characterId, mostRecentSave.index);
     }
     catch (loadError) {
       setError(getErrorMessage(loadError));
@@ -39,7 +39,7 @@ export function MainMenu() {
         <pre class={styles.title} aria-label="Roguelike">
           {TITLE_ART}
         </pre>
-        <MenuButton disabled={!preview} onClick={handleContinue}>
+        <MenuButton disabled={!preview} onClick={() => void handleContinue()}>
           Continue
         </MenuButton>
         {preview && (

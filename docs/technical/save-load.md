@@ -32,6 +32,10 @@ The mode is stored on the envelope header (`SaveSlotMetadata.mode`) and on `Save
 
 `Game.tryAutoSave` writes slot 0 when the hero descends, a non-player entity dies, an item is picked up, the player quits to the menu, the tab is closed (`beforeunload`, best effort), and every 60 seconds of play (`AUTO_SAVE_INTERVAL_MS`). The kill, pickup and floor-transition triggers are coalesced at the end of the tick into one save, and no save is written while the hero is dead: `tryAutoSave` (tick end and the interval) returns early for a dead hero, and the `beforeunload` save checks that the game state is `playing` or `paused`, which death leaves synchronously. A successful write logs "Game auto-saved."; a failure logs an error. The auto-save slot can be loaded or deleted from the load screen but is never a manual-save target.
 
+Storage writes and deletes for one character run one after another (`withCharacterLock`, `src/persistence/character-lock.ts`), so the permadeath delete waits for an auto-save still being written instead of being undone by it. The save blob itself is serialized when the save is requested, not when the write starts.
+
+`onSaveToSlot`, `onLoadSave`, `onDeleteSave` and `onDeleteCharacter` return promises that reject on a storage or load failure; the save and load screens show the message. A failed delete refreshes the save list so the screen matches storage.
+
 ## Data shape
 
 `SaveBlob` ([`src/persistence/save-load.ts`](../../src/persistence/save-load.ts)) holds `version`, `savedAt`, `characterId`, `mode`, and the sections `engine` (depth, hero id, kill count, elapsed time, game seconds, turn number, world seed), `world`, `map`, `log` and `session`. `SavedWorldData` is a stale hand copy of the world section (backlog), so read `serializeWorld` and `deserializeWorld` for the real shape.

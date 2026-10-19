@@ -32,6 +32,20 @@ export class MinimapRenderer {
   private offsetX = 0;
   private offsetY = 0;
 
+  /**
+   * Sizes the drawing buffer to the canvas's displayed size, so the browser
+   * never stretches it. Skipped while the canvas has no layout (hidden or
+   * not yet mounted).
+   */
+  fit(mapW: number, mapH: number): void {
+    if (!this.canvas)
+      return;
+    const { clientHeight, clientWidth } = this.canvas;
+    if (clientWidth <= 0 || clientHeight <= 0)
+      return;
+    this.updateSize(clientWidth, clientHeight, mapW, mapH);
+  }
+
   getCanvas(): HTMLCanvasElement | null {
     return this.canvas;
   }

@@ -13,8 +13,11 @@ BaseRenderer (abstract)  — src/rendering/base-renderer.ts
 └── TileRenderer          — src/rendering/tile-renderer.ts
 ```
 
-- **`BaseRenderer`**: Shared logic — canvas init, viewport sizing (full viewport),
-  and the `render(world, map)` orchestrator. It reads the camera entity
+- **`BaseRenderer`**: Shared logic — canvas init, viewport sizing, and the
+  `render(world, map)` orchestrator. The viewport covers the window
+  (`computeViewport` in `viewport.ts`, rounded up, width capped at 80 cells) and
+  `resize()` refits it when the window resizes; the canvas is shown at its buffer
+  size, never scaled by CSS. It reads the camera entity
   (`world.cameraTag` / `world.cameras`) and the hero's `Vision`, then draws map,
   entities, player indicator, stack badges, auto-path overlay, targeting
   overlays and hover highlight. Subclasses implement `clear()`, `renderMap()`
@@ -192,7 +195,9 @@ Code: `src/ui/panel-manager.ts`, `src/ui/components/FloatingPanel.tsx`,
 - **Keys:** `panel-keys.ts` toggles panels from `window` keydown, separate from
   game input: `c` character, `e` encyclopedia, `i` inventory, `l` message log,
   `m` minimap, and in dev builds `b` power budget. The handler ignores input
-  while a screen is open, outside the `playing` state, or while typing in a field.
+  while a screen is open, outside the `playing` state, while typing in a field,
+  and for Ctrl/Alt/Meta chords (`isIgnoredKey` in `src/ui/input.ts`, shared with
+  the game's own key handler).
 - **HUD strip:** `HudStrip.tsx` is the always-visible, non-closable bar at the
   bottom (HP, MP, depth, level, XP, gold, turn, game time). It renders from the
   `playerStatus` signal, which `registerUiSyncListeners` refreshes on each

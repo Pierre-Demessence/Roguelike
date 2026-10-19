@@ -1,5 +1,6 @@
 import type { SaveMode } from './save-mode';
 
+import { withCharacterLock } from './character-lock';
 import { storage } from './storage-provider';
 
 export interface CharacterRecord {
@@ -43,10 +44,13 @@ export function createCharacter(name: string, mode: SaveMode): CharacterRecord {
   };
 }
 
-export async function deleteCharacter(id: string): Promise<void> {
-  for (let slot = 0; slot < SLOTS_PER_CHARACTER; slot++) {
-    await storage.delete(getSlotKey(id, slot));
-  }
+/** Runs after any save still being written for this character, so a late write cannot recreate it. */
+export function deleteCharacter(id: string): Promise<void> {
+  return withCharacterLock(id, async () => {
+    for (let slot = 0; slot < SLOTS_PER_CHARACTER; slot++) {
+      await storage.delete(getSlotKey(id, slot));
+    }
+  });
 }
 
 export function getSlotKey(characterId: string, slotIndex: number): string {

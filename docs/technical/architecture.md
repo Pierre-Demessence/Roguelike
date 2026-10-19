@@ -105,14 +105,14 @@ Events are typed in [`src/types/events.ts`](../../src/types/events.ts) (`GameEve
 |-------|-----------|-------------|
 | `EntityMoved` | `moveEntity` in the action executor | none yet |
 | `DamageTaken`, `AttackMissed` | `src/mechanics/combat.ts`, thrown and ranged resolution in the action executor | Combat log; `Game` cancels auto-path when the hero is hit |
-| `EntityDied` | `killEntity` in `src/mechanics/combat.ts` | Combat log; `Game` counts kills, requests an auto-save, closes inspect panels |
+| `EntityDied` | `killEntity` in `src/mechanics/combat.ts` | Combat log; `Game` counts kills and requests an auto-save; `registerInspectListeners` closes the creature's inspect panel |
 | `ExperienceGained`, `EntityLeveledUp` | `src/mechanics/progression.ts` | Combat log |
-| `ItemPickedUp` | `pickup` in the action executor | Combat log; `Game` requests an auto-save and closes item panels |
+| `ItemPickedUp` | `pickup` in the action executor | Combat log; `Game` requests an auto-save; `registerInspectListeners` closes the item's panel |
 | `GoldPickedUp` | `pickup` in the action executor | Combat log |
 | `ItemUsed` | `activateItem` in the action executor | Combat log |
 | `ItemThrown` | `throwItem` and `rangedAttack` in the action executor | none yet |
-| `LevelChanged` | `Game.applyDescend`, dev floor jump | Combat log |
-| `TickCompleted` | `TurnPipeline` in `onBeforeFlush`, every tick (`turnNumber`, `turnSpent`) | `registerUiSyncListeners` (`src/ui/ui-sync-listener.ts`): refreshes the `playerStatus` and log signals (and the dev power overlay), also after a rejected action |
+| `LevelChanged` | `Game.applyDescend`, dev floor jump | Combat log; `registerInspectListeners` closes every inspect panel, because entity ids are recycled across floors |
+| `TickCompleted` | `TurnPipeline` in `onBeforeFlush`, every tick (`turnNumber`, `turnSpent`) | `registerUiSyncListeners` (`src/ui/ui-sync-listener.ts`): refreshes the `playerStatus` and log signals (and the dev power overlay), also after a rejected action; `registerInspectListeners` (`src/ui/inspect.ts`) re-reads every open creature inspect panel |
 
 `registerCombatLogListeners` ([`src/game/combat-log-listener.ts`](../../src/game/combat-log-listener.ts)) turns events into `MessageLog` entries. `Game.attachWorldListeners` registers all handlers and detaches the previous set first, so new game, load and descend do not stack duplicates.
 

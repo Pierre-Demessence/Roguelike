@@ -7,6 +7,8 @@ import { isEntityTileVisibleForRender, isTileExploredForRender, isTileVisibleFor
 import { autoPathOverlay, hoveredTile, targetingAoETiles, targetingState, targetingTrajectory } from '@/ui/store';
 import { validateTarget } from '@/ui/targeting';
 
+import { computeViewport } from './viewport';
+
 /**
  * Camera viewport state in map-cell coordinates. `camX`/`camY` is the
  * top-left map cell visible on screen, derived from the world's
@@ -44,16 +46,10 @@ export abstract class BaseRenderer {
 
     this.cellW = TILE_SIZE;
     this.cellH = TILE_SIZE;
-    this.vpW = Math.max(10, Math.floor(window.innerWidth / TILE_SIZE));
-    if (this.vpW > 80)
-      this.vpW = 80;
-
-    this.vpH = this.calcViewportHeight();
+    const { vpH, vpW } = computeViewport(window.innerWidth, window.innerHeight, TILE_SIZE);
+    this.vpW = vpW;
+    this.vpH = vpH;
     this.sizeCanvas();
-  }
-
-  protected calcViewportHeight(): number {
-    return Math.max(10, Math.floor(window.innerHeight / this.cellH));
   }
 
   protected abstract clear(): void;
@@ -346,6 +342,14 @@ export abstract class BaseRenderer {
       this.ctx.fillStyle = color;
       this.ctx.fillRect(vx * this.cellW, vy * this.cellH, this.cellW, this.cellH);
     }
+  }
+
+  /** Refits the viewport and the canvas to the current window. The caller renders afterwards. */
+  resize(): void {
+    const { vpH, vpW } = computeViewport(window.innerWidth, window.innerHeight, this.cellW);
+    this.vpW = vpW;
+    this.vpH = vpH;
+    this.sizeCanvas();
   }
 
   protected sizeCanvas(): void {
