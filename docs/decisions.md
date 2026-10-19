@@ -48,6 +48,10 @@ No halving: 10 gives +0, 14 gives +4, 6 gives -4 (`attributeModifier` in `src/me
 
 Block, armor and resist can each reduce an attack to zero, so a knight shrugs off rats. If armor stacking trivializes mid-level enemies, a hardiness cap is the designated fix, not a global armor break. Armor comes from gear only (CON governs HP), and shields supply their own block chance: tying STR or DEX to blocking would make those stats too dominant.
 
+### Ranged shots use the melee hit check; falloff is hit-chance points
+
+A ranged shot runs `computeHitChance(accuracy, evasion, falloff * distance)` (`prepareRangedShot`, `src/mechanics/ranged.ts`), and the targeting tooltip calls the same function. Why: AGI must protect against shots as it does against swings, and a tooltip that disagrees with the resolver is a lie. Rejected: the throw-style landing formula (`95 + 3 * DEX_mod - falloff * d`) for ranged weapons, which ignores evasion; falloff in accuracy points, where each point is worth 2.5 percentage points and a Hand Crossbow (falloff 5) would lose 75 points at its 6-tile range.
+
 ### `armorPenPercent` is a fraction
 
 It is stored as `0..1` and applied as `armor * (1 - armorPenPercent) - armorPenFlat` (`src/mechanics/combat.ts`); the UI multiplies by 100 only for display. Mixing a 0..100 percent into a fraction formula zeroes all armor.

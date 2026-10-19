@@ -13,6 +13,7 @@ import {
   meleeAttack,
   resetBlocksForTurn,
   resolveAttack,
+  withWeapon,
 } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
@@ -62,6 +63,37 @@ describe('computeHitChance', () => {
 
   it('floors at 5%', () => {
     expect(computeHitChance(0, 30)).toBe(5);
+  });
+
+  it('subtracts a penalty in percentage points before clamping', () => {
+    expect(computeHitChance(0, 0, 20)).toBe(30);
+    expect(computeHitChance(0, 0, 100)).toBe(5);
+  });
+});
+
+describe('withWeapon', () => {
+  it('swaps weapon, accuracy bonus and base crit chance', () => {
+    const world = new World();
+    const id = entity(world).at(0, 0).renderable().fighter().build();
+    const weaponId = world.createEntity();
+    world.equippables.set(weaponId, {
+      slot: EquipmentSlot.MainHand,
+      weaponStats: { ...computeCombatStats(world, id).weapon, accuracyBonus: 2, baseCritChance: 3 },
+    });
+    world.equipments.set(id, {
+      slots: { amulet: null, body: null, cloak: null, feet: null, hands: null, head: null, mainHand: weaponId, offHand: null, ring1: null, ring2: null },
+    });
+    const stats = computeCombatStats(world, id);
+    expect(stats.accuracy).toBe(2);
+    expect(stats.critChance).toBe(3);
+
+    const other = { ...stats.weapon, accuracyBonus: -1, baseCritChance: 8 };
+    const swapped = withWeapon(stats, other);
+
+    expect(swapped.weapon).toBe(other);
+    expect(swapped.accuracy).toBe(-1);
+    expect(swapped.critChance).toBe(8);
+    expect(stats.accuracy).toBe(2); // input untouched
   });
 });
 
@@ -375,6 +407,29 @@ describe('resolveAttack', () => {
       ...overrides,
     };
   }
+
+  it('damageMod replaces strMod in the damage roll', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const oneDamageWeapon = { ...makeStats().weapon, damageSides: 1 };
+    const result = resolveAttack(
+      makeStats({ strMod: 8, weapon: oneDamageWeapon }),
+      makeStats(),
+      0,
+      { damageMod: 2 },
+    );
+    expect(result.hit).toBe(true);
+    expect(result.isCrit).toBe(false);
+    expect(result.damage).toBe(3); // 1d1 + damageMod 2, not + strMod 8
+    vi.restoreAllMocks();
+  });
+
+  it('hitChancePenalty lowers the reported and used hit chance', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.4); // hits at 50%, misses at 30%
+    const result = resolveAttack(makeStats(), makeStats(), 0, { hitChancePenalty: 20 });
+    expect(result.hitChance).toBe(30);
+    expect(result.hit).toBe(false);
+    vi.restoreAllMocks();
+  });
 
   it('miss returns 0 damage', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // hitRoll=99 > any reasonable hitChance

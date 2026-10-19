@@ -27,6 +27,7 @@ export interface ThrowLandingResult {
 
 /**
  * Resolve where a thrown item actually lands after STR shortfall and DEX accuracy.
+ * A blocked end tile (a wall can end the line of sight) moves the landing back to the last open tile.
  * @param trajectory Full Bresenham line from origin to target (includes origin).
  * @param distance Chebyshev distance from origin to target.
  * @param maxRange Computed max throw range for the thrower.
@@ -47,6 +48,11 @@ export function resolveThrowLanding(
     if (Math.random() < shortfallChance) {
       resolvedIndex = Math.max(1, resolvedIndex - 1);
     }
+  }
+
+  // A wall can end the line of sight; the item stops on the last open tile before it.
+  while (resolvedIndex > 0 && isBlocked(trajectory[resolvedIndex]!.x, trajectory[resolvedIndex]!.y)) {
+    resolvedIndex--;
   }
 
   let resolved = trajectory[resolvedIndex]!;

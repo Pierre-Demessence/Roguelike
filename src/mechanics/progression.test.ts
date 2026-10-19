@@ -6,9 +6,11 @@ import type { Race } from '@/types/race';
 import { EventBus } from '@pierre/ecs/event-bus';
 import { describe, expect, it } from 'vitest';
 
+import { EquipmentSlot } from '@/components/equipment';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { content, getAllRaces, getRace } from '@/content/registry';
 import { World } from '@/game/world';
+import { getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { entity } from '@/test/helpers';
 
 import {
@@ -115,6 +117,41 @@ describe('grantExperience', () => {
     expect(fighter.maxHp).toBeGreaterThan(deriveMaxHp('human', getRace('human').baseStats, 1));
     expect(fighter.maxMp).toBeGreaterThan(deriveMaxMp('human', getRace('human').baseStats, 1));
     expect(fighter.xp).toBe(0);
+  });
+
+  it('raises HP and MP to the new effective maxima when gear boosts CON and INT', () => {
+    const world = new World();
+    const events = new EventBus<GameEvent>();
+    const id = createFighter(world, 'Hero');
+    const conRing = world.createEntity();
+    const intRing = world.createEntity();
+    world.equippables.set(conRing, { enchantmentIds: ['ofConstitution'], slot: EquipmentSlot.Ring1 });
+    world.equippables.set(intRing, { enchantmentIds: ['ofIntelligence'], slot: EquipmentSlot.Ring2 });
+    world.equipments.set(id, {
+      slots: {
+        amulet: null,
+        body: null,
+        cloak: null,
+        feet: null,
+        hands: null,
+        head: null,
+        mainHand: null,
+        offHand: null,
+        ring1: conRing,
+        ring2: intRing,
+      },
+    });
+    const fighter = world.fighters.get(id)!;
+    const before = getEffectiveMaxima(world, id);
+    fighter.hp = before.maxHp;
+    fighter.mp = before.maxMp;
+
+    grantExperience(world, events, id, xpRequiredForNextLevel(1));
+
+    const after = getEffectiveMaxima(world, id);
+    expect(after.maxHp).toBeGreaterThan(before.maxHp);
+    expect(fighter.hp).toBe(after.maxHp);
+    expect(fighter.mp).toBe(after.maxMp);
   });
 
   it('uses explicit statGrowth when configured on race', () => {

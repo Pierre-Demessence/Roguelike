@@ -13,7 +13,6 @@ export const TILE_SIZE = 32;
 // --- Combat & attribute constants ---
 
 export const MIN_STAT = 1;
-export const MIN_DAMAGE = 1;
 
 export const BASE_HIT_CHANCE = 50;
 export const HIT_CHANCE_PER_POINT = 2.5;

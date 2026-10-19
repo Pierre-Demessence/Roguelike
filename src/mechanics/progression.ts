@@ -17,6 +17,7 @@ import {
 } from '@/config/constants';
 import { deriveMaxHp, deriveMaxMp } from '@/content/builders';
 import { getRace } from '@/content/registry';
+import { getEffectiveMaxima } from '@/mechanics/effective-attributes';
 
 const ATTRIBUTE_KEYS: Array<keyof Attributes> = ['str', 'dex', 'int', 'con', 'agi', 'wil', 'per', 'lck'];
 
@@ -216,8 +217,7 @@ function emitExperienceGained(
 
 function applyLevelUp(world: World, events: EventBus<GameEvent>, entityId: EntityId, fighter: Fighter, race: Race): Partial<Record<keyof Attributes, number>> {
   const previousLevel = fighter.level;
-  const previousMaxHp = fighter.maxHp;
-  const previousMaxMp = fighter.maxMp;
+  const before = getEffectiveMaxima(world, entityId);
 
   fighter.level += 1;
   const gainedStats = applyAttributeGrowth(fighter, computeRawGrowth(race));
@@ -225,8 +225,9 @@ function applyLevelUp(world: World, events: EventBus<GameEvent>, entityId: Entit
   fighter.maxHp = deriveMaxHp(fighter.raceId, fighter.attributes, fighter.level);
   fighter.maxMp = deriveMaxMp(fighter.raceId, fighter.attributes, fighter.level);
 
-  fighter.hp = Math.min(fighter.maxHp, fighter.hp + Math.max(0, fighter.maxHp - previousMaxHp));
-  fighter.mp = Math.min(fighter.maxMp, fighter.mp + Math.max(0, fighter.maxMp - previousMaxMp));
+  const after = getEffectiveMaxima(world, entityId);
+  fighter.hp = Math.min(after.maxHp, fighter.hp + Math.max(0, after.maxHp - before.maxHp));
+  fighter.mp = Math.min(after.maxMp, fighter.mp + Math.max(0, after.maxMp - before.maxMp));
 
   events.emit({
     entityId,

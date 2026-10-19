@@ -64,6 +64,16 @@ function makeCtx(world: World, entityId: EntityId, extras: Partial<ActionContext
   };
 }
 
+/** Equips a ring carrying one +1 attribute enchantment (e.g. 'ofConstitution'). */
+function equipEnchantment(world: World, actorId: EntityId, enchantmentId: string): EntityId {
+  const ring = world.createEntity();
+  world.equippables.set(ring, { enchantmentIds: [enchantmentId], slot: EquipmentSlot.Ring1 });
+  const equipment = world.equipments.get(actorId) ?? { slots: emptyEquipmentSlots() };
+  equipment.slots[EquipmentSlot.Ring1] = ring;
+  world.equipments.set(actorId, equipment);
+  return ring;
+}
+
 describe('executeWorldAction', () => {
   describe('move', () => {
     it('moves entity to new position', () => {
@@ -516,6 +526,29 @@ describe('executeWorldAction', () => {
       expect(result).toBe('ok');
       expect(world.fighters.get(actor)!.hp).toBe(8);
       expect(world.inventories.get(actor)!.items).toHaveLength(0);
+    });
+
+    function drinkHeal(hp: number, amount: number): number {
+      const world = new World();
+      // base max HP 10; the +1 CON ring raises the effective max to 11
+      const actor = entity(world).at(5, 5).fighter({ hp, maxHp: 10 }).renderable().build();
+      equipEnchantment(world, actor, 'ofConstitution');
+      const potion = world.createEntity();
+      world.renderables.set(potion, { name: 'Health Potion', fgColor: '#f00', glyph: '!', renderOrder: 2 });
+      world.itemInfos.set(potion, { category: 'consumable', weight: 0 });
+      world.itemEffects.set(potion, { effect: { amount, type: 'heal' } });
+      world.inventories.set(actor, { items: [potion] });
+
+      executeWorldAction(makeCtx(world, actor), { itemIndex: 0, type: 'useItem' });
+      return world.fighters.get(actor)!.hp;
+    }
+
+    it('never lowers HP when already at the effective max (above the base max)', () => {
+      expect(drinkHeal(11, 3)).toBe(11);
+    });
+
+    it('caps the heal at the effective max HP, not the base max', () => {
+      expect(drinkHeal(8, 10)).toBe(11);
     });
 
     it('returns missing-component without Inventory', () => {
@@ -1024,6 +1057,119 @@ describe('executeWorldAction', () => {
       vi.restoreAllMocks();
     });
 
+    describe('thrown healing potion on a target with a +1 CON item (base max 10, effective max 11)', () => {
+      function throwPotionAt(targetHp: number): { hpAfter: number; hpAfterImpact: number } {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const world = new World();
+        const actor = entity(world).at(5, 5).fighter().renderable().build();
+        world.players.add(actor);
+        world.inventories.set(actor, { items: [] });
+        const potion = world.createEntity();
+        world.renderables.set(potion, { name: 'Healing Potion', fgColor: '#0f0', glyph: '!', renderOrder: 2 });
+        world.itemInfos.set(potion, { category: 'consumable', weight: 1 });
+        world.itemEffects.set(potion, { effect: { amount: 50, type: 'heal' } });
+        world.inventories.get(actor)!.items.push(potion);
+
+        const target = entity(world).at(6, 5).fighter({ hp: targetHp, maxHp: 10 }).renderable({ name: 'Orc' }).build();
+        world.blockers.add(target);
+        equipEnchantment(world, target, 'ofConstitution');
+
+        const ctx = makeCtx(world, actor);
+        const events = collectEvents(ctx.events);
+        executeWorldAction(ctx, throwAction(0, 6, 5));
+        ctx.events.flush();
+        vi.restoreAllMocks();
+
+        const impact = events.find(e => e.type === 'DamageTaken');
+        if (impact?.type !== 'DamageTaken')
+          throw new Error('expected the thrown potion to hit');
+        return { hpAfter: world.fighters.get(target)!.hp, hpAfterImpact: impact.newHp };
+      }
+
+      it('caps the heal at the effective max HP, not the base max', () => {
+        expect(throwPotionAt(11).hpAfter).toBe(11);
+      });
+
+      it('never lowers HP when the target is above its effective max', () => {
+        const { hpAfter, hpAfterImpact } = throwPotionAt(14);
+        expect(hpAfterImpact).toBeGreaterThan(11);
+        expect(hpAfter).toBe(hpAfterImpact);
+      });
+    });
+
+    it('derives throw range from effective STR (gear included)', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      equipEnchantment(world, actor, 'ofStrength');
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+
+      // base range 5 + STR mod 0 would refuse a distance of 6
+      expect(executeWorldAction(ctx, throwAction(0, 11, 5))).toBe('ok');
+    });
+
+    it('derives landing accuracy from effective DEX (gear included)', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.66);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      equipEnchantment(world, actor, 'ofDexterity');
+      addItem(world, actor);
+      const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
+
+      executeWorldAction(ctx, throwAction(0, 8, 5));
+      ctx.events.flush();
+      vi.restoreAllMocks();
+
+      // distance 3: 95 + 3 * DEX mod 1 - 30 = 68 accurate for a roll of 66; base DEX would give 65
+      const thrown = events.find(e => e.type === 'ItemThrown');
+      expect(thrown?.type === 'ItemThrown' ? thrown.accurate : undefined).toBe(true);
+    });
+
+    it('resolves a thrown item against the target with its own accuracy, not the wielded weapon\'s', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      world.inventories.set(actor, { items: [] });
+      const sword = world.createEntity();
+      world.equippables.set(sword, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats({ accuracyBonus: 4 }) });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.MainHand]: sword } });
+      addItem(world, actor, 'Rock');
+      const target = entity(world).at(6, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+      const ctx = makeCtx(world, actor);
+      const events = collectEvents(ctx.events);
+
+      vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.99); // accurate landing, then a miss
+      executeWorldAction(ctx, throwAction(0, 6, 5));
+      ctx.events.flush();
+      vi.restoreAllMocks();
+
+      const miss = events.find(e => e.type === 'AttackMissed');
+      expect(miss?.type === 'AttackMissed' ? miss.hitChance : undefined).toBe(50); // accuracy 0, not the sword's +4 (60)
+    });
+
+    it('lands an item thrown at a wall on a passable tile before it', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const world = new World();
+      const map = createTestMap();
+      map.setTile(8, 5, 'basalt_wall' as TileId);
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.inventories.set(actor, { items: [] });
+      const item = addItem(world, actor);
+      const ctx = makeCtx(world, actor, { map });
+
+      const result = executeWorldAction(ctx, throwAction(0, 8, 5));
+      vi.restoreAllMocks();
+
+      const landed = world.positions.get(item)!;
+      expect(result).toBe('ok');
+      expect(map.isBlocked(landed.x, landed.y)).toBe(false);
+      expect(landed).toEqual({ x: 7, y: 5 });
+    });
+
     it('lethal throw damage kills target — potion does not revive', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0);
       const world = new World();
@@ -1054,7 +1200,7 @@ describe('executeWorldAction', () => {
   });
 
   describe('rangedAttack', () => {
-    function equipRangedWeapon(world: World, actorId: EntityId, slot: EquipmentSlot, opts: { name?: string; range?: number; falloff?: number; ranged?: boolean } = {}): EntityId {
+    function equipRangedWeapon(world: World, actorId: EntityId, slot: EquipmentSlot, opts: { name?: string; range?: number; falloff?: number; ranged?: boolean; stats?: Partial<WeaponStats> } = {}): EntityId {
       const weapon = world.createEntity();
       world.renderables.set(weapon, {
         name: opts.name ?? 'Hand Crossbow',
@@ -1068,6 +1214,7 @@ describe('executeWorldAction', () => {
         weaponStats: weaponStats({
           accuracyFalloffPerTile: opts.falloff ?? 0,
           range: opts.range ?? 6,
+          ...opts.stats,
         }),
       });
       const equipment = world.equipments.get(actorId) ?? { slots: emptyEquipmentSlots() };
@@ -1185,6 +1332,92 @@ describe('executeWorldAction', () => {
       const missEvt = events.find(e => e.type === 'AttackMissed');
       const hitId = damageEvt?.type === 'DamageTaken' ? damageEvt.entityId : missEvt?.type === 'AttackMissed' ? missEvt.defenderId : undefined;
       expect(hitId).toBe(ally);
+      vi.restoreAllMocks();
+    });
+
+    function missedHitChances(events: GameEvent[]): number[] {
+      return events.flatMap(e => e.type === 'AttackMissed' ? [e.hitChance] : []);
+    }
+
+    it('applies per-tile falloff in hit-chance points to the shot', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand, { falloff: 10 });
+      const target = entity(world).at(8, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 8, 5));
+      ctx.events.flush();
+
+      expect(missedHitChances(events)).toEqual([20]); // 50 - 3 tiles * 10
+      vi.restoreAllMocks();
+    });
+
+    it('measures falloff to the fighter actually hit, not the clicked tile', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand, { falloff: 10 });
+      const ally = entity(world).at(6, 5).fighter().renderable({ name: 'Ally' }).build();
+      world.blockers.add(ally);
+      const target = entity(world).at(8, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 8, 5));
+      ctx.events.flush();
+
+      expect(missedHitChances(events)).toEqual([40]); // 50 - 1 tile * 10
+      vi.restoreAllMocks();
+    });
+
+    it('uses the fired weapon\'s accuracy bonus when it is not the main-hand weapon', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const world = new World();
+      const actor = entity(world).at(5, 5).fighter().renderable().build();
+      world.players.add(actor);
+      const sword = world.createEntity();
+      world.equippables.set(sword, { slot: EquipmentSlot.MainHand, weaponStats: weaponStats({ accuracyBonus: 4 }) });
+      world.equipments.set(actor, { slots: { ...emptyEquipmentSlots(), [EquipmentSlot.MainHand]: sword } });
+      equipRangedWeapon(world, actor, EquipmentSlot.OffHand, { stats: { accuracyBonus: 0 } });
+      const target = entity(world).at(7, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      executeWorldAction(ctx, rangedAction(EquipmentSlot.OffHand, 7, 5));
+      ctx.events.flush();
+
+      expect(missedHitChances(events)).toEqual([50]); // not 60 from the sword's +4
+      vi.restoreAllMocks();
+    });
+
+    it('adds the DEX modifier to damage, not the STR modifier', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const world = new World();
+      const actor = entity(world)
+        .at(5, 5)
+        .fighter({ attributes: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 18, wil: 10 } })
+        .renderable()
+        .build();
+      world.players.add(actor);
+      equipRangedWeapon(world, actor, EquipmentSlot.MainHand, { stats: { baseCritChance: 0, damageSides: 1 } });
+      const target = entity(world).at(7, 5).fighter().renderable({ name: 'Orc' }).build();
+      world.blockers.add(target);
+      const ctx = makeCtx(world, actor);
+      const events = collectCombatEvents(ctx.events);
+
+      executeWorldAction(ctx, rangedAction(EquipmentSlot.MainHand, 7, 5));
+      ctx.events.flush();
+
+      const damage = events.find(e => e.type === 'DamageTaken');
+      expect(damage?.type === 'DamageTaken' ? damage.amount : undefined).toBe(1); // 1d1 + DEX mod 0
       vi.restoreAllMocks();
     });
 

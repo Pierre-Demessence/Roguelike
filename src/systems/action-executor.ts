@@ -15,10 +15,10 @@ import { PositionDef } from '@/components';
 import { canEquipToSlot, EquipmentSlot as ES, getEquippableSlots, isHandSlot } from '@/components/equipment';
 import { DEFAULT_THROW_DICE, DEFAULT_THROW_SIDES } from '@/config/constants';
 import { devToggles } from '@/dev/dev-mode';
-import { computeCombatStats, killEntity, meleeAttack, resolveAttack } from '@/mechanics/combat';
+import { computeCombatStats, killEntity, meleeAttack, resolveAttack, withWeapon } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
-import { hasRangedTag } from '@/mechanics/ranged';
+import { findFirstFighterOnLine, hasRangedTag, prepareRangedShot } from '@/mechanics/ranged';
 import { computeThrowRange, resolveThrowLanding } from '@/mechanics/throw';
 import { getCarryCapacity, getEncumbranceTier, getItemWeight, getTotalWeight, wouldExceedHardCeiling } from '@/mechanics/weight';
 
@@ -39,6 +39,14 @@ export interface ActionContext {
 
 function actorName(ctx: ActionContext): string {
   return ctx.world.renderables.get(ctx.entityId)?.name ?? '?';
+}
+
+/** Heals up to the effective max HP (gear included) and never lowers HP; returns the amount healed. */
+function healFighter(world: World, entityId: EntityId, amount: number): number {
+  const fighter = world.fighters.get(entityId)!;
+  const healed = Math.max(0, Math.min(amount, getEffectiveMaxima(world, entityId).maxHp - fighter.hp));
+  fighter.hp += healed;
+  return healed;
 }
 
 function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
@@ -320,8 +328,7 @@ function activateItem(ctx: ActionContext, index: number): ActionResult {
       const fighter = ctx.world.fighters.get(ctx.entityId);
       if (!fighter)
         return 'missing-component';
-      const healed = Math.min(effect.amount, fighter.maxHp - fighter.hp);
-      fighter.hp += healed;
+      const healed = healFighter(ctx.world, ctx.entityId, effect.amount);
       const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
       ctx.log.add(`${actorName(ctx)} drinks the ${itemName}, healing ${healed} HP.`, { category: 'combat', color: '#0f0', importance: 'important' });
       break;
@@ -458,8 +465,9 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
   if (!fighter)
     return 'missing-component';
 
-  const strMod = attributeModifier(clampStat(fighter.attributes.str));
-  const dexMod = attributeModifier(clampStat(fighter.attributes.dex));
+  const attrs = getEffectiveAttributes(ctx.world, ctx.entityId);
+  const strMod = attributeModifier(clampStat(attrs.str));
+  const dexMod = attributeModifier(clampStat(attrs.dex));
   const maxRange = computeThrowRange(strMod);
   const distance = Math.max(Math.abs(targetX - pos.x), Math.abs(targetY - pos.y));
 
@@ -536,10 +544,9 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
         };
 
     const throwStats: typeof attackerStats = {
-      ...attackerStats,
+      ...withWeapon(attackerStats, throwWeapon),
       isDualWielding: false,
       offHandWeapon: null,
-      weapon: throwWeapon,
     };
 
     const defFighter = ctx.world.fighters.get(targetEntityId)!;
@@ -602,8 +609,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
       if (usable && !ctx.world.dead.has(targetEntityId)) {
         const effect = usable.effect;
         if (effect.type === 'heal') {
-          const healed = Math.min(effect.amount, defFighter.maxHp - defFighter.hp);
-          defFighter.hp += healed;
+          const healed = healFighter(ctx.world, targetEntityId, effect.amount);
           ctx.log.add(`The ${itemName} heals ${defName} for ${healed} HP!`, { category: 'combat', color: '#0f0' });
         }
         ctx.world.destroyEntity(itemId);
@@ -670,36 +676,17 @@ function rangedAttack(ctx: ActionContext, weaponSlot: EquipmentSlot, targetX: nu
     return 'invalid';
   }
 
-  // Strict friendly fire: trajectory hits the FIRST blocking entity along the line.
-  // Walk the Bresenham line skipping the origin; first fighter found takes the shot.
-  const trajectory = bresenhamLine(pos.x, pos.y, targetX, targetY);
-  let hitId: EntityId | undefined;
-  let hitX = targetX;
-  let hitY = targetY;
-  for (let i = 1; i < trajectory.length; i++) {
-    const p = trajectory[i]!;
-    const blockerId = ctx.world.getBlockingAt(p.x, p.y);
-    if (blockerId !== undefined && ctx.world.fighters.get(blockerId)) {
-      hitId = blockerId;
-      hitX = p.x;
-      hitY = p.y;
-      break;
-    }
-  }
+  const firstHit = findFirstFighterOnLine(ctx.world, bresenhamLine(pos.x, pos.y, targetX, targetY));
 
   const weaponName = weaponRenderable?.name ?? 'weapon';
   const isPlayer = ctx.world.players.has(ctx.entityId);
 
-  // Apply distance accuracy falloff as a flat malus to the attacker's accuracy stat
-  // (DEX-driven via the same shape as throw accuracy, baked into the weapon's accuracyBonus path).
-  const falloffPerTile = weaponStats.accuracyFalloffPerTile ?? 0;
-
   ctx.events.emit({
-    accurate: hitId !== undefined,
+    accurate: firstHit !== undefined,
     itemId: weaponItemId,
     itemName: weaponName,
-    landingX: hitX,
-    landingY: hitY,
+    landingX: firstHit?.x ?? targetX,
+    landingY: firstHit?.y ?? targetY,
     targetX,
     targetY,
     throwerId: ctx.entityId,
@@ -707,30 +694,17 @@ function rangedAttack(ctx: ActionContext, weaponSlot: EquipmentSlot, targetX: nu
   });
   ctx.log.add(`Fired ${weaponName}.`, { category: 'combat', color: '#ff8' });
 
-  if (hitId === undefined) {
+  if (firstHit === undefined) {
     // Shot into open space — no hit.
     return 'ok';
   }
 
-  // Resolve combat. Reuse the attacker's normal stats (STR damage) but override
-  // the weapon's accuracyBonus to bake in the distance falloff so resolveAttack
-  // sees the right accuracy without needing a new field.
-  const attackerStats = computeCombatStats(ctx.world, ctx.entityId);
-  const adjustedWeapon = {
-    ...weaponStats,
-    accuracyBonus: weaponStats.accuracyBonus - distance * falloffPerTile,
-  };
-  const rangedStats: typeof attackerStats = {
-    ...attackerStats,
-    isDualWielding: false,
-    offHandWeapon: null,
-    weapon: adjustedWeapon,
-  };
-
-  const defenderStats = computeCombatStats(ctx.world, hitId);
+  const hitId = firstHit.id;
+  const shotDistance = Math.max(Math.abs(firstHit.x - pos.x), Math.abs(firstHit.y - pos.y));
+  const prep = prepareRangedShot(ctx.world, ctx.entityId, hitId, weaponStats, shotDistance);
   const defFighter = ctx.world.fighters.get(hitId)!;
   const defName = ctx.world.renderables.get(hitId)?.name ?? '?';
-  const result = resolveAttack(rangedStats, defenderStats, defFighter.blocksRemaining);
+  const result = resolveAttack(prep.attackerStats, prep.defenderStats, defFighter.blocksRemaining, prep.options);
 
   if (!result.hit) {
     ctx.events.emit({

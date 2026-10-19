@@ -4,9 +4,11 @@ import type { EquipmentSlot, WeaponStats } from '@/components/equipment';
 import type { ActionType } from '@/types/actions';
 
 import { attributeModifier, formatDice } from '@/mechanics/dice';
-import { computeRangedAccuracy } from '@/mechanics/ranged';
 import { diceDisplayMode, playerStatus } from '@/ui/store';
 import { enterTargetingMode } from '@/ui/targeting';
+
+/** Hit chance of the shot the resolver would take at that tile, or null when no visible fighter is on the line. */
+export type RangedShotPreview = (x: number, y: number) => { hitChance: number; targetName: string } | null;
 
 export function enterRangedTargeting(
   weaponSlot: EquipmentSlot,
@@ -14,15 +16,14 @@ export function enterRangedTargeting(
   weaponStats: WeaponStats,
   submitAction: (a: ActionType) => void,
   playerPos: Point,
+  previewShot: RangedShotPreview,
 ): void {
   const status = playerStatus.peek();
   if (!status)
     return;
 
-  const strMod = attributeModifier(status.str);
   const dexMod = attributeModifier(status.dex);
   const maxRange = weaponStats.range ?? 1;
-  const falloff = weaponStats.accuracyFalloffPerTile ?? 0;
 
   enterTargetingMode({
     label: `Fire ${weaponName}`,
@@ -42,12 +43,12 @@ export function enterRangedTargeting(
         weaponSlot,
       });
     },
-    tooltipInfo: (_x, _y, dist) => {
-      const accuracy = dist != null ? computeRangedAccuracy(dexMod, dist, weaponStats.accuracyBonus, falloff) : 0;
+    tooltipInfo: (x, y) => {
+      const preview = previewShot(x, y);
       const mode = diceDisplayMode.peek();
-      const dmgLabel = formatDice(weaponStats.damageDice, weaponStats.damageSides, strMod + weaponStats.damageBonus, mode);
+      const dmgLabel = formatDice(weaponStats.damageDice, weaponStats.damageSides, dexMod + weaponStats.damageBonus, mode);
       return [
-        `Accuracy: ${accuracy}%`,
+        preview ? `Hit chance: ${Math.round(preview.hitChance)}% (${preview.targetName})` : 'Hit chance: no target',
         `Range: ${maxRange}`,
         `Damage: ${dmgLabel}`,
       ];

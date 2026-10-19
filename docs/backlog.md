@@ -5,11 +5,6 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 ## Bugs
 
 - [M0] In permadeath, an in-flight autosave can land after `deleteCharacterRecord`, recreating an unloadable ghost character; `handlePlayerDeath` awaits the in-flight save first. `src/game/game.ts:563-570`
-- [M0] Potions and level-up cap HP at base `fighter.maxHp`, so with CON gear a potion lowers HP ("healing -6 HP"); use effective maxima. `src/systems/action-executor.ts:323`, `:605`, `src/mechanics/progression.ts:228`
-- [M0] Ranged falloff never reaches the hit roll, and the targeting tooltip shows the throw formula instead of the resolver's. `src/systems/action-executor.ts:719-728`, `src/mechanics/combat.ts:167,231`, `src/mechanics/ranged.ts:18-30`
-- [M0] Ranged damage adds STR; the design says DEX. `src/mechanics/combat.ts:240`
-- [M0] Throws use base STR/DEX (overlay uses effective) and an accurate throw at a wall puts the item inside the wall. `src/systems/action-executor.ts:461-462`, `:621-623`, `src/ui/targeting.ts:31-62`
-- [M0] `MIN_DAMAGE` is unused and the design has no damage floor; delete it. `src/config/constants.ts:16`
 - [M0] Save, load and delete errors are swallowed by `void` promises; screens never show them and Save looks successful on quota errors. `src/game/game.ts:390`, `:394`, `:402-406`
 - [M0] The "Menu" launcher opens the pause menu without pausing; keys and timers keep running. `src/ui/panels/PanelLauncher.tsx:23`, `src/game/game.ts:470-490`
 - [M0] Key handlers ignore Ctrl/Meta/Alt (Ctrl+F enters targeting, Ctrl+C toggles a panel); bare Shift cancels auto-path. `src/game/game.ts:492-553`, `src/ui/panel-keys.ts:19-30`
@@ -156,5 +151,8 @@ Later:
 - Quicksave / quickload keybinds.
 - "Items at feet" panel.
 - Map generation: vault / boss DSL, theme blends, wandering and respawn populators, theme-conditional loot weights, carve-back connectors, multi-region maps.
+- The throw tooltip shows landing accuracy only, not the hit chance against the fighter at the landing tile. `src/ui/targeting.ts:31-62`
+- A ranged weapon in a hand slot also counts as a melee weapon (and dual-wields as an off-hand weapon) in `computeCombatStats`. `src/mechanics/combat.ts:131-157`
+- `CombatStats.maxHp`/`maxMp` derive from attributes and ignore `fighter.maxHp`, disagreeing with `getEffectiveMaxima`; only tests read them. `src/mechanics/combat.ts:172-173`
 - Tile-feature entities (traps, doors, chests, shrines) with a single `interact` action; closed doors as blocker entities.
 - Ranged V2: ammo and quiver, enemy ranged AI, reach weapons.

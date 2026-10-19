@@ -12,7 +12,7 @@ import { TurnCycler } from '@pierre/ecs/modules/turn-based';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
-import { makeVision } from '@/components/vision';
+import { isCellVisible, makeVision } from '@/components/vision';
 import { NO_ENTITY } from '@/config/constants';
 import { materialItem } from '@/content/builders';
 import { content, getAllBaseTypes, getAllClasses, getAllMaterials, getAllRaces } from '@/content/registry';
@@ -21,7 +21,7 @@ import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
 import { pEquippableFromEntity } from '@/mechanics/power/entity-p';
 import { breakdownEquippableFromEntity } from '@/mechanics/power/p-breakdown';
-import { hasRangedTag } from '@/mechanics/ranged';
+import { hasRangedTag, previewRangedShot } from '@/mechanics/ranged';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asEntityId, asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -1195,7 +1195,13 @@ export class Game {
     enterRangedTargeting(slot, weaponName, weaponStats, (a) => {
       this.runTurn(a);
       this.maybeAutoSave();
-    }, { x: playerPos.x, y: playerPos.y });
+    }, { x: playerPos.x, y: playerPos.y }, (x, y) => {
+      const vision = this.world.visions.get(this.playerId);
+      const origin = this.world.positions.get(this.playerId);
+      if (!vision || !origin)
+        return null;
+      return previewRangedShot(this.world, origin, this.playerId, weaponStats, { x, y }, (vx, vy) => isCellVisible(vision, vx, vy));
+    });
   }
 
   /** Returns false (after logging) when generation fails; the current floor is unchanged. */

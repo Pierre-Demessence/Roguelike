@@ -203,8 +203,29 @@ export function computeCombatStats(world: World, entityId: EntityId): CombatStat
   };
 }
 
-export function computeHitChance(accuracy: number, evasion: number): number {
-  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - evasion) * HIT_CHANCE_PER_POINT));
+/** `penalty` is in hit-chance percentage points (e.g. ranged distance falloff), applied before the clamp. */
+export function computeHitChance(accuracy: number, evasion: number, penalty = 0): number {
+  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - evasion) * HIT_CHANCE_PER_POINT - penalty));
+}
+
+/**
+ * `CombatStats` bakes the wielded main-hand weapon into accuracy and crit chance;
+ * this re-derives both for another weapon (off-hand, thrown or fired).
+ */
+export function withWeapon(stats: CombatStats, weapon: WeaponStats): CombatStats {
+  return {
+    ...stats,
+    accuracy: stats.accuracy - stats.weapon.accuracyBonus + weapon.accuracyBonus,
+    critChance: weapon.baseCritChance + stats.dexMod * CRIT_PER_DEX + stats.lckMod * CRIT_PER_LCK,
+    weapon,
+  };
+}
+
+export interface AttackOptions {
+  /** Replaces the STR modifier in the damage roll (ranged shots use DEX). */
+  damageMod?: number;
+  /** Hit-chance percentage points subtracted before the clamp. */
+  hitChancePenalty?: number;
 }
 
 export interface AttackResult {
@@ -227,8 +248,9 @@ export function resolveAttack(
   attackerStats: CombatStats,
   defenderStats: CombatStats,
   defenderBlocksRemaining: number,
+  options: AttackOptions = {},
 ): AttackResult {
-  const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.evasion);
+  const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.evasion, options.hitChancePenalty);
   const hitRoll = Math.random() * 100;
   const hit = hitRoll < hitChance;
 
@@ -237,7 +259,7 @@ export function resolveAttack(
     return miss;
 
   const weapon = attackerStats.weapon;
-  const preCritDamage = rollDice(weapon.damageDice, weapon.damageSides) + attackerStats.strMod + weapon.damageBonus;
+  const preCritDamage = rollDice(weapon.damageDice, weapon.damageSides) + (options.damageMod ?? attackerStats.strMod) + weapon.damageBonus;
 
   // Crit: before armor
   const critRoll = Math.random() * 100;
@@ -325,12 +347,8 @@ function performSingleAttack(
   const accPenalty = attackerStats.isDualWielding
     ? Math.min(0, dualPenalty + attackerStats.dualWieldReduction)
     : 0;
-  const adjustedStats: CombatStats = {
-    ...attackerStats,
-    accuracy: attackerStats.accuracy + weapon.accuracyBonus - attackerStats.weapon.accuracyBonus + accPenalty,
-    critChance: weapon.baseCritChance + attackerStats.dexMod * CRIT_PER_DEX + attackerStats.lckMod * CRIT_PER_LCK,
-    weapon,
-  };
+  const weaponStats = withWeapon(attackerStats, weapon);
+  const adjustedStats: CombatStats = { ...weaponStats, accuracy: weaponStats.accuracy + accPenalty };
 
   const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining);
 

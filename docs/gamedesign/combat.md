@@ -9,7 +9,7 @@ Eight ability scores, held by every entity (player and enemies); the same formul
 | Attr | Role | Where it matters today |
 | --- | --- | --- |
 | STR | Force | Melee damage bonus, carry capacity, throw range |
-| DEX | Precision | Accuracy, crit chance, throw accuracy, dual-wield penalty reduction; ranged damage (design, see Ranged) |
+| DEX | Precision | Accuracy, crit chance, throw accuracy, dual-wield penalty reduction; ranged damage |
 | CON | Toughness | Max HP growth, HP regeneration |
 | AGI | Quickness | Evasion |
 | INT | Magical knowledge | Max MP growth, MP regeneration; spell power once spells exist |
@@ -133,5 +133,11 @@ With a weapon in each hand, the main hand attacks first, then the off hand, each
 
 ## Ranged and thrown attacks
 
-- **Firing a ranged weapon** (a weapon tagged `weapon.ranged`, with a `range`): the first fighter along the line takes the shot (strict friendly fire). The shot resolves through the same hit, crit, block and armor steps as melee. Design: DEX adds to ranged damage instead of STR. The code adds STR today; tracked in [backlog](../backlog.md). The weapon's distance falloff is also tracked there.
-- **Throwing**: the maximum range is `5 + STR_mod` (minimum 1). A throw near the maximum can fall short (25% one tile before, 50% at the maximum). Throw accuracy is `95 + 3 * DEX_mod - 10 * distance`, clamped to 5..99; a miss deflects the item one tile. A thrown item that lands on a fighter resolves as an attack with the item's weapon stats, or 1d2 with none. Potions apply their effect on a hit.
+- **Firing a ranged weapon** (a weapon tagged `weapon.ranged`, with a `range`): the first fighter along the line takes the shot (strict friendly fire), which is not always the clicked one. The shot uses the melee hit check with the fired weapon's own `accuracyBonus` and crit chance, whichever hand holds it, minus a distance falloff:
+
+  ```text
+  hitChance = clamp(50 + (accuracy - evasion) * 2.5 - d * accuracyFalloffPerTile, 5, 100)
+  ```
+
+  `d` is the Chebyshev distance to the fighter hit, and falloff is in hit-chance percentage points per tile. A Hand Crossbow (falloff 5) against an equal-evasion target 4 tiles away loses 20 points: 50% becomes 30%. Damage adds DEX_mod instead of STR_mod; block and armor apply as in melee. The targeting tooltip shows this same hit chance for the first visible fighter on the line, and "no target" when there is none.
+- **Throwing**: the maximum range is `5 + STR_mod` (minimum 1) and the accuracy is `95 + 3 * DEX_mod - 10 * distance`, clamped to 5..99, both from effective attributes (gear included). A throw near the maximum can fall short (25% one tile before, 50% at the maximum); a miss deflects the item one tile. An item thrown at a wall lands on the last open tile before it. A thrown item that lands on a fighter resolves as an attack with the item's own weapon stats for accuracy, crit and dice (1d2 with none), never the wielded weapon's; damage adds STR_mod. Potions apply their effect on a hit.

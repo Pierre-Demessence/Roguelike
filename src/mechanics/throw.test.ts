@@ -98,12 +98,43 @@ describe('resolveThrowLanding', () => {
     vi.restoreAllMocks();
   });
 
+  it('lands on the previous tile when the accurate landing tile is blocked', () => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.0); // accurate
+
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x === 8);
+
+    expect(result).toEqual({ accurate: true, x: 7, y: 5 });
+    vi.restoreAllMocks();
+  });
+
+  it('deflects from the tile before the wall when the throw is inaccurate', () => {
+    vi.spyOn(Math, 'random')
+      .mockReturnValueOnce(0.99) // accuracy fails
+      .mockReturnValueOnce(0.0); // picks the first valid offset
+
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, y) => x === 8 && y === 5);
+
+    expect(result.accurate).toBe(false);
+    expect(Math.abs(result.x - 7) + Math.abs(result.y - 5)).toBe(1); // one step from (7,5), not from the wall
+    expect(result.x === 8 && result.y === 5).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it('lands on the origin when the whole trajectory after it is blocked', () => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.0); // accurate
+
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x > 5);
+
+    expect(result).toEqual({ accurate: true, x: 5, y: 5 });
+    vi.restoreAllMocks();
+  });
+
   it('stays on resolved tile when all neighbors are blocked', () => {
-    const allBlocked = () => true;
+    const onlyLandingOpen = (x: number, y: number) => !(x === 8 && y === 5);
     vi.spyOn(Math, 'random')
       .mockReturnValueOnce(0.99); // accuracy fails
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, allBlocked);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, onlyLandingOpen);
     expect(result.x).toBe(8);
     expect(result.y).toBe(5);
     expect(result.accurate).toBe(false);
