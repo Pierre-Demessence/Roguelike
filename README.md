@@ -1,45 +1,54 @@
 # Roguelike
 
-A traditional roguelike game built with TypeScript and HTML Canvas.
+A turn-based, grid-based, procedurally generated dungeon crawler for the browser, built with TypeScript, Preact and HTML Canvas. Pre-1.0 prototype.
 
-Turn-based, grid-based, procedurally generated dungeon crawler with permadeath.
-
-## Quick Start
+## Quick start
 
 ```bash
 npm install
 npm run dev
 ```
 
+The ECS engine is a sibling repository (see [Engine](#engine)); clone it first.
+
+## Features
+
+- Procedurally generated floors from themes (stone dungeon, volcanic caverns), populated against a per-floor power budget.
+- Race and class for the player and for every monster, so enemies are built from the same rules.
+- Items are a base type, a material, an enchantment and an enhancement level; weight and dual wielding are modelled.
+- Melee, thrown and ranged combat with accuracy, evasion, block, armor and critical hits.
+- Enemies wear and drop real gear.
+- Click-to-move with multi-turn auto-pathing, and a right-click context menu.
+- Floating panels: character, inventory, message log, minimap, encyclopedia, entity inspection.
+- ASCII and tile renderers, with swappable sprite packs.
+- Character levelling, HP and MP regeneration, gold.
+- Two save modes, permadeath and adventure, stored in IndexedDB.
+
 ## Controls
 
-| Key | Action |
-|-----|--------|
-| Arrow keys / vi keys (hjkl) / Numpad | Move |
-| y, u, b, n / Numpad diagonals | Diagonal movement |
-| `.` / Numpad 5 | Wait |
-| `g` or `,` | Pick up item |
-| `1`-`9` | Use inventory item |
-| `>` (Shift+.) | Descend stairs |
-| `F5` | Toggle ASCII/Tiles renderer |
-| `F6` | Open save screen |
+| Input | Action |
+| --- | --- |
+| Arrow keys | Move or attack |
+| `.` | Wait |
+| `g` or `,` | Pick up |
+| `>` | Descend stairs |
+| `f` | Ranged attack targeting |
+| `c` `e` `i` `l` `m` | Toggle the character, encyclopedia, inventory, message log and minimap panels |
+| `Esc` | Pause menu; cancels targeting |
+| `F5` | Toggle ASCII and tile renderer |
+| `F6` | Open the save screen |
+| `F7` | Reload `sprite-pack.json` |
+| `b` (dev builds) | Power-budget overlay |
+| Left click | Walk to a tile (auto-path) |
+| Right click | Context menu for the tile or entity |
 
-## Save / Load
+## Saves
 
-- Auto-save writes to slot 0 when you descend and during play at regular intervals.
-- Manual saves use slots 1-4 from the pause menu or the `F6` save shortcut.
-- The main menu includes `Continue` for the most recent save and `Load Game` for direct slot selection.
+Each character has an auto-save slot and one manual slot. Permadeath mode saves automatically only and deletes the character on death; adventure mode adds manual saves. The main menu offers `Continue` for the most recent save and `Load Game` for a direct slot choice.
 
-## Documentation
+## Engine
 
-See [docs/INDEX.md](docs/INDEX.md) for full documentation.
-
-## ECS engine
-
-The ECS engine has been extracted into its own repo:
-[`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine).
-Roguelike consumes it as a local `file:` dependency, so clone both repos
-as siblings:
+The game consumes the ECS engine [`Entity-Cornponent-System-Engine`](https://github.com/Pierre-Demessence/Entity-Cornponent-System-Engine) as a local `file:` dependency, so clone both repositories as siblings:
 
 ```text
 parent/
@@ -47,5 +56,19 @@ parent/
 └─ Entity-Cornponent-System-Engine/    # the engine
 ```
 
-`npm install` then symlinks the engine into `node_modules/@pierre/ecs`.
-Edits inside the engine repo are picked up live (no rebuild/reinstall).
+`npm install` symlinks the engine into `node_modules/@pierre/ecs`. Edits inside the engine repo are picked up live, with no rebuild or reinstall. CI builds against a pinned engine commit (see [AGENTS.md](AGENTS.md)).
+
+## Documentation
+
+[AGENTS.md](AGENTS.md) holds the commands, layout and invariants and a map of `docs/`. Direction is in [docs/roadmap.md](docs/roadmap.md).
+
+## Credits
+
+| Asset | Author | Licence | Source | Where used |
+| --- | --- | --- | --- | --- |
+| 1-Bit Pack | Kenney | CC0 1.0 | <https://kenney.nl/assets/1-bit-pack> | `public/sprites/tileset-kenney.png`, the `kenney` atlas: every sprite in `public/sprite-pack.json` |
+| Dungeon Crawl 32x32 tiles ("Project Utumno" full set) | Chris Hamons (maintainer) and many tile artists | CC0 1.0 | <https://opengameart.org/content/dungeon-crawl-32x32-tiles> | `public/sprites/tileset-project-utumno-full.png`, the `utumno` atlas; no sprite references it yet |
+| RLTiles | RLTiles contributors | Public domain | <https://rltiles.sourceforge.net/> | Origin of the Dungeon Crawl tile lineage behind the `utumno` atlas |
+| game-icons.net icons | Various authors | CC BY 3.0 (credit the author per icon) | <https://game-icons.net/> | Not used; add the author credit before shipping any icon |
+
+Part of (or all) the graphic tiles used in this program is the public domain roguelike tileset "RLTiles".

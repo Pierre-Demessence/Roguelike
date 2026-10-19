@@ -67,7 +67,6 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 
 ## Release prerequisites
 
-- Asset credits: author, licence, source and use for each atlas (Kenney and Project Utumno are uncredited). `docs/CREDITS.md`, `public/sprite-pack.json:5-15`
 - `crypto.randomUUID` needs a secure context; plain-HTTP LAN hosting breaks saves. `src/persistence/character-registry.ts:40`
 
 ## Ideas
