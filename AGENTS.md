@@ -1,60 +1,76 @@
 # AGENTS.md
 
-Project-specific overrides for AI coding agents working in this repo.
-Supplements the global instructions in `~/.copilot/instructions/`.
+Roguelike prototype: TypeScript, Preact (UI), Canvas (map). Pre-1.0, no external consumers. The ECS engine `@pierre/ecs` lives in the sibling repo `../Entity-Cornponent-System-Engine`, installed via `file:` (`package.json`); it is also pre-1.0.
 
-## Project maturity: pre-1.0, no external consumers
+Direction and milestones: [docs/roadmap.md](docs/roadmap.md). Everything not done: [docs/backlog.md](docs/backlog.md).
 
-This repo has no shipped clients, no frozen save format
-(`SAVE_VERSION = 0` in `src/persistence/save-load.ts` — the comment in
-`src/persistence/migrations.ts` explicitly says "Old saves can break
-freely"), no public API to preserve. The engine package (`@pierre/ecs`)
-lives in a sibling repo `Entity-Cornponent-System-Engine/` and is
-consumed via a `file:` install; it is also pre-1.0 with no external
-consumers.
+## Overrides of the generic workflow
 
-## Prototype phase: systems first, content second
+The project is pre-1.0 with no shipped clients, so the cost of a clean rename is lowest now. These override the conservative defaults of the global workflow:
 
-The game is currently a **prototype**. The priority is to build and validate
-**game systems** (mechanics, progression, AI, UI interactions, etc.) with
-**minimum viable content** that proves each system works. Content values,
-balancing, and feature completeness (additional weapons, races, classes, etc.)
-are explicitly deferred until all core systems are in place. This means:
+- Moving a symbol: delete the old file in the same change; no single-symbol re-export shim. Aggregating barrels that re-export many sibling files (e.g. `src/components/index.ts`) are not relays; keep them.
+- Renaming: rename everywhere in one pass; no parallel old and new names, no deprecation period, no `@deprecated`.
+- Saves: breaking the save format is fine. `SAVE_VERSION = 0` (`src/persistence/save-load.ts`) is never bumped during development; incompatible saves are discarded. It is bumped at the preprod freeze (M3).
+- Work on the current branch. Create a branch or a worktree only when asked.
 
-- Placeholder/stub content is fine if it demonstrates a system works
-- Don't worry about balance numbers or variety yet
-- Missing items, classes, or enemies in content registry don't block system work
-- Breaking or replacing content liberally is encouraged if it serves system validation
-- Once systems are solid, content expansion and balancing can proceed systematically
+## How features are built
 
-**Override the conservative defaults from `taming-copilot.instructions.md`
-("Surgical Code Modification", "Preserve Existing Code", "Minimal
-Necessary Changes", "Integrate, Don't Replace"):**
+Each new system lands with the minimum content that makes it judgeable in a real run, then gets a written keep / rework / cut verdict from a playtest (protocol in [docs/roadmap.md](docs/roadmap.md)). Placeholder content and rough balance numbers are fine, as long as there is enough of it to play.
 
-- When migrating a symbol to a new location, **delete** the old file
-  in the same change. Never leave a single-symbol re-export shim "for
-  stable import paths".
-- When renaming, rename everywhere in one pass. No parallel old/new
-  names, no deprecation periods, no `@deprecated` JSDoc.
-- Breaking the save format is fine. `SAVE_VERSION` stays at `0` for the
-  entire dev phase — never bump it. Corrupt or incompatible saves are
-  discarded (delete them). Bump only at preprod/prod freeze.
-- **No git worktrees. Work on the current branch** unless explicitly
-  told to create a new one. Don't branch off unless asked.
-- Aggregating barrels (e.g. `src/components/index.ts`) that re-export
-  from many sibling files are NOT relays — keep them. The rule above
-  only applies to single-symbol passthrough files.
+Engine work is pull-only: change the engine when a game milestone needs it, never ahead of the game. The engine's own "20 games" ladder is paused until M1 is done. Never edit or commit in the engine repo from here; engine changes happen in a session opened in that repo.
 
-The cost-benefit of "minimum diff" is calibrated for production:
-review burden, frozen wire formats, bisect history. None of that
-applies here. The cheap window to do an aggressive clean rename is
-*now*, while no one depends on the import paths or save format. Once
-shipped, the same cleanup costs months of deprecation cycles.
+## Commands
 
-When this changes (real consumers, frozen API, public release), update
-this file and revert to the conservative defaults.
+- `npm run dev | build | lint | lint:fix | test | test:watch | test:coverage`. `build` is `tsc && vite build`.
+- Husky: pre-commit runs `lint-staged` (ESLint `--fix` on staged `.ts`, `.tsx`, `.yml`); pre-push runs `npm test && npm run build`.
+- The engine checkout must exist at `../Entity-Cornponent-System-Engine`.
+- CI and deploy check out the engine at a pinned commit (`ref:` in `.github/workflows/ci.yml` and `deploy.yml`). When porting the game to a new engine commit, bump the `ref:` in both files.
 
-## See also
+## Layout
 
-- `docs/agent/README.md` — scripts, key paths, invariants (read on demand)
-- `docs/INDEX.md` — full docs map
+One folder per concern under `src/`; no per-file listings (they go stale).
+
+- `components/`: ECS components, one file per component plus its `ComponentDef`; the barrel is `index.ts`.
+- `systems/`: systems run by the scheduler (player action, AI, regen, FOV, camera follow, render) and `action-executor.ts`.
+- `mechanics/`: rules that are not systems (combat, dice, progression, throwing, pathfinding, item modifiers); `mechanics/power/` is the power-budget math.
+- `map/`: `game-map.ts` (tile grid), `generation/` (role-based pipeline, themes applied by `run-theme.ts`), `generation/population/` (monsters, loot, prefabs).
+- `content/`: data only (races, classes, items, materials, enchantments, tiles, themes, floor schedule). `loader.ts` registers it.
+- `persistence/`: save slots, character registry, storage provider (IndexedDB), settings.
+- `rendering/`: ASCII and tile renderers, minimap, sprite pack loading and autotiling.
+- `ui/`: Preact screens, panels and components; `store.ts` holds the signals.
+- `game/`: `Game` (loop, state), `World`, entity factories, dev tools.
+- `config/`, `types/`, `dev/`, `test/helpers.ts` (EntityBuilder, test map and context helpers).
+
+## Invariants
+
+- No enums and no constructor parameter properties (`erasableSyntaxOnly`, `tsconfig.json`); use `as const` objects.
+- `@/` maps to `src/` in `tsconfig.json`, `vite.config.ts` and `vitest.config.ts`.
+- Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`).
+- `World extends EcsWorld` (`src/game/world.ts`). Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step.
+- Turn order is PlayerAction, AI, Regen, FOV, CameraFollow, Render (`src/game/game.ts`). Every system runs once per player action; nothing ticks without one.
+- Content files hold data only; registration happens in `src/content/loader.ts`.
+- Material compatibility is tag-based: use `isMaterialCompatible()` (`src/types/material.ts`) and `effectiveItemTags(baseType, material)` for any filter on final item semantics.
+- Tiles are `{ tileId, visualSeed }`; gameplay properties come from the tile registry (`getTileDef`). Visibility and exploration live on the `Vision` component, written by the FOV system.
+- Equipment slots: `Equippable.slot` is a preferred slot, not the only valid one. Use `getEquippableSlots()` and `canEquipToSlot()` (`src/components/equipment.ts`) for validation and UI; use the `moveEquipment` action to move or swap equipped items between paired slots.
+- Equipment changes that alter effective max HP or MP preserve the missing amount (`preserveMissingPools`, `src/systems/action-executor.ts`), so a max-resource enchantment cannot be toggled for free healing.
+- Random equipment enhancement is capped at `ceil(floor / 2)`, clamped to `1..9` (`src/mechanics/power/item-gen.ts`); hand-authored items may use `+1..+9`.
+- Races default `canHaveInventory` and `canHaveEquipment` to true; false overrides creature builder requests.
+- Sprite lookup order, chromakey tinting and the sprite pack format: [docs/technical/rendering.md](docs/technical/rendering.md).
+
+## Dev-only tools
+
+Behind `import.meta.env.DEV`: the power-budget overlay (key `b`, [docs/gamedesign/power-budget.md](docs/gamedesign/power-budget.md)) and the DevTools panel (teleport, spawn, show all entities, disable FOV; `src/game/devtools.ts`).
+
+## UI rules
+
+Meaning is never carried by color alone. Tooltips use the project components (`src/ui/components/ItemTooltip.tsx`, `MapTooltip.tsx`), not the `title` attribute.
+
+## Docs map
+
+- `docs/roadmap.md`: milestones and their "done when".
+- `docs/backlog.md`: everything not done, one line each.
+- `docs/decisions.md`: why the code is shaped the way it is, where the code does not say.
+- `docs/technical/`: how the code works (architecture, rendering, saves, map generation, auto-path, sprite pack authoring). Reader: whoever changes code.
+- `docs/gamedesign/`: what the game is meant to do and why (combat, items, race and class, power budget). Reader: whoever designs or tunes.
+- `docs/research/`: open research that is not yet decidable or implementable. Deleted once decided.
+- `docs/plans/`: open plans only; deleted when finished.

@@ -488,3 +488,15 @@ doc's scope to detail — plan files will cover it):
    mentioned.
 
 Group spawning (§5.4) is a follow-up after step 6.
+
+---
+
+## 7. Dev overlay
+
+The `b` key toggles the floating `power-budget` panel in DEV builds only; it is tree-shaken from production through `import.meta.env.DEV`. It is closed by default. Open it during playtesting to spot mispriced content and starting-balance drift. It shows:
+
+- **Calibration:** `D₀` and the min, mean and max `P` over every playable race and class combination; a spread above 20 % is highlighted.
+- **Floor:** `D(floor)` and `P(player)`.
+- **Realized:** the summed `P` and count of the enemies and loot actually on the floor, against the budget (a large `Δ` means mispriced content).
+
+The computation is in `src/mechanics/power/entity-p.ts`; the per-turn snapshot is built in `src/ui/ui-sync-listener.ts`.
