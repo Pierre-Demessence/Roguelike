@@ -16,5 +16,5 @@ export const cameraFollowSystem: System = {
     positionDef: PositionDef,
     targetTag: CameraTargetTag,
   }),
-  runAfter: ['FOV'],
+  runAfter: ['Regen'],
 };

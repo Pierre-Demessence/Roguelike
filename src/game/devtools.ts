@@ -5,6 +5,7 @@ import type { World } from '@/game/world';
 import type { GameMap } from '@/map/game-map';
 import type { GameEvent } from '@/types';
 
+import { PositionDef } from '@/components';
 import { materialItem } from '@/content/builders';
 import { content, getBaseType, getMaterial } from '@/content/registry';
 import { spawnEnemy, spawnItem } from '@/game/entity';
@@ -274,11 +275,9 @@ export function createDevToolsApi(getCtx: () => DevToolsContext): DevToolsApi {
         ctx.log(`🛠️ Destination occupied`);
         return;
       }
-      const pos = ctx.world.positions.get(ctx.playerId);
-      if (!pos)
+      if (!ctx.world.positions.has(ctx.playerId))
         return;
-      pos.x = x;
-      pos.y = y;
+      ctx.world.move(PositionDef, ctx.playerId, { x, y });
       ctx.log(`🛠️ Teleported to (${x}, ${y})`);
       ctx.refresh();
     },

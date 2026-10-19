@@ -7,7 +7,7 @@ import type { GameMap } from '@/map/game-map';
 import type { System } from '@/types';
 import type { GameEvent } from '@/types/events';
 
-import { PositionDef } from '@/components';
+import { PositionDef, VisionDef } from '@/components';
 import { AIDef } from '@/components/ai';
 import { FighterDef } from '@/components/fighter';
 import { resetBlocksForTurn } from '@/mechanics/combat';
@@ -162,15 +162,24 @@ function tryMove(
 
 export const aiSystem: System = {
   name: 'AI',
-  reads: [AIDef, PositionDef, FighterDef],
-  runAfter: ['PlayerAction'],
+  reads: [AIDef, PositionDef, FighterDef, VisionDef],
+  runAfter: ['FOV'],
   writes: [PositionDef, FighterDef],
+  runIf: ctx => ctx.turnSpent,
   run(ctx) {
     if (ctx.gameState !== 'playing' || ctx.world.dead.has(ctx.playerId))
       return;
 
-    for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players)) {
+    // Snapshot first: killing an entity adds DeadTag, which the query filters on, and the engine
+    // throws in DEV on a structural change during iteration.
+    const ids: EntityId[] = [];
+    for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players))
+      ids.push(id);
+
+    for (const id of ids) {
       processAI(ctx.world, ctx.events, id, ctx.playerId, ctx.map, ctx.log);
+      if (ctx.world.dead.has(ctx.playerId))
+        break;
     }
   },
 };

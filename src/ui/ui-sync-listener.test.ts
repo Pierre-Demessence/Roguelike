@@ -274,7 +274,7 @@ describe('stable message IDs across flushes', () => {
 });
 
 describe('registerUiSyncListeners', () => {
-  it('updates playerStatus on TurnCompleted', () => {
+  it('updates playerStatus on TickCompleted', () => {
     const world = new World();
     const events = new EventBus<GameEvent>();
     const log = new MessageLog();
@@ -294,7 +294,7 @@ describe('registerUiSyncListeners', () => {
       world,
     }));
 
-    events.emit({ turnNumber: 1, type: 'TurnCompleted' });
+    events.emit({ turnNumber: 1, turnSpent: true, type: 'TickCompleted' });
     events.flush();
 
     expect(playerStatus.value).not.toBeNull();
@@ -304,7 +304,7 @@ describe('registerUiSyncListeners', () => {
     expect(playerStatus.value!.turnNumber).toBe(4);
   });
 
-  it('flushes dirty log on TurnCompleted', () => {
+  it('flushes dirty log on TickCompleted', () => {
     const world = new World();
     const events = new EventBus<GameEvent>();
     const log = new MessageLog();
@@ -327,7 +327,7 @@ describe('registerUiSyncListeners', () => {
     log.add('Attack hits!');
     log.add('Enemy dies!');
 
-    events.emit({ turnNumber: 1, type: 'TurnCompleted' });
+    events.emit({ turnNumber: 1, turnSpent: true, type: 'TickCompleted' });
     events.flush();
 
     expect(logMessages.value).toHaveLength(2);
@@ -356,13 +356,13 @@ describe('registerUiSyncListeners', () => {
       world,
     }));
 
-    events.emit({ turnNumber: 1, type: 'TurnCompleted' });
+    events.emit({ turnNumber: 1, turnSpent: true, type: 'TickCompleted' });
     events.flush();
 
     expect(logMessages.value).toEqual([]);
   });
 
-  it('reads fresh context on each TurnCompleted', () => {
+  it('reads fresh context on each TickCompleted', () => {
     const world = new World();
     const events = new EventBus<GameEvent>();
     const log = new MessageLog();
@@ -384,14 +384,14 @@ describe('registerUiSyncListeners', () => {
       world,
     }));
 
-    events.emit({ turnNumber: 1, type: 'TurnCompleted' });
+    events.emit({ turnNumber: 1, turnSpent: true, type: 'TickCompleted' });
     events.flush();
     expect(playerStatus.value!.dungeonLevel).toBe(1);
     expect(playerStatus.value!.turnNumber).toBe(1);
 
     dungeonLevel = 2;
     turnNumber = 2;
-    events.emit({ turnNumber: 2, type: 'TurnCompleted' });
+    events.emit({ turnNumber: 2, turnSpent: true, type: 'TickCompleted' });
     events.flush();
     expect(playerStatus.value!.dungeonLevel).toBe(2);
     expect(playerStatus.value!.turnNumber).toBe(2);

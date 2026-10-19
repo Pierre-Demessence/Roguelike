@@ -30,7 +30,7 @@ The mode is stored on the envelope header (`SaveSlotMetadata.mode`) and on `Save
 
 ## Auto-save
 
-`Game.tryAutoSave` writes slot 0 when the hero descends, a non-player entity dies, an item is picked up, the player quits to the menu, the tab is closed (`beforeunload`, best effort), and every 60 seconds of play (`AUTO_SAVE_INTERVAL_MS`). A successful write logs "Game auto-saved."; a failure logs an error. The auto-save slot can be loaded or deleted from the load screen but is never a manual-save target.
+`Game.tryAutoSave` writes slot 0 when the hero descends, a non-player entity dies, an item is picked up, the player quits to the menu, the tab is closed (`beforeunload`, best effort), and every 60 seconds of play (`AUTO_SAVE_INTERVAL_MS`). The kill, pickup and floor-transition triggers are coalesced at the end of the tick into one save, and no save is written while the hero is dead: `tryAutoSave` (tick end and the interval) returns early for a dead hero, and the `beforeunload` save checks that the game state is `playing` or `paused`, which death leaves synchronously. A successful write logs "Game auto-saved."; a failure logs an error. The auto-save slot can be loaded or deleted from the load screen but is never a manual-save target.
 
 ## Data shape
 

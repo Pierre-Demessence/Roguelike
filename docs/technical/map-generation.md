@@ -5,7 +5,7 @@ How a dungeon floor is produced: which theme applies to a floor, how a theme's p
 ## Flow
 
 ```text
-Game.generateLevel                       src/game/game.ts
+buildFloor                               src/game/floor.ts
   selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, floor) -> themeId
   generateDungeon(theme, floor, world)   src/map/game-map.ts
     mapSize (scaled at floor) -> requested width x height
@@ -40,7 +40,7 @@ Generators never know about tiles, themes or rendering: they write abstract role
 - A floor past the last range returns the last theme with `localDepth = 1`.
 - Inside an entry, `localDepth = (floor - first) / (last - first)`; a single-floor entry returns 0.
 
-`DEFAULT_FLOOR_SCHEDULE` is floors 1 to 4 `stone-dungeon`, floors 5 to 99 `volcanic`. `Game.generateLevel` reads only `themeId`; nothing consumes `localDepth` yet.
+`DEFAULT_FLOOR_SCHEDULE` is floors 1 to 4 `stone-dungeon`, floors 5 to 99 `volcanic`. `buildFloor` reads only `themeId`; nothing consumes `localDepth` yet.
 
 ## Roles
 

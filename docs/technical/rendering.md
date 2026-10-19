@@ -196,5 +196,5 @@ Code: `src/ui/panel-manager.ts`, `src/ui/components/FloatingPanel.tsx`,
 - **HUD strip:** `HudStrip.tsx` is the always-visible, non-closable bar at the
   bottom (HP, MP, depth, level, XP, gold, turn, game time). It renders from the
   `playerStatus` signal, which `registerUiSyncListeners` refreshes on each
-  `TurnCompleted` event ([architecture.md](architecture.md)).
+  `TickCompleted` event ([architecture.md](architecture.md)).
 - **Accessibility:** each panel has `role="dialog"` and an `aria-label`.

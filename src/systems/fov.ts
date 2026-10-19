@@ -66,7 +66,8 @@ function movedSinceLastPass(world: World): Set<EntityId> {
 export const fovSystem: System = {
   name: 'FOV',
   reads: [PositionDef, FighterDef, VisionDef],
-  runAfter: ['AI'],
+  runAfter: ['PlayerAction'],
+  writes: [VisionDef],
   run(ctx) {
     const moved = movedSinceLastPass(ctx.world);
     for (const [id, pos, vision] of ctx.world.query(PositionDef, VisionDef)) {

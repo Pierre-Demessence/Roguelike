@@ -101,9 +101,10 @@ export interface GoldPickedUpEvent {
   type: 'GoldPickedUp';
 }
 
-export interface TurnCompletedEvent {
+export interface TickCompletedEvent {
   turnNumber: number;
-  type: 'TurnCompleted';
+  turnSpent: boolean;
+  type: 'TickCompleted';
 }
 
 export interface ItemThrownEvent {
@@ -133,6 +134,6 @@ export type GameEvent
     | ItemThrownEvent
     | ItemUsedEvent
     | LevelChangedEvent
-    | TurnCompletedEvent;
+    | TickCompletedEvent;
 
 export type GameEventType = GameEvent['type'];

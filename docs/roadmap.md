@@ -6,11 +6,10 @@ Each system lands with the minimum content that makes it judgeable in a real run
 
 ## M0: Resume (correctness)
 
-Every `[M0]` entry in [backlog.md](backlog.md), in three groups, each starting with a failing regression test:
+Every `[M0]` entry in [backlog.md](backlog.md), in two groups, each starting with a failing regression test:
 
-1. Turn pipeline: a `runTestTurn` helper on the real `Scheduler` and `TickRunner` (replaces [plans/game-test-harness.md](plans/game-test-harness.md)), then the tick-end ordering, descent id collision, rejected-action turn cost, FOV-before-AI and generation-rollback fixes.
-2. Combat and stat correctness: effective maxima for heals and level-up, ranged falloff and one accuracy function shared with the tooltip, throws use effective attributes, ranged damage uses DEX.
-3. Persistence and UI correctness: dead-player autosave, surfaced async errors, Menu pause, modifier keys, stuck click flags, inspect panels on floor change, canvas and minimap sizing.
+1. Combat and stat correctness: effective maxima for heals and level-up, ranged falloff and one accuracy function shared with the tooltip, throws use effective attributes, ranged damage uses DEX.
+2. Persistence and UI correctness: permadeath autosave race, surfaced async errors, Menu pause, modifier keys, stuck click flags, inspect panels on floor change, canvas and minimap sizing.
 
 Done when: 100 simulated descents to floor 8 produce no entity merge or crash.
 

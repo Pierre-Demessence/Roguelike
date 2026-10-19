@@ -1,31 +1,22 @@
-import type { EntityId, Position } from '@/components';
-import type { Theme } from '@/map/generation/theme';
+import type { EntityId } from '@/components';
 import type { PathNode } from '@/mechanics/map-pathfinding';
 import type { SaveBlob, SavedWorldData } from '@/persistence/save-load';
 import type { BaseRenderer } from '@/rendering/base-renderer';
 import type { SpritePackConfig } from '@/rendering/sprite-config';
-import type { ActionType, CharacterCreationOptions, GameEvent, GameState, System, TurnContext } from '@/types';
+import type { ActionType, CharacterCreationOptions, GameEvent, GameState, TurnContext } from '@/types';
 import type { ItemStatus } from '@/ui/store';
 import type { EngineActions, TileTooltipData } from '@/ui/UIContext';
 
 import { EventBus } from '@pierre/ecs/event-bus';
-import { SceneTransitionQueue } from '@pierre/ecs/modules/scene-transition';
-import { ManualTickSource } from '@pierre/ecs/modules/tick';
 import { TurnCycler } from '@pierre/ecs/modules/turn-based';
-import { Scheduler } from '@pierre/ecs/scheduler';
-import { TickRunner } from '@pierre/ecs/tick-runner';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { ActiveTurnTag, CameraTargetTag, PlayerControlledTag } from '@/components/tags';
 import { makeVision } from '@/components/vision';
 import { NO_ENTITY } from '@/config/constants';
-import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { materialItem } from '@/content/builders';
-import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
 import { content, getAllBaseTypes, getAllClasses, getAllMaterials, getAllRaces } from '@/content/registry';
-import { GameMap, generateDungeon } from '@/map/game-map';
-import { selectThemeForFloor } from '@/map/generation/floor-schedule';
-import { getTheme } from '@/map/generation/theme-registry';
+import { GameMap } from '@/map/game-map';
 import { generateTestRoom } from '@/map/test-room';
 import { findMapPath } from '@/mechanics/map-pathfinding';
 import { pEquippableFromEntity } from '@/mechanics/power/entity-p';
@@ -42,7 +33,7 @@ import { AsciiRenderer } from '@/rendering/ascii-renderer';
 import { MinimapRenderer } from '@/rendering/minimap-renderer';
 import { setSpriteSource } from '@/rendering/sprite-urls';
 import { TileRenderer } from '@/rendering/tile-renderer';
-import { aiSystem, cameraFollowSystem, fovSystem, playerActionSystem, regenSystem, renderSystem } from '@/systems';
+import { cameraFollowSystem, fovSystem, renderSystem } from '@/systems';
 import { isMaterialCompatible } from '@/types/material';
 import { mapKeyToAction } from '@/ui/input';
 import { MessageLog } from '@/ui/message-log';
@@ -55,7 +46,9 @@ import { buildPlayerStatus, computeEntityStatus, flushLogSignal, registerUiSyncL
 import { registerCombatLogListeners } from './combat-log-listener';
 import { createDevToolsApi } from './devtools';
 import { createPlayer, equipStartingItems, spawnEnemy, spawnItem } from './entity';
+import { buildFloor } from './floor';
 import { buildTileTooltipData } from './tile-tooltip';
+import { TurnPipeline } from './turn-pipeline';
 import { World } from './world';
 
 import '@/content/loader';
@@ -76,7 +69,6 @@ export class Game {
   private elapsedTime = 0;
   /** Session-level event bus. Owned by Game (not World) so it survives world swaps. */
   private readonly events = new EventBus<GameEvent>();
-  private gameSeconds = 0;
   private handleBeforeUnload = () => {
     if ((this.state === 'playing' || this.state === 'paused') && this.currentCharacterId) {
       this.syncElapsedTime();
@@ -93,19 +85,11 @@ export class Game {
 
   private map: GameMap = null!;
   private minimap = new MinimapRenderer();
-  private pendingAction: ActionType | null = null;
+  private readonly pipeline: TurnPipeline;
   private playerId: EntityId = NO_ENTITY;
   private renderer: BaseRenderer;
   private state: GameState = 'menu';
-  private systems = new Scheduler<TurnContext>();
-  /** Theme active for the current floor; set in `generateLevel`. */
-  private theme: Theme = null!;
-  private readonly tickRunner: TickRunner<TurnContext>;
-  private readonly tickSource = new ManualTickSource();
   private tileRenderer: TileRenderer;
-  /** Queued world-transitions applied between ticks (e.g. descend). */
-  private readonly transitionQueue = new SceneTransitionQueue();
-  private turnNumber = 0;
 
   private world = new World();
 
@@ -118,53 +102,13 @@ export class Game {
 
     this.renderer = rendererType.value === 'ascii' ? this.asciiRenderer : this.tileRenderer;
 
-    this.addSystem(playerActionSystem);
-    this.addSystem(aiSystem);
-    this.addSystem(regenSystem);
-    this.addSystem(fovSystem);
-    this.addSystem(cameraFollowSystem);
-    this.addSystem(renderSystem);
-
-    this.tickRunner = new TickRunner<TurnContext>({
-      scheduler: this.systems,
-      source: this.tickSource,
-      getEvents: ctx => ctx.events,
+    this.pipeline = new TurnPipeline({
       getWorld: () => this.world,
-      contextFactory: () => {
+      buildContext: () => {
         this.syncElapsedTime();
-        this.turnNumber++;
-        this.gameSeconds += DEFAULT_TIME_CONFIG.secondsPerTurn;
-        this.log.turn = this.turnNumber;
         return this.buildContext();
       },
-      onBeforeFlush: () => {
-        // Emit tick-boundary events so they drain in the same flush as
-        // events produced by systems during the tick (rather than sitting
-        // queued until the next tick).
-        this.events.emit({ turnNumber: this.turnNumber, type: 'TurnCompleted' });
-      },
-      onTickComplete: (ctx) => {
-        this.pendingAction = ctx.pendingAction;
-
-        if (this.transitionQueue.applyNext()) {
-          // The scheduler's render in this tick ran on the OLD world.
-          // Refresh FOV + render on the NEW world so the transition feels
-          // instant, rather than showing a stale frame until next input.
-          this.refreshAfterTransition();
-        }
-
-        this.renderMinimap();
-
-        if (this.world.dead.has(this.playerId)) {
-          this.handlePlayerDeath();
-        }
-
-        if (import.meta.env.DEV && gameStateSignal.value !== this.state) {
-          console.warn(`[gameState guard] Signal "${gameStateSignal.value}" diverged from Game.state "${this.state}" after turn ${this.turnNumber}`);
-        }
-      },
     });
-    this.tickRunner.start();
 
     window.addEventListener('keydown', e => this.handleInput(e));
     window.addEventListener('beforeunload', this.handleBeforeUnload);
@@ -173,10 +117,6 @@ export class Game {
     this.tryAutoLoadSpritePack();
     void recoverOrphanedSaves();
     void this.refreshSaveIndex();
-  }
-
-  addSystem(system: System): void {
-    this.systems.add(system);
   }
 
   /**
@@ -194,8 +134,8 @@ export class Game {
   }
 
   private applyDescend(): void {
-    this.dungeonLevel++;
-    this.generateLevel();
+    if (!this.tryGenerateLevel(this.dungeonLevel + 1))
+      return;
     this.refreshMinimapSize();
     this.log.add(`You descend to dungeon level ${this.dungeonLevel}.`, {
       category: 'system',
@@ -206,13 +146,12 @@ export class Game {
     // Drain LevelChanged immediately so listeners (e.g. log) fire on this transition,
     // not on the next tick.
     this.events.flush();
-    this.tryAutoSave();
   }
 
   /** Dev-only: jump directly to a specific floor, regenerating the level. */
   private applyJumpToFloor(targetFloor: number): void {
-    this.dungeonLevel = Math.max(1, Math.floor(targetFloor));
-    this.generateLevel();
+    if (!this.tryGenerateLevel(Math.max(1, Math.floor(targetFloor))))
+      return;
     this.refreshMinimapSize();
     this.log.add(`🛠️ Jumped to dungeon level ${this.dungeonLevel}.`, {
       category: 'system',
@@ -221,7 +160,6 @@ export class Game {
     });
     this.events.emit({ newLevel: this.dungeonLevel, type: 'LevelChanged' });
     this.events.flush();
-    this.tryAutoSave();
   }
 
   private attachWorldListeners(): void {
@@ -235,10 +173,10 @@ export class Game {
     offs.push(registerUiSyncListeners(this.events, () => ({
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
-      gameSeconds: this.gameSeconds,
+      gameSeconds: this.pipeline.gameSeconds,
       log: this.log,
       playerId: this.playerId,
-      turnNumber: this.turnNumber,
+      turnNumber: this.pipeline.turnNumber,
       world: this.world,
     })));
     offs.push(this.events.on('DamageTaken', (event) => {
@@ -248,7 +186,7 @@ export class Game {
     offs.push(this.events.on('EntityDied', (event) => {
       if (!event.isPlayer) {
         this.killCount++;
-        this.tryAutoSave();
+        this.pipeline.requestAutoSave();
       }
       if (inspectedEntities.value.has(event.entityId)) {
         const map = new Map(inspectedEntities.value);
@@ -258,7 +196,7 @@ export class Game {
       }
     }));
     offs.push(this.events.on('ItemPickedUp', (event) => {
-      this.tryAutoSave();
+      this.pipeline.requestAutoSave();
       if (inspectedItems.value.has(event.itemId)) {
         const map = new Map(inspectedItems.value);
         map.delete(event.itemId);
@@ -281,9 +219,10 @@ export class Game {
       gameState: this.state,
       log: this.log,
       map: this.map,
-      pendingAction: this.pendingAction,
+      pendingAction: null,
       playerId: this.playerId,
       renderer: this.renderer,
+      turnSpent: false,
       world: this.world,
       requestDescend: () => this.handleDescend(),
     };
@@ -329,11 +268,10 @@ export class Game {
   /** Dev-only: queue a transition to a specific floor (regenerates the level). */
   private devJumpToFloor(targetFloor: number): void {
     this.cancelAutoPath();
-    this.transitionQueue.replace(() => this.applyJumpToFloor(targetFloor));
+    this.pipeline.transitions.replace(() => this.applyJumpToFloor(targetFloor));
   }
 
   dispose(): void {
-    this.tickRunner.stop();
     this.cancelAutoPath();
     window.clearInterval(this.autoSaveIntervalId);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
@@ -413,35 +351,26 @@ export class Game {
     this.requestRender();
   }
 
-  private generateLevel(): void {
-    const { themeId } = selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, this.dungeonLevel);
-    this.theme = getTheme(themeId);
+  /** Commits nothing until `buildFloor` has succeeded, so a generation failure leaves the current floor untouched. */
+  private generateLevel(level: number): void {
+    const carried = this.playerId !== NO_ENTITY ? { from: this.world, playerId: this.playerId } : undefined;
+    const floor = buildFloor(level, carried);
 
-    // Create the world before map generation so populators can spawn
-    // entities directly into it during runTheme → runPopulation.
-    const oldWorld = this.playerId !== NO_ENTITY ? this.world : null;
-    this.world = new World();
-    this.world.ensureCameraEntity();
-
-    const generated = generateDungeon(this.theme, this.dungeonLevel, this.world);
-    this.map = generated.map;
-
-    const spawnPos: Position = { x: generated.spawn.x, y: generated.spawn.y };
-
-    if (oldWorld) {
-      this.world.transferPlayer(this.playerId, oldWorld);
-      this.world.positions.set(this.playerId, spawnPos);
-    }
-    else {
-      this.playerId = createPlayer(this.world, spawnPos, {
+    let playerId = this.playerId;
+    if (!carried) {
+      playerId = createPlayer(floor.world, { ...floor.spawn }, {
         name: this.characterOptions!.name,
         classId: this.characterOptions!.classId,
         raceId: this.characterOptions!.raceId,
       });
-      equipStartingItems(this.world, this.playerId, this.characterOptions!.classId!, spawnPos);
+      equipStartingItems(floor.world, playerId, this.characterOptions!.classId!, { ...floor.spawn });
+      floor.world.visions.set(playerId, makeVision(floor.map.width, floor.map.height));
     }
 
-    this.world.visions.set(this.playerId, makeVision(this.map.width, this.map.height));
+    this.playerId = playerId;
+    this.world = floor.world;
+    this.map = floor.map;
+    this.dungeonLevel = level;
   }
 
   getActions(): EngineActions {
@@ -496,11 +425,11 @@ export class Game {
       engine: {
         dungeonLevel: this.dungeonLevel,
         elapsedTime: this.elapsedTime,
-        gameSeconds: this.gameSeconds,
+        gameSeconds: this.pipeline.gameSeconds,
         killCount: this.killCount,
         playerId: this.playerId,
         state: 'playing',
-        turnNumber: this.turnNumber,
+        turnNumber: this.pipeline.turnNumber,
         worldSeed: this.worldSeed,
       },
     };
@@ -535,7 +464,7 @@ export class Game {
     this.cancelAutoPath();
     // Queue the world-swap — the tick is atomic, so the transition runs between ticks.
     // The current tick finishes (and renders) on the old level one last time.
-    this.transitionQueue.replace(() => this.applyDescend());
+    this.pipeline.transitions.replace(() => this.applyDescend());
   }
 
   private handleEscape(): void {
@@ -619,8 +548,7 @@ export class Game {
       return;
     }
 
-    this.pendingAction = action;
-    this.runSystems();
+    this.runTurn(action);
     this.maybeAutoSave();
   }
 
@@ -684,13 +612,11 @@ export class Game {
     this.currentCharacterId = blob.characterId ?? null;
     saveMode.value = blob.mode ?? 'adventure';
     this.dungeonLevel = asNumber(engine.dungeonLevel, 'Save engine dungeonLevel');
-    this.theme = getTheme(selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, this.dungeonLevel).themeId);
     this.killCount = asNumber(engine.killCount, 'Save engine killCount');
     this.elapsedTime = asNumber(engine.elapsedTime, 'Save engine elapsedTime');
-    this.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
-    this.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
+    this.pipeline.gameSeconds = typeof engine.gameSeconds === 'number' ? engine.gameSeconds : 0;
+    this.pipeline.turnNumber = asNumber(engine.turnNumber, 'Save engine turnNumber');
     this.worldSeed = typeof engine.worldSeed === 'number' ? engine.worldSeed : 0;
-    this.pendingAction = null;
     this.lastAutoSaveElapsed = this.elapsedTime;
     deathData.value = null;
     playerStatus.value = null;
@@ -710,8 +636,8 @@ export class Game {
     playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
-      gameSeconds: this.gameSeconds,
-      turnNumber: this.turnNumber,
+      gameSeconds: this.pipeline.gameSeconds,
+      turnNumber: this.pipeline.turnNumber,
     });
     flushLogSignal(this.log);
 
@@ -796,7 +722,6 @@ export class Game {
     inspectedEntities.value = new Map();
     inspectedItems.value = new Map();
     closeAllDynamic();
-    this.pendingAction = null;
     this.lastTickTime = null;
     this.currentCharacterId = null;
     this.state = 'menu';
@@ -822,8 +747,8 @@ export class Game {
     playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
       characterName: this.characterOptions?.name ?? '',
       dungeonLevel: this.dungeonLevel,
-      gameSeconds: this.gameSeconds,
-      turnNumber: this.turnNumber,
+      gameSeconds: this.pipeline.gameSeconds,
+      turnNumber: this.pipeline.turnNumber,
     });
   }
 
@@ -908,8 +833,7 @@ export class Game {
     }
 
     // Execute one step
-    this.pendingAction = { dx, dy, type: 'move' };
-    this.runSystems();
+    this.runTurn({ dx, dy, type: 'move' });
     this.maybeAutoSave();
 
     // Check interrupts after systems run
@@ -945,8 +869,26 @@ export class Game {
     this.scheduleAutoPathStep();
   }
 
-  private runSystems(): void {
-    this.tickSource.tick();
+  private runTurn(action: ActionType | null): void {
+    const outcome = this.pipeline.run(action);
+
+    if (outcome.transitioned) {
+      // The scheduler's render in this tick ran on the OLD world.
+      // Refresh FOV + render on the NEW world so the transition feels
+      // instant, rather than showing a stale frame until next input.
+      this.refreshAfterTransition();
+    }
+
+    this.renderMinimap();
+
+    if (outcome.playerDied)
+      this.handlePlayerDeath();
+    else if (outcome.saveDue)
+      void this.tryAutoSave();
+
+    if (import.meta.env.DEV && gameStateSignal.value !== this.state) {
+      console.warn(`[gameState guard] Signal "${gameStateSignal.value}" diverged from Game.state "${this.state}" after turn ${this.pipeline.turnNumber}`);
+    }
   }
 
   private async saveToSlot(index: number): Promise<void> {
@@ -1055,21 +997,20 @@ export class Game {
     this.currentCharacterId = character.id;
     this.dungeonLevel = 1;
     this.killCount = 0;
-    this.turnNumber = 0;
+    this.pipeline.turnNumber = 0;
     this.elapsedTime = 0;
-    this.gameSeconds = 0;
+    this.pipeline.gameSeconds = 0;
     this.worldSeed = Math.floor(Math.random() * 0x100000000);
     this.lastAutoSaveElapsed = 0;
     this.log = new MessageLog();
-    this.pendingAction = null;
 
     this.attachWorldListeners();
 
-    this.generateLevel();
+    this.generateLevel(1);
     this.log.add('Welcome to the dungeon! Arrow keys to move.', { category: 'system', color: '#0ff' });
     this.log.add('g=pickup  >=descend  .=wait  i=inventory  c=status  l=log  F6=save  ESC=pause', { category: 'system', color: '#0ff' });
     this.enterPlayingState();
-    this.runSystems();
+    this.runTurn(null);
     void this.tryAutoSave();
   }
 
@@ -1086,12 +1027,11 @@ export class Game {
     this.currentCharacterId = null;
     this.dungeonLevel = 0;
     this.killCount = 0;
-    this.turnNumber = 0;
+    this.pipeline.turnNumber = 0;
     this.elapsedTime = 0;
-    this.gameSeconds = 0;
+    this.pipeline.gameSeconds = 0;
     this.lastAutoSaveElapsed = 0;
     this.log = new MessageLog();
-    this.pendingAction = null;
 
     this.attachWorldListeners();
 
@@ -1120,7 +1060,7 @@ export class Game {
 
     this.log.add('Test Room — all items and dummies spawned.', { category: 'system', color: '#ff0' });
     this.enterPlayingState();
-    this.runSystems();
+    this.runTurn(null);
   }
 
   private submitAction(action: ActionType): void {
@@ -1144,14 +1084,13 @@ export class Game {
       playerStatus.value = buildPlayerStatus(this.world, this.playerId, {
         characterName: this.characterOptions?.name ?? '',
         dungeonLevel: this.dungeonLevel,
-        gameSeconds: this.gameSeconds,
-        turnNumber: this.turnNumber,
+        gameSeconds: this.pipeline.gameSeconds,
+        turnNumber: this.pipeline.turnNumber,
       });
       return;
     }
 
-    this.pendingAction = action;
-    this.runSystems();
+    this.runTurn(action);
     this.maybeAutoSave();
   }
 
@@ -1188,6 +1127,11 @@ export class Game {
       return;
 
     if (this.state !== 'playing' && this.state !== 'paused')
+      return;
+
+    // Serialization is synchronous, so a dead hero is never written, whichever path asked (tick end or interval).
+    // `handleBeforeUnload` does not come through here; its state check excludes 'dead'.
+    if (this.world.dead.has(this.playerId))
       return;
 
     try {
@@ -1249,10 +1193,27 @@ export class Game {
       return;
 
     enterRangedTargeting(slot, weaponName, weaponStats, (a) => {
-      this.pendingAction = a;
-      this.runSystems();
+      this.runTurn(a);
       this.maybeAutoSave();
     }, { x: playerPos.x, y: playerPos.y });
+  }
+
+  /** Returns false (after logging) when generation fails; the current floor is unchanged. */
+  private tryGenerateLevel(level: number): boolean {
+    try {
+      this.generateLevel(level);
+      return true;
+    }
+    catch (error) {
+      console.error('[descent] Floor generation failed:', error);
+      this.log.add('The way down is blocked.', {
+        category: 'system',
+        color: '#f88',
+        importance: 'important',
+      });
+      flushLogSignal(this.log);
+      return false;
+    }
   }
 }
 

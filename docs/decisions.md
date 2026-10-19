@@ -22,6 +22,10 @@ Decisions where the code alone does not say why it is shaped this way. Ordinary 
 
 The scheduler runs only after the player submits an action; no system ticks on its own, and time is measured in turns. Animation and visual effects belong to the canvas and UI layer, not to ECS systems. A real-time or hybrid model would need a separate continuous scheduler next to this one.
 
+### FOV runs once per tick, before AI; AI and Regen run only on a spent turn
+
+The player's visible set depends only on the player's position, the map and stats, none of which AI or Regen change, so one FOV pass before AI serves both the monsters' decisions and the render. A second pass after AI would be redundant. A rejected player action (wall bump, `>` off stairs) leaves `ctx.turnSpent` false, which skips AI and Regen and leaves the turn counters alone; the tick still runs FOV, camera and render and emits `TickCompleted` so the HUD refreshes. Rejected: running every system on every tick and letting each one detect a no-op.
+
 ### Canvas for the map, DOM panels for every interactive surface
 
 The canvas fills the viewport. Status, inventory, log, menus and settings are HTML/CSS panels in a `pointer-events: none` overlay (`#ui-root`); each panel opts back in. The UI is therefore identical in ASCII and tile mode, and HTML handles scrollable lists, hover, focus and accessibility better than canvas drawing. Rejected: drawing the UI on the canvas.

@@ -227,13 +227,13 @@ export interface UiSyncContext {
 
 /**
  * Wire up EventBus → Preact signal bridge.
- * Subscribes to TurnCompleted to reactively update playerStatus and logMessages signals.
+ * Subscribes to TickCompleted to reactively update playerStatus and logMessages signals.
  * Must be called after world/log are initialized (e.g., in attachWorldListeners).
  * Returns a composite unsubscribe function that detaches every registered
  * handler — call it before re-attaching on a world swap.
  */
 export function registerUiSyncListeners(events: EventBus<GameEvent>, getContext: () => UiSyncContext): () => void {
-  return events.on('TurnCompleted', () => {
+  return events.on('TickCompleted', () => {
     const ctx = getContext();
     const status = buildPlayerStatus(ctx.world, ctx.playerId, ctx);
     if (status)

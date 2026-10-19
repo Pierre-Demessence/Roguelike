@@ -47,14 +47,14 @@ export const playerActionSystem: System = {
     resetBlocksForTurn(ctx.world, ctx.activeEntityId);
 
     if (WORLD_ACTION_TYPES.has(action.type)) {
-      executeWorldAction({
+      ctx.turnSpent = executeWorldAction({
         entityId: ctx.activeEntityId,
         events: ctx.events,
         log: ctx.log,
         map: ctx.map,
         requestDescend: ctx.requestDescend,
         world: ctx.world,
-      }, action as WorldAction);
+      }, action as WorldAction) === 'ok';
       return;
     }
 

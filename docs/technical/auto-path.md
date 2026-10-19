@@ -33,7 +33,7 @@ The context menu entry "Move to" on a distant tile also calls `requestAutoPath` 
 | `autoPathRafId` | `setTimeout` handle of the next step (despite the name) |
 | `AUTO_PATH_STEP_DELAY_MS` | Delay between steps |
 | `requestAutoPath(tx, ty)` | Plans the path, stores it, publishes the overlay, schedules the first step. Returns `false` when the game is not `playing`, there is no active entity, or no path exists (logs "No path to that tile.") |
-| `runAutoPathStep()` | Validates the next tile, submits one `move` action through `runSystems()`, checks the interrupts below, schedules the next step |
+| `runAutoPathStep()` | Validates the next tile, submits one `move` action through `runTurn()`, checks the interrupts below, schedules the next step |
 | `cancelAutoPath()` | Clears the path, the pending timeout and the overlay |
 
 Each step is an ordinary player action, so all systems run once per step (see [architecture.md](architecture.md)).

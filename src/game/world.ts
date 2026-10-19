@@ -128,19 +128,21 @@ export class World extends EcsWorld {
     return this.spatial.findFirstAt(x, y, id => !this.dead.has(id)) !== undefined;
   }
 
-  /** Copy player and their items from another World instance (used during level transitions). */
+  /**
+   * Copy the player and their carried items from another World instance (used during level
+   * transitions). Throws before copying anything if one of the ids is already live here,
+   * because a merge would silently overwrite an unrelated entity.
+   */
   transferPlayer(playerId: EntityId, from: World): void {
-    this.transferEntity(playerId, from);
-
     const idsToTransfer = new Set<EntityId>();
-    const inv = this.inventories.get(playerId);
+    const inv = from.inventories.get(playerId);
     if (inv) {
       for (const itemId of inv.items) {
         idsToTransfer.add(itemId);
       }
     }
 
-    const equip = this.equipments.get(playerId);
+    const equip = from.equipments.get(playerId);
     if (equip) {
       for (const itemId of Object.values(equip.slots)) {
         if (itemId !== null)
@@ -148,6 +150,12 @@ export class World extends EcsWorld {
       }
     }
 
+    for (const id of [playerId, ...idsToTransfer]) {
+      if (this.isAlive(id))
+        throw new Error(`Cannot transfer entity ${id}: its id is already live in the target world`);
+    }
+
+    this.transferEntity(playerId, from);
     transferEntities(this, from, [...idsToTransfer]);
 
     this.players.add(playerId);

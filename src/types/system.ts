@@ -33,6 +33,8 @@ export interface TurnContext {
   /** PlayerTag entity (the hero) — used for FOV, AI targeting, death checks, UI. */
   playerId: EntityId;
   renderer: BaseRenderer;
+  /** True once the player's world action returned 'ok' this tick; gates the monsters' turn. */
+  turnSpent: boolean;
   world: World;
   requestDescend: () => void;
 }

@@ -24,7 +24,7 @@ How the game is assembled on top of the ECS engine `@pierre/ecs`. The engine is 
 | `playerControlled`, `activeTurn` | tag | Input-capable entities, the one acting now |
 | `cameraTag`, `cameraTarget` | tag | The camera entity, the entity it centers on |
 
-Helpers: `getBlockingAt`, `getItemsAt`, `getGoldAt` and `isOccupied` read the spatial index and skip `dead` entities where it matters; `ensureCameraEntity` creates the camera entity if none exists; `transferPlayer` copies the hero, inventory and equipped items into a new world and restores the player tags; `World.fromJSON` and `toJSON` serialize through the registered defs ([save-load.md](save-load.md)).
+Helpers: `getBlockingAt`, `getItemsAt`, `getGoldAt` and `isOccupied` read the spatial index and skip `dead` entities where it matters; `ensureCameraEntity` creates the camera entity if none exists; `transferPlayer` copies the hero, inventory and equipped items into a new world and restores the player tags (it throws if one of those ids is already live there); `World.fromJSON` and `toJSON` serialize through the registered defs ([save-load.md](save-load.md)).
 
 Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step. Items taken from the floor have their position deleted; they stay in `itemInfos` / `renderables` and are referenced by the carrier's inventory or equipment.
 
@@ -54,34 +54,48 @@ The camera entity carries only `cameras` and `cameraTag`: it has no position and
 
 ## Turn loop
 
-`Game` ([`src/game/game.ts`](../../src/game/game.ts)) owns the session: the current `World` and `GameMap`, the message log, the renderers, the session-level `EventBus<GameEvent>` and the scheduler. The event bus belongs to `Game`, not to `World`, so listener registrations survive world swaps.
+`Game` ([`src/game/game.ts`](../../src/game/game.ts)) owns the session: the current `World` and `GameMap`, the message log, the renderers and the session-level `EventBus<GameEvent>`. The event bus belongs to `Game`, not to `World`, so listener registrations survive world swaps.
 
-A `TickRunner` (engine) drives a `ManualTickSource`. `Game.runSystems()` fires one tick; it is called after a keyboard action, an auto-path step, or any UI-submitted action, so no system runs without a player action.
+`TurnPipeline` ([`src/game/turn-pipeline.ts`](../../src/game/turn-pipeline.ts)) owns the tick machinery: the `Scheduler`, a `ManualTickSource`, the engine `TickRunner`, the `SceneTransitionQueue` and the turn counters (`turnNumber`, `gameSeconds`). `Game.runTurn(action)` runs one tick through `pipeline.run(action)`; it is called after a keyboard action, an auto-path step, or any UI-submitted action, so no system runs without a player action. Tests build the same pipeline with `createTurnHarness` (`runTestTurn`, [`src/test/helpers.ts`](../../src/test/helpers.ts)).
 
-Registered systems, in order (declared with `runAfter`, registered in the `Game` constructor):
+Registered systems, in order (`TURN_SYSTEMS`, declared with `runAfter`):
 
 | # | System | File | Does |
 |---|--------|------|------|
-| 1 | PlayerAction | `src/systems/player-action.ts` | Consumes `ctx.pendingAction`: world actions go to the action executor, UI actions (`reorderInventory`, `toggleRenderer`, `examine`) are handled locally |
-| 2 | AI | `src/systems/ai.ts` | Runs `processAI` for every living non-player entity with an `AI`; skipped when the game is not `playing` or the hero is dead |
-| 3 | Regen | `src/systems/regen.ts` | Passive HP and MP regeneration |
-| 4 | FOV | `src/systems/fov.ts` | Recomputes shadowcast visibility for every `(Position, Vision)` entity whose position, range or map size changed |
+| 1 | PlayerAction | `src/systems/player-action.ts` | Consumes `ctx.pendingAction`: world actions go to the action executor and set `ctx.turnSpent` when the result is `'ok'`; UI actions (`reorderInventory`, `toggleRenderer`, `examine`) are handled locally and never spend the turn |
+| 2 | FOV | `src/systems/fov.ts` | Recomputes shadowcast visibility for every `(Position, Vision)` entity whose position, range or map size changed. Runs before AI, so monsters see the cell the player just stepped into |
+| 3 | AI | `src/systems/ai.ts` | Runs `processAI` for every living non-player entity with an `AI`; only when `turnSpent`, the game is `playing` and the hero is alive. Collects the ids first and stops as soon as the hero dies |
+| 4 | Regen | `src/systems/regen.ts` | Passive HP and MP regeneration; only when `turnSpent` |
 | 5 | CameraFollow | `src/systems/camera.ts` | Centers the camera entity on the `CameraTargetTag` entity |
 | 6 | Render | `src/systems/render.ts` | `ctx.renderer.render(world, map)` |
 
-`TurnContext` ([`src/types/system.ts`](../../src/types/system.ts)) is rebuilt by `contextFactory` at the start of each tick; it carries `world`, `map`, `log`, `events`, `renderer`, `playerId`, `activeEntityId`, `pendingAction`, `dungeonLevel`, `gameState` and `requestDescend`.
+A rejected world action (wall bump, `>` off stairs, invalid throw, overloaded move, missing component) returns something other than `'ok'`: AI and Regen are skipped and the turn counters stay put. FOV, CameraFollow and Render still run, and so does a tick with no action (new game, test room).
+
+`TurnContext` ([`src/types/system.ts`](../../src/types/system.ts)) is rebuilt by `contextFactory` at the start of each tick; it carries `world`, `map`, `log`, `events`, `renderer`, `playerId`, `activeEntityId`, `pendingAction`, `turnSpent`, `dungeonLevel`, `gameState` and `requestDescend`.
 
 Tick order in `TickRunner`:
 
-1. `contextFactory`: syncs elapsed time, increments the turn number, advances the game clock, builds the context.
+1. `contextFactory`: `Game` builds the context (syncing elapsed time); the pipeline sets `pendingAction`, resets `turnSpent` to `false` and sets the log's turn to `turnNumber + 1`.
 2. Scheduler runs the systems.
-3. `onBeforeFlush`: `Game` emits `TurnCompleted` so it drains in the same flush as the systems' events.
-4. The event bus flushes: handlers run (combat log, UI sync, auto-path and auto-save hooks).
-5. `onTickComplete`: stores back `pendingAction`, applies a queued transition, renders the minimap, checks for hero death.
+3. `onBeforeFlush`: when `turnSpent`, the pipeline increments `turnNumber` and advances `gameSeconds`; it then emits `TickCompleted` so it drains in the same flush as the systems' events.
+4. The event bus flushes: handlers run (combat log, UI sync, auto-path hooks, auto-save requests).
+5. `onTickComplete`: reads whether the hero is dead. A dead hero drops the queued transition; otherwise the transition is applied. The pipeline returns a `TurnOutcome` (`playerDied`, `transitioned`, `saveDue`, `turnSpent`).
+
+`Game.runTurn` then acts on the outcome: after a transition it runs `refreshAfterTransition`; it renders the minimap; if `playerDied` it runs `handlePlayerDeath`; otherwise, if `saveDue`, it starts an auto-save. `saveDue` is true when an auto-save was requested during the tick (kill or pickup events call `pipeline.requestAutoSave()`) or a transition applied, and the hero is alive; any number of requests in one tick yield one save.
 
 ### Level transitions
 
-Descending is deferred so a tick stays atomic. The `descend` action calls `ctx.requestDescend()`, which cancels any auto-path and does `transitionQueue.replace(() => this.applyDescend())` on a `SceneTransitionQueue`. The tick finishes and renders on the old level. In `onTickComplete`, `transitionQueue.applyNext()` runs `applyDescend`: increment the depth, `generateLevel` (new `World`, `ensureCameraEntity`, map generation and population via [map-generation.md](map-generation.md), `transferPlayer`, fresh `Vision`), log the descent, emit and flush `LevelChanged`, auto-save. `refreshAfterTransition` then runs FOV, CameraFollow and Render on the new world so the first frame is correct. The dev floor jump uses the same queue.
+Descending is deferred so a tick stays atomic. The `descend` action calls `ctx.requestDescend()`, which cancels any auto-path and does `transitions.replace(() => this.applyDescend())` on the pipeline's `SceneTransitionQueue`. The tick finishes and renders on the old level. In `onTickComplete`, `transitions.applyNext()` runs `applyDescend` unless the hero died in that tick. The dev floor jump uses the same queue.
+
+`applyDescend` calls `Game.generateLevel(level)` inside `tryGenerateLevel`. `generateLevel` calls `buildFloor(level, { from, playerId })` ([`src/game/floor.ts`](../../src/game/floor.ts)), which builds the floor in a fresh `World`:
+
+1. Select the theme from the floor schedule.
+2. `transferPlayer` first: it claims the hero, inventory and equipment ids in the new world before anything else is allocated, so population cannot reuse a carried id. It throws if a carried id is already live in the target world.
+3. Delete the hero's old-floor `Position`, then `ensureCameraEntity`.
+4. `generateDungeon` (map generation and population via [map-generation.md](map-generation.md)).
+5. Place the hero at the spawn cell with `Position` and a fresh `Vision`.
+
+`generateLevel` assigns `world`, `map` and `dungeonLevel` only after `buildFloor` returns, and `buildFloor` never modifies the source world. If generation throws, `tryGenerateLevel` logs the error and "The way down is blocked.", and the game continues on the current floor without `LevelChanged`. On success `applyDescend` logs the descent, emits and flushes `LevelChanged`, and `refreshAfterTransition` runs FOV, CameraFollow and Render on the new world so the first frame is correct. The auto-save follows from the outcome's `saveDue`.
 
 ## Events
 
@@ -91,14 +105,14 @@ Events are typed in [`src/types/events.ts`](../../src/types/events.ts) (`GameEve
 |-------|-----------|-------------|
 | `EntityMoved` | `moveEntity` in the action executor | none yet |
 | `DamageTaken`, `AttackMissed` | `src/mechanics/combat.ts`, thrown and ranged resolution in the action executor | Combat log; `Game` cancels auto-path when the hero is hit |
-| `EntityDied` | `killEntity` in `src/mechanics/combat.ts` | Combat log; `Game` counts kills, auto-saves, closes inspect panels |
+| `EntityDied` | `killEntity` in `src/mechanics/combat.ts` | Combat log; `Game` counts kills, requests an auto-save, closes inspect panels |
 | `ExperienceGained`, `EntityLeveledUp` | `src/mechanics/progression.ts` | Combat log |
-| `ItemPickedUp` | `pickup` in the action executor | Combat log; `Game` auto-saves and closes item panels |
+| `ItemPickedUp` | `pickup` in the action executor | Combat log; `Game` requests an auto-save and closes item panels |
 | `GoldPickedUp` | `pickup` in the action executor | Combat log |
 | `ItemUsed` | `activateItem` in the action executor | Combat log |
 | `ItemThrown` | `throwItem` and `rangedAttack` in the action executor | none yet |
 | `LevelChanged` | `Game.applyDescend`, dev floor jump | Combat log |
-| `TurnCompleted` | `Game` in `onBeforeFlush` | `registerUiSyncListeners` (`src/ui/ui-sync-listener.ts`): refreshes the `playerStatus` and log signals (and the dev power overlay) |
+| `TickCompleted` | `TurnPipeline` in `onBeforeFlush`, every tick (`turnNumber`, `turnSpent`) | `registerUiSyncListeners` (`src/ui/ui-sync-listener.ts`): refreshes the `playerStatus` and log signals (and the dev power overlay), also after a rejected action |
 
 `registerCombatLogListeners` ([`src/game/combat-log-listener.ts`](../../src/game/combat-log-listener.ts)) turns events into `MessageLog` entries. `Game.attachWorldListeners` registers all handlers and detaches the previous set first, so new game, load and descend do not stack duplicates.
 

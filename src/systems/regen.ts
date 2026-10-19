@@ -9,8 +9,8 @@ export const regenSystem: System = {
   name: 'Regen',
   reads: [FighterDef],
   runAfter: ['AI'],
-  runBefore: ['FOV'],
   writes: [FighterDef],
+  runIf: ctx => ctx.turnSpent,
 
   run(ctx) {
     for (const [id, fighter] of ctx.world.fighters) {
