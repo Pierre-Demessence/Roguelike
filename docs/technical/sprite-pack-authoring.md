@@ -4,11 +4,13 @@ How to create a sprite pack JSON for the roguelike renderer. This covers the
 `sprites` map, weighted terrain variants, autotile, families, and transform refs.
 
 Schema: `public/sprite-pack.schema.json`. Use
-`$schema: "../sprite-pack.schema.json"` in your pack file for IDE validation.
+`$schema: "./sprite-pack.schema.json"` in a pack file that sits next to the
+schema (as `public/sprite-pack.json` does) for IDE validation. How the renderer
+uses the pack at draw time: [rendering.md](rendering.md).
 
 ## Sprite Sources
 
-A sprite key maps to one of four forms:
+A sprite key maps to one of five forms:
 
 - **Shorthand string** — `{ "type": "image", "url": value }`.
 - **Image** — a standalone image file.
@@ -22,7 +24,7 @@ A sprite key maps to one of four forms:
 
 `materialChromakey: true` marks a sprite as tintable — chromakey pixels
 (white by default, or set via `chromakeyColor`) are colorized to match the
-active terrain material, race, or class colour at draw time.
+active tile, material, race, or class colour at draw time.
 
 ## Weighted Terrain Variants
 
@@ -102,12 +104,16 @@ orientation; the loader derives the other rotations clockwise.
 | `corner` | SE | 6 | 6, 12, 9, 3 |
 | `tjunction` | missingW | 7 | 7, 14, 13, 11 |
 | `pipeV` | NS | 5 | 5, 10 |
-| `pipeH` | EW | 10 | (only used when rotate is off) |
+| `pipeH` | EW | 10 | (covered by `pipeV`'s rotation; declare only one of the two) |
 | `interior` | all4 | 15 | (rotation-invariant) |
 
-When `symmetry.rotate = false`, you instead supply 16 explicit roles named after
-their orient (`N`, `E`, `S`, `W`, `NE`, `SE`, `SW`, `NW`, `NS`, `EW`,
-`missingN`, `missingE`, `missingS`, `missingW`, `iso`, `all4`).
+When `symmetry.rotate = false`, you instead supply up to 16 explicit roles:
+`n`, `e`, `s`, `w`, `ne`, `se`, `sw`, `nw`, `pipeV`, `pipeH`, `missingN`,
+`missingE`, `missingS`, `missingW`, `isolated`, `interior`.
+
+A role tile may carry an `orient` field (`N`, `E`, ..., `iso`, `all4`) that
+overrides the role's canonical orientation; a non-canonical `orient` requires
+`symmetry.rotate = true`.
 
 ### Defining Tiles
 
@@ -160,8 +166,7 @@ You can also redirect a missing role to another covered role with `fallbacks`:
 }
 ```
 
-Fallback values may be a role name, a `"baseSprite"` literal, or a numeric
-mask string (e.g. `"15"`).
+Fallback values may be a role name or a numeric mask string (e.g. `"15"`).
 
 ### Contiguous Layouts
 
@@ -206,8 +211,7 @@ masks (isolated, both pipes, all four T-junctions) are uncovered. The loader
 
 1. **Trust the map generator** — if rooms are guaranteed wide enough never
    to produce isolated cells / pipes / T-junctions, accept the warning.
-2. **Declare role-keyed `fallbacks`** that redirect missing roles to a covered role
-   (or to `"baseSprite"` to fall back to the sprite's base entry).
+2. **Declare role-keyed `fallbacks`** that redirect missing roles to a covered role.
 3. **Use `overrides`** to pin specific masks:
 
    ```jsonc
@@ -268,7 +272,7 @@ corners) rotate independently within their 4-bit fields:
 generator that produces only the 28 covered masks; see the lake generator's
 "lake invariant" two-pass smoothing.
 
-Example (the engine's `liquid_wave`):
+Example (`liquid_wave` in `public/sprite-pack.json`):
 
 ```jsonc
 "liquid_wave": {
@@ -335,7 +339,8 @@ takes priority by ordering the rules.
 
 ## Validation
 
-The schema enforces at load time:
+The JSON schema (IDE) and the loader (`sprite-loader.ts`, `autotile-presets.ts`)
+enforce at load time:
 - `autotile.preset` is one of `wang4`, `wang4-strip`, `wang4-9tile`, `blob47-partial-rotate`.
 - Each declared role exists in the preset's role catalog.
 - `autotile.mode` is `"sameSprite"` or `"family"`.
@@ -343,7 +348,7 @@ The schema enforces at load time:
 - `families` entries reference existing sprite keys.
 - Transform `ref` values point to existing, non-autotile, non-ref sprites.
 - `rotate` is 0, 90, 180, or 270.
-- `fallbacks` form no cycles.
+- `fallbacks` form no cycles, and are not allowed with `blob47-partial-rotate`.
 
 Uncovered masks emit a **warning** (not an error). Authors who know their
 map structure never produces those masks may accept the warning; otherwise

@@ -23,6 +23,12 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - [M0] Main canvas viewport is computed once and CSS-stretched, so a resize distorts tiles. `src/rendering/base-renderer.ts:47-51`, `src/style.css:22-25`
 - [M0] Minimap buffer stays 300×150 (the `|| 200` fallback never fires) and is stretched to the panel. `src/game/game.ts:835`, `:978`, `src/rendering/minimap-renderer.ts:138-150`
 - `MapTooltip` and the hover highlight go stale when the camera scrolls under an idle mouse. `src/ui/components/MapTooltip.tsx:76-82`, `src/main.tsx:79-86`
+- `armorPenPercent` has power weight 0.05 per point, which looks calibrated for a 0..100 value; as a fraction a full 1.0 prices at 0.05 P. `src/mechanics/power/weights.ts`
+- Content gating is almost unused (only the Club sets `minD`/`maxD`), and gating compares against the floor number, not `D(floor)`. This is the cause of floor-1 over-gearing. `src/mechanics/power/range-gating.ts:66`, [research/early-game-overgear.md](research/early-game-overgear.md)
+- `public/sprite-pack.schema.json` describes `blob47-partial-rotate` as "38 of 47 masks"; the code produces 28 from the nine base roles. `public/sprite-pack.schema.json`
+- A weighted `TileBinding` always resolves to its first entry: `pickWeighted` reads `visualSeed` from a `RoleCell`, which never carries one. `src/map/generation/theme.ts:173-185`
+- `isAvailable` treats `themes: []` as "no theme allowed"; the `SpawnTemplate` comment says an empty array means theme-agnostic. `src/mechanics/power/range-gating.ts:71`, `src/map/generation/population/types.ts:34`
+- Theme fields `ambient`, `milestone`, `ConfiguredStep.weight`, `RoleCell.tags` and `RoleCell.decoration` have no reader outside tests. `src/map/generation/theme.ts`, `src/map/generation/roles.ts`
 - Lava `onEnter`/`onTurn` damage and the other `TileDef` hooks (`opensTo`, `revealTo`, `digTo`) have no reader; closed doors cannot be opened. `src/types/tile-registry.ts:13-27`, `src/content/tiles.ts:58-59`
 - Minor UI: `FloatingPanel` drag data never cleared (no `pointercancel`) `src/ui/components/FloatingPanel.tsx:114-126`; context-menu groups open on hover only `src/ui/components/ContextMenu.tsx:51-55`; inventory tooltip sticks when its slot unmounts `src/ui/panels/InventoryPanel.tsx:37-56`; "— Turn0 —" missing space `src/ui/panels/MessageLogPanel.tsx:70-80`; log search sees 50 of 200 messages `src/ui/ui-sync-listener.ts:204`; `contextMenu`, `hoveredItemTooltip`, `targetingState`, `powerBudget` not reset on load/new game `src/game/game.ts:693-699`.
 - Stale comment: test-room FOV says `floor((per - 10) / 2)`, the code is `per - 10`. `src/game/game.ts:1111`
@@ -47,6 +53,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - Camera stores tile counts in pixel fields, hand-computes its rect and has no limits (pan past the map). `src/rendering/base-renderer.ts:87-94`, `src/game/game.ts:776-788`
 - `SavedWorldData` is a stale hand copy (`nextId`, missing `visions`, `cameras`, `cameraTag`) hidden by a double cast; the test fixture mirrors it. `src/persistence/save-load.ts:14-32`, `src/game/game.ts:495`, `src/persistence/save-load.test.ts:12`
 - Layering: `mechanics/combat` imports the entity factory, `persistence/settings` imports UI modules, `save-slots` types against `Game`. `src/mechanics/combat.ts:26`, `src/persistence/settings.ts:5-6`, `src/persistence/save-slots.ts:3`
+- Code comments cite `power-budget.md` sections that no longer exist (`§3.2`, `§4.2`, `§4.3`, `§5.2`); `§1.1`, `§1.2`, `§1.4` and `§3` remain. `src/mechanics/power/equip-enemy.ts`, `src/mechanics/power/p.ts`
 - `validateGrid` BFS uses `queue.shift()` (quadratic). `src/map/generation/validation.ts:56-73`
 
 ## Tests

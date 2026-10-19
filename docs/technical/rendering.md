@@ -14,11 +14,14 @@ BaseRenderer (abstract)  — src/rendering/base-renderer.ts
 ```
 
 - **`BaseRenderer`**: Shared logic — canvas init, viewport sizing (full viewport),
-  `render()` orchestrator. Declares abstract `clear()`,
-  `renderMap()`, `renderEntities()`.
+  and the `render(world, map)` orchestrator. It reads the camera entity
+  (`world.cameraTag` / `world.cameras`) and the hero's `Vision`, then draws map,
+  entities, player indicator, stack badges, auto-path overlay, targeting
+  overlays and hover highlight. Subclasses implement `clear()`, `renderMap()`
+  and `renderEntities()`.
 - **`AsciiRenderer`**: Monospace glyphs with character-centering offsets.
-- **`TileRenderer`**: Pre-rendered sprites via `tiles.ts`, with glyph fallback
-  for entities without a sprite.
+- **`TileRenderer`**: Sprites from the loaded sprite pack (`sprite-loader.ts`,
+  `sprite-resolver.ts`), with glyph fallback for entities without a sprite.
 
 ## Sprite Pack Lookup
 
@@ -105,11 +108,9 @@ Sprite packs configure this with `terrainVariants`:
 }
 ```
 
-Tile tints for chromakey come from the tile def's `tint` field rather than a
-separate material palette (the `terrainMaterials` mechanism has been removed
-in the Layer 2 migration). The current generator places `basalt_wall`,
-`flagstone_floor`, and `stairs_down` tile ids. Future dungeon themes can
-assign different `tileId` values per tile without changing renderer code.
+Tile tints for chromakey come from the tile def's `tint` field. Tile ids are
+registered in `src/content/tiles.ts` and themes choose which ids to place, so
+renderer code does not change when a theme uses different tiles.
 
 ### Autotile (Sprite Pack Layer)
 
@@ -118,7 +119,7 @@ to adjacent tiles. This is a **sprite-pack data feature**, not a tile
 property — swapping a plain pack for an autotile-capable pack requires
 zero code changes.
 
-See the [Sprite Pack Authoring Guide](../guides/sprite-pack-authoring.md)
+See the [Sprite Pack Authoring Guide](sprite-pack-authoring.md)
 for schema details, mask reference tables, and the 9-tile tileset mapping.
 
 **Lookup order during rendering:**
@@ -150,46 +151,50 @@ solid black.
 
 ### Toggle Mechanism
 
-The engine holds both renderer instances and swaps the active reference on
+`Game` holds both renderer instances and swaps the active reference on
 F5 (both share the same canvas and identical viewport dimensions):
 
 ```text
-engine.asciiRenderer  ──┐
-                        ├─→ engine.renderer (active)
-engine.tileRenderer   ──┘
+Game.asciiRenderer  ──┐
+                      ├─→ Game.renderer (active)
+Game.tileRenderer   ──┘
 ```
 
-## UI Layer Strategy
+The renderer choice is part of the session settings stored with each save
+([save-load.md](save-load.md)).
 
-**Decision: Canvas for game world, HTML/CSS floating panels for interactive UI.**
+## Floating Panels
 
-The canvas handles the game map viewport (full viewport width/height). All UI
-surfaces — status, inventory, message log, menus, modals, settings — are
-HTML/CSS elements in a `pointer-events: none` overlay layer (`#ui-root`).
-Each `FloatingPanel` has `pointer-events: auto` so clicks pass through
-gaps to the canvas.
+The canvas draws the map only. All other UI (status, inventory, message log,
+menus, settings) is Preact HTML in the `#ui-root` overlay, a fixed
+`pointer-events: none` layer; each `FloatingPanel` sets `pointer-events: auto`
+so clicks in the gaps reach the canvas. The overlay is identical in ASCII and
+tile mode. Rationale: [../decisions.md](../decisions.md).
 
-### Floating Panel System
+Code: `src/ui/panel-manager.ts`, `src/ui/components/FloatingPanel.tsx`,
+`src/ui/components/HudStrip.tsx`, `src/ui/panel-keys.ts`.
 
-`src/ui/panel-manager.ts` + `src/ui/components/FloatingPanel.tsx`:
-
-- Panels are draggable (Pointer Events on title bar), resizable (edge/corner handles),
-  collapsible, closable, with per-panel background opacity control.
-- Panel state (x, y, w, h, open, collapsed, zIndex, bgOpacity) stored in a
-  `Signal<Record<PanelId, PanelState>>`, persisted to localStorage with 500ms debounce.
-- Z-index range: panels 1–9 (re-normalized at max), overlays 10+.
-- Keyboard shortcuts: `i` (inventory), `c` (status), `` ` `` (message log) —
-  handled in `panel-keys.ts`, separate from game input.
-- HUD strip (`HudStrip.tsx`): always-visible, non-closable HP/MP/Depth/Gold/Turn/Time bar at bottom.
-  Values come from `playerStatus` signal snapshots populated by `registerUiSyncListeners`
-  on `TurnCompleted` events.
-- ARIA `role="dialog"` and `aria-label` on each panel for accessibility.
-
-### Rationale
-
-- **No duplication**: UI works identically in ASCII and Tile mode.
-- **F5 toggle** only changes how the map renders; UI stays the same.
-- **HTML/CSS** is better suited for scrollable lists, hover states, modals,
-  focus management, and accessibility than canvas drawing.
-- **Full-viewport canvas** gives maximum game view; panels overlay at user-chosen positions.
-- Common pattern in browser roguelikes (Brogue CE web, DCSS webtiles).
+- **State:** `panels` is a `Signal<Record<string, PanelState>>` (`x`, `y`, `w`,
+  `h`, `open`, `collapsed`, `zIndex`, `bgOpacity`). Static panels (`character`,
+  `inventory`, `message-log`, `minimap`, `encyclopedia`, `launcher`, and the
+  dev-only `devtools` and `power-budget`) have defaults in `DEFAULT_PANELS`.
+  Dynamic panels (`inspect:<entityId>`, `item:<entityId>`) are created by
+  `openDynamicPanel` and removed by `closeDynamicPanel` / `closeAllDynamic`.
+- **Behavior:** panels drag by the title bar, resize from edges and corner,
+  collapse, close, and have a per-panel background opacity slider. Dragging snaps
+  (`src/ui/snap.ts`) and is clamped so the title bar stays in the viewport
+  above the HUD strip; `initPanelManager` re-clamps on window resize.
+- **Stacking:** `bringToFront` renumbers the `zIndex` values so the focused
+  panel is highest.
+- **Persistence:** the layout of static panels (not `devtools`) travels with the
+  save through `SessionSettings.panelLayout` (`src/persistence/settings.ts`).
+  Dynamic panels are not saved.
+- **Keys:** `panel-keys.ts` toggles panels from `window` keydown, separate from
+  game input: `c` character, `e` encyclopedia, `i` inventory, `l` message log,
+  `m` minimap, and in dev builds `b` power budget. The handler ignores input
+  while a screen is open, outside the `playing` state, or while typing in a field.
+- **HUD strip:** `HudStrip.tsx` is the always-visible, non-closable bar at the
+  bottom (HP, MP, depth, level, XP, gold, turn, game time). It renders from the
+  `playerStatus` signal, which `registerUiSyncListeners` refreshes on each
+  `TurnCompleted` event ([architecture.md](architecture.md)).
+- **Accessibility:** each panel has `role="dialog"` and an `aria-label`.

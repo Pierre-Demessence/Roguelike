@@ -1,157 +1,118 @@
-# Game Architecture
+# Architecture
 
-## Overview
+How the game is assembled on top of the ECS engine `@pierre/ecs`. The engine is a sibling repository installed via `file:`; its primitives (world, stores, queries, scheduler, event bus, tick runner, spatial index) are documented there, starting from [the engine README](../../../Entity-Cornponent-System-Engine/README.md). Engine code is never edited from this repository. Rendering and UI are in [rendering.md](rendering.md); why turns are input-gated is in [../decisions.md](../decisions.md).
 
-The game uses an Entity-Component-System (ECS) pattern centered on a `World`
-class that owns all component data. Entities are plain numeric IDs (`EntityId`);
-components are stored in typed `ComponentStore<T>` instances; boolean flags are
-`TagStore` instances. Both are managed via a generic registration system.
+## World
 
-For project-agnostic ECS engine primitives, see [ECS Engine Documentation](ecs/README.md).
+`World extends EcsWorld` ([`src/game/world.ts`](../../src/game/world.ts)). The constructor registers every game component and tag, exposes each as a typed `readonly` field, and enables the position index (`HashGrid2D`) on `PositionDef`. Component shapes live next to their `ComponentDef` in [`src/components/`](../../src/components/); this page does not copy them.
 
-For game design docs, see [Race & Class](../design/race-class.md), [Material System](../design/material-system.md), [Combat & Attributes](../design/combat/README.md).
+| Field | Kind | Holds |
+|-------|------|-------|
+| `positions` | component | Grid position (engine `PositionDef`) |
+| `renderables` | component | Glyph, colors, name, sprite keys |
+| `fighters` | component | Attributes, HP/MP, level, XP, gold, race and class ids |
+| `ais` | component | Monster behavior settings |
+| `goldDrops` | component | Gold pile amount |
+| `itemInfos` | component | Universal item marker (category, weight, description) |
+| `itemEffects` | component | Consumable use effect |
+| `equippables` | component | Slot and weapon / armor / shield stats ([`equipment.ts`](../../src/components/equipment.ts)) |
+| `inventories` | component | Carried item ids |
+| `equipments` | component | Slot to equipped item id |
+| `cameras` | component | Viewport and position (engine `CameraDef`) |
+| `visions` | component | Per-perceiver `visible` / `explored` byte arrays |
+| `players`, `blockers`, `dead` | tag | Hero, movement blockers, killed entities |
+| `playerControlled`, `activeTurn` | tag | Input-capable entities, the one acting now |
+| `cameraTag`, `cameraTarget` | tag | The camera entity, the entity it centers on |
 
-## Sub-documents
+Helpers: `getBlockingAt`, `getItemsAt`, `getGoldAt` and `isOccupied` read the spatial index and skip `dead` entities where it matters; `ensureCameraEntity` creates the camera entity if none exists; `transferPlayer` copies the hero, inventory and equipped items into a new world and restores the player tags; `World.fromJSON` and `toJSON` serialize through the registered defs ([save-load.md](save-load.md)).
 
-| Document | Contents |
-|---|---|
-| [World, Entities & Factories](world.md) | World class, component/tag stores, entity lifecycle, factories, builder functions |
-| [Systems, Events & Turn Flow](systems.md) | System interface, scheduler, registered systems, event bus, turn flow, level transitions, spatial index, query DSL |
-| [Rendering & UI](rendering.md) | Renderer hierarchy (ASCII/Tile), toggle mechanism, floating panel system, UI layer strategy |
+Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step. Items taken from the floor have their position deleted; they stay in `itemInfos` / `renderables` and are referenced by the carrier's inventory or equipment.
 
-## Player Identity Tags
+### Identity tags
 
-Four tags separate the roles previously conflated by a single `playerId`:
+| Tag | Cardinality | Used by |
+|-----|-------------|---------|
+| `PlayerTag` | one | FOV origin for the player, AI chase target, death check, UI panels (`ctx.playerId`) |
+| `PlayerControlledTag` | one or more | Entities that can take player input (hero plus any future summons) |
+| `ActiveTurnTag` | one | Entity receiving input now; `PlayerAction` acts on it (`ctx.activeEntityId`) |
+| `CameraTargetTag` | one | Entity the camera follows |
+| `CameraTag` | one | The camera entity |
 
-| Tag | Store | Cardinality | Purpose |
-|-----|-------|-------------|---------|
-| `PlayerTag` | `world.players` | Exactly one | The hero — FOV origin, AI chase target, death = game over, UI panels |
-| `PlayerControlledTag` | `world.playerControlled` | One or more | Entities that can receive player input (hero + summons) |
-| `ActiveTurnTag` | `world.activeTurn` | Exactly one | Entity receiving input RIGHT NOW |
-| `CameraTargetTag` | `world.cameraTarget` | Exactly one | Entity the renderer centers the viewport on |
+`TurnCycler` (engine `turn-based` module, built in `Game.makeTurnCycler`) rotates `ActiveTurnTag` and `CameraTargetTag` over the `PlayerControlledTag` set. With a single controlled entity all tags sit on the hero and `activeEntityId === playerId`.
 
-### Which field to use in systems
+The camera entity carries only `cameras` and `cameraTag`: it has no position and no renderable.
 
-| System | Uses | Why |
-|--------|------|-----|
-| `player-action.ts` | `ctx.activeEntityId` | Input goes to whichever entity has the turn |
-| `fov.ts` | `ctx.playerId` | FOV always originates from the hero |
-| `ai.ts` | `ctx.playerId` | AI chases and targets the hero |
-| `render.ts` | `world.cameraTarget` | Camera follows the tagged entity |
-| `base-renderer.ts` | `cameraTarget` param | Centers viewport on the passed entity |
+### Invariants
 
-In normal play (no summons), all four tags are on the hero and
-`activeEntityId === playerId`. The system behaves identically to
-the original single-`playerId` design.
+- The hero has position, renderable, fighter, inventory and equipment. Every entity with a map presence has position and renderable; the camera entity is the exception.
+- Dead entities keep their position and renderable (they render as corpses) and are filtered out of occupancy and blocker queries.
+- Combat code reads derived values through `computeCombatStats` ([`src/mechanics/combat.ts`](../../src/mechanics/combat.ts)); weapon and armor stat shapes are in [`src/components/equipment.ts`](../../src/components/equipment.ts). Combat rules: [../gamedesign/combat.md](../gamedesign/combat.md).
 
-## Combat Interfaces
+## Entity creation
 
-Canonical TypeScript interfaces for combat-related data. All plans
-and implementations MUST use these shapes.
-See [Combat & Attribute System Design](../design/combat/README.md) for the
-game design rationale behind these structures.
+[`src/game/entity.ts`](../../src/game/entity.ts) wraps `world.spawn(template, overrides)`: `createPlayer`, `spawnEnemy`, `spawnItem`, `spawnGoldDrop`, `equipStartingItems`. Templates come from the builder functions in [`src/content/builders.ts`](../../src/content/builders.ts) (`creature`, `player`, `weapon`, `armor`, `shield`, `consumable`, `materialItem`, ...). Content files hold data only; `src/content/loader.ts` registers it. Race, class and item design: [../gamedesign/race-class.md](../gamedesign/race-class.md), [../gamedesign/items.md](../gamedesign/items.md).
 
-`computeCombatStats(world, entityId)` in `src/mechanics/combat.ts` derives the full
-`CombatStats` bag from base Fighter attributes + equipment bonuses. All downstream
-consumers (hit resolution, damage pipeline, UI stat display) read from this bag.
+## Turn loop
 
-```typescript
-interface WeaponStats {
-  accuracyBonus: number;
-  damageDice: number;
-  damageSides: number;
-  damageBonus: number;         // flat bonus (from material, enchants, etc.)
-  baseCritChance: number;
-  critMultiplier: number;
-  armorPenFlat: number;        // default 0
-  armorPenPercent: number;     // default 0
-  blockBypass: number;         // default 0 (percentage)
-  twoHanded: boolean;          // default false
-}
+`Game` ([`src/game/game.ts`](../../src/game/game.ts)) owns the session: the current `World` and `GameMap`, the message log, the renderers, the session-level `EventBus<GameEvent>` and the scheduler. The event bus belongs to `Game`, not to `World`, so listener registrations survive world swaps.
 
-interface ArmorStats {
-  acBonus: number;
-  evBonus: number;             // can be negative (heavy armor penalty)
-}
+A `TickRunner` (engine) drives a `ManualTickSource`. `Game.runSystems()` fires one tick; it is called after a keyboard action, an auto-path step, or any UI-submitted action, so no system runs without a player action.
 
-interface ShieldStats {
-  blockChance: number;         // percentage per attack
-  blockValue: number;          // flat damage absorbed
-  maxBlocksPerTurn: number;    // buckler:1, kite:2, tower:3
-}
+Registered systems, in order (declared with `runAfter`, registered in the `Game` constructor):
 
-interface EquipRequirements {
-  str?: number;
-  dex?: number;
-  int?: number;
-  agi?: number;
-}
+| # | System | File | Does |
+|---|--------|------|------|
+| 1 | PlayerAction | `src/systems/player-action.ts` | Consumes `ctx.pendingAction`: world actions go to the action executor, UI actions (`reorderInventory`, `toggleRenderer`, `examine`) are handled locally |
+| 2 | AI | `src/systems/ai.ts` | Runs `processAI` for every living non-player entity with an `AI`; skipped when the game is not `playing` or the hero is dead |
+| 3 | Regen | `src/systems/regen.ts` | Passive HP and MP regeneration |
+| 4 | FOV | `src/systems/fov.ts` | Recomputes shadowcast visibility for every `(Position, Vision)` entity whose position, range or map size changed |
+| 5 | CameraFollow | `src/systems/camera.ts` | Centers the camera entity on the `CameraTargetTag` entity |
+| 6 | Render | `src/systems/render.ts` | `ctx.renderer.render(world, map)` |
 
-interface Equippable {
-  slot: EquipmentSlot;         // preferred/default slot
-  weaponStats?: WeaponStats;
-  armorStats?: ArmorStats;
-  shieldStats?: ShieldStats;
-  requirements?: EquipRequirements;
-}
+`TurnContext` ([`src/types/system.ts`](../../src/types/system.ts)) is rebuilt by `contextFactory` at the start of each tick; it carries `world`, `map`, `log`, `events`, `renderer`, `playerId`, `activeEntityId`, `pendingAction`, `dungeonLevel`, `gameState` and `requestDescend`.
 
-interface CombatStats {
-  strMod: number; dexMod: number; intMod: number; conMod: number;
-  agiMod: number; wilMod: number; perMod: number; lckMod: number;
-  maxHp: number;               // max(1, base + level × (growth + max(0, CON_mod)))
-  maxMp: number;               // max(1, base + level × (growth + max(0, INT_mod)))
-  accuracy: number;            // DEX_mod + weapon.accuracyBonus
-  evasion: number;             // AGI_mod + Σ(equipment.evBonus)
-  totalArmor: number;          // Σ(equipment.acBonus)
-  critChance: number;          // weapon.baseCrit + DEX_mod × K + LCK_mod × J
-  fovRadius: number;           // BASE_FOV + PER_mod
-  weapon: WeaponStats;
-  weaponName?: string;
-  offHandWeapon: WeaponStats | null;
-  offHandWeaponName?: string;
-  shield: ShieldStats | null;
-  shields: ShieldStats[];
-}
-```
+Tick order in `TickRunner`:
 
-**Rules:**
+1. `contextFactory`: syncs elapsed time, increments the turn number, advances the game clock, builds the context.
+2. Scheduler runs the systems.
+3. `onBeforeFlush`: `Game` emits `TurnCompleted` so it drains in the same flush as the systems' events.
+4. The event bus flushes: handlers run (combat log, UI sync, auto-path and auto-save hooks).
+5. `onTickComplete`: stores back `pendingAction`, applies a queued transition, renders the minimap, checks for hero death.
 
-- Stat clamping (`max(1, effectiveStat)`) happens ONCE inside
-  `computeCombatStats()`, after summing base + race + equipment + buffs.
-- `baseEv` and `baseAc` do NOT exist on Fighter — all evasion comes
-  from attributes and equipment.
-- `level` is a field on Fighter (default 1, stub until leveling system).
-- One-handed weapons, shields, and rings derive valid paired slots at runtime
-  via `getEquippableSlots()`: either hand is valid for one-handed
-  weapons/shields, and either ring slot is valid for rings. Two-handed weapons
-  remain canonical to `MainHand` and reserve `OffHand` through equip conflict
-  logic and UI ghosting.
-- Equipped items can move or swap directly between compatible paired slots via
-  `moveEquipment`; incompatible swaps are rejected before equipment state is
-  mutated.
-- `weapon` is the main-hand weapon, else the off-hand weapon, else unarmed.
-  `offHandWeapon` is populated only when both hands hold weapons, which
-  triggers the second dual-wield attack and its accuracy penalty.
-- `shield` is a display summary; `shields` is the full equipped shield list
-  used for independent block attempts. Shield attempts are evaluated in hand
-  slot order: `MainHand` then `OffHand`. UI scalar `blockChance` and
-  `blockValue` show the strongest shield summary; UI `maxBlocksPerTurn` shows
-  the pooled block budget.
-- `blocksRemaining` is a transient field on Fighter, reset each turn to the
-  sum of equipped shields' `maxBlocksPerTurn` values. The counter is a pooled
-  per-turn block budget rather than a per-shield counter.
+### Level transitions
 
-## Material × Base Type System
+Descending is deferred so a tick stays atomic. The `descend` action calls `ctx.requestDescend()`, which cancels any auto-path and does `transitionQueue.replace(() => this.applyDescend())` on a `SceneTransitionQueue`. The tick finishes and renders on the old level. In `onTickComplete`, `transitionQueue.applyNext()` runs `applyDescend`: increment the depth, `generateLevel` (new `World`, `ensureCameraEntity`, map generation and population via [map-generation.md](map-generation.md), `transferPlayer`, fresh `Vision`), log the descent, emit and flush `LevelChanged`, auto-save. `refreshAfterTransition` then runs FOV, CameraFollow and Render on the new world so the first frame is correct. The dev floor jump uses the same queue.
 
-See [Material × Base Type System](../design/material-system.md) for the full design doc.
+## Events
 
-## Invariants
+Events are typed in [`src/types/events.ts`](../../src/types/events.ts) (`GameEvent`); fields are in that file.
 
-- Player entity always has: position, renderable, fighter, inventory, equipment
-- Every entity has: position + renderable (at minimum)
-- `Fighter.attributes` is always set on player and enemies (optional in type
-  for extensibility, but always initialized by factories)
-- Items removed from the floor have their position deleted (not on map,
-  but still in inventory store)
-- Equipment slots reference `EntityId | null` — equipped items exist in
-  `equippables` and `renderables` but not in `positions`
+| Event | Emitted by | Consumed by |
+|-------|-----------|-------------|
+| `EntityMoved` | `moveEntity` in the action executor | none yet |
+| `DamageTaken`, `AttackMissed` | `src/mechanics/combat.ts`, thrown and ranged resolution in the action executor | Combat log; `Game` cancels auto-path when the hero is hit |
+| `EntityDied` | `killEntity` in `src/mechanics/combat.ts` | Combat log; `Game` counts kills, auto-saves, closes inspect panels |
+| `ExperienceGained`, `EntityLeveledUp` | `src/mechanics/progression.ts` | Combat log |
+| `ItemPickedUp` | `pickup` in the action executor | Combat log; `Game` auto-saves and closes item panels |
+| `GoldPickedUp` | `pickup` in the action executor | Combat log |
+| `ItemUsed` | `activateItem` in the action executor | Combat log |
+| `ItemThrown` | `throwItem` and `rangedAttack` in the action executor | none yet |
+| `LevelChanged` | `Game.applyDescend`, dev floor jump | Combat log |
+| `TurnCompleted` | `Game` in `onBeforeFlush` | `registerUiSyncListeners` (`src/ui/ui-sync-listener.ts`): refreshes the `playerStatus` and log signals (and the dev power overlay) |
+
+`registerCombatLogListeners` ([`src/game/combat-log-listener.ts`](../../src/game/combat-log-listener.ts)) turns events into `MessageLog` entries. `Game.attachWorldListeners` registers all handlers and detaches the previous set first, so new game, load and descend do not stack duplicates.
+
+## Action executor
+
+[`src/systems/action-executor.ts`](../../src/systems/action-executor.ts) exports `executeWorldAction(ctx, action)`, an entity-agnostic dispatcher for the `WorldAction` union in [`src/types/actions.ts`](../../src/types/actions.ts): `move`, `wait`, `pickup`, `useItem`, `descend`, `equipToSlot`, `moveEquipment`, `unequip`, `dropItem`, `throwItem`, `rangedAttack`. It is component-gated: an action whose required component is missing returns `'missing-component'` instead of throwing. Both `PlayerAction` and the AI call it, so player and monsters share movement, bump-attack and pickup rules. Moving into a blocker resolves a melee attack; moving uses `world.move` and emits `EntityMoved`. Equipment changes that alter max HP or MP preserve the missing amount (`preserveMissingPools`).
+
+## Field of view
+
+`Vision` ([`src/components/vision.ts`](../../src/components/vision.ts)) holds `visible` and `explored` byte arrays indexed `y * width + x`. Only the FOV system writes them, using `computeFieldOfView` from `@pierre/ecs/modules/grid-based`; the radius is `computeCombatStats(...).fovRadius` for fighters. The arrays are reallocated, and `explored` reset, when the map size changes. Renderers, the minimap, auto-path fog gating and visible-enemy checks all read the player's `Vision`.
+
+## Related
+
+- Auto-path and click-to-move: [auto-path.md](auto-path.md).
+- Saves: [save-load.md](save-load.md).
+- Map generation and population: [map-generation.md](map-generation.md).
+- Sprite pack format: [sprite-pack-authoring.md](sprite-pack-authoring.md).
