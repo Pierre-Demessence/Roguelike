@@ -1,4 +1,8 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 import type { EquipmentSlot } from '@/components/equipment';
+
+import { shuffle } from '@pierre/ecs/modules/rng';
 
 import { EquipmentSlot as Slot } from '@/components/equipment';
 
@@ -60,20 +64,11 @@ export interface EquipEnemyOptions {
   /** Lorentzian softness for the per-slot pick. Forwarded. */
   readonly softness?: number;
   readonly theme?: string;
-  /** Random source — defaults to `Math.random`. Inject for tests. */
-  readonly rng?: () => number;
+  /** Random source: a uniform value in `[0, 1)`. Gameplay passes a seeded stream. */
+  readonly rng: RandomFn;
 }
 
 const ALL_SLOTS: readonly EquipmentSlot[] = Object.values(Slot);
-
-function shuffle<T>(items: readonly T[], rng: () => number): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 /**
  * Fill an enemy's equipment slots from a fixed budget. Returns the
@@ -84,7 +79,7 @@ export function equipEnemy(options: EquipEnemyOptions): EquipEnemyResult {
     allowedSlots = ALL_SLOTS,
     equipBudget,
     floorD,
-    rng = Math.random,
+    rng,
     softness,
     theme,
   } = options;
@@ -93,7 +88,7 @@ export function equipEnemy(options: EquipEnemyOptions): EquipEnemyResult {
     return { items: [], slack: Math.max(0, equipBudget) };
   }
 
-  const slots = shuffle(allowedSlots, rng);
+  const slots = shuffle([...allowedSlots], rng);
   const items: EquippedItem[] = [];
   let remaining = equipBudget;
 

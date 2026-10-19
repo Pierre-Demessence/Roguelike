@@ -4,6 +4,7 @@ import type { World } from '@/game/world';
 import type { SavedMapData } from '@/persistence/save-load';
 import type { Tile, TileId } from '@/types/tile';
 
+import { deriveSeed, SEED_DOMAIN } from '@/mechanics/seed';
 import {
   asArray,
   asNumber,
@@ -28,10 +29,6 @@ export interface Rect {
   y2: number;
 }
 
-function randomVisualSeed(): number {
-  return Math.floor(Math.random() * 0x100000000);
-}
-
 function hashString(str: string): number {
   let hash = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -52,10 +49,10 @@ function coordinateVisualSeed(x: number, y: number, tileId: TileId): number {
   return hash >>> 0;
 }
 
-function createTile(tileId: TileId, options: SetTileOptions = {}): Tile {
+function createTile(x: number, y: number, tileId: TileId, options: SetTileOptions = {}): Tile {
   return {
     tileId,
-    visualSeed: options.visualSeed ?? randomVisualSeed(),
+    visualSeed: options.visualSeed ?? coordinateVisualSeed(x, y, tileId),
   };
 }
 
@@ -76,7 +73,7 @@ export class GameMap {
     for (let y = 0; y < height; y++) {
       this.tiles[y] = [];
       for (let x = 0; x < width; x++) {
-        this.tiles[y][x] = createTile('basalt_wall' as TileId);
+        this.tiles[y][x] = createTile(x, y, 'basalt_wall' as TileId);
       }
     }
   }
@@ -133,7 +130,7 @@ export class GameMap {
       return;
     const previous = this.tiles[y][x];
     const preserveVisuals = previous.tileId === tileId;
-    this.tiles[y][x] = createTile(tileId, {
+    this.tiles[y][x] = createTile(x, y, tileId, {
       visualSeed: options.visualSeed ?? (preserveVisuals ? previous.visualSeed : undefined),
     });
   }
@@ -191,10 +188,8 @@ export interface GeneratedDungeon {
   stairs: { x: number; y: number };
 }
 
-/** Procedurally generate a dungeon via the theme pipeline; retries on failure. */
-export function generateDungeon(theme: Theme, dungeonLevel: number, world?: World): GeneratedDungeon {
-  const baseSeed = Math.floor(Math.random() * 0x100000000);
-
+/** Procedurally generate a dungeon via the theme pipeline; retries on failure. `floorSeed` determines the whole floor. */
+export function generateDungeon(theme: Theme, dungeonLevel: number, floorSeed: number, world?: World): GeneratedDungeon {
   const width = Math.max(
     1,
     Math.floor(evaluateScalable(theme.mapSize?.width ?? DEFAULT_THEME_WIDTH, dungeonLevel)),
@@ -207,7 +202,7 @@ export function generateDungeon(theme: Theme, dungeonLevel: number, world?: Worl
   const result = runTheme({
     depth: dungeonLevel,
     height,
-    seed: baseSeed,
+    seed: floorSeed,
     themeId: theme.id,
     width,
     world,
@@ -226,7 +221,9 @@ export function generateDungeon(theme: Theme, dungeonLevel: number, world?: Worl
   const map = new GameMap(actualWidth, actualHeight);
   for (let y = 0; y < actualHeight; y++) {
     for (let x = 0; x < actualWidth; x++) {
-      map.tiles[y][x] = createTile(result.tiles[y][x], {});
+      map.tiles[y][x] = createTile(x, y, result.tiles[y][x], {
+        visualSeed: deriveSeed(floorSeed, SEED_DOMAIN.visual, x, y),
+      });
     }
   }
 

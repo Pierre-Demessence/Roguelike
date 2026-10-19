@@ -71,7 +71,9 @@ Registered systems, in order (`TURN_SYSTEMS`, declared with `runAfter`):
 
 A rejected world action (wall bump, `>` off stairs, invalid throw, overloaded move, missing component) returns something other than `'ok'`: AI and Regen are skipped and the turn counters stay put. FOV, CameraFollow and Render still run, and so does a tick with no action (new game, test room).
 
-`TurnContext` ([`src/types/system.ts`](../../src/types/system.ts)) is rebuilt by `contextFactory` at the start of each tick; it carries `world`, `map`, `log`, `events`, `renderer`, `playerId`, `activeEntityId`, `pendingAction`, `turnSpent`, `dungeonLevel`, `gameState` and `requestDescend`.
+`TurnContext` ([`src/types/system.ts`](../../src/types/system.ts)) is rebuilt by `contextFactory` at the start of each tick; it carries `world`, `map`, `log`, `events`, `renderer`, `playerId`, `activeEntityId`, `pendingAction`, `turnSpent`, `dungeonLevel`, `gameState`, `rng` and `requestDescend`.
+
+`ctx.rng` is `turnRng(worldSeed, turnNumber)`, built in `Game.buildContext` ([seed.ts](../../src/mechanics/seed.ts)). Player action and AI draw from it in scheduler order, and the action executor, `processAI`, combat and throws take it as a required `rng`. Saves happen between ticks, so `worldSeed` and `turnNumber` are the whole RNG state of a run and nothing extra is saved. A rejected action does not advance `turnNumber`, so the next tick reuses its stream. See [map-generation.md](map-generation.md#rng-and-reproducibility) for the full seed tree.
 
 Tick order in `TickRunner`:
 
@@ -87,12 +89,12 @@ Tick order in `TickRunner`:
 
 Descending is deferred so a tick stays atomic. The `descend` action calls `ctx.requestDescend()`, which cancels any auto-path and does `transitions.replace(() => this.applyDescend())` on the pipeline's `SceneTransitionQueue`. The tick finishes and renders on the old level. In `onTickComplete`, `transitions.applyNext()` runs `applyDescend` unless the hero died in that tick. The dev floor jump uses the same queue.
 
-`applyDescend` calls `Game.generateLevel(level)` inside `tryGenerateLevel`. `generateLevel` calls `buildFloor(level, { from, playerId })` ([`src/game/floor.ts`](../../src/game/floor.ts)), which builds the floor in a fresh `World`:
+`applyDescend` calls `Game.generateLevel(level)` inside `tryGenerateLevel`. `generateLevel` calls `buildFloor(level, worldSeed, { from, playerId })` ([`src/game/floor.ts`](../../src/game/floor.ts)), which builds the floor in a fresh `World`:
 
 1. Select the theme from the floor schedule.
 2. `transferPlayer` first: it claims the hero, inventory and equipment ids in the new world before anything else is allocated, so population cannot reuse a carried id. It throws if a carried id is already live in the target world.
 3. Delete the hero's old-floor `Position`, then `ensureCameraEntity`.
-4. `generateDungeon` (map generation and population via [map-generation.md](map-generation.md)).
+4. `generateDungeon` with `floorSeed(worldSeed, level)` (map generation and population via [map-generation.md](map-generation.md)).
 5. Place the hero at the spawn cell with `Position` and a fresh `Vision`.
 
 `generateLevel` assigns `world`, `map` and `dungeonLevel` only after `buildFloor` returns, and `buildFloor` never modifies the source world. If generation throws, `tryGenerateLevel` logs the error and "The way down is blocked.", and the game continues on the current floor without `LevelChanged`. On success `applyDescend` logs the descent, emits and flushes `LevelChanged`, and `refreshAfterTransition` runs FOV, CameraFollow and Render on the new world so the first frame is correct. The auto-save follows from the outcome's `saveDue`.

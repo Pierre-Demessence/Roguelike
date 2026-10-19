@@ -1,3 +1,5 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 import type { EntityId } from '@/components';
 import type { TurnHarness } from '@/test/helpers';
 import type { TurnContext } from '@/types';
@@ -11,7 +13,7 @@ import { VisionDef } from '@/components';
 import { DEFAULT_TIME_CONFIG } from '@/config/time';
 import { killEntity } from '@/mechanics/combat';
 import { aiSystem, fovSystem } from '@/systems';
-import { createTestMap, createTurnHarness, emptyEquipmentSlots, ensureVision, entity, revealAll } from '@/test/helpers';
+import { constantRng, createTestMap, createTurnHarness, emptyEquipmentSlots, ensureVision, entity, revealAll } from '@/test/helpers';
 
 import { TURN_SYSTEMS } from './turn-pipeline';
 import { World } from './world';
@@ -20,8 +22,10 @@ const WALL = 'basalt_wall' as TileId;
 const STAIRS = 'stairs_down' as TileId;
 
 interface SetupOptions {
+  /** A fixed stream for every tick, instead of the per-turn stream derived from the world seed. */
   playerAt?: [number, number];
   playerHp?: number;
+  rng?: RandomFn;
   /** Tile under the player. */
   playerTile?: TileId;
   /** Cells to wall off before the harness is built. */
@@ -42,7 +46,7 @@ function setup(options: SetupOptions = {}) {
   world.inventories.set(player, { items: [] });
   world.equipments.set(player, { slots: emptyEquipmentSlots() });
 
-  const harness = createTurnHarness({ map, playerId: player, world });
+  const harness = createTurnHarness({ map, playerId: player, rng: options.rng, world });
   return { harness, map, player, world };
 }
 
@@ -233,11 +237,10 @@ describe('turn pipeline: death', () => {
   });
 
   function setupSurroundedPlayer() {
-    const { harness, map, player, world } = setup({ playerHp: 1 });
+    const { harness, map, player, world } = setup({ playerHp: 1, rng: constantRng(0.01) });
     const first = spawnMonster(world, 6, 5);
     const second = spawnMonster(world, 4, 5);
     revealAll(world, player, map, true);
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
     return { first, harness, player, second, world };
   }
 
@@ -290,10 +293,9 @@ describe('turn pipeline: death', () => {
 
   // Criterion 11
   it('asks for an autosave when an autosave request lands in a tick the player survives', () => {
-    const { harness, map, player, world } = setup();
+    const { harness, map, player, world } = setup({ rng: constantRng(0.01) });
     const monster = spawnMonster(world, 6, 5, 1);
     revealAll(world, player, map, true);
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
     harness.events.on('EntityDied', () => harness.pipeline.requestAutoSave());
 
     const outcome = harness.runTestTurn({ dx: 1, dy: 0, type: 'move' });

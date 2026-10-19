@@ -53,6 +53,7 @@ export const playerActionSystem: System = {
         log: ctx.log,
         map: ctx.map,
         requestDescend: ctx.requestDescend,
+        rng: ctx.rng,
         world: ctx.world,
       }, action as WorldAction) === 'ok';
       return;

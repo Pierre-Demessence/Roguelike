@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { World } from '@/game/world';
 import * as combat from '@/mechanics/combat';
 import { processAI } from '@/systems/ai';
-import { createTestMap, entity, revealAll } from '@/test/helpers';
+import { constantRng, createTestMap, entity, revealAll } from '@/test/helpers';
 
 describe('processAI behavior flags', () => {
   function setup(aiOverrides: { canMove?: boolean; canAttack?: boolean } = {}) {
@@ -24,7 +24,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup();
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
 
     expect(spy).toHaveBeenCalledOnce();
     spy.mockRestore();
@@ -34,7 +34,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
 
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
@@ -51,7 +51,7 @@ describe('processAI behavior flags', () => {
     revealAll(world, player, map, true);
 
     const posBefore = { ...world.positions.get(enemy)! };
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
     const posAfter = world.positions.get(enemy)!;
 
     expect(posAfter.x).not.toBe(posBefore.x);
@@ -68,7 +68,7 @@ describe('processAI behavior flags', () => {
     revealAll(world, player, map, true);
 
     const posBefore = { ...world.positions.get(enemy)! };
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
     const posAfter = world.positions.get(enemy)!;
 
     expect(posAfter.x).toBe(posBefore.x);
@@ -79,7 +79,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: true, canMove: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
 
     expect(spy).toHaveBeenCalledOnce();
     expect(world.positions.get(enemy)).toEqual({ x: 6, y: 5 });
@@ -90,7 +90,7 @@ describe('processAI behavior flags', () => {
     const { enemy, map, player, world } = setup({ canAttack: false, canMove: false });
     const spy = vi.spyOn(combat, 'meleeAttack');
 
-    processAI(world, new EventBus(), enemy, player, map);
+    processAI(world, new EventBus(), enemy, player, map, constantRng(0.5));
 
     expect(spy).not.toHaveBeenCalled();
     expect(world.positions.get(enemy)).toEqual({ x: 6, y: 5 });

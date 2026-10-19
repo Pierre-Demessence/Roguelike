@@ -7,6 +7,8 @@ import { createPlayer, equipStartingItems } from './entity';
 import { buildFloor } from './floor';
 
 const RUNS = Number(import.meta.env.SIM_RUNS ?? 10);
+/** Replays one seed, e.g. the one named in a failing test's title. */
+const ONLY_SEED = import.meta.env.SIM_SEED === undefined ? undefined : Number(import.meta.env.SIM_SEED);
 const LAST_FLOOR = 8;
 
 function carriedIds(world: World, playerId: EntityId): EntityId[] {
@@ -47,18 +49,20 @@ function pickUpAnyItem(world: World, playerId: EntityId): void {
   }
 }
 
-// One test per run so each gets its own timeout and a failure names its run.
+const SEEDS = ONLY_SEED === undefined ? Array.from({ length: RUNS }, (_, run) => run + 1) : [ONLY_SEED];
+
+// One test per seed so each gets its own timeout and a failure names the seed that replays it.
 describe('descent simulation', () => {
-  for (let run = 0; run < RUNS; run++) {
-    it(`run ${run} descends from floor 1 to ${LAST_FLOOR}`, () => {
-      let floor = buildFloor(1);
+  for (const seed of SEEDS) {
+    it(`seed ${seed} descends from floor 1 to ${LAST_FLOOR}`, () => {
+      let floor = buildFloor(1, seed);
       let world: World = floor.world;
       const playerId = createPlayer(world, floor.spawn, { name: 'Sim', classId: 'warrior', raceId: 'human' });
       equipStartingItems(world, playerId, 'warrior', floor.spawn);
 
       for (let level = 2; level <= LAST_FLOOR; level++) {
         pickUpAnyItem(world, playerId);
-        floor = buildFloor(level, { from: world, playerId });
+        floor = buildFloor(level, seed, { from: world, playerId });
         world = floor.world;
         assertConsistent(world, playerId, `floor ${level}`);
       }

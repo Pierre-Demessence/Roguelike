@@ -6,7 +6,7 @@ Each system lands with the minimum content that makes it judgeable in a real run
 
 ## M1: One complete, fun 30-minute run in a living dungeon
 
-Slices in order, each with a kill or rework signal. Deterministic seeding (per-floor seeds from `worldSeed`, one run RNG stream) comes first: the simulation harness, playtest capture and bug reproduction need it.
+Slices in order, each with a kill or rework signal.
 
 | # | Fun question | Smallest slice that answers it | Kill / rework signal |
 | --- | --- | --- | --- |

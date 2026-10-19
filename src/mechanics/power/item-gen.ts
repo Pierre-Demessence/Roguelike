@@ -1,3 +1,5 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 import type { EquipmentSlot } from '@/components/equipment';
 import type { Enchantment } from '@/types/enchantment';
 import type { BaseType, BaseTypeCategory, Material } from '@/types/material';
@@ -50,11 +52,8 @@ export interface GenerateItemOptions {
    * Optional theme tag. Forwarded to `poolForFloor` on both axes.
    */
   readonly theme?: string;
-  /**
-   * Random source — defaults to `Math.random`. Inject for tests.
-   * Must return a uniform value in `[0, 1)`.
-   */
-  readonly rng?: () => number;
+  /** Random source: a uniform value in `[0, 1)`. Gameplay passes a seeded stream. */
+  readonly rng: RandomFn;
 }
 
 export interface ItemPick {
@@ -97,7 +96,7 @@ function fit(targetP: number, p: number, softness: number): number {
 function weightedPick<T>(
   entries: readonly T[],
   weights: readonly number[],
-  rng: () => number,
+  rng: RandomFn,
 ): null | T {
   let total = 0;
   for (const w of weights) total += w;
@@ -118,7 +117,7 @@ function weightedPick<T>(
  * filtered pool yields no compatible pairs.
  */
 export function generateItemBase(options: GenerateItemOptions): ItemPick | null {
-  const { category, floorD, rng = Math.random, slot, softness = DEFAULT_SOFTNESS, targetP, theme } = options;
+  const { category, floorD, rng, slot, softness = DEFAULT_SOFTNESS, targetP, theme } = options;
 
   const baseTypes = poolForFloor(getAllBaseTypes(), floorD, theme).filter((bt) => {
     if (category !== undefined && bt.category !== category)
@@ -185,7 +184,7 @@ function enhancementChoices(base: BaseType, material: Material, floorD: number):
 }
 
 export function generateItem(options: GenerateItemOptions): ModifiedItemPick | null {
-  const { category, floorD, rng = Math.random, slot, softness = DEFAULT_SOFTNESS, targetP, theme } = options;
+  const { category, floorD, rng, slot, softness = DEFAULT_SOFTNESS, targetP, theme } = options;
 
   const baseTypes = poolForFloor(getAllBaseTypes(), floorD, theme).filter((bt) => {
     if (category !== undefined && bt.category !== category)

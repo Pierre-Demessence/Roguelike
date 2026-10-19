@@ -3,6 +3,8 @@ import type { RoleGrid } from './roles';
 import type { Theme } from './theme';
 import type { TileId } from '@/types/tile';
 
+import { makeSeededRng } from '@pierre/ecs/modules/rng';
+
 import { applyTheme } from './theme';
 
 export interface PipelineConfig {
@@ -34,7 +36,7 @@ export function runPipeline(
     }
   }
 
-  const rng = createRng(config.seed);
+  const rng = makeSeededRng(config.seed);
 
   for (const step of steps) {
     const contract = step.contract;
@@ -76,17 +78,6 @@ export function runPipeline(
     return { error: 'No StairsDown cell found in final grid.' };
 
   return { grid, spawn, stairs, tiles: themeResult.tiles };
-}
-
-function createRng(seed: number): () => number {
-  // Simple mulberry32 PRNG, deterministic from seed
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function roleExistsInGrid(grid: RoleGrid, role: string): boolean {

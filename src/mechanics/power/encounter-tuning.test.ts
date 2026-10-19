@@ -1,3 +1,4 @@
+import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { describe, expect, it } from 'vitest';
 
 import { GROWTH_EPSILON, jitter, LOOT_DENSITY, LOOT_FACTOR, MAX_MONSTER_LVL, MONSTER_DENSITY, RACE_FRACTION, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT, VARIANCE } from './encounter-tuning';
@@ -70,7 +71,7 @@ describe('rollWeightedCount', () => {
   });
 
   it('always returns the only non-zero index', () => {
-    const result = rollWeightedCount([0, 1, 0, 0], () => Math.random());
+    const result = rollWeightedCount([0, 1, 0, 0], makeSeededRng(7));
     expect(result).toBe(1);
   });
 

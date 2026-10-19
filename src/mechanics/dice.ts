@@ -1,17 +1,15 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 import { MIN_STAT } from '@/config/constants';
 
 export type DiceDisplayMode = 'dice' | 'range';
 
-export function rollDice(count: number, sides: number): number {
+export function rollDice(count: number, sides: number, rng: RandomFn): number {
   let total = 0;
   for (let i = 0; i < count; i++) {
-    total += Math.floor(Math.random() * sides) + 1;
+    total += Math.floor(rng() * sides) + 1;
   }
   return total;
-}
-
-export function roll1d20(): number {
-  return rollDice(1, 20);
 }
 
 export function attributeModifier(stat: number): number {

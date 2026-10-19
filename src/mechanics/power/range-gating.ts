@@ -1,3 +1,5 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 /**
  * Range gating — depth-based content filtering.
  *
@@ -106,7 +108,7 @@ export function poolForFloor<T extends Gated>(
  */
 export function pickWeighted<T extends Gated>(
   pool: readonly T[],
-  rng: () => number = Math.random,
+  rng: RandomFn,
 ): null | T {
   if (pool.length === 0)
     return null;

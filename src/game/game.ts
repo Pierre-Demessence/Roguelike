@@ -22,6 +22,7 @@ import { findMapPath } from '@/mechanics/map-pathfinding';
 import { pEquippableFromEntity } from '@/mechanics/power/entity-p';
 import { breakdownEquippableFromEntity } from '@/mechanics/power/p-breakdown';
 import { hasRangedTag, previewRangedShot } from '@/mechanics/ranged';
+import { createRunSeed, turnRng } from '@/mechanics/seed';
 import { createCharacter, deleteCharacter as deleteCharacterRecord, MAX_CHARACTERS } from '@/persistence/character-registry';
 import { generateName } from '@/persistence/name-generator';
 import { asEntityId, asNumber, asObject, asString, SAVE_VERSION } from '@/persistence/save-load';
@@ -220,6 +221,7 @@ export class Game {
       pendingAction: null,
       playerId: this.playerId,
       renderer: this.renderer,
+      rng: turnRng(this.worldSeed, this.pipeline.turnNumber),
       turnSpent: false,
       world: this.world,
       requestDescend: () => this.handleDescend(),
@@ -368,7 +370,7 @@ export class Game {
   /** Commits nothing until `buildFloor` has succeeded, so a generation failure leaves the current floor untouched. */
   private generateLevel(level: number): void {
     const carried = this.playerId !== NO_ENTITY ? { from: this.world, playerId: this.playerId } : undefined;
-    const floor = buildFloor(level, carried);
+    const floor = buildFloor(level, this.worldSeed, carried);
 
     let playerId = this.playerId;
     if (!carried) {
@@ -1019,7 +1021,7 @@ export class Game {
     this.pipeline.turnNumber = 0;
     this.elapsedTime = 0;
     this.pipeline.gameSeconds = 0;
-    this.worldSeed = Math.floor(Math.random() * 0x100000000);
+    this.worldSeed = opts.seed ?? createRunSeed();
     this.lastAutoSaveElapsed = 0;
     this.log = new MessageLog();
 
@@ -1047,6 +1049,7 @@ export class Game {
     this.pipeline.turnNumber = 0;
     this.elapsedTime = 0;
     this.pipeline.gameSeconds = 0;
+    this.worldSeed = createRunSeed();
     this.lastAutoSaveElapsed = 0;
     this.log = new MessageLog();
 

@@ -1,4 +1,5 @@
 import type { EventBus } from '@pierre/ecs/event-bus';
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import type { EntityId } from '@/components';
 import type { ShieldStats, WeaponStats } from '@/components/equipment';
@@ -248,10 +249,11 @@ export function resolveAttack(
   attackerStats: CombatStats,
   defenderStats: CombatStats,
   defenderBlocksRemaining: number,
+  rng: RandomFn,
   options: AttackOptions = {},
 ): AttackResult {
   const hitChance = computeHitChance(attackerStats.accuracy, defenderStats.evasion, options.hitChancePenalty);
-  const hitRoll = Math.random() * 100;
+  const hitRoll = rng() * 100;
   const hit = hitRoll < hitChance;
 
   const miss: AttackResult = { blockBypassed: false, blocked: false, blockReduction: 0, critMultiplier: 1, damage: 0, effectiveArmor: 0, hit: false, hitChance, isCrit: false, negatedBy: null, preCritDamage: 0, rawDamage: 0, totalArmor: 0 };
@@ -259,10 +261,10 @@ export function resolveAttack(
     return miss;
 
   const weapon = attackerStats.weapon;
-  const preCritDamage = rollDice(weapon.damageDice, weapon.damageSides) + (options.damageMod ?? attackerStats.strMod) + weapon.damageBonus;
+  const preCritDamage = rollDice(weapon.damageDice, weapon.damageSides, rng) + (options.damageMod ?? attackerStats.strMod) + weapon.damageBonus;
 
   // Crit: before armor
-  const critRoll = Math.random() * 100;
+  const critRoll = rng() * 100;
   const isCrit = critRoll < attackerStats.critChance;
   const critMult = isCrit ? weapon.critMultiplier : 1;
   const rawDamage = Math.floor(preCritDamage * critMult);
@@ -277,13 +279,13 @@ export function resolveAttack(
     : defenderStats.shield ? [defenderStats.shield] : [];
 
   if (shields.length > 0 && defenderBlocksRemaining > 0) {
-    const bypassed = weapon.blockBypass > 0 && Math.random() * 100 < weapon.blockBypass;
+    const bypassed = weapon.blockBypass > 0 && rng() * 100 < weapon.blockBypass;
     if (bypassed) {
       blockBypassed = true;
     }
     else {
       for (const shield of shields) {
-        const blockRoll = Math.random() * 100;
+        const blockRoll = rng() * 100;
         if (blockRoll < shield.blockChance) {
           blocked = true;
           blockReduction = shield.blockValue;
@@ -312,16 +314,17 @@ export function meleeAttack(
   defenderId: EntityId,
   attackerStats: CombatStats,
   defenderStats: CombatStats,
+  rng: RandomFn,
 ): void {
   const atkFighter = world.fighters.get(attackerId);
   const defFighter = world.fighters.get(defenderId);
   if (!atkFighter || !defFighter || world.dead.has(defenderId))
     return;
 
-  performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, attackerStats.weaponName ?? 'fists', DUAL_WIELD_MAIN_PENALTY);
+  performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.weapon, attackerStats.weaponName ?? 'fists', DUAL_WIELD_MAIN_PENALTY, rng);
 
   if (attackerStats.isDualWielding && attackerStats.offHandWeapon && !world.dead.has(defenderId)) {
-    performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, attackerStats.offHandWeaponName ?? 'off-hand weapon', DUAL_WIELD_OFF_PENALTY);
+    performSingleAttack(world, events, attackerId, defenderId, attackerStats, defenderStats, attackerStats.offHandWeapon, attackerStats.offHandWeaponName ?? 'off-hand weapon', DUAL_WIELD_OFF_PENALTY, rng);
   }
 }
 
@@ -335,6 +338,7 @@ function performSingleAttack(
   weapon: WeaponStats,
   weaponName: string,
   dualPenalty: number,
+  rng: RandomFn,
 ): void {
   const defFighter = world.fighters.get(defenderId);
   if (!defFighter || world.dead.has(defenderId))
@@ -350,7 +354,7 @@ function performSingleAttack(
   const weaponStats = withWeapon(attackerStats, weapon);
   const adjustedStats: CombatStats = { ...weaponStats, accuracy: weaponStats.accuracy + accPenalty };
 
-  const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining);
+  const result = resolveAttack(adjustedStats, defenderStats, defFighter.blocksRemaining, rng);
 
   if (!result.hit) {
     events.emit({

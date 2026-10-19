@@ -1,3 +1,5 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
+
 import type { EntityId } from '@/components';
 import type { AI } from '@/components/ai';
 import type { Fighter } from '@/components/fighter';
@@ -20,6 +22,7 @@ import { buildFloor } from '@/game/floor';
 import { TurnPipeline } from '@/game/turn-pipeline';
 import { World } from '@/game/world';
 import { GameMap } from '@/map/game-map';
+import { turnRng } from '@/mechanics/seed';
 import { MessageLog } from '@/ui/message-log';
 
 export function createTestMap(width = 20, height = 20): GameMap {
@@ -36,6 +39,8 @@ export function createMockRenderer(): BaseRenderer {
   return { render() {} } as unknown as BaseRenderer;
 }
 
+const DEFAULT_TEST_WORLD_SEED = 1;
+
 export function createTestContext(overrides: Partial<TurnContext> = {}): TurnContext {
   const world = overrides.world ?? new World();
   const playerId = overrides.playerId ?? NO_ENTITY;
@@ -50,9 +55,21 @@ export function createTestContext(overrides: Partial<TurnContext> = {}): TurnCon
     playerId,
     renderer: overrides.renderer ?? createMockRenderer(),
     requestDescend: overrides.requestDescend ?? (() => {}),
+    rng: overrides.rng ?? turnRng(DEFAULT_TEST_WORLD_SEED, 0),
     turnSpent: overrides.turnSpent ?? false,
     world,
   };
+}
+
+/** An rng that always returns `value`, e.g. `0` for a sure hit or `0.99` for a sure miss. */
+export function constantRng(value: number): RandomFn {
+  return () => value;
+}
+
+/** An rng that returns `values` in order, then `fallback`. */
+export function sequenceRng(values: readonly number[], fallback = 0.5): RandomFn {
+  let index = 0;
+  return () => values[index++] ?? fallback;
 }
 
 export function emptyEquipmentSlots(): Equipment['slots'] {
@@ -187,6 +204,7 @@ export interface TurnHarness {
   map: GameMap;
   readonly pipeline: TurnPipeline;
   world: World;
+  readonly worldSeed: number;
   runTestTurn: (action: ActionType | null) => TurnOutcome;
 }
 
@@ -194,10 +212,21 @@ export interface TurnHarness {
  * Drives one tick through the real `TurnPipeline` (scheduler, tick runner,
  * transition queue) on a hand-built world. A descent builds a real floor and
  * swaps `world`, `map` and `dungeonLevel` on the harness, as `Game` does.
- * Combat rolls use `Math.random`; stub it with `vi.spyOn` for a sure hit or kill.
+ * Each tick rolls from the seeded `turnRng(worldSeed, turnNumber)`; pass `rng` for a sure hit or kill.
  */
-export function createTurnHarness(options: { world: World; map: GameMap; playerId: EntityId; dungeonLevel?: number }): TurnHarness {
+export function createTurnHarness(options: TurnHarnessOptions): TurnHarness {
   return new RealTurnHarness(options);
+}
+
+interface TurnHarnessOptions {
+  dungeonLevel?: number;
+  map: GameMap;
+  playerId: EntityId;
+  world: World;
+  /** A fixed stream for every tick, e.g. `() => 0` for a sure hit. Replaces the per-turn stream derived from `worldSeed`. */
+  rng?: RandomFn;
+  /** Seeds floors built by a descent and the per-turn rolls. Defaults to a fixed seed. */
+  worldSeed?: number;
 }
 
 class RealTurnHarness implements TurnHarness {
@@ -208,11 +237,15 @@ class RealTurnHarness implements TurnHarness {
   readonly pipeline: TurnPipeline;
   private readonly playerId: EntityId;
   private readonly renderer = createMockRenderer();
+  private readonly rngOverride: RandomFn | undefined;
   runTestTurn = (action: ActionType | null): TurnOutcome => this.pipeline.run(action);
 
   world: World;
+  readonly worldSeed: number;
 
-  constructor(options: { world: World; map: GameMap; playerId: EntityId; dungeonLevel?: number }) {
+  constructor(options: TurnHarnessOptions) {
+    this.rngOverride = options.rng;
+    this.worldSeed = options.worldSeed ?? DEFAULT_TEST_WORLD_SEED;
     this.dungeonLevel = options.dungeonLevel ?? 1;
     this.map = options.map;
     this.playerId = options.playerId;
@@ -232,13 +265,14 @@ class RealTurnHarness implements TurnHarness {
       map: this.map,
       playerId: this.playerId,
       renderer: this.renderer,
+      rng: this.rngOverride ?? turnRng(this.worldSeed, this.pipeline.turnNumber),
       world: this.world,
       requestDescend: () => this.pipeline.transitions.replace(() => this.descend()),
     });
   }
 
   private descend(): void {
-    const floor = buildFloor(this.dungeonLevel + 1, { from: this.world, playerId: this.playerId });
+    const floor = buildFloor(this.dungeonLevel + 1, this.worldSeed, { from: this.world, playerId: this.playerId });
     this.world = floor.world;
     this.map = floor.map;
     this.dungeonLevel++;

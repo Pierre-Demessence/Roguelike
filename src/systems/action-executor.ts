@@ -1,4 +1,5 @@
 import type { EventBus } from '@pierre/ecs/event-bus';
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import type { EntityId } from '@/components';
 import type { EquipmentSlot, Equippable, EquipRequirements } from '@/components/equipment';
@@ -33,6 +34,8 @@ export interface ActionContext {
   events: EventBus<GameEvent>;
   log: MessageLog;
   map: GameMap;
+  /** Rolls for attacks and throws. */
+  rng: RandomFn;
   world: World;
   requestDescend?: () => void;
 }
@@ -75,7 +78,7 @@ function moveEntity(ctx: ActionContext, dx: number, dy: number): ActionResult {
       return 'missing-component';
     const atkStats = computeCombatStats(ctx.world, ctx.entityId);
     const defStats = computeCombatStats(ctx.world, blockerId);
-    meleeAttack(ctx.world, ctx.events, ctx.entityId, blockerId, atkStats, defStats);
+    meleeAttack(ctx.world, ctx.events, ctx.entityId, blockerId, atkStats, defStats, ctx.rng);
     return 'ok';
   }
 
@@ -496,6 +499,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
     maxRange,
     dexMod,
     (x, y) => ctx.map.isBlocked(x, y),
+    ctx.rng,
   );
 
   // Remove from inventory
@@ -550,7 +554,7 @@ function throwItem(ctx: ActionContext, itemIndex: number, targetX: number, targe
     };
 
     const defFighter = ctx.world.fighters.get(targetEntityId)!;
-    const result = resolveAttack(throwStats, defenderStats, defFighter.blocksRemaining);
+    const result = resolveAttack(throwStats, defenderStats, defFighter.blocksRemaining, ctx.rng);
     const defName = ctx.world.renderables.get(targetEntityId)?.name ?? '?';
     const isPlayer = ctx.world.players.has(ctx.entityId);
 
@@ -704,7 +708,7 @@ function rangedAttack(ctx: ActionContext, weaponSlot: EquipmentSlot, targetX: nu
   const prep = prepareRangedShot(ctx.world, ctx.entityId, hitId, weaponStats, shotDistance);
   const defFighter = ctx.world.fighters.get(hitId)!;
   const defName = ctx.world.renderables.get(hitId)?.name ?? '?';
-  const result = resolveAttack(prep.attackerStats, prep.defenderStats, defFighter.blocksRemaining, prep.options);
+  const result = resolveAttack(prep.attackerStats, prep.defenderStats, defFighter.blocksRemaining, ctx.rng, prep.options);
 
   if (!result.hit) {
     ctx.events.emit({

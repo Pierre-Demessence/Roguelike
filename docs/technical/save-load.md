@@ -41,6 +41,7 @@ Storage writes and deletes for one character run one after another (`withCharact
 `SaveBlob` ([`src/persistence/save-load.ts`](../../src/persistence/save-load.ts)) holds `version`, `savedAt`, `characterId`, `mode`, and the sections `engine` (depth, hero id, kill count, elapsed time, game seconds, turn number, world seed), `world`, `map`, `log` and `session`. `SavedWorldData` is a stale hand copy of the world section (backlog), so read `serializeWorld` and `deserializeWorld` for the real shape.
 
 - `world` serializes every registered component and tag through `World.toJSON`.
+- `engine.worldSeed` reproduces the run: it derives every floor, and with `turnNumber` it derives the rolls of the next tick ([map-generation.md](map-generation.md#rng-and-reproducibility)). Loading a save and playing on gives the same outcomes as the run that was never saved.
 - `map` stores each tile as `{ tileId, visualSeed }`; visibility is recomputed after load by the FOV system, and exploration travels in the hero's `Vision` component.
 - `session` holds UI settings that travel with the save: renderer, log filters and view mode, static panel layout (the DevTools panel is excluded).
 

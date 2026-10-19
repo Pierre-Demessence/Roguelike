@@ -102,4 +102,16 @@ export default antfu(
       }],
     },
   },
+  // Reproducibility: gameplay randomness draws from a seeded RandomFn
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-properties': ['error', {
+        message: 'Gameplay randomness draws from a seeded RandomFn (ctx.rng, the floor rng). See docs/technical/map-generation.md.',
+        object: 'Math',
+        property: 'random',
+      }],
+    },
+  },
 );

@@ -2,6 +2,8 @@ import type { PopulatorReport } from './population/types';
 import type { World } from '@/game/world';
 import type { TileId } from '@/types/tile';
 
+import { deriveSeed, SEED_DOMAIN } from '@/mechanics/seed';
+
 import { buildGenerator } from './generator-registry';
 import { runPipeline } from './orchestrator';
 import { runPopulation } from './population/run-population';
@@ -88,7 +90,7 @@ export function runTheme(
         depth: config.depth,
         height: pipelineResult.grid.length,
         roleMap: pipelineResult.grid,
-        seed: attemptSeed,
+        seed: deriveSeed(attemptSeed, SEED_DOMAIN.population),
         spawn: pipelineResult.spawn,
         stairs: pipelineResult.stairs,
         width: pipelineResult.grid[0]?.length ?? 0,

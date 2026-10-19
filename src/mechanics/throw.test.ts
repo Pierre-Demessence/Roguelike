@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   BASE_THROW_RANGE,
@@ -9,6 +9,7 @@ import {
   THROW_ACCURACY_LOSS_PER_TILE,
   THROW_ACCURACY_PER_DEX_MOD,
 } from '@/config/constants';
+import { sequenceRng } from '@/test/helpers';
 
 import { computeThrowAccuracy, computeThrowRange, resolveThrowLanding } from './throw';
 
@@ -60,85 +61,66 @@ describe('resolveThrowLanding', () => {
   ];
 
   it('lands on target when accurate and within range', () => {
-    vi.spyOn(Math, 'random')
-      .mockReturnValueOnce(0.0); // accuracy passes (0 < accuracy)
+    const rng = sequenceRng([0.0]); // accuracy passes (0 < accuracy)
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, neverBlocked);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, neverBlocked, rng);
     expect(result.x).toBe(8);
     expect(result.y).toBe(5);
     expect(result.accurate).toBe(true);
-
-    vi.restoreAllMocks();
   });
 
   it('falls short at max range with STR shortfall', () => {
-    vi.spyOn(Math, 'random')
-      .mockReturnValueOnce(0.1) // shortfall triggers (< 0.25)
-      .mockReturnValueOnce(0.0); // accuracy passes
+    const rng = sequenceRng([0.1, 0.0]); // shortfall triggers (< 0.25); accuracy passes
 
-    const result = resolveThrowLanding(trajectory, 4, 5, 0, neverBlocked);
+    const result = resolveThrowLanding(trajectory, 4, 5, 0, neverBlocked, rng);
     // Should be one tile short of target
     expect(result.x).toBe(7);
     expect(result.y).toBe(5);
-
-    vi.restoreAllMocks();
   });
 
   it('deflects to adjacent tile on accuracy miss', () => {
-    vi.spyOn(Math, 'random')
-      .mockReturnValueOnce(0.99) // accuracy fails (99 >= 65)
-      .mockReturnValueOnce(0.0); // picks first valid offset
+    const rng = sequenceRng([0.99, 0.0]); // accuracy fails (99 >= 65); picks first valid offset
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, neverBlocked);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, neverBlocked, rng);
     expect(result.accurate).toBe(false);
     const dx = Math.abs(result.x - 8);
     const dy = Math.abs(result.y - 5);
     expect(dx + dy).toBe(1);
-
-    vi.restoreAllMocks();
   });
 
   it('lands on the previous tile when the accurate landing tile is blocked', () => {
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0.0); // accurate
+    const rng = sequenceRng([0.0]); // accurate
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x === 8);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x === 8, rng);
 
     expect(result).toEqual({ accurate: true, x: 7, y: 5 });
-    vi.restoreAllMocks();
   });
 
   it('deflects from the tile before the wall when the throw is inaccurate', () => {
-    vi.spyOn(Math, 'random')
-      .mockReturnValueOnce(0.99) // accuracy fails
-      .mockReturnValueOnce(0.0); // picks the first valid offset
+    const rng = sequenceRng([0.99, 0.0]); // accuracy fails; picks the first valid offset
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, y) => x === 8 && y === 5);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, y) => x === 8 && y === 5, rng);
 
     expect(result.accurate).toBe(false);
     expect(Math.abs(result.x - 7) + Math.abs(result.y - 5)).toBe(1); // one step from (7,5), not from the wall
     expect(result.x === 8 && result.y === 5).toBe(false);
-    vi.restoreAllMocks();
   });
 
   it('lands on the origin when the whole trajectory after it is blocked', () => {
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0.0); // accurate
+    const rng = sequenceRng([0.0]); // accurate
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x > 5);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, (x, _y) => x > 5, rng);
 
     expect(result).toEqual({ accurate: true, x: 5, y: 5 });
-    vi.restoreAllMocks();
   });
 
   it('stays on resolved tile when all neighbors are blocked', () => {
     const onlyLandingOpen = (x: number, y: number) => !(x === 8 && y === 5);
-    vi.spyOn(Math, 'random')
-      .mockReturnValueOnce(0.99); // accuracy fails
+    const rng = sequenceRng([0.99]); // accuracy fails
 
-    const result = resolveThrowLanding(trajectory, 3, 5, 0, onlyLandingOpen);
+    const result = resolveThrowLanding(trajectory, 3, 5, 0, onlyLandingOpen, rng);
     expect(result.x).toBe(8);
     expect(result.y).toBe(5);
     expect(result.accurate).toBe(false);
-
-    vi.restoreAllMocks();
   });
 });

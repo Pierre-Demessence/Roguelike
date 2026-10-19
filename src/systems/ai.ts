@@ -1,4 +1,5 @@
 import type { EventBus } from '@pierre/ecs/event-bus';
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import type { ActionContext } from './action-executor';
 import type { EntityId } from '@/components';
@@ -23,6 +24,7 @@ export function processAI(
   entityId: EntityId,
   playerId: EntityId,
   map: GameMap,
+  rng: RandomFn,
   log: MessageLog = new MessageLog(),
 ): void {
   const ai = world.ais.get(entityId);
@@ -31,7 +33,7 @@ export function processAI(
 
   resetBlocksForTurn(world, entityId);
 
-  const ctx: ActionContext = { entityId, events, log, map, world };
+  const ctx: ActionContext = { entityId, events, log, map, rng, world };
 
   const pos = world.positions.get(entityId)!;
   const playerPos = world.positions.get(playerId)!;
@@ -175,9 +177,11 @@ export const aiSystem: System = {
     const ids: EntityId[] = [];
     for (const [id] of ctx.world.query(AIDef).without(ctx.world.dead).without(ctx.world.players))
       ids.push(id);
+    // Query order follows archetype creation order, which a load rebuilds differently; ids keep the draws of `ctx.rng` the same after a load.
+    ids.sort((a, b) => a - b);
 
     for (const id of ids) {
-      processAI(ctx.world, ctx.events, id, ctx.playerId, ctx.map, ctx.log);
+      processAI(ctx.world, ctx.events, id, ctx.playerId, ctx.map, ctx.rng, ctx.log);
       if (ctx.world.dead.has(ctx.playerId))
         break;
     }

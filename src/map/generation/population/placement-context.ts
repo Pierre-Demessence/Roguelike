@@ -5,19 +5,7 @@ import type { EntityId } from '@/components';
 import type { World } from '@/game/world';
 import type { Role, RoleCell } from '@/map/generation/roles';
 
-/**
- * Deterministic mulberry32 PRNG. Same algorithm as the orchestrator's
- * internal rng so population tests can reproduce pipeline output.
- */
-function createRng(seed: number): () => number {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
 function key(x: number, y: number, width: number): number {
   return y * width + x;
@@ -36,7 +24,7 @@ export interface CreatePlacementContextArgs {
 
 export function createPlacementContext(args: CreatePlacementContextArgs): PlacementContext {
   const { depth, height, roleMap, seed, spawn, stairs, width, world } = args;
-  const rng = createRng(seed);
+  const rng = makeSeededRng(seed);
   const occupied = new Set<number>();
 
   // Pre-bucket role cells for O(1) roleCellsOf / variantCellsOf

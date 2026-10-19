@@ -184,7 +184,7 @@ function equipMonster(
   if (!enemyPos)
     return;
 
-  const result = equipEnemy({ equipBudget, floorD });
+  const result = equipEnemy({ equipBudget, floorD, rng: ctx.rng });
   for (const picked of result.items) {
     if (equip.slots[picked.slot] !== null)
       continue;

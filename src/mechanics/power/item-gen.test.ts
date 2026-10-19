@@ -61,6 +61,7 @@ describe('generateitembase', () => {
     const pick = generateItemBase({
       category: 'weapon',
       floorD: 1,
+      rng: rngFromSeed(1),
       slot: EquipmentSlot.Body,
       targetP: 50,
     });

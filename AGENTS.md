@@ -22,7 +22,7 @@ Engine work is pull-only: change the engine when a game milestone needs it, neve
 ## Commands
 
 - `npm run dev | build | lint | lint:fix | test | test:watch | test:coverage`. `build` is `tsc && vite build`.
-- `src/game/descent.sim.test.ts` runs 10 simulated descents by default; `SIM_RUNS` overrides: `$env:SIM_RUNS=100; npx vitest run src/game/descent.sim.test.ts` (PowerShell).
+- `src/game/descent.sim.test.ts` runs 10 simulated descents by default, seeds 1 to 10, each named in its test title. `SIM_RUNS` sets the count and `SIM_SEED` replays one seed: `$env:SIM_RUNS=100; npx vitest run src/game/descent.sim.test.ts`, `$env:SIM_SEED=7; npx vitest run src/game/descent.sim.test.ts` (PowerShell).
 - Husky: pre-commit runs `lint-staged` (ESLint `--fix` on staged `.ts`, `.tsx`, `.yml`); pre-push runs `npm test && npm run build`.
 - The engine checkout must exist at `../Entity-Cornponent-System-Engine`.
 - CI and deploy check out the engine at a pinned commit (`ref:` in `.github/workflows/ci.yml` and `deploy.yml`). When porting the game to a new engine commit, bump the `ref:` in both files.
@@ -49,6 +49,7 @@ One folder per concern under `src/`; no per-file listings (they go stale).
 - Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`). Tests that need a DOM (a real `Game`, panels, keys) start with `// @vitest-environment jsdom`; `src/test/game-harness.ts` builds a `Game` with a faked canvas context. `scripts/docs.test.ts` fails on a broken relative link in `README.md`, `AGENTS.md` or `docs/**/*.md`.
 - `World extends EcsWorld` (`src/game/world.ts`). Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step.
 - Turn order is PlayerAction, FOV, AI, Regen, CameraFollow, Render (`TURN_SYSTEMS` in `src/game/turn-pipeline.ts`, which owns the tick). Nothing ticks without a player action. AI and Regen run only when the player's world action returned `'ok'` (`ctx.turnSpent`); a rejected action costs no turn.
+- Gameplay randomness draws only from a seeded `RandomFn`: `ctx.rng` per turn, the floor and population rngs in generation (`src/mechanics/seed.ts`, [map-generation.md](docs/technical/map-generation.md#rng-and-reproducibility)). `Math.random` under `src/` outside tests fails lint; `createRunSeed` and the name generator are the only exceptions.
 - Content files hold data only; registration happens in `src/content/loader.ts`.
 - Material compatibility is tag-based: use `isMaterialCompatible()` (`src/types/material.ts`) and `effectiveItemTags(baseType, material)` for any filter on final item semantics.
 - Tiles are `{ tileId, visualSeed }`; gameplay properties come from the tile registry (`getTileDef`). Visibility and exploration live on the `Vision` component, written by the FOV system.

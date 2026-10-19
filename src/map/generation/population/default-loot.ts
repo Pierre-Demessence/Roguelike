@@ -1,3 +1,4 @@
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 import type { EntityTemplate } from '@pierre/ecs/template';
 
 import type { LootEntry, PlacementContext, PopulatorReport } from './types';
@@ -91,7 +92,7 @@ export const defaultLoot = {
       }
 
       const targetP = jitter(lootBaseP, ctx.rng);
-      const template = resolveSource(entry, targetP, ctx.depth);
+      const template = resolveSource(entry, targetP, ctx.depth, ctx.rng);
       if (!template) {
         dropped++;
         continue;
@@ -139,13 +140,14 @@ function resolveSource(
   entry: LootEntry,
   targetP: number,
   floorD: number,
+  rng: RandomFn,
 ): EntityTemplate | null {
   const { source } = entry;
   if (source.kind === 'template') {
     return getItemTemplate(source.id);
   }
 
-  const pick = generateItem({ floorD, targetP });
+  const pick = generateItem({ floorD, rng, targetP });
   if (!pick)
     return null;
   return materialItem(pick.baseTypeId, pick.materialId, {

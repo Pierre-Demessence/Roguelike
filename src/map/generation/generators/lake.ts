@@ -1,6 +1,8 @@
 import type { Generator, GeneratorContext } from '../generator';
 import type { Role } from '../roles';
 
+import { shuffle } from '@pierre/ecs/modules/rng';
+
 interface LakeParams {
   sizeRatio: number;
   surface: string;
@@ -57,7 +59,7 @@ export class LakeGenerator implements Generator {
     // Shuffled BFS for organic shape
     for (let i = 0; i < lake.length && lake.length < target; i++) {
       const { x, y } = lake[i];
-      const shuffled = dirs.slice().sort(() => rng() - 0.5);
+      const shuffled = shuffle(dirs.slice(), rng);
       for (const [dx, dy] of shuffled) {
         const nx = x + dx;
         const ny = y + dy;

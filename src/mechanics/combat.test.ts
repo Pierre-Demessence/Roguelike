@@ -2,7 +2,7 @@ import type { CombatStats } from '@/mechanics/combat';
 import type { GameEvent } from '@/types/events';
 
 import { EventBus } from '@pierre/ecs/event-bus';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { RenderOrder } from '@/components';
 import { EquipmentSlot } from '@/components/equipment';
@@ -17,7 +17,7 @@ import {
 } from '@/mechanics/combat';
 import { attributeModifier, clampStat } from '@/mechanics/dice';
 import { getEffectiveAttributes, getEffectiveMaxima } from '@/mechanics/effective-attributes';
-import { entity } from '@/test/helpers';
+import { constantRng, entity, sequenceRng } from '@/test/helpers';
 
 // ---------------------------------------------------------------------------
 // attributeModifier  (stat - 10)
@@ -409,67 +409,63 @@ describe('resolveAttack', () => {
   }
 
   it('damageMod replaces strMod in the damage roll', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const rng = constantRng(0);
     const oneDamageWeapon = { ...makeStats().weapon, damageSides: 1 };
     const result = resolveAttack(
       makeStats({ strMod: 8, weapon: oneDamageWeapon }),
       makeStats(),
       0,
+      rng,
       { damageMod: 2 },
     );
     expect(result.hit).toBe(true);
     expect(result.isCrit).toBe(false);
     expect(result.damage).toBe(3); // 1d1 + damageMod 2, not + strMod 8
-    vi.restoreAllMocks();
   });
 
   it('hitChancePenalty lowers the reported and used hit chance', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.4); // hits at 50%, misses at 30%
-    const result = resolveAttack(makeStats(), makeStats(), 0, { hitChancePenalty: 20 });
+    const rng = constantRng(0.4); // hits at 50%, misses at 30%
+    const result = resolveAttack(makeStats(), makeStats(), 0, rng, { hitChancePenalty: 20 });
     expect(result.hitChance).toBe(30);
     expect(result.hit).toBe(false);
-    vi.restoreAllMocks();
   });
 
   it('miss returns 0 damage', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99); // hitRoll=99 > any reasonable hitChance
-    const result = resolveAttack(makeStats(), makeStats({ evasion: 20 }), 0);
+    const rng = constantRng(0.99); // hitRoll=99 > any reasonable hitChance
+    const result = resolveAttack(makeStats(), makeStats({ evasion: 20 }), 0, rng);
     expect(result.hit).toBe(false);
     expect(result.damage).toBe(0);
     expect(result.negatedBy).toBeNull();
     expect(result.blockBypassed).toBe(false);
-    vi.restoreAllMocks();
   });
 
   it('armor can fully negate damage to 0', () => {
     // Force hit (low roll), force no crit, defender has huge armor
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
     const result = resolveAttack(
       makeStats({ accuracy: 20 }),
       makeStats({ totalArmor: 999 }),
       0,
+      rng,
     );
     expect(result.hit).toBe(true);
     expect(result.damage).toBe(0);
     expect(result.negatedBy).toBe('armor');
-    vi.restoreAllMocks();
   });
 
   it('armor reduces damage', () => {
     // Force hit, no crit — roll always returns 0.5 → rollDice(1,6) produces a deterministic value
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
     const atkStats = makeStats({ accuracy: 20, strMod: 0 });
-    const noArmor = resolveAttack(atkStats, makeStats(), 0);
+    const noArmor = resolveAttack(atkStats, makeStats(), 0, rng);
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
-    const withArmor = resolveAttack(atkStats, makeStats({ totalArmor: 2 }), 0);
+    const withArmor = resolveAttack(atkStats, makeStats({ totalArmor: 2 }), 0, rng);
 
     expect(withArmor.damage).toBeLessThanOrEqual(noArmor.damage);
-    vi.restoreAllMocks();
   });
 
   it('armor penetration reduces effective armor', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
     const weapon = {
       accuracyBonus: 0,
       armorPenFlat: 0,
@@ -486,59 +482,46 @@ describe('resolveAttack', () => {
       makeStats({ accuracy: 20, weapon }),
       makeStats({ totalArmor: 10 }),
       0,
+      rng,
     );
     // With 100% armorPenPercent, effective armor = max(0, 10*(1-1) - 0) = 0
     expect(result.damage).toBeGreaterThanOrEqual(1);
-    vi.restoreAllMocks();
   });
 
   it('block reduces damage when shield present and blocks remaining', () => {
     // Random sequence: hitRoll, rollDice, critRoll, blockRoll
-    let callIndex = 0;
-    vi.spyOn(Math, 'random').mockImplementation(() => {
-      const values = [0.01, 0.5, 0.99, 0.01]; // hit, dieRoll, noCrit, blockSucceeds
-      return values[callIndex++] ?? 0.5;
-    });
+    const rng = sequenceRng([0.01, 0.5, 0.99, 0.01]);
 
     const shield = { blockChance: 50, blockValue: 100, maxBlocksPerTurn: 1 };
     const result = resolveAttack(
       makeStats({ accuracy: 20 }),
       makeStats({ shield }),
       1,
+      rng,
     );
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(true);
     // blockValue(100) absorbs all raw damage → fully blocked to 0
     expect(result.damage).toBe(0);
     expect(result.negatedBy).toBe('block');
-    vi.restoreAllMocks();
   });
 
   it('exhausted blocks skip block check entirely', () => {
-    let callIndex = 0;
-    vi.spyOn(Math, 'random').mockImplementation(() => {
-      const values = [0.01, 0.99]; // hit, noCrit
-      return values[callIndex++] ?? 0.5;
-    });
+    const rng = sequenceRng([0.01, 0.99]);
 
     const shield = { blockChance: 100, blockValue: 999, maxBlocksPerTurn: 1 };
     const result = resolveAttack(
       makeStats({ accuracy: 20, strMod: 5 }),
       makeStats({ shield }),
-      0, // no blocks remaining
+      0,
+      rng, // no blocks remaining
     );
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(false);
-    vi.restoreAllMocks();
   });
 
   it('blockBypass skips block when roll succeeds', () => {
-    let callIndex = 0;
-    vi.spyOn(Math, 'random').mockImplementation(() => {
-      // hit, noCrit, bypassRoll(0.01 < 100 = bypassed)
-      const values = [0.01, 0.99, 0.01];
-      return values[callIndex++] ?? 0.5;
-    });
+    const rng = sequenceRng([0.01, 0.99, 0.01]);
 
     const weapon = {
       accuracyBonus: 0,
@@ -557,19 +540,15 @@ describe('resolveAttack', () => {
       makeStats({ accuracy: 20, weapon }),
       makeStats({ shield }),
       1,
+      rng,
     );
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(false);
     expect(result.blockBypassed).toBe(true);
-    vi.restoreAllMocks();
   });
 
   it('tries a second shield when the first shield fails to block', () => {
-    let callIndex = 0;
-    vi.spyOn(Math, 'random').mockImplementation(() => {
-      const values = [0.01, 0.5, 0.99, 0.99, 0.01];
-      return values[callIndex++] ?? 0.5;
-    });
+    const rng = sequenceRng([0.01, 0.5, 0.99, 0.99, 0.01]);
 
     const result = resolveAttack(
       makeStats({ accuracy: 20, strMod: 5 }),
@@ -581,33 +560,28 @@ describe('resolveAttack', () => {
         ],
       }),
       2,
+      rng,
     );
 
     expect(result.hit).toBe(true);
     expect(result.blocked).toBe(true);
     expect(result.blockReduction).toBe(7);
-    vi.restoreAllMocks();
   });
 
   it('crit multiplies damage before armor', () => {
-    let callIndex = 0;
-    vi.spyOn(Math, 'random').mockImplementation(() => {
-      // hit, dieRoll, critRoll(0.01 < critChance → crit!)
-      const values = [0.01, 0.5, 0.01];
-      return values[callIndex++] ?? 0.5;
-    });
+    const rng = sequenceRng([0.01, 0.5, 0.01]);
 
     const result = resolveAttack(
       makeStats({ accuracy: 20, critChance: 50, strMod: 0 }),
       makeStats(),
       0,
+      rng,
     );
     expect(result.hit).toBe(true);
     expect(result.isCrit).toBe(true);
     expect(result.critMultiplier).toBe(2);
     // rawDamage is multiplied by crit before any reductions
     expect(result.rawDamage).toBe(result.damage); // no armor → raw = final (both > 0)
-    vi.restoreAllMocks();
   });
 });
 
@@ -692,14 +666,13 @@ describe('meleeAttack', () => {
       .fighter({ hp: 20, maxHp: 20 })
       .build();
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01); // force hit
+    const rng = constantRng(0.01); // force hit
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, rng);
 
     expect(world.fighters.get(defender)!.hp).toBeLessThan(20);
-    vi.restoreAllMocks();
   });
 
   it('attacks once with each weapon when dual wielding', () => {
@@ -739,16 +712,15 @@ describe('meleeAttack', () => {
     const events = new EventBus<GameEvent>();
     const damageEvents: GameEvent[] = [];
     events.on('DamageTaken', event => damageEvents.push(event));
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats, rng);
     events.flush();
 
     expect(damageEvents).toHaveLength(2);
     expect(damageEvents.map(event => event.type === 'DamageTaken' ? event.weaponName : '')).toEqual(['Right Sword', 'Left Dagger']);
-    vi.restoreAllMocks();
   });
 
   it('applies main-hand and off-hand dual-wield accuracy penalties', () => {
@@ -789,16 +761,15 @@ describe('meleeAttack', () => {
     const events = new EventBus<GameEvent>();
     const misses: GameEvent[] = [];
     events.on('AttackMissed', event => misses.push(event));
-    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const rng = constantRng(0.99);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats, rng);
     events.flush();
 
     expect(misses).toHaveLength(2);
     expect(misses.map(event => event.type === 'AttackMissed' ? event.hitChance : 0)).toEqual([70, 40]);
-    vi.restoreAllMocks();
   });
 
   it('does not damage dead defenders', () => {
@@ -817,7 +788,7 @@ describe('meleeAttack', () => {
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, constantRng(0));
 
     expect(world.fighters.get(defender)!.hp).toBe(5);
   });
@@ -840,17 +811,16 @@ describe('meleeAttack', () => {
       .tagged('blocker')
       .build();
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01); // force hit
+    const rng = constantRng(0.01); // force hit
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, rng);
 
     // strMod=20 + 1d4 unarmed → guaranteed kill on 1 HP
     expect(world.fighters.get(defender)!.hp).toBeLessThanOrEqual(0);
     expect(world.dead.has(defender)).toBe(true);
     expect(world.fighters.get(attacker)!.xp).toBeGreaterThan(0);
-    vi.restoreAllMocks();
   });
 
   it('emits EntityDied before progression events', () => {
@@ -877,11 +847,11 @@ describe('meleeAttack', () => {
     events.on('ExperienceGained', () => order.push('ExperienceGained'));
     events.on('EntityLeveledUp', () => order.push('EntityLeveledUp'));
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, events, attacker, defender, atkStats, defStats);
+    meleeAttack(world, events, attacker, defender, atkStats, defStats, rng);
     events.flush();
 
     const deathIndex = order.indexOf('EntityDied');
@@ -892,7 +862,6 @@ describe('meleeAttack', () => {
     expect(xpIndex).toBeGreaterThan(deathIndex);
     if (levelIndex !== -1)
       expect(levelIndex).toBeGreaterThan(xpIndex);
-    vi.restoreAllMocks();
   });
 
   it('drops gold on death if enemy has gold', () => {
@@ -911,18 +880,17 @@ describe('meleeAttack', () => {
       .tagged('blocker')
       .build();
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, rng);
 
     expect(world.dead.has(defender)).toBe(true);
 
     const goldId = world.getGoldAt(1, 0);
     expect(goldId).toBeDefined();
     expect(world.goldDrops.get(goldId!)!.amount).toBe(25);
-    vi.restoreAllMocks();
   });
 
   it('does not drop gold on death if enemy has 0 gold', () => {
@@ -941,15 +909,14 @@ describe('meleeAttack', () => {
       .tagged('blocker')
       .build();
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, rng);
 
     expect(world.dead.has(defender)).toBe(true);
     expect(world.getGoldAt(1, 0)).toBeUndefined();
-    vi.restoreAllMocks();
   });
 
   it('drops equipped and inventory items on enemy death (step 5c)', () => {
@@ -991,18 +958,17 @@ describe('meleeAttack', () => {
     });
     world.inventories.set(defender, { items: [carriedId] });
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, defender);
-    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, defender, atkStats, defStats, rng);
 
     expect(world.dead.has(defender)).toBe(true);
     expect(world.positions.get(wornId)).toEqual({ x: 1, y: 0 });
     expect(world.positions.get(carriedId)).toEqual({ x: 1, y: 0 });
     expect(world.equipments.get(defender)!.slots.mainHand).toBeNull();
     expect(world.inventories.get(defender)!.items).toHaveLength(0);
-    vi.restoreAllMocks();
   });
 
   it('does not drop player items on player death (step 5c)', () => {
@@ -1038,16 +1004,15 @@ describe('meleeAttack', () => {
       },
     });
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.01);
+    const rng = constantRng(0.01);
 
     const atkStats = computeCombatStats(world, attacker);
     const defStats = computeCombatStats(world, player);
-    meleeAttack(world, new EventBus(), attacker, player, atkStats, defStats);
+    meleeAttack(world, new EventBus(), attacker, player, atkStats, defStats, rng);
 
     expect(world.dead.has(player)).toBe(true);
     // Worn item still equipped, no Position added.
     expect(world.positions.get(wornId)).toBeUndefined();
     expect(world.equipments.get(player)!.slots.mainHand).toBe(wornId);
-    vi.restoreAllMocks();
   });
 });

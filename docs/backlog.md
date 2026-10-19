@@ -79,7 +79,6 @@ Core to the identity (living dungeon):
 - [M1] Enemy inventory and equipping, so monsters wear the player's loot.
 - [M1] Death echoes: the dead character's gear worn by the monster that killed it.
 - [M1] Playtest tooling: a headless simulation bot with a short run report, a capture hotkey (seed, floor, turn, note, snapshot), and a spectator mode (player invisible, fast-forward, headless floor run).
-- [M1] Deterministic seeding: generation draws `Math.random()` (`src/map/game-map.ts:196`) so the saved `worldSeed` reproduces nothing. Per-floor seeds from `worldSeed`, one run RNG stream through the contexts, `rng` passed to `equipEnemy`/`generateItem`, local mulberry32 copies replaced by the engine's. Prerequisite for the simulation harness and bug reproduction.
 
 Try early (M1, M2):
 

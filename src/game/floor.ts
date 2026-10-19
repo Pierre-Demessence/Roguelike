@@ -7,6 +7,7 @@ import { DEFAULT_FLOOR_SCHEDULE } from '@/content/floor-schedule';
 import { generateDungeon } from '@/map/game-map';
 import { selectThemeForFloor } from '@/map/generation/floor-schedule';
 import { getTheme } from '@/map/generation/theme-registry';
+import { floorSeed } from '@/mechanics/seed';
 
 import { World } from './world';
 
@@ -25,7 +26,7 @@ export interface Floor {
 }
 
 /** Generates `level` into a fresh World. Throws if generation fails; `carried.from` is never modified. */
-export function buildFloor(level: number, carried?: CarriedPlayer): Floor {
+export function buildFloor(level: number, worldSeed: number, carried?: CarriedPlayer): Floor {
   const { themeId } = selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, level);
   const theme = getTheme(themeId);
 
@@ -38,7 +39,7 @@ export function buildFloor(level: number, carried?: CarriedPlayer): Floor {
   }
   world.ensureCameraEntity();
 
-  const generated = generateDungeon(theme, level, world);
+  const generated = generateDungeon(theme, level, floorSeed(worldSeed, level), world);
   const spawn: Position = { x: generated.spawn.x, y: generated.spawn.y };
 
   if (carried) {

@@ -3,13 +3,13 @@ import type { WeaponStats } from '@/components/equipment';
 import type { GameEvent } from '@/types/events';
 
 import { EventBus } from '@pierre/ecs/event-bus';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
 import { World } from '@/game/world';
 import { previewRangedShot } from '@/mechanics/ranged';
 import { executeWorldAction } from '@/systems/action-executor';
-import { createTestMap, emptyEquipmentSlots, entity } from '@/test/helpers';
+import { constantRng, createTestMap, emptyEquipmentSlots, entity } from '@/test/helpers';
 import { MessageLog } from '@/ui/message-log';
 
 const CROSSBOW: WeaponStats = {
@@ -44,13 +44,8 @@ function setup(): { attacker: EntityId; target: EntityId; world: World } {
   return { attacker, target, world };
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('previewRangedShot', () => {
   it('reports the hit chance the resolver uses for the same shot', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99); // force a miss so the event carries hitChance
     const { attacker, world } = setup();
     const events = new EventBus<GameEvent>();
     const misses: number[] = [];
@@ -58,7 +53,7 @@ describe('previewRangedShot', () => {
 
     const preview = previewRangedShot(world, { x: 5, y: 5 }, attacker, CROSSBOW, { x: 9, y: 5 }, () => true);
     executeWorldAction(
-      { entityId: attacker, events, log: new MessageLog(), map: createTestMap(), world },
+      { entityId: attacker, events, log: new MessageLog(), map: createTestMap(), rng: constantRng(0.99), world }, // force a miss so the event carries hitChance
       { targetX: 9, targetY: 5, type: 'rangedAttack', weaponSlot: EquipmentSlot.MainHand },
     );
     events.flush();

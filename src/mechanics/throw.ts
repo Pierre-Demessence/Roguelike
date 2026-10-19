@@ -1,4 +1,5 @@
 import type { Point } from '@pierre/ecs/modules/grid-based';
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import {
   BASE_THROW_RANGE,
@@ -33,6 +34,7 @@ export interface ThrowLandingResult {
  * @param maxRange Computed max throw range for the thrower.
  * @param dexMod Thrower's DEX modifier.
  * @param isBlocked Callback to check if a tile is blocked for item landing.
+ * @param rng Random source for the shortfall, accuracy and deflection rolls.
  */
 export function resolveThrowLanding(
   trajectory: Point[],
@@ -40,12 +42,13 @@ export function resolveThrowLanding(
   maxRange: number,
   dexMod: number,
   isBlocked: (x: number, y: number) => boolean,
+  rng: RandomFn,
 ): ThrowLandingResult {
   // STR shortfall: near max range, item may fall short
   let resolvedIndex = trajectory.length - 1;
   if (distance >= maxRange - 1 && trajectory.length > 2) {
     const shortfallChance = distance >= maxRange ? 0.5 : 0.25;
-    if (Math.random() < shortfallChance) {
+    if (rng() < shortfallChance) {
       resolvedIndex = Math.max(1, resolvedIndex - 1);
     }
   }
@@ -59,7 +62,7 @@ export function resolveThrowLanding(
 
   // DEX accuracy check
   const accuracy = computeThrowAccuracy(dexMod, distance);
-  const accurate = Math.random() * 100 < accuracy;
+  const accurate = rng() * 100 < accuracy;
 
   if (!accurate) {
     // Cardinal-only deflection: diagonals excluded for simpler trajectory reasoning
@@ -71,7 +74,7 @@ export function resolveThrowLanding(
     ];
     const validOffsets = offsets.filter(p => !isBlocked(p.x, p.y));
     if (validOffsets.length > 0) {
-      resolved = validOffsets[Math.floor(Math.random() * validOffsets.length)]!;
+      resolved = validOffsets[Math.floor(rng() * validOffsets.length)]!;
     }
     // If all neighbors blocked, item stays at resolved tile
   }

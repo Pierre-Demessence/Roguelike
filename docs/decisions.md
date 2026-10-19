@@ -14,6 +14,10 @@ Decisions where the code alone does not say why it is shaped this way. Ordinary 
 
 `GameMap.tiles[y][x]` holds `{ tileId, visualSeed }` (`src/map/game-map.ts`). Walls and floors are never ECS entities: thousands of immobile entities would bloat the spatial index and make every query terrain-dominated, and a grid gives O(1) access, cache-friendly iteration and trivial serialization. Doors are tiles today. Whether traps, chests and shrines become entities layered on the grid is open (backlog).
 
+### Turn rolls use a stream derived per turn, not a stored run stream
+
+Each tick rolls from `turnRng(worldSeed, turnNumber)` (`src/mechanics/seed.ts`). Saves happen between ticks, so the two numbers already in the save are the entire RNG state, and a capture of (seed, floor, turn) pins the next rolls exactly. One persistent stream for the run was rejected: its state would have to be saved, and the engine's `makeSeededRng` hides that state, so saving it needs an engine change or a local mulberry32 copy.
+
 ### `World` exposes typed fields, not `getStore(def)` lookups
 
 `World extends EcsWorld` (`src/game/world.ts`) and exposes `world.fighters`, `world.positions` and so on. This is the engine's documented subclass pattern for a consumer: call sites get typed, discoverable access, and registration stays in one constructor.

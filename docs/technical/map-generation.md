@@ -5,11 +5,11 @@ How a dungeon floor is produced: which theme applies to a floor, how a theme's p
 ## Flow
 
 ```text
-buildFloor                               src/game/floor.ts
+buildFloor(floor, worldSeed, carried?)    src/game/floor.ts
   selectThemeForFloor(DEFAULT_FLOOR_SCHEDULE, floor) -> themeId
-  generateDungeon(theme, floor, world)   src/map/game-map.ts
+  generateDungeon(theme, floor, floorSeed, world)   src/map/game-map.ts
     mapSize (scaled at floor) -> requested width x height
-    runTheme({ themeId, depth: floor, seed, width, height, world })
+    runTheme({ themeId, depth: floor, seed: floorSeed, width, height, world })
       repeat up to 24 attempts, seed = mixSeed(seed, attempt):
         buildGenerator(step, evaluateParams(params, depth)) for each theme step
         runPipeline: steps -> RoleGrid -> applyTheme (role -> tile) -> spawn, stairs
@@ -175,7 +175,7 @@ Volcanic: `requireConnected: false` (lakes may isolate floor pockets), `blockedB
 | `themeId` | theme to run (unknown id throws) |
 | `depth` | absolute floor, used for scalable params and population |
 | `width`, `height` | requested grid size (the final size is the cropped grid) |
-| `seed` | base seed |
+| `seed` | the floor seed |
 | `maxRegenerationAttempts` | default 24 |
 | `world` | when present, population runs and spawns entities into it |
 
@@ -191,9 +191,25 @@ On success the result holds `tiles`, `spawn`, `stairs` and the per-populator `po
 
 ## RNG and reproducibility
 
-Inside a floor, randomness is seeded: the orchestrator and the placement context each run their own mulberry32 PRNG from the attempt seed. Generators use `ctx.rng` and populators use `ctx.rng` of the `PlacementContext`.
+A run is determined by its `worldSeed` (a u32 drawn once per new game, or `CharacterCreationOptions.seed`, and saved as `engine.worldSeed`) and the player's inputs. [seed.ts](../../src/mechanics/seed.ts) derives every stream from it with `deriveSeed`, which folds integer parts into the seed and runs a murmur3 finalizer after each one, so neighbouring inputs (floor 3 and floor 4) give unrelated seeds.
 
-The seed itself is not reproducible. `generateDungeon` draws `baseSeed` from `Math.random()`, so the saved `worldSeed` does not reproduce a floor. Monster gear (`equipEnemy`), loot items (`generateItem`) and each tile's `visualSeed` also draw `Math.random()`. Deterministic seeding is tracked in [backlog.md](../backlog.md).
+```text
+worldSeed
+|- floorSeed(level)         = deriveSeed(worldSeed, SEED_DOMAIN.floor, level)
+|  |- attemptSeed(a)        = mixSeed(floorSeed, a)                              run-theme.ts
+|  |  |- generation rng     = makeSeededRng(attemptSeed)                         generators, via ctx.rng
+|  |  `- population rng     = makeSeededRng(deriveSeed(attemptSeed, SEED_DOMAIN.population))
+|  `- tile visualSeed(x, y) = deriveSeed(floorSeed, SEED_DOMAIN.visual, x, y)
+`- turnRng(turnNumber)      = makeSeededRng(deriveSeed(worldSeed, SEED_DOMAIN.turn, turnNumber))
+```
+
+- Building floor N twice from one `worldSeed` gives the same tiles, `visualSeed`s, spawn, stairs and entities (templates, positions, gear, loot, materials, enchantments). Entity ids can differ when a player is carried in, because the carried ids are claimed first; the content does not.
+- The population rng is a sub-seed of the attempt seed, so its stream does not replay the generators' draws.
+- Population draws everything from `ctx.rng`: the placement context's own stream, `equipEnemy` for monster gear and `generateItem` for loot. `equipEnemy`, `generateItem`, `generateItemBase` and `pickWeighted` take a required `rng`.
+- Tiles created without a generated seed (the `GameMap` constructor fill, `setTile` on a changed tile, the test room) take `coordinateVisualSeed(x, y, tileId)`.
+- The engine's `@pierre/ecs/modules/rng` supplies `makeSeededRng` (mulberry32), `shuffle` and `pick`. Generators shuffle with `shuffle`, not `sort(() => rng() - 0.5)`. The engine's `shuffle`, `pick` and `randomInt` default their `rand` argument to `Math.random`, which lint cannot see: always pass the rng.
+- Turn rolls (combat, throws) are covered in [architecture.md](architecture.md#turn-loop); `worldSeed` and `turnNumber` are the whole RNG state of a run.
+- `Math.random` is a lint error under `src/` outside tests. The exceptions are `createRunSeed` and the character name generator, each with an inline disable that gives its reason.
 
 ## Population
 

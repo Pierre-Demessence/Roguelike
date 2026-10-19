@@ -1,4 +1,5 @@
 import type { EventBus } from '@pierre/ecs/event-bus';
+import type { RandomFn } from '@pierre/ecs/modules/rng';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { ActionType } from './actions';
@@ -17,6 +18,8 @@ export interface CharacterCreationOptions {
   classId?: string;
   mode: SaveMode;
   raceId: string;
+  /** World seed of the run; a fresh one is drawn when omitted. Used by tests and the simulation harness. */
+  seed?: number;
 }
 
 /** Per-tick context passed to each system — set pendingAction to null after consuming it. */
@@ -33,6 +36,8 @@ export interface TurnContext {
   /** PlayerTag entity (the hero) — used for FOV, AI targeting, death checks, UI. */
   playerId: EntityId;
   renderer: BaseRenderer;
+  /** The rolls of this tick, derived from the world seed and turn number; shared by player action, AI and regen in scheduler order. */
+  rng: RandomFn;
   /** True once the player's world action returned 'ok' this tick; gates the monsters' turn. */
   turnSpent: boolean;
   world: World;
