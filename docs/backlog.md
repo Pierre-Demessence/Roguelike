@@ -5,6 +5,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 ## Bugs
 
 - [M0] The tick applies the queued floor transition and fires autosaves before checking player death, so a player killed on the descent turn arrives alive on the next floor (no `dead` tag carried), autosave can store a dead player, and in DEV a death inside the AI loop throws on the engine's structural-change guard and skips `handlePlayerDeath`. `src/game/game.ts:146-160`, `:250-262`, `src/systems/ai.ts:172`, `src/game/world.ts:153-157`
+- [M0] In permadeath, an in-flight autosave can land after `deleteCharacterRecord`, recreating an unloadable ghost character; `handlePlayerDeath` awaits the in-flight save first. `src/game/game.ts:636-642`
 - [M0] Descending a floor merges carried entities into populated ones: the new world is populated before `transferPlayer` claims the player, inventory and equipment ids, and the engine's `claim` is a no-op on a live same-generation index. Transfer or reserve before population; assert every transferred id was free. `src/game/game.ts:422-433`, `src/game/world.ts:132-151`
 - [M0] Dev teleport writes the position in place instead of `world.move`, leaving the spatial index stale. `src/game/devtools.ts:280-281`
 - [M0] Rejected actions (wall bump, `>` off stairs, invalid throw) still run AI and regen and advance the turn and clock. `src/systems/player-action.ts:49-58`, `src/game/game.ts:133-139`
@@ -53,7 +54,15 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - Camera stores tile counts in pixel fields, hand-computes its rect and has no limits (pan past the map). `src/rendering/base-renderer.ts:87-94`, `src/game/game.ts:776-788`
 - `SavedWorldData` is a stale hand copy (`nextId`, missing `visions`, `cameras`, `cameraTag`) hidden by a double cast; the test fixture mirrors it. `src/persistence/save-load.ts:14-32`, `src/game/game.ts:495`, `src/persistence/save-load.test.ts:12`
 - Layering: `mechanics/combat` imports the entity factory, `persistence/settings` imports UI modules, `save-slots` types against `Game`. `src/mechanics/combat.ts:26`, `src/persistence/settings.ts:5-6`, `src/persistence/save-slots.ts:3`
-- Code comments cite `power-budget.md` sections that no longer exist (`§3.2`, `§4.2`, `§4.3`, `§5.2`); `§1.1`, `§1.2`, `§1.4` and `§3` remain. `src/mechanics/power/equip-enemy.ts`, `src/mechanics/power/p.ts`
+- Stale doc references in `src/` comments: `power-budget.md` §3.2 and §5.2 no longer exist and `equip-enemy.ts:30` should cite §4.3 (`equip-enemy.ts`, `p.ts`); deleted docs cited at `encounter-tuning.ts:5` (`gamedesign/research/encounter-power-budget.md`), `equip-enemy.ts:31` and `range-gating.ts:16` (`plans/power-budget-system.md`), `DevToolsPanel.tsx:25` (`plans/cheat-console.md`), `PowerBudgetPanel.tsx:49` and `store.ts:238` (`agent/README.md`).
+- Key handling is split across three `keydown` listeners plus `KEY_MAP` (`src/game/game.ts:169`, `:590-609`, `src/ui/panel-keys.ts:37`, `src/ui/components/ContextMenu.tsx:175`); the keybinding plan consolidates it, consider the engine's `createEventInput`. [pull: keybinding-system]
+- Keyboard has no diagonal moves; diagonals are mouse-only. `src/input.ts:3-12`
+- `DEFAULT_PANELS` positions are computed from `window` size at module load. `src/ui/panel-manager.ts`
+- `Game` constructor adds an anonymous window `keydown`, `beforeunload` and an interval that are never removed. `src/game/game.ts:169-171`
+- `reorderInventory` logic is duplicated. `src/systems/player-action.ts:9-20`, `src/game/game.ts:1135-1143`
+- `Game.theme` is assigned in `loadFromState` and never read. `src/game/game.ts:687`
+- Autotile neighbour lookup reads unexplored tiles; the `+N` stack badge counts entities that may not draw. `src/rendering/tile-renderer.ts:112-118`, `src/rendering/base-renderer.ts:228-229`
+- `Game` has no tests, and no save-load round trip runs on a real `World`.
 - `validateGrid` BFS uses `queue.shift()` (quadratic). `src/map/generation/validation.ts:56-73`
 
 ## Tests
@@ -85,9 +94,10 @@ Core to the identity (living dungeon):
 - [M1] Group / pack spawning as dens: a group, a home, a faction and a stash; fixes encounter locality ([research/encounter-locality.md](research/encounter-locality.md)).
 - [M1] Stealth / sneak attack, built on perception.
 - [M1] Monster codex / bestiary that fills in from behaviours the player has witnessed.
-- [M1] Enemy item pickup.
+- [M1] Enemy item pickup. Enemies may exceed the power-budget cap by picking up loot; that is accepted as emergent difficulty.
 - [M1] Enemy inventory and equipping, so monsters wear the player's loot.
 - [M1] Death echoes: the dead character's gear worn by the monster that killed it.
+- [M1] Playtest tooling: a headless simulation bot with a short run report, a capture hotkey (seed, floor, turn, note, snapshot), and a spectator mode (player invisible, fast-forward, headless floor run).
 - [M1] Deterministic seeding: generation draws `Math.random()` (`src/map/game-map.ts:196`) so the saved `worldSeed` reproduces nothing. Per-floor seeds from `worldSeed`, one run RNG stream through the contexts, `rng` passed to `equipEnemy`/`generateItem`, local mulberry32 copies replaced by the engine's. Prerequisite for the simulation harness and bug reproduction.
 
 Try early (M1, M2):

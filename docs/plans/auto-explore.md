@@ -146,7 +146,7 @@ Pure function `findExploreTarget(map, fromX, fromY, lastDirX?, lastDirY?)`:
 - [ ] Modify `cancelAutoPath()` to clear explore state
 - [ ] Handle `autoExplore` action in `Game.handleInput()` or action processing
 - [ ] Add log messages ("Auto-exploring...", "Exploration complete.", refusal messages)
-- [ ] Update `docs/technical/pathfinding.md` with Auto-Explore section
+- [ ] Update `docs/technical/auto-path.md` with Auto-Explore section
 - [ ] Run tests, build, eslint
 - [ ] Peer review
 
@@ -161,4 +161,4 @@ Pure function `findExploreTarget(map, fromX, fromY, lastDirX?, lastDirY?)`:
 | `src/ui/input.ts` | Modify |
 | `src/map/game-map.ts` | Read-only (BFS uses tiles) |
 | `src/ui/store.ts` | Read-only (reuse autoPathOverlay) |
-| `docs/technical/pathfinding.md` | Update |
+| `docs/technical/auto-path.md` | Update |

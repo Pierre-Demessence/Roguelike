@@ -1,7 +1,9 @@
 # Encounter Locality vs Budget Globality — Research
 
-> Open design problem surfaced by step 5c of the power-budget feature.
-> Not a plan. A problem statement, a vocabulary, and a set of candidate
+> Open design problem surfaced while building the power budget. The floor-wide
+> sub-budgets, bin-packer and section numbers named below belong to an earlier
+> design; [power-budget.md](../gamedesign/power-budget.md) §4 describes the
+> per-encounter model the code uses. Not a plan. A problem statement, a vocabulary, and a set of candidate
 > solutions with tradeoffs. Will inform step 6 tuning and follow-up
 > features (group spawning, AI alerting, dungeon layout v2).
 

@@ -34,7 +34,7 @@ The mode is stored on the envelope header (`SaveSlotMetadata.mode`) and on `Save
 
 ## Data shape
 
-`SaveBlob` ([`src/persistence/save-load.ts`](../../src/persistence/save-load.ts)) holds `version`, `savedAt`, `characterId`, `mode`, and the sections `engine` (depth, hero id, kill count, elapsed time, game seconds, turn number, world seed), `world`, `map`, `log` and `session`. `SavedWorldData` documents the world section, and the neighbouring `Saved*` types document the rest; read them rather than this page.
+`SaveBlob` ([`src/persistence/save-load.ts`](../../src/persistence/save-load.ts)) holds `version`, `savedAt`, `characterId`, `mode`, and the sections `engine` (depth, hero id, kill count, elapsed time, game seconds, turn number, world seed), `world`, `map`, `log` and `session`. `SavedWorldData` is a stale hand copy of the world section (backlog), so read `serializeWorld` and `deserializeWorld` for the real shape.
 
 - `world` serializes every registered component and tag through `World.toJSON`.
 - `map` stores each tile as `{ tileId, visualSeed }`; visibility is recomputed after load by the FOV system, and exploration travels in the hero's `Vision` component.

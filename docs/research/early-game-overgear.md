@@ -1,6 +1,6 @@
 # Early-game over-gearing — research & options
 
-**Status:** research / pre-implementation
+**Status:** parked until the M1 den and encounter slice decides between the power budget and authored encounter templates with depth bands ([roadmap](../roadmap.md)).
 **Symptom:** Floor 1 monsters and floor loot routinely roll high-tier
 materials (Mithril, Steel, Gold), enchantments ("of Perception",
 "of Constitution", "of Luck"), and `+1` enhancements. A vanilla
@@ -225,19 +225,9 @@ Gated on `import.meta.env.DEV`. Computation already exists in
 
 ---
 
-## Subtasks
+## Open
 
-- [x] Write this research doc.
-- [x] Wire `power` (dev-only) into `EntityStatus` and `ItemStatus`.
-- [x] Wire `power` (dev-only) into `InventoryItemInfo`,
-      `EquipmentSlotInfo`, and `HoveredItemData`.
-- [x] Render `P` in `InspectPanel`, `ItemInspectPanel`, and
-      `ItemTooltip`, gated on `import.meta.env.DEV`.
-- [x] Add toggleable per-stat `P` breakdown in inspect panels and
-      Character panel (separate `p-breakdown` module + UI).
-- [ ] Play floor 1 and read the actual numbers.
-- [ ] Decide A / A+B / A+B+C based on observed data.
-- [ ] Implement chosen direction (separate plan / commit).
+Play floor 1 and read the actual numbers, then decide A, A+B or A+B+C from the observed data.
 
 ---
 
