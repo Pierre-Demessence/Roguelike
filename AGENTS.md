@@ -45,7 +45,7 @@ One folder per concern under `src/`; no per-file listings (they go stale).
 
 - No enums and no constructor parameter properties (`erasableSyntaxOnly`, `tsconfig.json`); use `as const` objects.
 - `@/` maps to `src/` in `tsconfig.json`, `vite.config.ts` and `vitest.config.ts`.
-- Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`).
+- Tests are collocated as `*.test.ts` next to the code (vitest, `src/**/*.test.ts`). `scripts/docs.test.ts` fails on a broken relative link in `README.md`, `AGENTS.md` or `docs/**/*.md`.
 - `World extends EcsWorld` (`src/game/world.ts`). Positions change through `world.move(PositionDef, id, pos)` only, so the spatial index stays in step.
 - Turn order is PlayerAction, AI, Regen, FOV, CameraFollow, Render (`src/game/game.ts`). Every system runs once per player action; nothing ticks without one.
 - Content files hold data only; registration happens in `src/content/loader.ts`.

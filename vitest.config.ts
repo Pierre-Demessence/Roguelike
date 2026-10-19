@@ -9,7 +9,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
     coverage: {
       exclude: ['src/test/**', 'src/**/*.test.ts', 'src/main.tsx'],
