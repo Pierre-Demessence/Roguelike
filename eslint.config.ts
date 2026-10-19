@@ -1,11 +1,25 @@
 import antfu from '@antfu/eslint-config';
-import * as pluginImportX from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import importX from 'eslint-plugin-import-x';
+
+const topIdAndName = {
+  groups: ['top', 'member', 'multiline-member', 'unknown', 'method', 'multiline-method'],
+  partitionByComment: true,
+  customGroups: [
+    {
+      elementNamePattern: '^(?:id|name)$',
+      groupName: 'top',
+      selector: 'property' as const,
+    },
+  ],
+};
 
 export default antfu(
   {
-    ignores: ['docs/**', 'coverage/**'],
+    ignores: ['dist/**', 'coverage/**', 'docs/**'],
     markdown: false,
     react: true,
+    type: 'app',
     typescript: true,
     stylistic: {
       indent: 2,
@@ -19,16 +33,15 @@ export default antfu(
     },
   },
   {
+    // Registered as `import-x` because antfu already owns the `import` prefix.
     plugins: {
-      'import-x': pluginImportX,
+      'import-x': importX,
     },
     rules: {
       'import-x/no-unresolved': 'error',
     },
     settings: {
-      'import-x/resolver': {
-        typescript: true,
-      },
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
     },
   },
   // Rule overrides: disabled rules
@@ -52,9 +65,13 @@ export default antfu(
   // Perfectionist: sorting rules
   {
     rules: {
+      'perfectionist/sort-array-includes': ['warn', { partitionByComment: true }],
+      'perfectionist/sort-interfaces': ['error', { ...topIdAndName, order: 'asc', type: 'natural' }],
+      'perfectionist/sort-objects': ['error', { ...topIdAndName, order: 'asc', type: 'alphabetical' }],
       'perfectionist/sort-classes': ['error', {
         groups: ['top', 'property', 'constructor', 'method', 'unknown'],
         order: 'asc',
+        partitionByComment: true,
         type: 'natural',
         customGroups: [
           { elementNamePattern: '^(?:id|name)$', groupName: 'top' },
@@ -69,6 +86,7 @@ export default antfu(
       'perfectionist/sort-imports': ['error', {
         newlinesBetween: 1,
         order: 'asc',
+        partitionByComment: true,
         type: 'natural',
         groups: [
           'type-import',
@@ -80,22 +98,6 @@ export default antfu(
           'side-effect',
           'ts-equals-import',
           'unknown',
-        ],
-      }],
-      'perfectionist/sort-interfaces': ['error', {
-        groups: ['top', 'member', 'multiline-member', 'unknown', 'method', 'multiline-method'],
-        order: 'asc',
-        type: 'natural',
-        customGroups: [
-          { elementNamePattern: '^(?:id|name)$', groupName: 'top' },
-        ],
-      }],
-      'perfectionist/sort-objects': ['error', {
-        groups: ['top', 'member', 'multiline-member', 'unknown', 'method', 'multiline-method'],
-        order: 'asc',
-        type: 'natural',
-        customGroups: [
-          { elementNamePattern: '^(?:id|name)$', groupName: 'top' },
         ],
       }],
     },

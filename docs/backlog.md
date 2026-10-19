@@ -66,9 +66,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 
 ## Tooling
 
-- Line endings: `.gitattributes` + `core.autocrlf=false` in both repos.
-- ESLint vs create-corniflex template: `resolver-next`, `partitionByComment`, `engines`; markdownlint wired or deleted.
-- Dependencies: `npm update` + `npm audit fix`.
+- Engine repo line endings: `.gitattributes` (`* text=auto eol=lf`) + `core.autocrlf=false`, requested from an engine session.
 - Dependency majors (TypeScript 7, Preact 11, Vitest 5) in a deliberate session; consider a weekly Dependabot entry.
 - `react/no-array-index-key` warning. `src/ui/components/DevPowerBreakdown.tsx:46`
 

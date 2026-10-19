@@ -153,8 +153,8 @@ describe('resolveAutotileVariant - blob47 topology', () => {
 
   function lake8(getNeighbour: (x: number, y: number) => string | null) {
     const variants: Record<string, AutotileVariantEntry> = {
-      15: lakeBare, // 4 cards, 0 corners
       127: lakeMissingNW, // 4 cards + NE+SE+SW (missing NW)
+      15: lakeBare, // 4 cards, 0 corners
       255: lakeFull, // 4 cards + 4 corners
     };
     return resolveAutotileVariant('lake', 0, 0, getNeighbour, {

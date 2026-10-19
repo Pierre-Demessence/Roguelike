@@ -206,14 +206,14 @@ describe('expandAutotile - wang4-9tile contiguous', () => {
     const expected: Record<string, number> = {
       // mask: atlas index (row * 3 + col)
       1: 1, // N edge: (col=1, row=0)
+      12: 6, // SW corner: (col=0, row=2)
+      15: 4, // interior: (col=1, row=1)
       2: 5, // E edge: (col=2, row=1)
       3: 2, // NE corner: (col=2, row=0)
       4: 7, // S edge: (col=1, row=2)
       6: 8, // SE corner: (col=2, row=2)
       8: 3, // W edge: (col=0, row=1)
       9: 0, // NW corner: (col=0, row=0)
-      12: 6, // SW corner: (col=0, row=2)
-      15: 4, // interior: (col=1, row=1)
     };
     for (const [maskStr, atlasIndex] of Object.entries(expected)) {
       expect(variants[maskStr], `mask ${maskStr}`).toMatchObject({ atlas: 'k', index: atlasIndex });
