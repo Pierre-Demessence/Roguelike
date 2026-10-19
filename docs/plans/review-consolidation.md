@@ -1,6 +1,6 @@
 # Review consolidation
 
-Status: approved. Phase A in progress; A1-A10 done, A11 in progress (ESLint part committed, dependencies next).
+Status: approved. Phase A in progress; A1-A11 done, next step is A12.
 
 Consolidates the five reports `docs/plans/review-{docs,architecture,bugs-logic,bugs-ui,design}.md` (brief: `docs/plans/reviews.md`). Every finding was re-checked against the code by three read-only passes; corrections and rejections are in section 1. This file is the plan for Phase A; Phases B and C are carried by `docs/roadmap.md` (M0) and `docs/backlog.md` once Phase A is done. The last Phase A step deletes the five reports, `reviews.md` and this file.
 
@@ -51,7 +51,7 @@ One interaction the reports split across three files: the tick-end ordering in `
 - [x] **A8 README.** Controls generated from `src/ui/input.ts` and `src/ui/panel-keys.ts` (plus `f`, F5, F6, F7, dev `b`), two save slots per character, a 10-line feature list, the engine sibling setup (keep), and a credits table (asset, author, licence, source, where used) for every atlas in `public/sprite-pack.json` and every source in `docs/CREDITS.md`, each licence checked at its source. Delete `docs/CREDITS.md`.
 - [x] **A9 Link check.** A vitest that fails on broken relative links in `README.md`, `AGENTS.md` and `docs/**/*.md`, modelled on the engine's `scripts/docs.test.ts`; widen `vitest.config.ts` `include` if the test lives outside `src/`. Verify it fails on a deliberately broken link, then passes.
 - [x] **A10 Line endings** (decision 3). Add `.gitattributes`, set `core.autocrlf=false`, `git add --renormalize .`; the commit must contain only line-ending changes. Note the engine counterpart for the final report.
-- [ ] **A11 ESLint and dependencies** (decision 4, docs F14, F15). Align `eslint.config.ts` with `S:/Dev/Web/Packages/create-corniflex/template/eslint.config.ts` (keep the Preact overrides, `sort-classes`, `sort-exports`), add `engines` to `package.json`, delete the markdownlint files, run `npm run lint:fix` and review the diff. Then, separately, `npm update` and `npm audit fix` (no majors). Verify lint, `npm test` and `npm run build` after each.
+- [x] **A11 ESLint and dependencies** (decision 4, docs F14, F15). Align `eslint.config.ts` with `S:/Dev/Web/Packages/create-corniflex/template/eslint.config.ts` (keep the Preact overrides, `sort-classes`, `sort-exports`), add `engines` to `package.json`, delete the markdownlint files, run `npm run lint:fix` and review the diff. Then, separately, `npm update` and `npm audit fix` (no majors). Verify lint, `npm test` and `npm run build` after each.
 - [ ] **A12 Close.** Run lint, tests and build; peer review (Sonnet, fresh context, read-only) of the docs against this checklist; delete `docs/plans/reviews.md`, the five `docs/plans/review-*.md` and this file in the last commit, naming their paths in the message.
 
 **Phase B: M0 "Resume", correctness.** Each fix starts with a failing regression test.

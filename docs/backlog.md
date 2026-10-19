@@ -67,6 +67,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 ## Tooling
 
 - Engine repo line endings: `.gitattributes` (`* text=auto eol=lf`) + `core.autocrlf=false`, requested from an engine session.
+- `npm audit`: 4 low findings remain (katex via `@antfu/eslint-config` > `@eslint/markdown`, dev-only and unused since `markdown: false`); the only fix is a breaking downgrade of the ESLint config.
 - Dependency majors (TypeScript 7, Preact 11, Vitest 5) in a deliberate session; consider a weekly Dependabot entry.
 - `react/no-array-index-key` warning. `src/ui/components/DevPowerBreakdown.tsx:46`
 
