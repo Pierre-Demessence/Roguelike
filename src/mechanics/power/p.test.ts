@@ -112,6 +112,11 @@ describe('sTAT_WEIGHTS policy', () => {
     expect(new Set(values).size).toBe(1);
   });
 
+  it('prices armorPenPercent as a 0..1 fraction at the same per-point rate as the 0..100 chance stats', () => {
+    const w = STAT_WEIGHTS.equippable;
+    expect(w.armorPenPercent / 100).toBeCloseTo(w.blockChance);
+  });
+
   it('weight stat has weight 0 for v1 (encumbrance prices it elsewhere)', () => {
     expect(STAT_WEIGHTS.equippable.weight).toBe(0);
   });

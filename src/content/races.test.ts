@@ -42,6 +42,14 @@ describe('race data', () => {
     }
   });
 
+  it('only the construct (training dummy) has extreme HP regen', () => {
+    for (const race of getAllRaces()) {
+      if (race.id === 'construct')
+        continue;
+      expect(race.baseHpRegen, race.id).toBeLessThan(1);
+    }
+  });
+
   it('humanoid races allow inventory and equipment by default', () => {
     const human = getRace('human');
     expect(canRaceHaveInventory(human)).toBe(true);

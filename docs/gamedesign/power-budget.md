@@ -6,7 +6,7 @@ One number, `P`, measures how strong an entity or an item is. A second number, `
 
 ## 1. The power function `P`
 
-`P` is a real number; higher is stronger. It is additive by construction (weighted sums of stats), which rules out multiplicative stacking and the one-shot monsters it produces.
+`P` is a real number; higher is stronger. It is additive by construction (weighted sums of stats). Combat is not: damage, hit chance and HP compound, so equal `P` is not equal strength. Where `P` and fight strength diverge is in [research/power-measurement.md](../research/power-measurement.md).
 
 ### 1.1 Stat weights
 
@@ -16,7 +16,7 @@ One number, `P`, measures how strong an entity or an item is. A second number, `
 | --- | --- |
 | Combat attributes (STR, DEX, CON, INT, WIL, AGI) | 1.0 each, so no build is privileged |
 | Utility attributes (PER, LCK) | 0.4 each |
-| Weapon | damage dice 4, damage sides 1, damage bonus 2, crit multiplier 2, accuracy 0.5, crit chance 0.2, armor penetration flat 1 and percent 0.05, block bypass 0.05 |
+| Weapon | damage dice 4, damage sides 1, damage bonus 2, crit multiplier 2, accuracy 0.5, crit chance 0.2, armor penetration flat 1 and fraction 5 (a `0..1` value, so 0.05 per percent point), block bypass 0.05 |
 | Armor | AC 1.5, EV 1.5 |
 | Shield | block value 1, blocks per turn 1, block chance 0.05 |
 | Item weight | 0 (encumbrance already prices it in play) |
@@ -127,6 +127,7 @@ The computation is in `src/mechanics/power/entity-p.ts`; the per-turn snapshot i
 
 ## 6. Open problems
 
-- **Encounter locality.** `D` sizes each monster, but fights are local: scattered monsters at the player's own power make trivial 1v1s, and there is no per-entity power cap or elite/boss path (`eliteOrBoss`, `packSize` on spawn templates are reserved, no behavior). Candidate fixes are in [research/encounter-locality.md](../research/encounter-locality.md). Group spawning is an open idea tracked in [backlog](../backlog.md).
-- **Early-game over-gearing.** With almost no content gated, a floor-1 target is the full power of a level-1 player, and the gear share fits high-tier materials, enchantments and enhancements into early monsters and loot. Options are in [research/early-game-overgear.md](../research/early-game-overgear.md).
+- **Measurement.** About 80 % of an entity's `P` is the all-10 attribute baseline, which has no combat effect, so the ratio dials (`VARIANCE`, `RACE_FRACTION`, `LOOT_FACTOR`, `alpha`) multiply a constant. Weapon dice, attribute usage, HP and per-level growth are also mispriced. See [research/power-measurement.md](../research/power-measurement.md).
+- **Encounter locality.** Each monster is sized at the player's own power and placed alone; fights read as trivial 1v1s. The likely main cause is that the player's level outgrows `D(floor)`, and groups are not priced faster than the sum of their members. There is no elite/boss path (`eliteOrBoss`, `packSize` on spawn templates are reserved, no behavior). See [research/encounter-locality.md](../research/encounter-locality.md); dens are tracked in [backlog](../backlog.md).
+- **Early-game over-gearing.** Floor-1 monsters and loot carry high-tier materials, enchantments and enhancements: loot targets an entity-sized `P` for one item, the candidate count favours enchanted combinations, material costs are below the jitter, and slots cannot stay empty. See [research/early-game-overgear.md](../research/early-game-overgear.md).
 - **Hazards.** Traps are not built; the realized-power hazard total is always 0.

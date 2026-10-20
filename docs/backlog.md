@@ -5,11 +5,17 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 ## Bugs
 
 - `MapTooltip` and the hover highlight go stale when the camera scrolls under an idle mouse. `src/ui/components/MapTooltip.tsx:76-82`, `src/main.tsx:79-86`
-- `armorPenPercent` has power weight 0.05 per point, which looks calibrated for a 0..100 value; as a fraction a full 1.0 prices at 0.05 P. `src/mechanics/power/weights.ts`
-- Content gating is almost unused (only the Club sets `minD`/`maxD`), and gating compares against the floor number, not `D(floor)`. This is the cause of floor-1 over-gearing. `src/mechanics/power/range-gating.ts:66`, [research/early-game-overgear.md](research/early-game-overgear.md)
+- Loot targets `D(floor) * LOOT_FACTOR`, an entity-sized `P` (71 on floor 1), for a single item whose maximum is about 31, so every drop picks the top of the range. `src/map/generation/population/default-loot.ts:51`, [research/early-game-overgear.md](research/early-game-overgear.md)
+- `equipEnemy` fills every visited slot (the picker has no empty candidate): weapons cost at least 12.6 P, floor-1 gear overshoots its budget by 58 %, and negative-`P` gold armour is picked to refund it. `src/mechanics/power/equip-enemy.ts:95`, [research/early-game-overgear.md](research/early-game-overgear.md)
+- `generateItem` gives every (base, material, enhancement, enchantment) combination its own tickets, so about 90 % of picks are enchanted at every depth. `src/mechanics/power/item-gen.ts:203-222`
+- Material does not change `P` on shields (no material term) or accessories (no intrinsic stats), so material choice on those slots is uniform. `src/mechanics/power/p.ts:175-182`, `src/content/materials.ts`
+- `P` mispricing: the all-10 attribute baseline is 68 of a human's 74 P, weapon dice are priced additively, INT and WIL weigh like STR, HP costs 0.2 or 1.0 per point depending on source, and spawned monsters get no per-level attribute growth. [research/power-measurement.md](research/power-measurement.md)
+- Hunter, paladin, necromancer and priest have no `startingEquipment` but are selectable, and they pull `D_0` down to 84 (spread 0.36, above the 0.20 flag). `src/content/classes.ts:36-87`, `src/mechanics/power/difficulty.ts`
+- Content gating is almost unused (only the Club sets `minD`/`maxD`), and gating compares against the floor number, not `D(floor)`. `src/mechanics/power/range-gating.ts:68-75`
+- `ItemTooltip` shows `armorPenPercent` raw with a `%` (0.5 reads "0.5%"); `entity-stats.tsx` multiplies by 100. Latent: no content sets it. `src/ui/components/ItemTooltip.tsx:96`, `src/ui/components/entity-stats.tsx:51`
 - `public/sprite-pack.schema.json` describes `blob47-partial-rotate` as "38 of 47 masks"; the code produces 28 from the nine base roles. `public/sprite-pack.schema.json`
 - A weighted `TileBinding` always resolves to its first entry: `pickWeighted` reads `visualSeed` from a `RoleCell`, which never carries one. `src/map/generation/theme.ts:173-185`
-- `isAvailable` treats `themes: []` as "no theme allowed"; the `SpawnTemplate` comment says an empty array means theme-agnostic. `src/mechanics/power/range-gating.ts:71`, `src/map/generation/population/types.ts:34`
+- `isAvailable` treats `themes: []` as "no theme allowed"; the `SpawnTemplate` comment says an empty array means theme-agnostic. `src/mechanics/power/range-gating.ts:73`, `src/map/generation/population/types.ts:34`
 - Theme fields `ambient`, `milestone`, `ConfiguredStep.weight`, `RoleCell.tags` and `RoleCell.decoration` have no reader outside tests. `src/map/generation/theme.ts`, `src/map/generation/roles.ts`
 - Lava `onEnter`/`onTurn` damage and the other `TileDef` hooks (`opensTo`, `revealTo`, `digTo`) have no reader; closed doors cannot be opened. `src/types/tile-registry.ts:13-27`, `src/content/tiles.ts:58-59`
 - Minor UI: `FloatingPanel` drag data never cleared (no `pointercancel`) `src/ui/components/FloatingPanel.tsx:114-126`; context-menu groups open on hover only `src/ui/components/ContextMenu.tsx:51-55`; inventory tooltip sticks when its slot unmounts `src/ui/panels/InventoryPanel.tsx:37-56`; "— Turn0 —" missing space `src/ui/panels/MessageLogPanel.tsx:70-80`; log search sees 50 of 200 messages `src/ui/ui-sync-listener.ts:204`; `contextMenu`, `hoveredItemTooltip`, `targetingState`, `powerBudget` not reset on load/new game `src/game/game.ts:620-625`.
@@ -52,7 +58,8 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - Weak tests: `permadeath.test.ts:74`, `storage-provider.test.ts:61-81`, `tile-renderer.test.ts:11`, `HudStrip.test.ts:8-20` (walks vnodes); `minimap-renderer.test.ts:109` pins the visible-only entity rule.
 - `EntityBuilder` lacks `equip()` / `carry()`; `TurnContext` forces tests to fake a renderer and log. `src/test/helpers.ts`, `src/types/system.ts:23-38`
 - Character creation has only `buildEquipmentPreview` tests; none for the creation options producing correct stats. `src/ui/screens/CharacterCreation.test.ts`
-- Population: `default_monsters` regression snapshot, `default_loot` density calibration, `runTheme` population integration, §5.2 power-cap regression.
+- Population: `default_monsters` regression snapshot, `default_loot` density calibration, `runTheme` population integration.
+- Flaky: `game.test.ts` "keep an auto-path running when only a modifier key is pressed" sometimes throws "no reachable tile for an auto-path" (1 failure in 5 runs); likely the harness floor depends on a random run seed. `src/game/game.test.ts:44-53`
 
 ## Tooling
 

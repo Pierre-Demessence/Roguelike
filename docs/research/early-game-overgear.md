@@ -1,248 +1,80 @@
-# Early-game over-gearing — research & options
+# Early-game over-gearing
 
-**Status:** parked until the M1 den and encounter slice decides between the power budget and authored encounter templates with depth bands ([roadmap](../roadmap.md)).
-**Symptom:** Floor 1 monsters and floor loot routinely roll high-tier
-materials (Mithril, Steel, Gold), enchantments ("of Perception",
-"of Constitution", "of Luck"), and `+1` enhancements. A vanilla
-Goblin on floor 1 has been seen with: *Gold Ring of Constitution,
-Mithril Dagger +1 of Perception, Gold Armor +1 of Dexterity, Hide
-Boots of Luck*. This is qualitatively wrong for floor 1 — early
-floors should look like wood/iron, no enchantments, no enhancements.
+**Status:** parked until the M1 den slices (roadmap slices 3 and 4) decide between the power budget and authored encounter templates with depth bands ([roadmap](../roadmap.md), [encounter-locality.md](encounter-locality.md)). The bugs below hold either way.
 
-## Constraint (from product owner)
+**Symptom:** floor-1 monsters and loot routinely roll high-tier materials (Mithril, Adamantite, Gold), enchantments ("of Perception", "of Constitution", "of Luck") and `+1` enhancements. A floor-1 Goblin has been seen with *Gold Ring of Constitution, Mithril Dagger +1 of Perception, Gold Armor +1 of Dexterity, Hide Boots of Luck*. Early floors should look like wood and iron, mostly unenchanted.
 
-Avoid adding per-content depth gates ("this material can only appear
-after depth X"). Two reasons:
+## Constraint (product owner)
 
-1. It's manual, repetitive work that scales with content.
-2. It defeats the purpose of the **power-budget system**, where
-   materials, enchantments, and enhancements are supposed to be
-   gated *implicitly by their P cost vs the floor's P budget*.
+Avoid per-content depth gates ("this material only after depth X"): they are manual work that scales with content, and they defeat the power budget, where materials, enchantments and enhancements are meant to be gated implicitly by their `P` cost against the floor. The fix belongs in the picker and the budget shape.
 
-The fix should sit in the picker / budget shape, not in per-item
-metadata.
+## Measurements
 
----
+Throwaway script, real content and picker, 300 goblins (`equipEnemy`) and 300 loot drops (`generateItem` at the loot target) per floor:
 
-## Pipeline trace (how a floor-1 goblin gets mithril)
+| Floor | `D` | Mean gear budget | Mean gear realized | Items per goblin | Enchanted | Enhanced | Loot target | Mean loot `P` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 84.0 | 11.8 | 18.6 | 3.3 | 88 % | 26 % | 71.4 | 15.3 |
+| 3 | 101.0 | 28.3 | 34.2 | 6.1 | 89 % | 36 % | 85.8 | 16.3 |
+| 5 | 118.4 | 44.1 | 48.3 | 7.4 | 89 % | 46 % | 100.7 | 17.3 |
+| 10 | 163.0 | 78.7 | 75.8 | 8.9 | 91 % | 60 % | 138.5 | 19.8 |
 
-### 1. Floor target power
+Floor-1 monster materials, by count: copper 101, iron 95, gold 77, cloth 76, silver 72, adamantite 63, steel 62, wood 58, mithril 57. Every one of the twelve most frequent floor-1 loot results is enchanted.
 
-[src/mechanics/power/encounter-tuning.ts](../../src/mechanics/power/encounter-tuning.ts) +
-[src/mechanics/power/difficulty.ts](../../src/mechanics/power/difficulty.ts#L53-L80):
+## Pipeline
 
-```
-targetP = D(depth) × (1 ± VARIANCE)        VARIANCE = 0.25
-```
+1. `targetP = D(floor) * (1 ± VARIANCE)` per monster ([default-monsters.ts](../../src/map/generation/population/default-monsters.ts)).
+2. `solveMonsterLevel` spends `RACE_FRACTION * targetP` on levels; `equipBudget = targetP - raceP` ([monster-level.ts](../../src/mechanics/power/monster-level.ts)).
+3. `equipEnemy` shuffles all slots and asks `generateItem` for `remaining / slotsLeft` per slot ([equip-enemy.ts](../../src/mechanics/power/equip-enemy.ts)).
+4. `generateItem` enumerates every (base, material, enhancement, enchantment) candidate and weighted-picks by `spawnWeight` product times a symmetric Lorentzian fit to the target ([item-gen.ts](../../src/mechanics/power/item-gen.ts)). Enhancement is capped at `ceil(floor / 2)`.
+5. Loot runs the same picker at `D(floor) * LOOT_FACTOR * (1 ± VARIANCE)` ([default-loot.ts](../../src/map/generation/population/default-loot.ts)).
 
-`D(1)` is calibrated to roughly the **full P of a level-1 player**
-(via `calibrateD0`). It is *not* a small fraction of player power. So
-floor-1 encounters carry a large budget by design.
+## Causes, by impact
 
-### 2. Encounter → race level → gear residual
+### 1. Loot targets an entity-sized number for one item
 
-[src/map/generation/population/default-monsters.ts:75-95](../../src/map/generation/population/default-monsters.ts):
+`lootBaseP = D(floor) * LOOT_FACTOR` ([default-loot.ts:51](../../src/map/generation/population/default-loot.ts#L51)) is 71 on floor 1, the scale of a whole creature. The strongest item is about 31 P. Every candidate sits below the target, so the fit favours the top of the range: the most expensive materials, an enchantment and the allowed enhancement.
 
-```ts
-const targetP = jitter(D(depth), rng);
-const { actualRaceP, level } = solveMonsterLevel(race, RACE_FRACTION * targetP);
-const equipBudget = Math.max(0, targetP - actualRaceP);
-```
+### 2. The candidate count is a hidden rarity dial
 
-`RACE_FRACTION = 0.5` → half the budget is allocated to race (level),
-the other half to gear. With low-growthP races (e.g. goblin) the
-solver pins level to 1 and the *full* `targetP − pBaseRace(goblin, 1)`
-(i.e. nearly the entire budget) flows into `equipBudget`.
+`generateItem` gives each combination its own tickets. Per (base, material, enhancement) there is one unenchanted candidate and about nine enchanted ones, and enhancements double the count again. With uniform `spawnWeight`, about 90 % of the prior mass is enchanted before the fit is applied, which matches the measured 88 to 91 % at every depth. A one-sided fit (option G below) makes this worse: inside the flat region the pick is the count alone.
 
-### 3. Gear residual → per-slot picks
+### 3. Material and enchantment costs are below the noise
 
-[src/mechanics/power/equip-enemy.ts:65-125](../../src/mechanics/power/equip-enemy.ts):
+Iron to Adamantite is +6 P on a 15 P dagger; every shield material prices the same (shields have no `blockValueMod` in `src/content/materials.ts`); every ring and amulet material prices 0, since accessories have no intrinsic stats. An enchantment costs 0.4 to 1 P. The jitter on a floor-1 target is ±21 P. `P` cannot tell iron from mithril on floor 1, so "gated by `P` cost" cannot work at these magnitudes. Root cause in [power-measurement.md](power-measurement.md) §1.
 
-```ts
-allowedSlots = ALL_SLOTS                    // no race/role restriction yet
-for slot in shuffle(allowedSlots):
-    target = remaining / slotsLeft
-    item   = generateItem({ floorD, slot, targetP: target })
-    remaining -= P(item)
-```
+### 4. A slot cannot stay empty, and negative items refund the overshoot
 
-A goblin can fill 8–11 slots; per-slot targets stay sizeable.
+`equipEnemy` fills every visited slot while `remaining > 0`, and the picker has no "nothing" candidate. Weapons cost at least 12.6 P, so a floor-1 budget of 12 P with a per-slot target near 1 still receives a full weapon: realized gear overshoots the budget by 58 % on floor 1. Gold armour (-1.5 P), gold helmets, greaves and gauntlets (-4.5 P) are the cheapest candidates in their slots, so after an overshoot the picker reaches for gold. That is why gold is the third most frequent floor-1 material and how "Gold Armor +1 of Dexterity" lands on a goblin.
 
-### 4. The picker
+### 5. Jitter lands on the gear
 
-[src/mechanics/power/item-gen.ts:78-260](../../src/mechanics/power/item-gen.ts):
+`VARIANCE` applies to the whole target, but race power is fixed at level 1 on early floors, so the whole ±21 P lands on gear: a floor-1 goblin's budget ranges from 0 to about 30 P, more than a warrior's 26 P kit.
 
-For every (base × material × enhancement × enchantment) candidate,
-weight is:
+### 6. The fit is symmetric (minor)
 
-```ts
-weight = spawnWeight(base)
-       × spawnWeight(material)
-       × spawnWeight(enchantment)
-       × fit(targetP, P)
-```
-
-with a **symmetric Lorentzian** fit:
-
-```ts
-fit(target, P) = 1 / (1 + ((target - P) / scale)^2)
-scale = max(1, |target| × softness)         softness = 0.20
-```
-
-Then a **weighted random** pick.
-
-Floor gates inside the picker:
-
-- `maxEnhancementForFloor(floorD) = clamp(ceil(floor/2), 1, 9)` — at
-  floor 1 returns 1 (allows `+1`, blocks `+2`+).
-- `range-gating.ts` filters by per-entry `minFloor/maxFloor` *if
-  authored*. Most materials and enchantments don't author them.
-
-### 5. Loot pipeline
-
-[src/map/generation/population/default-loot.ts:80-150](../../src/map/generation/population/default-loot.ts):
-
-```
-lootBaseP = D(depth) × LOOT_FACTOR          LOOT_FACTOR = 0.85
-targetP   = jitter(lootBaseP, rng)
-generateItem({ floorD, targetP })           // same picker
-```
-
-So loot inherits the same shape as monster equipment.
-
----
-
-## Root cause
-
-The picker uses a **symmetric** preference for items whose P matches
-the per-slot target. A wood dagger (P far below target) is *actively
-de-weighted* the same way an artifact (P far above) would be. So
-when the per-slot target lands somewhere near "Mithril Dagger +1 of
-Perception"'s P, that item sits dead-center under the curve and wins
-its share of rolls. Cheap-and-common floor-1 gear (wood, iron, no
-enchant, no enhancement) loses on **fit**, not on rarity.
-
-Three knobs compound:
-
-1. **Symmetric fit** — biases against affordability.
-2. **`D(1)` is full-player-sized** + `RACE_FRACTION = 0.5` → per-slot
-   targets are big at floor 1.
-3. **`spawnWeight` does not implement a strong rarity ladder** for
-   materials/enchantments, so the picker's product still favours
-   high-P items when their fit is good.
-
----
+Items far below the target lose tickets the same way items far above do. This is real but only matters once causes 1 to 3 are fixed.
 
 ## Options (no per-content depth gates)
 
-### A. Asymmetric fit (highest leverage)
+- **A. Size loot per item.** Give loot its own per-item target, for example the premium allowance below plus a baseline item, instead of a fraction of `D`. Fixes cause 1.
+- **B. Budget the premium, not the absolute `P`.** `premium(item) = P(item) - P(same base, baseline material, no enhancement, no enchantment)`. The floor grants a premium allowance that grows with depth (near 0 on floor 1); the base type is chosen by slot and `spawnWeight`, then material, enhancement and enchantment spend the premium. This is an automatic depth gate computed from `P`, so it keeps the constraint while removing the noise of cause 3. Baseline materials are already marked in `materials.ts` ("Baseline, above is worse").
+- **C. Pick axis by axis.** Roll "enchanted?" with its own probability (rising with depth or premium), then which enchantment; likewise for enhancement. The number of enchantments stops being a weight. Fixes cause 2.
+- **D. Allow empty slots.** Add a `P = 0` "nothing" candidate per slot, and let archetypes restrict slots (`allowedSlots` already exists). With B in place, a restricted slot list no longer concentrates the budget into one slot. Fixes cause 4.
+- **E. Jitter the gear, not the total.** Apply `VARIANCE` to the gear (or premium) share only, or use an additive variance. Fixes cause 5.
+- **F. Price material on every category.** Shields need a material term (block value or a `powerModifier`); jewelry needs one per material, or a single jewelry material. Without it, material choice on those slots is uniform.
+- **G. One-sided fit.** Full weight at or below the target, steep drop above. Only after C.
+- **H. Rarity ladder through `spawnWeight`.** Works, but authoring `mithril: 5` is a depth gate in another form; B gets the same result from `P`.
 
-Replace the symmetric Lorentzian with a one-sided curve:
-
-```ts
-fit(target, P) = P > target ? exp(-((P - target) / scale)^2)
-                            : 1
-```
-
-(Or a milder asymmetric variant: full weight at P ≤ target with a
-gentle bonus near target, hard exponential dropoff above.)
-
-Result: anything **affordable** is acceptable; only items whose P
-exceeds the budget are penalised. Combined with intrinsic
-spawnWeights, the picker becomes "pick by rarity, capped by budget."
-
-### B. Material / enchantment rarity ladder via `spawnWeight`
-
-Make spawnWeight a steep rarity gradient — e.g. wood:100, iron:60,
-steel:20, mithril:5, gold:2. Same for enchantments
-(common:100, uncommon:30, rare:8). Even when a high-P pick is
-affordable, low spawnWeight makes it a rare event.
-
-This is "power-budget-pure": no depth gate, just a rarity dial that
-already exists in the schema.
-
-### C. Tighter softness
-
-`DEFAULT_SOFTNESS: 0.20 → ~0.08`. Sharpens the fit so items more than
-~16 % off-target get near-zero weight. On its own doesn't fix the
-symmetric bias, but tightens the upper tail.
-
-### D. Bias `RACE_FRACTION` higher
-
-`0.5 → 0.85`. Most of `targetP` goes to race level; gear gets
-crumbs. Side effect: low-growthP races still leak budget; high-growth
-races spike to weird levels. **Not recommended on its own.**
-
-### E. Per-race slot allow-lists
-
-A goblin only equips MainHand (+ maybe Body). Counterproductive on
-its own: the per-slot target gets *bigger* when slots count drops, so
-that one slot picks even nicer gear. Useful only as flavour, not as a
-fix.
-
-### F. Hard floor on `equipBudget`
-
-Below a depth-scaled threshold, monster spawns naked. Crude, but a
-useful safety net.
-
----
+Rejected: a tighter softness on its own (cannot sharpen a fit `P` cannot resolve), a higher `RACE_FRACTION` (no effect while race `P` exceeds the share), slot allow-lists on their own (concentrate the budget), and a hard "naked below threshold" rule (B and D cover it).
 
 ## Recommended direction
 
-**A + B (+ optionally C).**
+A, B, C and D together, then E. Zero-anchoring attributes ([power-measurement.md](power-measurement.md) option A) makes E nearly free. G and H stay as tuning dials.
 
-- Rewrite `fit` as one-sided.
-- Audit material and enchantment `spawnWeight` so rarity reflects
-  intent (geometric ladder).
-- Optionally tighten softness once A is in.
-
-Why this combination:
-
-- It keeps the power budget as the single source of truth.
-- It pushes high-tier content out of low-budget pools *organically*
-  — high-P combos sit in the asymmetric "above-budget" penalty zone
-  at floor 1, and even at higher floors their low spawnWeight throttles
-  frequency.
-- It uses existing schema fields (`spawnWeight`) instead of inventing
-  per-content `minFloor` annotations.
-
----
-
-## Diagnostic step before the fix (ships first)
-
-Before tuning the picker, surface **realized P** in the UI so we can
-see actual numbers per item / per monster. Dev-only:
-
-- `InspectPanel` (monster) — show `P_fighter` (race+level+gear) and
-  `P_race` (race+level only).
-- `ItemInspectPanel` — show `P_item`.
-- `ItemTooltip` (hover on inventory / equipment slot) — show
-  `P_item`.
-
-Gated on `import.meta.env.DEV`. Computation already exists in
-[src/mechanics/power/entity-p.ts](../../src/mechanics/power/entity-p.ts)
-(`pFighterFromEntity`, `pEquippableFromEntity`).
-
----
+If the den slices move monster generation to authored dens, B, C and D still apply to the gear dens give their members and to floor loot.
 
 ## Open
 
-Play floor 1 and read the actual numbers, then decide A, A+B or A+B+C from the observed data.
-
----
-
-## Files of interest
-
-- [src/mechanics/power/encounter-tuning.ts](../../src/mechanics/power/encounter-tuning.ts)
-- [src/mechanics/power/difficulty.ts](../../src/mechanics/power/difficulty.ts)
-- [src/mechanics/power/monster-level.ts](../../src/mechanics/power/monster-level.ts)
-- [src/mechanics/power/equip-enemy.ts](../../src/mechanics/power/equip-enemy.ts)
-- [src/mechanics/power/item-gen.ts](../../src/mechanics/power/item-gen.ts)
-- [src/mechanics/power/p.ts](../../src/mechanics/power/p.ts)
-- [src/mechanics/power/range-gating.ts](../../src/mechanics/power/range-gating.ts)
-- [src/mechanics/power/entity-p.ts](../../src/mechanics/power/entity-p.ts)
-- [src/map/generation/population/default-monsters.ts](../../src/map/generation/population/default-monsters.ts)
-- [src/map/generation/population/spice-monsters.ts](../../src/map/generation/population/spice-monsters.ts)
-- [src/map/generation/population/default-loot.ts](../../src/map/generation/population/default-loot.ts)
-- [src/content/materials.ts](../../src/content/materials.ts)
-- [src/content/enchantments.ts](../../src/content/enchantments.ts)
+- What premium allowance per floor reads right? Floor 1 plain, a `+1` or one enchantment around floor 3, a high-tier material around floor 6 is a starting guess to test in the dev overlay.
+- Should gold stay a bad armour material (a price trap the player learns), or move to jewelry only?

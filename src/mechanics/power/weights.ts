@@ -74,7 +74,8 @@ export const STAT_WEIGHTS: StatWeights = {
     acBonus: 1.5,
     accuracyBonus: 0.5,
     armorPenFlat: 1.0,
-    armorPenPercent: 0.05,
+    // A fraction (0..1), unlike the 0..100 chance stats: 5 per 1.0 is 0.05 per percent point.
+    armorPenPercent: 5.0,
     baseCritChance: 0.2,
     blockBypass: 0.05,
     blockChance: 0.05,
