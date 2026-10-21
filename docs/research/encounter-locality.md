@@ -18,14 +18,14 @@ Floors read as a sequence of independent 1v1 fights that feel trivial, even thou
 
 - Clearing floor 1 kills about 24 level-1 monsters at `XP_REWARD_BASE = 25` each: 600 XP.
 - Thresholds are 100, 150, 200, 250 (`XP_TO_LEVEL_BASE`, `XP_TO_LEVEL_GROWTH`): the player reaches level 4.
-- Each player level is about 10.6 P (6 attribute points plus HP and MP growth); monsters gain 4.6 P per level, since they get no attribute growth ([power-measurement.md](power-measurement.md) §5).
-- So the player gains about 32 P on floor 1, plus picked-up gear, while `D(2) - D(1) = 8.4`.
+- Each player level is about 7 P for a human (6 attribute points plus HP and MP growth); a monster of level `N` has the attributes of a player after `N - 1` level-ups, so a level buys it the same.
+- So the player gains about 21 P on floor 1 (three level-ups), plus picked-up gear, while `D(2) - D(1) = 8.4`.
 
 If this holds, every later floor is under-sized by a growing margin, and locality is secondary. Check first: the dev overlay shows `P(player)` against `D` on each floor.
 
 ### 2. `P` parity is not fight parity
 
-`P` mis-prices several things ([power-measurement.md](power-measurement.md)), and the player has resources outside `P` (potions, doors and corridors, choosing when to fight, a basic AI that walks straight in). A monster at equal `P` is weaker than the number says.
+`P` still mis-prices some things ([power-measurement.md](power-measurement.md)), and the player has resources outside `P` (potions, doors and corridors, choosing when to fight, a basic AI that walks straight in). A monster at equal `P` is weaker than the number says.
 
 ### 3. Fights are local, the budget is not
 
@@ -50,7 +50,7 @@ The roadmap's dens are encounters: a group, a home, a faction, a stash. The den 
 
 ### A. Authored dens with depth bands, `P` as a validator (recommended for M1)
 
-A den template names a leader and members, a depth band, a frequency, a placement (room, dead end, cave pocket) and a faction, in the style of Brogue's horde catalog. The spawner picks dens per floor; members get gear from the item generator (with the premium budget from [early-game-overgear.md](early-game-overgear.md)). `P` checks each den: a test asserts that its priced difficulty at its band, using a group formula that grows faster than the sum, lies within a target range of the expected player `P` at that depth.
+A den template names a leader and members, a depth band, a frequency, a placement (room, dead end, cave pocket) and a faction, in the style of Brogue's horde catalog. The spawner picks dens per floor; members get gear from the item generator (with the premium budget from [power-budget.md](../gamedesign/power-budget.md#43-item-premium-and-enemy-equipment)). `P` checks each den: a test asserts that its priced difficulty at its band, using a group formula that grows faster than the sum, lies within a target range of the expected player `P` at that depth.
 
 Why: the M1 pillar needs learnable species. Slice 4's kill signal is "after five runs, your notes cannot predict what a species does". Fully generated monsters (a naked goblin here, a mithril-and-four-enchantments goblin there) work against that. Depth bands on about ten dens are cheap; the no-gating constraint targets hundreds of item combinations, not a short den list.
 
@@ -74,7 +74,7 @@ Whatever the generator, not every encounter should be fair: for example 40 % eas
 
 Monsters converge on sight and noise, with a leash radius so one alert does not pull the whole floor. Already roadmap slice 2. It makes placement matter, which is why the group price above is needed before it ships at scale.
 
-Rejected: raising `alpha`. On the current scale it adds about 25 P to floor 1, all of it gear, which worsens [over-gearing](early-game-overgear.md) and does not touch causes 1 to 3.
+Rejected: raising `alpha`. It adds `P` to floor 1 that lands almost entirely on gear (about 6 P per 0.3 on the zero-anchored scale) and does not touch causes 1 to 3.
 
 ## Recommended direction
 

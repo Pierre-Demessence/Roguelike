@@ -4,7 +4,8 @@ import type { Enchantment } from '@/types/enchantment';
 import type { BaseType, Material } from '@/types/material';
 import type { Race } from '@/types/race';
 
-import { enhancementStatBonuses } from '@/mechanics/item-modifiers';
+import { ATTRIBUTE_BASELINE } from '@/mechanics/dice';
+import { finalItemStats } from '@/mechanics/item-modifiers';
 
 import { attributeWeight, STAT_WEIGHTS } from './weights';
 
@@ -18,18 +19,24 @@ import { attributeWeight, STAT_WEIGHTS } from './weights';
 
 const W = STAT_WEIGHTS;
 
+/** Mean damage of one hit, before crits: `dice * (sides + 1) / 2 + bonus`. */
+export function weaponMeanDamage(stats: Pick<WeaponStats, 'damageBonus' | 'damageDice' | 'damageSides'>): number {
+  return stats.damageDice * (stats.damageSides + 1) / 2 + stats.damageBonus;
+}
+
+/** Extra mean damage per hit from crits: `chance * (multiplier - 1) * meanDamage`. */
+export function weaponCritDamage(stats: Pick<WeaponStats, 'baseCritChance' | 'critMultiplier' | 'damageBonus' | 'damageDice' | 'damageSides'>): number {
+  return (stats.baseCritChance / 100) * (stats.critMultiplier - 1) * weaponMeanDamage(stats);
+}
+
 export function pWeapon(stats: WeaponStats): number {
   const w = W.equippable;
   return (
-    stats.accuracyBonus * w.accuracyBonus
+    (weaponMeanDamage(stats) + weaponCritDamage(stats)) * w.meanDamage
+    + stats.accuracyBonus * w.accuracyBonus
     + stats.armorPenFlat * w.armorPenFlat
     + stats.armorPenPercent * w.armorPenPercent
-    + stats.baseCritChance * w.baseCritChance
     + stats.blockBypass * w.blockBypass
-    + stats.critMultiplier * w.critMultiplier
-    + stats.damageBonus * w.damageBonus
-    + stats.damageDice * w.damageDice
-    + stats.damageSides * w.damageSides
   );
 }
 
@@ -47,43 +54,6 @@ export function pShield(stats: ShieldStats): number {
   );
 }
 
-export function pEnchantment(enchantment: Enchantment): number {
-  let p = enchantment.powerModifier ?? 0;
-  if (enchantment.attributeBonuses) {
-    for (const key of Object.keys(enchantment.attributeBonuses) as (keyof Attributes)[]) {
-      p += (enchantment.attributeBonuses[key] ?? 0) * attributeWeight(key);
-    }
-  }
-
-  const w = W.equippable;
-  const weapon = enchantment.weaponStatBonuses;
-  if (weapon) {
-    p += (weapon.accuracyBonus ?? 0) * w.accuracyBonus;
-    p += (weapon.armorPenFlat ?? 0) * w.armorPenFlat;
-    p += (weapon.armorPenPercent ?? 0) * w.armorPenPercent;
-    p += (weapon.baseCritChance ?? 0) * w.baseCritChance;
-    p += (weapon.blockBypass ?? 0) * w.blockBypass;
-    p += (weapon.critMultiplier ?? 0) * w.critMultiplier;
-    p += (weapon.damageBonus ?? 0) * w.damageBonus;
-    p += (weapon.damageDice ?? 0) * w.damageDice;
-    p += (weapon.damageSides ?? 0) * w.damageSides;
-  }
-
-  const armor = enchantment.armorStatBonuses;
-  if (armor) {
-    p += (armor.acBonus ?? 0) * w.acBonus;
-    p += (armor.evBonus ?? 0) * w.evBonus;
-  }
-
-  const shield = enchantment.shieldStatBonuses;
-  if (shield) {
-    p += (shield.blockChance ?? 0) * w.blockChance;
-    p += (shield.blockValue ?? 0) * w.blockValue;
-    p += (shield.maxBlocksPerTurn ?? 0) * w.maxBlocksPerTurn;
-  }
-  return p;
-}
-
 export function pStoredEnchantmentExtras(enchantment: Enchantment): number {
   let p = enchantment.powerModifier ?? 0;
   if (enchantment.attributeBonuses) {
@@ -94,33 +64,23 @@ export function pStoredEnchantmentExtras(enchantment: Enchantment): number {
   return p;
 }
 
-export function pEnhancement(baseType: BaseType, material: Material, enhancement: number | undefined): number {
-  const bonuses = enhancementStatBonuses(baseType, material, enhancement);
-  const w = W.equippable;
-  let p = 0;
-  if (bonuses.weaponStats) {
-    p += (bonuses.weaponStats.accuracyBonus ?? 0) * w.accuracyBonus;
-    p += (bonuses.weaponStats.damageBonus ?? 0) * w.damageBonus;
-  }
-  if (bonuses.armorStats) {
-    p += (bonuses.armorStats.acBonus ?? 0) * w.acBonus;
-    p += (bonuses.armorStats.evBonus ?? 0) * w.evBonus;
-  }
-  if (bonuses.shieldStats) {
-    p += (bonuses.shieldStats.blockValue ?? 0) * w.blockValue;
-  }
-  return p;
-}
-
+/**
+ * Power of a candidate item: its final stats (base type, material,
+ * enhancement, enchantments) priced like a live item, so the picker's `P` and
+ * `pEquippableFromEntity` of the item built from it agree.
+ */
 export function pModifiedBaseTypeMaterial(
   baseType: BaseType,
   material: Material,
   enhancement: number | undefined = undefined,
   enchantments: readonly Enchantment[] = [],
 ): number {
-  return pBaseTypeMaterial(baseType, material)
-    + pEnhancement(baseType, material, enhancement)
-    + enchantments.reduce((sum, enchantment) => sum + pEnchantment(enchantment), 0);
+  const stats = finalItemStats(baseType, material, enhancement, enchantments);
+  return pEquippable(
+    { slot: baseType.slot, ...stats },
+    (baseType.powerModifier ?? 0) + (material.powerModifier ?? 0),
+    enchantments.map(pStoredEnchantmentExtras),
+  );
 }
 
 /**
@@ -148,47 +108,18 @@ export function pEquippable(
   return p;
 }
 
-/**
- * Power of a (BaseType, Material) pair without instantiating an
- * Equippable. Used by item generation to score candidate combinations
- * cheaply.
- */
+/** Power of a plain (BaseType, Material) pair: no enhancement, no enchantment. */
 export function pBaseTypeMaterial(baseType: BaseType, material: Material): number {
-  const w = W.equippable;
-  let p = (baseType.powerModifier ?? 0) + (material.powerModifier ?? 0);
-
-  switch (baseType.category) {
-    case 'weapon':
-      p += (baseType.damageDice ?? 0) * w.damageDice;
-      p += (baseType.damageSides ?? 0) * w.damageSides;
-      p += (material.damageMod ?? 0) * w.damageBonus;
-      p += (baseType.accuracyBonus ?? 0) * w.accuracyBonus;
-      p += (baseType.armorPenFlat ?? 0) * w.armorPenFlat;
-      p += (baseType.baseCritChance ?? 0) * w.baseCritChance;
-      p += (baseType.blockBypass ?? 0) * w.blockBypass;
-      p += (baseType.critMultiplier ?? 0) * w.critMultiplier;
-      break;
-    case 'armor':
-      p += ((baseType.acBonus ?? 0) + (material.acMod ?? 0)) * w.acBonus;
-      p += ((baseType.evBonus ?? 0) + (material.evMod ?? 0)) * w.evBonus;
-      break;
-    case 'shield':
-      p += ((baseType.blockValue ?? 0) + (material.blockValueMod ?? 0)) * w.blockValue;
-      p += (baseType.blockChance ?? 0) * w.blockChance;
-      p += (baseType.maxBlocksPerTurn ?? 0) * w.maxBlocksPerTurn;
-      break;
-    case 'accessory':
-      // Accessories carry no intrinsic stats yet; pure powerModifier territory.
-      break;
-  }
-  return p;
+  return pModifiedBaseTypeMaterial(baseType, material);
 }
 
 /**
  * Power contribution from being a particular race at a particular level.
  *
- * Includes the racial baseline HP/MP pool, regen rates, per-level growth,
- * and the race attribute baseline (`Σ race.baseStats × attributeWeight`).
+ * Includes the HP/MP pools (`deriveMaxHp` / `deriveMaxMp` without the CON / INT term,
+ * so level 1 already holds one level of growth), regen rates, and the race
+ * attribute baseline above the neutral 10 (`Σ (baseStat - 10) × attributeWeight`),
+ * so a race with all-10 attributes and no pools or regen prices 0.
  * `pAttrsDelta(attrs, race)` then prices only the *deviation* from this
  * baseline, so the same attribute is never charged twice across a live
  * entity's total `P`.
@@ -196,16 +127,14 @@ export function pBaseTypeMaterial(baseType: BaseType, material: Material): numbe
 export function pBaseRace(race: Race, level: number): number {
   const w = W.race;
   const lvl = Math.max(1, level);
-  let p = race.baseHp * w.baseHp
-    + race.baseHpRegen * w.baseHpRegen
-    + race.baseMp * w.baseMp
-    + race.baseMpRegen * w.baseMpRegen
-    + race.hpGrowth * w.hpGrowth * (lvl - 1)
-    + race.mpGrowth * w.mpGrowth * (lvl - 1)
+  let p = w.hp * (race.baseHp + lvl * race.hpGrowth)
+    + race.baseHpRegen * w.hpRegen
+    + w.mp * (race.baseMp + lvl * race.mpGrowth)
+    + race.baseMpRegen * w.mpRegen
     + (race.powerModifier ?? 0);
 
   for (const key of Object.keys(race.baseStats) as (keyof Attributes)[]) {
-    p += race.baseStats[key] * attributeWeight(key);
+    p += (race.baseStats[key] - ATTRIBUTE_BASELINE) * attributeWeight(key);
   }
   return p;
 }

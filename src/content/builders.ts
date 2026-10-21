@@ -14,7 +14,7 @@ import { EquipmentSlot } from '@/components/equipment';
 import { RenderOrder } from '@/components/renderable';
 import { getBaseType, getEnchantment, getGameClass, getMaterial, getRace } from '@/content/registry';
 import { attributeModifier } from '@/mechanics/dice';
-import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
+import { applyEnchantment, applyEnhancement, assertEnchantmentAllowed, baseItemStats, modifiedItemName, normalizeEnhancement } from '@/mechanics/item-modifiers';
 import { computeDisplayName, effectiveItemTags, isMaterialCompatible } from '@/types/material';
 import { canRaceHaveEquipment, canRaceHaveInventory, isClassAllowed } from '@/types/race';
 
@@ -310,81 +310,13 @@ function materialRenderable(bt: BaseType, mat: Material, displayName: string): R
   };
 }
 
-function buildWeaponTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
+function buildItemTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
   return {
     name: `${mat.id}-${bt.id}`,
     components: {
+      equippables: { slot: bt.slot, ...baseItemStats(bt, mat) },
       itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
       renderables: materialRenderable(bt, mat, displayName),
-      equippables: {
-        slot: bt.slot,
-        weaponStats: {
-          accuracyBonus: bt.accuracyBonus ?? 0,
-          accuracyFalloffPerTile: bt.accuracyFalloffPerTile,
-          armorPenFlat: bt.armorPenFlat ?? 0,
-          armorPenPercent: 0,
-          baseCritChance: bt.baseCritChance ?? 0,
-          blockBypass: bt.blockBypass ?? 0,
-          critMultiplier: bt.critMultiplier ?? 2,
-          damageBonus: mat.damageMod ?? 0,
-          damageDice: bt.damageDice ?? 1,
-          damageSides: bt.damageSides ?? 4,
-          range: bt.range,
-          twoHanded: bt.twoHanded ?? false,
-        },
-      },
-    },
-  };
-}
-
-function buildShieldTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
-  return {
-    name: `${mat.id}-${bt.id}`,
-    components: {
-      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: materialRenderable(bt, mat, displayName),
-      equippables: {
-        slot: bt.slot,
-        shieldStats: {
-          blockChance: bt.blockChance ?? 0,
-          blockValue: (bt.blockValue ?? 0) + (mat.blockValueMod ?? 0),
-          maxBlocksPerTurn: bt.maxBlocksPerTurn ?? 1,
-        },
-      },
-    },
-  };
-}
-
-function buildArmorTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
-  return {
-    name: `${mat.id}-${bt.id}`,
-    components: {
-      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: materialRenderable(bt, mat, displayName),
-      equippables: {
-        slot: bt.slot,
-        armorStats: {
-          acBonus: (bt.acBonus ?? 0) + (mat.acMod ?? 0),
-          evBonus: (bt.evBonus ?? 0) + (mat.evMod ?? 0),
-        },
-      },
-    },
-  };
-}
-
-function buildAccessoryTemplate(bt: BaseType, mat: Material, displayName: string): EntityTemplate {
-  return {
-    name: `${mat.id}-${bt.id}`,
-    components: {
-      itemInfos: { category: 'equipment', weight: materialItemWeight(bt, mat) },
-      renderables: materialRenderable(bt, mat, displayName),
-      equippables: {
-        slot: bt.slot,
-        armorStats: {
-          acBonus: (bt.acBonus ?? 0) + (mat.acMod ?? 0),
-          evBonus: (bt.evBonus ?? 0) + (mat.evMod ?? 0),
-        },
-      },
     },
   };
 }
@@ -421,13 +353,5 @@ export function materialItem(baseTypeId: string, materialId: string, modifiers?:
   }
   const displayName = computeDisplayName(bt, mat);
 
-  const template = (() => {
-    switch (bt.category) {
-      case 'weapon': return buildWeaponTemplate(bt, mat, displayName);
-      case 'shield': return buildShieldTemplate(bt, mat, displayName);
-      case 'armor': return buildArmorTemplate(bt, mat, displayName);
-      case 'accessory': return buildAccessoryTemplate(bt, mat, displayName);
-    }
-  })();
-  return applyMaterialItemModifiers(template, bt, mat, displayName, modifiers);
+  return applyMaterialItemModifiers(buildItemTemplate(bt, mat, displayName), bt, mat, displayName, modifiers);
 }

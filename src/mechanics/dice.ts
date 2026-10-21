@@ -12,8 +12,11 @@ export function rollDice(count: number, sides: number, rng: RandomFn): number {
   return total;
 }
 
+/** The attribute value with no combat modifier; `P` prices attributes as the deviation from it. */
+export const ATTRIBUTE_BASELINE = 10;
+
 export function attributeModifier(stat: number): number {
-  return stat - 10;
+  return stat - ATTRIBUTE_BASELINE;
 }
 
 export function clampStat(value: number): number {

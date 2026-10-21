@@ -3,9 +3,9 @@ import type { Theme } from '@/map/generation/theme';
 
 import { getRace } from '@/content/registry';
 import { D as Dfloor } from '@/mechanics/power/difficulty';
-import { jitter, MONSTER_DENSITY, RACE_FRACTION } from '@/mechanics/power/encounter-tuning';
+import { MONSTER_DENSITY } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
-import { solveMonsterLevel } from '@/mechanics/power/monster-level';
+import { sizeMonster } from '@/mechanics/power/monster-level';
 import { poolForFloor } from '@/mechanics/power/range-gating';
 
 import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplate } from './monster-spawning';
@@ -20,11 +20,12 @@ import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplat
  *    can override via `theme.monsterDensity`.
  * 2. For each slot: weighted-pick a template from the depth- and
  *    theme-gated pool (`poolForFloor`).
- * 3. `targetP = D(depth) × (1 ± VARIANCE)` — every monster aims at the
- *    floor's target power, with global jitter.
- * 4. `equipBudget = max(0, targetP - templateP)` — gear fills the gap
- *    between race power and target. Strong race on its band → mostly
- *    intrinsic; weak race on a deeper band → mostly gear.
+ * 3. The level is solved from `D(depth)` itself, so it does not wobble
+ *    with the roll.
+ * 4. `equipBudget = (D - racePower) × (1 ± VARIANCE)` — gear fills the
+ *    gap between race power and the floor's target, and the jitter lands on
+ *    the gear only. Strong race on its band → mostly intrinsic; weak race
+ *    on a deeper band → mostly gear.
  *
  * Race expansion (one classless + one-per-class) and the variant→role
  * placement fallback live in `monster-spawning.ts` so the spice pass
@@ -79,10 +80,7 @@ export const defaultMonsters = {
         continue;
       }
 
-      const targetP = jitter(Dthis, ctx.rng);
-      const race = getRace(template.raceId);
-      const { actualRaceP, level } = solveMonsterLevel(race, RACE_FRACTION * targetP);
-      const equipBudget = Math.max(0, targetP - actualRaceP);
+      const { equipBudget, level } = sizeMonster(getRace(template.raceId), Dthis, ctx.rng);
 
       if (spawnOneMonster(ctx, template, equipBudget, candidates, level))
         placed++;

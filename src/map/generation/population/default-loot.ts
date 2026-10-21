@@ -6,9 +6,7 @@ import type { Theme } from '@/map/generation/theme';
 
 import { materialItem } from '@/content/builders';
 import { getItemTemplate } from '@/content/registry';
-import { D as Dfloor } from '@/mechanics/power/difficulty';
-import { jitter, LOOT_DENSITY, LOOT_FACTOR } from '@/mechanics/power/encounter-tuning';
-import { getCalibratedD0 } from '@/mechanics/power/entity-p';
+import { jitter, LOOT_DENSITY, LOOT_FACTOR, premiumAllowance } from '@/mechanics/power/encounter-tuning';
 import { generateItem } from '@/mechanics/power/item-gen';
 
 /**
@@ -19,9 +17,11 @@ import { generateItem } from '@/mechanics/power/item-gen';
  * 1. `count = floor(density × eligibleFloorCells)` where density is
  *    `theme.lootDensity ?? LOOT_DENSITY`.
  * 2. For each drop, weighted-pick an entry, resolve its placement.
- * 3. `targetP = D(depth) × LOOT_FACTOR × (1 ± VARIANCE)` per item.
- *    `LOOT_FACTOR < 1` keeps loot a step below same-floor enemies so
- *    every drop is not strictly best-in-slot.
+ * 3. The base type is picked by `spawnWeight`, then its premium aims at
+ *    `LOOT_FACTOR × premiumAllowance(depth) × (1 ± VARIANCE)`. The target is
+ *    a premium, not an entity-sized `P`: floor 1 drops plain baseline items.
+ *    `LOOT_FACTOR < 1` keeps loot a step below same-floor enemy gear so
+ *    every drop is not at the allowance.
  *
  * Variant placement falls back to role-only when the variant pool is
  * empty (theme declares lava-only loot but the seed produced no lava).
@@ -46,9 +46,7 @@ export const defaultLoot = {
       return { dropped: 0, placed: 0 };
     }
 
-    const D0 = getCalibratedD0().D_0;
-    const Dthis = Dfloor(ctx.depth, D0);
-    const lootBaseP = Dthis * LOOT_FACTOR;
+    const lootPremium = LOOT_FACTOR * premiumAllowance(ctx.depth);
 
     let placed = 0;
     let dropped = 0;
@@ -91,8 +89,8 @@ export const defaultLoot = {
         continue;
       }
 
-      const targetP = jitter(lootBaseP, ctx.rng);
-      const template = resolveSource(entry, targetP, ctx.depth, ctx.rng);
+      const premiumTarget = jitter(lootPremium, ctx.rng);
+      const template = resolveSource(entry, premiumTarget, ctx.depth, ctx.rng);
       if (!template) {
         dropped++;
         continue;
@@ -138,7 +136,7 @@ function weightedPickEntry(
 
 function resolveSource(
   entry: LootEntry,
-  targetP: number,
+  premiumTarget: number,
   floorD: number,
   rng: RandomFn,
 ): EntityTemplate | null {
@@ -147,7 +145,7 @@ function resolveSource(
     return getItemTemplate(source.id);
   }
 
-  const pick = generateItem({ floorD, rng, targetP });
+  const pick = generateItem({ floorD, premiumTarget, rng });
   if (!pick)
     return null;
   return materialItem(pick.baseTypeId, pick.materialId, {

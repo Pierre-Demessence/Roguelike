@@ -5,12 +5,9 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 ## Bugs
 
 - `MapTooltip` and the hover highlight go stale when the camera scrolls under an idle mouse. `src/ui/components/MapTooltip.tsx:76-82`, `src/main.tsx:79-86`
-- Loot targets `D(floor) * LOOT_FACTOR`, an entity-sized `P` (71 on floor 1), for a single item whose maximum is about 31, so every drop picks the top of the range. `src/map/generation/population/default-loot.ts:51`, [research/early-game-overgear.md](research/early-game-overgear.md)
-- `equipEnemy` fills every visited slot (the picker has no empty candidate): weapons cost at least 12.6 P, floor-1 gear overshoots its budget by 58 %, and negative-`P` gold armour is picked to refund it. `src/mechanics/power/equip-enemy.ts:95`, [research/early-game-overgear.md](research/early-game-overgear.md)
-- `generateItem` gives every (base, material, enhancement, enchantment) combination its own tickets, so about 90 % of picks are enchanted at every depth. `src/mechanics/power/item-gen.ts:203-222`
-- Material does not change `P` on shields (no material term) or accessories (no intrinsic stats), so material choice on those slots is uniform. `src/mechanics/power/p.ts:175-182`, `src/content/materials.ts`
-- `P` mispricing: the all-10 attribute baseline is 68 of a human's 74 P, weapon dice are priced additively, INT and WIL weigh like STR, HP costs 0.2 or 1.0 per point depending on source, and spawned monsters get no per-level attribute growth. [research/power-measurement.md](research/power-measurement.md)
-- Hunter, paladin, necromancer and priest have no `startingEquipment` but are selectable, and they pull `D_0` down to 84 (spread 0.36, above the 0.20 flag). `src/content/classes.ts:36-87`, `src/mechanics/power/difficulty.ts`
+- Material does not change `P` on shields (no material term) or accessories (no intrinsic stats), so material choice on those slots is uniform; price shields by block value or a `powerModifier`, and jewelry per material or with one jewelry material. `src/mechanics/power/p.ts`, `src/content/materials.ts`
+- `P` mispricing: INT and WIL weigh like STR though WIL has no combat reader and INT only drives MP, and CON's per-level HP is unpriced. `src/mechanics/power/weights.ts`, [research/power-measurement.md](research/power-measurement.md)
+- Hunter, paladin, necromancer and priest have no `startingEquipment` but are selectable, so they start with no gear while floor-1 monsters are sized to the kitted classes (`D_0` skips them). The spread of the kitted starts is 0.79, above the 0.20 flag. `src/content/classes.ts:36-87`, `src/mechanics/power/difficulty.ts`
 - Content gating is almost unused (only the Club sets `minD`/`maxD`), and gating compares against the floor number, not `D(floor)`. `src/mechanics/power/range-gating.ts:68-75`
 - `ItemTooltip` shows `armorPenPercent` raw with a `%` (0.5 reads "0.5%"); `entity-stats.tsx` multiplies by 100. Latent: no content sets it. `src/ui/components/ItemTooltip.tsx:96`, `src/ui/components/entity-stats.tsx:51`
 - `public/sprite-pack.schema.json` describes `blob47-partial-rotate` as "38 of 47 masks"; the code produces 28 from the nine base roles. `public/sprite-pack.schema.json`
@@ -58,6 +55,8 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - Weak tests: `permadeath.test.ts:74`, `storage-provider.test.ts:61-81`, `tile-renderer.test.ts:11`, `HudStrip.test.ts:8-20` (walks vnodes); `minimap-renderer.test.ts:109` pins the visible-only entity rule.
 - `EntityBuilder` lacks `equip()` / `carry()`; `TurnContext` forces tests to fake a renderer and log. `src/test/helpers.ts`, `src/types/system.ts:23-38`
 - Character creation has only `buildEquipmentPreview` tests; none for the creation options producing correct stats. `src/ui/screens/CharacterCreation.test.ts`
+- `pEquippableFromEntity` ignores a base type's or material's `powerModifier` (the entity does not store them), so a live item and its generated candidate differ once content sets one. No content does today. `src/mechanics/power/entity-p.ts:28`, `src/mechanics/power/p.ts:81`
+- Item picker dials not tried: a one-sided fit (full weight at or below the target, steep above) and a rarity ladder through `spawnWeight`; gold, a bad armour material, may stay a price trap or move to jewelry only. `src/mechanics/power/item-gen.ts`
 - Population: `default_monsters` regression snapshot, `default_loot` density calibration, `runTheme` population integration.
 - Flaky: `game.test.ts` "keep an auto-path running when only a modifier key is pressed" sometimes throws "no reachable tile for an auto-path" (1 failure in 5 runs); likely the harness floor depends on a random run seed. `src/game/game.test.ts:44-53`
 

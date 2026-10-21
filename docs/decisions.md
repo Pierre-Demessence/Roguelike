@@ -38,6 +38,20 @@ The canvas fills the viewport. Status, inventory, log, menus and settings are HT
 
 `selectThemeForFloor` also returns a 0..1 `localDepth` within a biome (`src/map/generation/floor-schedule.ts`), but `runTheme` keeps receiving the absolute floor. Making `depth` local would change the meaning of every `perDepth` scalable and force every theme's parameters to be rescaled. A theme that wants progression within its biome reads `localDepth` itself.
 
+## Power budget
+
+### Attributes are priced `stat - 10`, so an all-10 creature costs 0
+
+`pBaseRace` and `pAttrsDelta` charge `(stat - 10) * weight` (`ATTRIBUTE_BASELINE`, `src/mechanics/dice.ts`), the `stat - 10` combat reads. Priced on the raw value, a human was 68 of 74 `P` for a baseline that does nothing in a fight, and every ratio dial (`VARIANCE`, `RACE_FRACTION`, `LOOT_FACTOR`, `alpha`) multiplied that constant: floor 1 never reached level 2 and the jitter swung ±21 P on gear averaging 12. Differences of `P` were always right; ratios were not.
+
+### Item `P` is priced from final stats, not as base plus enhancement plus enchantment
+
+Crit and dice depend on the whole weapon, so an enhancement's or enchantment's price is a difference of two whole-item prices, never a term of its own (`pModifiedBaseTypeMaterial`, `src/mechanics/power/p.ts`). `finalItemStats` (`src/mechanics/item-modifiers.ts`) is the one function that builds an item's stats, for the generator and for `materialItem`, so a candidate and the live item cannot disagree about `P`. Rejected: additive per-part prices, which drifted from the live item as soon as weapons were priced on mean damage and crit.
+
+### Depth gates gear through a premium allowance, not per-content bounds
+
+An item's premium is its `P` over the same base type, plain, in a baseline material (`Material.baseline`), and the floor grants `PREMIUM_PER_FLOOR * (floor - 1)` of it (`src/mechanics/power/item-gen.ts`). Floor 1 is plain gear; materials, enchantments and `+N` appear as the allowance covers them. Loot aims its premium at `LOOT_FACTOR` of the allowance, monsters spend their budget slot by slot. Rejected: `minD` on each material and enchantment (manual work that grows with content and defeats the power budget), a rarity ladder through `spawnWeight` (a depth gate in another form), and a tighter softness on its own (cannot sharpen a fit `P` could not resolve). The fixed prior share per axis (`ENCHANT_PRIOR`, `ENHANCE_PRIOR`) exists because a weight per combination made the enchanted share a function of how many enchantments exist.
+
 ## Combat
 
 ### The attribute modifier is `stat - 10`

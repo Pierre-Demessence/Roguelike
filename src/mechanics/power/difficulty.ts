@@ -91,6 +91,10 @@ export interface StartingComboPower {
  * Enumerate every playable race × allowed-class combination and compute
  * each one's starting `P`. Used by `calibrateD0` and by the dev overlay
  * to surface starting-balance variance.
+ *
+ * A class with no starting kit is a placeholder: it prices as the bare race,
+ * which on the zero-anchored scale is far below a kitted start, so it would
+ * dominate `D_0`. It joins once it has a kit.
  */
 export function enumerateStartingCombos(): StartingComboPower[] {
   const result: StartingComboPower[] = [];
@@ -98,6 +102,8 @@ export function enumerateStartingCombos(): StartingComboPower[] {
     if (!race.playable)
       continue;
     for (const gameClass of getAllClasses()) {
+      if (gameClass.startingEquipment.length === 0)
+        continue;
       if (!isClassAllowed(race, gameClass.id))
         continue;
       result.push({

@@ -52,6 +52,65 @@ export function enhancementStatBonuses(baseType: BaseType, material: Material, e
   }
 }
 
+/** Stats a base type and material give an item before any enhancement or enchantment. */
+export function baseItemStats(baseType: BaseType, material: Material): Pick<Equippable, 'armorStats' | 'shieldStats' | 'weaponStats'> {
+  switch (baseType.category) {
+    case 'weapon':
+      return {
+        weaponStats: {
+          accuracyBonus: baseType.accuracyBonus ?? 0,
+          accuracyFalloffPerTile: baseType.accuracyFalloffPerTile,
+          armorPenFlat: baseType.armorPenFlat ?? 0,
+          armorPenPercent: 0,
+          baseCritChance: baseType.baseCritChance ?? 0,
+          blockBypass: baseType.blockBypass ?? 0,
+          critMultiplier: baseType.critMultiplier ?? 2,
+          damageBonus: material.damageMod ?? 0,
+          damageDice: baseType.damageDice ?? 1,
+          damageSides: baseType.damageSides ?? 4,
+          range: baseType.range,
+          twoHanded: baseType.twoHanded ?? false,
+        },
+      };
+    case 'shield':
+      return {
+        shieldStats: {
+          blockChance: baseType.blockChance ?? 0,
+          blockValue: (baseType.blockValue ?? 0) + (material.blockValueMod ?? 0),
+          maxBlocksPerTurn: baseType.maxBlocksPerTurn ?? 1,
+        },
+      };
+    case 'armor':
+    case 'accessory':
+      return {
+        armorStats: {
+          acBonus: (baseType.acBonus ?? 0) + (material.acMod ?? 0),
+          evBonus: (baseType.evBonus ?? 0) + (material.evMod ?? 0),
+        },
+      };
+  }
+}
+
+/**
+ * Final stats of a generated item: base type and material, then the
+ * enhancement, then each enchantment. The one place these compose, shared by
+ * item construction and by the picker's pricing, so a candidate and the item
+ * built from it cannot disagree on `P`.
+ */
+export function finalItemStats(
+  baseType: BaseType,
+  material: Material,
+  enhancement: number | undefined,
+  enchantments: readonly Enchantment[],
+): Pick<Equippable, 'armorStats' | 'shieldStats' | 'weaponStats'> {
+  const equippable = { slot: baseType.slot, ...baseItemStats(baseType, material) };
+  applyEnhancement(equippable, baseType, material, enhancement);
+  for (const enchantment of enchantments) {
+    applyEnchantmentStats(equippable, enchantment);
+  }
+  return equippable;
+}
+
 export function canApplyEnhancement(baseType: BaseType, material: Material, enhancement = 1): boolean {
   return hasStats(enhancementStatBonuses(baseType, material, enhancement));
 }
@@ -100,7 +159,8 @@ export function assertEnchantmentAllowed(enchantment: Enchantment, baseType: Bas
   }
 }
 
-export function applyEnchantment(equippable: Equippable, itemInfo: ItemInfo, enchantment: Enchantment): void {
+/** Add an enchantment's stat bonuses to an equippable's stats; weight is handled by `applyEnchantment`. */
+function applyEnchantmentStats(equippable: Equippable, enchantment: Enchantment): void {
   if (enchantment.weaponStatBonuses) {
     if (!equippable.weaponStats)
       throw new Error(`Weapon enchantment '${enchantment.id}' requires weapon stats.`);
@@ -127,6 +187,10 @@ export function applyEnchantment(equippable: Equippable, itemInfo: ItemInfo, enc
     equippable.shieldStats.blockValue += enchantment.shieldStatBonuses.blockValue ?? 0;
     equippable.shieldStats.maxBlocksPerTurn += enchantment.shieldStatBonuses.maxBlocksPerTurn ?? 0;
   }
+}
+
+export function applyEnchantment(equippable: Equippable, itemInfo: ItemInfo, enchantment: Enchantment): void {
+  applyEnchantmentStats(equippable, enchantment);
 
   let weightAdd = enchantment.weightFlatAdd ?? 0;
   if (enchantment.weightMultiplierAdd !== undefined) {

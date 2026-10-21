@@ -56,6 +56,7 @@ One folder per concern under `src/`; no per-file listings (they go stale).
 - Equipment slots: `Equippable.slot` is a preferred slot, not the only valid one. Use `getEquippableSlots()` and `canEquipToSlot()` (`src/components/equipment.ts`) for validation and UI; use the `moveEquipment` action to move or swap equipped items between paired slots.
 - Equipment changes that alter effective max HP or MP preserve the missing amount (`preserveMissingPools`, `src/systems/action-executor.ts`), so a max-resource enchantment cannot be toggled for free healing.
 - Random equipment enhancement is capped at `ceil(floor / 2)`, clamped to `1..9` (`src/mechanics/power/item-gen.ts`); hand-authored items may use `+1..+9`.
+- `P` is zero-anchored (attributes priced `stat - 10`, `ATTRIBUTE_BASELINE`) and item `P` comes from `finalItemStats` (`src/mechanics/item-modifiers.ts`): generated candidates and live items must price the same. Random gear stays within `premiumAllowance(floor)` of its plain baseline; floor 1 is plain ([power-budget.md](docs/gamedesign/power-budget.md#43-item-premium-and-enemy-equipment)).
 - Races default `canHaveInventory` and `canHaveEquipment` to true; false overrides creature builder requests.
 - Sprite lookup order, chromakey tinting and the sprite pack format: [docs/technical/rendering.md](docs/technical/rendering.md).
 

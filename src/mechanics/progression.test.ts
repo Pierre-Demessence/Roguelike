@@ -14,6 +14,7 @@ import { getEffectiveMaxima } from '@/mechanics/effective-attributes';
 import { entity } from '@/test/helpers';
 
 import {
+  attributesAtLevel,
   awardKillExperience,
   grantExperience,
   xpRequiredForNextLevel,
@@ -89,6 +90,29 @@ describe('progression helpers', () => {
 
     expect(xpRewardForKill(1)).toBe(25);
     expect(xpRewardForKill(4)).toBe(100);
+  });
+});
+
+describe('attributesAtLevel', () => {
+  it('returns the race baseline at level 1, without sharing the race object', () => {
+    const race = getRace('troll');
+    const attributes = attributesAtLevel(race, 1);
+    expect(attributes).toEqual(race.baseStats);
+    expect(attributes).not.toBe(race.baseStats);
+  });
+
+  it('matches a player of the same race who levelled up from level 1', () => {
+    for (const race of getAllRaces()) {
+      const world = new World();
+      const events = new EventBus<GameEvent>();
+      const id = createFighter(world, race.id, { raceId: race.id });
+      const fighter = world.fighters.get(id)!;
+      for (let level = 2; level <= 12; level++) {
+        grantExperience(world, events, id, xpRequiredForNextLevel(fighter.level));
+        expect(fighter.level).toBe(level);
+        expect(attributesAtLevel(race, level), `${race.id} at level ${level}`).toEqual(fighter.attributes);
+      }
+    }
   });
 });
 

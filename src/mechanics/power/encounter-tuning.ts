@@ -58,7 +58,38 @@ export const SPICE_COUNT_WEIGHTS: readonly number[] = [0.10, 0.50, 0.30, 0.10];
  * Higher → stat-heavier mobs (high-level walls in starter gear).
  * Default `0.5`.
  */
-export const RACE_FRACTION = 0.5;
+export const RACE_FRACTION = 0.25;
+
+/**
+ * Premium (`P` above the same base type in its baseline material) an item may
+ * carry per floor beyond the first: `premiumAllowance(floor) = PREMIUM_PER_FLOOR
+ * (floor - 1)`. Floor 1 is plain baseline gear; about one enchantment or a
+ * `+1` on floor 3; a high-tier material (about 6 P of premium) on floor 6.
+ */
+export const PREMIUM_PER_FLOOR = 1.2;
+
+/**
+ * Prior share of generated items that are enchanted, and that are enhanced
+ * (`+N`), before the fit to the target. Each is split among its options, so
+ * adding enchantments or enhancement levels does not change the share.
+ */
+export const ENCHANT_PRIOR = 0.25;
+export const ENHANCE_PRIOR = 0.25;
+
+/**
+ * Exponent on the fit score when a piece spends its premium. Rare materials,
+ * `+N` and enchantments multiply into small priors, so a plain Lorentzian lets
+ * the many low-premium candidates outvote the few that reach a high target and
+ * deep gear falls short of its budget. Raising the fit sharpens the pick
+ * toward the target without touching the priors.
+ */
+export const PREMIUM_FIT_SHARPNESS = 3;
+
+/**
+ * Weight of an enemy slot staying empty, in the same units as a base type's
+ * `spawnWeight`, before its fit to the slot's target `P`.
+ */
+export const EMPTY_SLOT_WEIGHT = 1;
 
 /**
  * Hard ceiling on derived monster level. Prevents pathological depths
@@ -73,6 +104,11 @@ export const MAX_MONSTER_LVL = 100;
  * race share folds into the equipment budget. Default `0.01`.
  */
 export const GROWTH_EPSILON = 0.01;
+
+/** Premium an item may carry on `floor`; see `PREMIUM_PER_FLOOR`. */
+export function premiumAllowance(floor: number): number {
+  return PREMIUM_PER_FLOOR * (Math.max(1, Math.floor(floor)) - 1);
+}
 
 /**
  * Apply ±VARIANCE jitter to a target value.

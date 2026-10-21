@@ -10,7 +10,8 @@ import { popAllScreens, saveIndex, screenStack } from '@/ui/store';
 
 import { World } from './world';
 
-const SEED = 1234;
+// The bot walks into every monster; this seed keeps it alive past the save point and into combat. Pick another if a balance change kills it first.
+const SEED = 2;
 const ACTIONS_BEFORE_SAVE = 40;
 const ACTIONS_AFTER_SAVE = 60;
 

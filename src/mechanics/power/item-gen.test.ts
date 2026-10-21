@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { EquipmentSlot } from '@/components/equipment';
-import { getAllBaseTypes, getAllMaterials } from '@/content/registry';
-import { pBaseTypeMaterial } from '@/mechanics/power/p';
+import { materialItem } from '@/content/builders';
+import { getAllBaseTypes, getAllEnchantments, getAllMaterials, getEnchantment } from '@/content/registry';
+import { World } from '@/game/world';
+import { canApplyEnhancement, isEnchantmentAllowed } from '@/mechanics/item-modifiers';
+import { pBaseTypeMaterial, pModifiedBaseTypeMaterial } from '@/mechanics/power/p';
 import { isMaterialCompatible } from '@/types/material';
 
-import { generateItem, generateItemBase, maxEnhancementForFloor } from './item-gen';
+import { ENCHANT_PRIOR, PREMIUM_PER_FLOOR, premiumAllowance } from './encounter-tuning';
+import { pEquippableFromEntity } from './entity-p';
+import { baselineP, generateItem, generateItemBase, maxEnhancementForFloor, premiumCapacity } from './item-gen';
 import { poolForFloor, resolvedWeight } from './range-gating';
 
 import '@/content/loader';
@@ -176,6 +181,32 @@ describe('generateitembase', () => {
   });
 });
 
+describe('candidate versus live item P', () => {
+  it('gives the item built from a candidate the same P as the candidate, for every category', () => {
+    const world = new World();
+    let checked = 0;
+    for (const base of getAllBaseTypes()) {
+      for (const material of getAllMaterials()) {
+        if (!isMaterialCompatible(base, material))
+          continue;
+        const enchantments = [null, ...getAllEnchantments().filter(enchantment => isEnchantmentAllowed(enchantment, base))];
+        for (const enhancement of [undefined, 1, 3, 9]) {
+          if (enhancement !== undefined && !canApplyEnhancement(base, material, enhancement))
+            continue;
+          for (const enchantment of enchantments) {
+            const modifiers = { enchantmentIds: enchantment ? [enchantment.id] : [], enhancement };
+            const candidateP = pModifiedBaseTypeMaterial(base, material, enhancement, enchantment ? [getEnchantment(enchantment.id)] : []);
+            const eid = world.spawn(materialItem(base.id, material.id, modifiers));
+            expect(pEquippableFromEntity(world, eid), `${material.id} ${base.id} +${enhancement ?? 0} ${enchantment?.id ?? ''}`).toBeCloseTo(candidateP, 9);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+});
+
 describe('generateitem', () => {
   it('depth-caps generated enhancement levels', () => {
     expect(maxEnhancementForFloor(1)).toBe(1);
@@ -189,11 +220,11 @@ describe('generateitem', () => {
     expect(a).toEqual(b);
   });
 
-  it('can produce enhancement candidates when target power is high', () => {
+  it('can produce enhancement candidates when the premium to spend is high', () => {
     let sawEnhancement = false;
     for (let seed = 1; seed <= 100; seed++) {
-      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 70 });
-      expect(pick?.enhancement ?? 0).toBeLessThanOrEqual(maxEnhancementForFloor(1));
+      const pick = generateItem({ floorD: 6, premiumTarget: premiumAllowance(6), rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand });
+      expect(pick?.enhancement ?? 0).toBeLessThanOrEqual(maxEnhancementForFloor(6));
       if ((pick?.enhancement ?? 0) > 0) {
         sawEnhancement = true;
         break;
@@ -205,7 +236,7 @@ describe('generateitem', () => {
   it('can produce named enchantments from the gated pool', () => {
     let sawEnchantment = false;
     for (let seed = 1; seed <= 100; seed++) {
-      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Ring1, targetP: 1 });
+      const pick = generateItem({ floorD: 4, premiumTarget: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Body });
       if ((pick?.enchantmentIds.length ?? 0) > 0) {
         sawEnchantment = true;
         break;
@@ -223,8 +254,8 @@ describe('generateitem', () => {
 
   it('can produce Bulky as a curse tradeoff for equipment with stats', () => {
     let sawBulky = false;
-    for (let seed = 1; seed <= 300; seed++) {
-      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 20 });
+    for (let seed = 1; seed <= 600; seed++) {
+      const pick = generateItem({ floorD: 6, premiumTarget: 0, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand });
       if (pick?.enchantmentIds.includes('bulky')) {
         sawBulky = true;
         break;
@@ -235,8 +266,100 @@ describe('generateitem', () => {
 
   it('does not generate enhancements for accessories', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const pick = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Ring1, targetP: 50 });
+      const pick = generateItem({ floorD: 8, rng: rngFromSeed(seed), slot: EquipmentSlot.Ring1, targetP: 50 });
       expect(pick?.enhancement).toBeUndefined();
     }
+  });
+});
+
+describe('premium budget', () => {
+  const seeds = Array.from({ length: 150 }, (_, index) => index + 1);
+
+  it('allows no premium on floor 1 and grows linearly after it', () => {
+    expect(premiumAllowance(1)).toBe(0);
+    expect(premiumAllowance(2)).toBeCloseTo(PREMIUM_PER_FLOOR, 9);
+    expect(premiumAllowance(11)).toBeCloseTo(10 * PREMIUM_PER_FLOOR, 9);
+  });
+
+  it('prices a base type in its baseline material, and the cheapest compatible one when it has none', () => {
+    const longSword = getAllBaseTypes().find(base => base.id === 'longSword')!;
+    expect(baselineP(longSword)).toBeCloseTo(pBaseTypeMaterial(longSword, getAllMaterials().find(material => material.id === 'iron')!), 9);
+
+    const club = getAllBaseTypes().find(base => base.id === 'club')!;
+    const clubPrices = getAllMaterials().filter(material => isMaterialCompatible(club, material)).map(material => pBaseTypeMaterial(club, material));
+    expect(getAllMaterials().some(material => material.baseline && isMaterialCompatible(club, material))).toBe(false);
+    expect(baselineP(club)).toBeCloseTo(Math.min(...clubPrices), 9);
+  });
+
+  it('generates plain baseline gear on floor 1, for monsters and for loot (OG1)', () => {
+    for (const seed of seeds) {
+      const monster = generateItem({ floorD: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.Body, targetP: 60 });
+      const loot = generateItem({ floorD: 1, premiumTarget: 0, rng: rngFromSeed(seed) });
+      for (const pick of [monster, loot]) {
+        expect(pick).not.toBeNull();
+        expect(pick!.enchantmentIds).toEqual([]);
+        expect(pick!.enhancement).toBeUndefined();
+        expect(pick!.premium).toBeLessThanOrEqual(1e-9);
+      }
+    }
+  });
+
+  it.each([2, 3, 6])('keeps every premium within the allowance on floor %i (OG2)', (floor) => {
+    for (const seed of seeds) {
+      for (const pick of [
+        generateItem({ floorD: floor, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 500 }),
+        generateItem({ floorD: floor, premiumTarget: 500, rng: rngFromSeed(seed) }),
+      ])
+        expect(pick!.premium).toBeLessThanOrEqual(premiumAllowance(floor) + 1e-9);
+    }
+  });
+
+  it('reports the same premium as the item it picked', () => {
+    for (const seed of seeds) {
+      const pick = generateItem({ floorD: 6, rng: rngFromSeed(seed), slot: EquipmentSlot.Head, targetP: 8 })!;
+      const base = getAllBaseTypes().find(candidate => candidate.id === pick.baseTypeId)!;
+      expect(pick.premium).toBeCloseTo(pick.P - baselineP(base), 9);
+    }
+  });
+
+  it('keeps the enchanted share at its prior however many enchantments are allowed (OG4)', () => {
+    let enchanted = 0;
+    const samples = 1500;
+    for (let seed = 1; seed <= samples; seed++) {
+      // A huge softness makes every candidate fit equally, leaving only the priors.
+      const pick = generateItem({ floorD: 25, premiumTarget: 1, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, softness: 1e9 })!;
+      if (pick.enchantmentIds.length > 0)
+        enchanted++;
+    }
+    expect(enchanted / samples).toBeGreaterThan(ENCHANT_PRIOR - 0.06);
+    expect(enchanted / samples).toBeLessThan(ENCHANT_PRIOR + 0.06);
+  });
+
+  it('never generates a plain accessory (OG9)', () => {
+    expect(generateItem({ floorD: 1, rng: rngFromSeed(1), slot: EquipmentSlot.Ring1, targetP: 5 })).toBeNull();
+    for (const seed of seeds) {
+      const pick = generateItem({ floorD: 4, rng: rngFromSeed(seed), slot: EquipmentSlot.Amulet, targetP: 3 })!;
+      expect(pick.enchantmentIds).toHaveLength(1);
+    }
+  });
+
+  it('lets a slot stay empty only when asked, and mostly when its target is nothing', () => {
+    let empty = 0;
+    for (const seed of seeds) {
+      expect(generateItem({ floorD: 3, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 0 })).not.toBeNull();
+      if (generateItem({ allowEmpty: true, floorD: 3, rng: rngFromSeed(seed), slot: EquipmentSlot.MainHand, targetP: 0 }) === null)
+        empty++;
+    }
+    expect(empty / seeds.length).toBeGreaterThan(0.8);
+  });
+
+  it('measures premium capacity as what the base can reach under the allowance', () => {
+    const sword = getAllBaseTypes().find(base => base.id === 'longSword')!;
+    const ring = getAllBaseTypes().find(base => base.id === 'ring')!;
+    expect(premiumCapacity(sword, 1)).toBe(0);
+    expect(premiumCapacity(ring, 1)).toBe(0);
+    expect(premiumCapacity(sword, 6)).toBeGreaterThan(0);
+    expect(premiumCapacity(sword, 6)).toBeLessThanOrEqual(premiumAllowance(6) + 1e-9);
+    expect(premiumCapacity(ring, 12)).toBeLessThan(premiumCapacity(sword, 12));
   });
 });

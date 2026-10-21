@@ -9,6 +9,7 @@ import { getAllClassIds, getGameClass, getRace } from '@/content/registry';
 import { equipEnemy } from '@/mechanics/power/equip-enemy';
 import { pBaseRace } from '@/mechanics/power/p';
 import { resolvedWeight } from '@/mechanics/power/range-gating';
+import { attributesAtLevel } from '@/mechanics/progression';
 import { getValidClassIds, requiresClass } from '@/types/race';
 
 export interface EnemySpawnTemplate extends SpawnTemplate {
@@ -130,7 +131,8 @@ export function candidateCellsFor(
 
 /**
  * Attempt to spawn one creature from a template at a chosen cell, then
- * equip it from `equipBudget`. Returns true on success, false if every
+ * equip it from `equipBudget`, with gear generated as if the floor were
+ * `gearFloor` (the spice pass equips at its shifted depth). Returns true on success, false if every
  * retry hit an occupied cell.
  */
 export function spawnOneMonster(
@@ -139,6 +141,7 @@ export function spawnOneMonster(
   equipBudget: number,
   candidates: readonly { x: number; y: number }[],
   level: number,
+  gearFloor = ctx.depth,
   maxRetries = 8,
 ): boolean {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -151,6 +154,7 @@ export function spawnOneMonster(
       id: template.id,
       name: template.displayName,
       aiType: 'basic',
+      attributeOverrides: attributesAtLevel(getRace(template.raceId), level),
       classId: template.classId,
       gold: 10,
       hasEquipment: true,
@@ -160,7 +164,7 @@ export function spawnOneMonster(
     });
 
     const enemyId = ctx.spawnAt(entityTemplate, pos.x, pos.y);
-    equipMonster(ctx, enemyId, equipBudget, ctx.depth);
+    equipMonster(ctx, enemyId, equipBudget, gearFloor);
     return true;
   }
   return false;

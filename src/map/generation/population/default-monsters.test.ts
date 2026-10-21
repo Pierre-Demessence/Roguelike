@@ -4,7 +4,9 @@ import type { TileId } from '@/types/tile';
 
 import { describe, expect, it } from 'vitest';
 
+import { getRace } from '@/content/registry';
 import { World } from '@/game/world';
+import { attributesAtLevel } from '@/mechanics/progression';
 
 import { defaultMonsters } from './default-monsters';
 import { createPlacementContext } from './placement-context';
@@ -214,5 +216,24 @@ describe('defaultMonsters', () => {
     const highAvg = avgLevel(40);
     expect(highAvg).toBeGreaterThan(lowAvg);
     expect(lowAvg).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives each monster the attributes a player of its race has after level - 1 level-ups (PM4)', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      monsterDensity: 0.05,
+      monsters: { entries: [{ raceId: 'orc' }] },
+    };
+    const ctx = makeContext(theme, 30);
+    defaultMonsters.run(theme, ctx);
+    let checked = 0;
+    for (const [id] of ctx.world.renderables) {
+      const fighter = ctx.world.fighters.get(id);
+      if (!fighter || !ctx.world.ais.has(id))
+        continue;
+      expect(fighter.attributes).toEqual(attributesAtLevel(getRace('orc'), fighter.level));
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 });

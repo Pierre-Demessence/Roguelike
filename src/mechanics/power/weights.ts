@@ -33,23 +33,26 @@ type AttributeKeyAssertion<T extends keyof Attributes> = T;
 
 export type UtilityAttribute = AttributeKeyAssertion<'lck' | 'per'>;
 export type CombatAttribute = Exclude<keyof Attributes, UtilityAttribute>;
+/** Weapon stats priced together through `meanDamage` (dice, sides, bonus, and crit chance and multiplier). */
+type MeanDamageStatKey = 'baseCritChance' | 'critMultiplier' | 'damageBonus' | 'damageDice' | 'damageSides';
+
 export type EquippableStatKey
-  = | NumericKeys<WeaponStats>
+  = | Exclude<NumericKeys<WeaponStats>, MeanDamageStatKey>
     | NumericKeys<ArmorStats>
     | NumericKeys<ShieldStats>
+    | 'meanDamage'
     | 'weight';
 
 export type CombatAttributeWeights = Record<CombatAttribute, number>;
 export type UtilityAttributeWeights = Record<UtilityAttribute, number>;
 export type EquippableStatWeights = Record<EquippableStatKey, number>;
 
+/** One price per HP point and per MP point, whether it comes from the base pool or from growth. */
 export interface RaceStatWeights {
-  baseHp: number;
-  baseHpRegen: number;
-  baseMp: number;
-  baseMpRegen: number;
-  hpGrowth: number;
-  mpGrowth: number;
+  hp: number;
+  hpRegen: number;
+  mp: number;
+  mpRegen: number;
 }
 
 export interface StatWeights {
@@ -76,25 +79,20 @@ export const STAT_WEIGHTS: StatWeights = {
     armorPenFlat: 1.0,
     // A fraction (0..1), unlike the 0..100 chance stats: 5 per 1.0 is 0.05 per percent point.
     armorPenPercent: 5.0,
-    baseCritChance: 0.2,
     blockBypass: 0.05,
     blockChance: 0.05,
     blockValue: 1.0,
-    critMultiplier: 2.0,
-    damageBonus: 2.0,
-    damageDice: 4.0,
-    damageSides: 1.0,
     evBonus: 1.5,
     maxBlocksPerTurn: 1.0,
+    // Per point of mean damage per hit, crit included: `dice * (sides + 1) / 2 + damageBonus`.
+    meanDamage: 2.0,
     weight: 0,
   },
   race: {
-    baseHp: 0.2,
-    baseHpRegen: 4.0,
-    baseMp: 0.15,
-    baseMpRegen: 3.0,
-    hpGrowth: 1.0,
-    mpGrowth: 0.8,
+    hp: 0.2,
+    hpRegen: 4.0,
+    mp: 0.15,
+    mpRegen: 3.0,
   },
   utilityAttributes: {
     lck: 0.4,

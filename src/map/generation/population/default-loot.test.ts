@@ -109,6 +109,24 @@ describe('defaultLoot', () => {
     expect(report.placed).toBeGreaterThan(0);
   });
 
+  it('generates plain, unenhanced gear on floor 1', () => {
+    const theme: Theme = {
+      ...baseTheme,
+      lootDensity: 0.3,
+      loot: {
+        entries: [{ source: { kind: 'material' }, weight: 1 }],
+      },
+    };
+    const ctx = makeContext(theme, 1);
+    expect(defaultLoot.run(theme, ctx).placed).toBeGreaterThan(0);
+    const gear = [...ctx.world.equippables].map(([, equippable]) => equippable);
+    expect(gear.length).toBeGreaterThan(0);
+    for (const equippable of gear) {
+      expect(equippable.enhancement).toBeUndefined();
+      expect(equippable.enchantmentIds ?? []).toEqual([]);
+    }
+  });
+
   it('unknown template id throws (or drops gracefully)', () => {
     const theme: Theme = {
       ...baseTheme,

@@ -235,14 +235,14 @@ Source: [default-monsters.ts](../../src/map/generation/population/default-monste
 1. `count = floor(density * Floor cells)`, with `density = theme.monsterDensity ?? MONSTER_DENSITY`. No monsters table or no floor means no placement.
 2. Race expansion (`buildSpawnPool`): each `MonsterEntry` (`raceId`, optional `placement`, `minD`, `maxD`, `themes`, `spawnWeightMul`) becomes one classless template when the race does not require a class, plus one template per class the race accepts ([race-class.md](../gamedesign/race-class.md)). Range gating and `spawnWeight` come from the race, with the entry's fields overriding or multiplying them. Every template carries the base race power; class power is not modelled.
 3. Gating (`poolForFloor`): a template is eligible when the floor is within `minD` to `maxD`, the theme id is in `themes` (when set) and its weight is positive. An empty pool drops the whole count and reports the reason.
-4. Per slot: weighted-pick a template; `targetP = D(depth)` with jitter; derive the monster level from `RACE_FRACTION * targetP` (`solveMonsterLevel`); `equipBudget = max(0, targetP - race power at that level)`.
-5. Place: up to 8 random candidate cells, skipping occupied ones; the creature is built with the `basic` AI, 10 gold, an inventory and equipment, then `equipEnemy` picks gear within `equipBudget` and the gear is put straight into equipment slots (the items have no map position). A slot that finds no free cell counts as dropped.
+4. Per slot: weighted-pick a template, then `sizeMonster`: the monster level is solved from the unjittered `D(depth)` (`RACE_FRACTION * D`, `solveMonsterLevel`) and `equipBudget = jitter(max(0, D - race power at that level))`, so the variance lands on the gear only.
+5. Place: up to 8 random candidate cells, skipping occupied ones; the creature is built with the `basic` AI, 10 gold, an inventory, equipment and the attributes a player of its race has at that level (`attributesAtLevel`), then `equipEnemy` picks gear within `equipBudget` and the gear is put straight into equipment slots (the items have no map position). A slot that finds no free cell counts as dropped.
 
 Constants (`MONSTER_DENSITY`, `RACE_FRACTION`, `VARIANCE` and the rest) live in [encounter-tuning.ts](../../src/mechanics/power/encounter-tuning.ts) and are tabulated in [power-budget.md](../gamedesign/power-budget.md). Monsters land uniformly at random, not in groups ([encounter-locality.md](../research/encounter-locality.md)).
 
 ### Spice monsters (`default_monster_spice`)
 
-Source: [spice-monsters.ts](../../src/map/generation/population/spice-monsters.ts). Floor 1 gets none. Otherwise the count is rolled from `SPICE_COUNT_WEIGHTS`, and the pool is gated and the target power computed at `depth + SPICE_DEPTH_SHIFT`. Template choice, level solving, equipping and placement are the same functions as the normal pass. There is no visual marker for spice monsters.
+Source: [spice-monsters.ts](../../src/map/generation/population/spice-monsters.ts). Floor 1 gets none. Otherwise the count is rolled from `SPICE_COUNT_WEIGHTS`, and the pool is gated and the target power computed at `depth + SPICE_DEPTH_SHIFT`. Template choice, level solving, equipping and placement are the same functions as the normal pass. Gear is picked at the shifted depth too (`gearFloor` of `spawnOneMonster`), so a spice monster's premium allowance is that of the deeper floor. There is no visual marker for spice monsters.
 
 ### Loot (`default_loot`)
 
@@ -250,7 +250,7 @@ Source: [default-loot.ts](../../src/map/generation/population/default-loot.ts).
 
 1. `count = floor(density * Floor cells)`, with `density = theme.lootDensity ?? LOOT_DENSITY`.
 2. Per drop: weighted-pick a `LootEntry`; if its placement has no cells, re-pick up to 4 times. Find an unoccupied candidate in up to 8 tries, otherwise drop.
-3. `targetP = D(depth) * LOOT_FACTOR` with jitter. A `template` entry spawns the fixed item from the registry regardless of `targetP`; a `material` entry calls `generateItem({ floorD, targetP })` and builds the item with its base type, material, enchantments and enhancement. A `null` pick counts as dropped.
+3. `premiumTarget = LOOT_FACTOR * premiumAllowance(depth)` with jitter. A `template` entry spawns the fixed item from the registry regardless of it; a `material` entry calls `generateItem({ floorD, premiumTarget })` and builds the item with its base type, material, enchantments and enhancement. A `null` pick counts as dropped.
 
 ### Prefab stamp (`prefab_stamp`)
 

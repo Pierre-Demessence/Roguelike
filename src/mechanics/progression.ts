@@ -78,7 +78,7 @@ function computeRawGrowth(race: Race): Partial<Record<keyof Attributes, number>>
   return computeWeightedRawGrowth(race);
 }
 
-function applyAttributeGrowth(fighter: Fighter, rawGrowth: Partial<Record<keyof Attributes, number>>): Partial<Record<keyof Attributes, number>> {
+function applyAttributeGrowth(fighter: Pick<Fighter, 'attributes' | 'statGrowthCarry'>, rawGrowth: Partial<Record<keyof Attributes, number>>): Partial<Record<keyof Attributes, number>> {
   interface WorkingStat {
     carry: number;
     gain: number;
@@ -170,6 +170,20 @@ function applyAttributeGrowth(fighter: Fighter, rawGrowth: Partial<Record<keyof 
   }
 
   return gainedStats;
+}
+
+/**
+ * Attributes a member of `race` holds after levelling from 1 to `level`,
+ * replaying the same growth a player gets (carry included). Monsters spawn
+ * with these, so a level-N monster and a level-N player of one race match.
+ */
+export function attributesAtLevel(race: Race, level: number): Attributes {
+  const fighter = { attributes: { ...race.baseStats }, statGrowthCarry: {} };
+  const rawGrowth = computeRawGrowth(race);
+  for (let current = 1; current < level; current++) {
+    applyAttributeGrowth(fighter, rawGrowth);
+  }
+  return fighter.attributes;
 }
 
 function aggregateStats(

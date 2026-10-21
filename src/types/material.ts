@@ -45,6 +45,11 @@ export interface Material extends Gated {
   id: string;
   name: string;
   acMod?: number;
+  /**
+   * Marks the plain material of its family (cloth, leather, iron). An item's
+   * premium is its `P` above the same base type in its baseline material.
+   */
+  baseline?: true;
   blockValueMod?: number;
   compatibleBaseTags: MaterialCompatibilityTag[];
   damageMod?: number;

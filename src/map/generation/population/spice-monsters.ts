@@ -3,9 +3,9 @@ import type { Theme } from '@/map/generation/theme';
 
 import { getRace } from '@/content/registry';
 import { D as Dfloor } from '@/mechanics/power/difficulty';
-import { jitter, RACE_FRACTION, rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT } from '@/mechanics/power/encounter-tuning';
+import { rollWeightedCount, SPICE_COUNT_WEIGHTS, SPICE_DEPTH_SHIFT } from '@/mechanics/power/encounter-tuning';
 import { getCalibratedD0 } from '@/mechanics/power/entity-p';
-import { solveMonsterLevel } from '@/mechanics/power/monster-level';
+import { sizeMonster } from '@/mechanics/power/monster-level';
 import { poolForFloor } from '@/mechanics/power/range-gating';
 
 import { buildSpawnPool, candidateCellsFor, spawnOneMonster, weightedPickTemplate } from './monster-spawning';
@@ -80,12 +80,9 @@ export const spiceMonsters = {
         continue;
       }
 
-      const targetP = jitter(DthisShifted, ctx.rng);
-      const race = getRace(template.raceId);
-      const { actualRaceP, level } = solveMonsterLevel(race, RACE_FRACTION * targetP);
-      const equipBudget = Math.max(0, targetP - actualRaceP);
+      const { equipBudget, level } = sizeMonster(getRace(template.raceId), DthisShifted, ctx.rng);
 
-      if (spawnOneMonster(ctx, template, equipBudget, candidates, level))
+      if (spawnOneMonster(ctx, template, equipBudget, candidates, level, shiftedDepth))
         placed++;
       else
         dropped++;

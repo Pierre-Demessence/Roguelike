@@ -12,8 +12,6 @@ import {
   pAttrsDelta,
   pBaseRace,
   pBaseTypeMaterial,
-  pEnchantment,
-  pEnhancement,
   pEquippable,
   pFighter,
   pModifiedBaseTypeMaterial,
@@ -137,15 +135,26 @@ describe('pWeapon / pArmor / pShield', () => {
       twoHanded: false,
     });
     const w = STAT_WEIGHTS.equippable;
+    const meanDamage = 1 * (6 + 1) / 2 + 1;
     const expected
       = 2 * w.accuracyBonus
         + 1 * w.armorPenFlat
-        + 5 * w.baseCritChance
-        + 2 * w.critMultiplier
-        + 1 * w.damageBonus
-        + 1 * w.damageDice
-        + 6 * w.damageSides;
+        + meanDamage * w.meanDamage
+        + (5 / 100) * (2 - 1) * meanDamage * w.meanDamage;
     expect(p).toBeCloseTo(expected);
+  });
+
+  it('prices mean damage, so a 2d6 weapon pays twice the damage of a 1d6 weapon', () => {
+    const plain = { accuracyBonus: 0, armorPenFlat: 0, armorPenPercent: 0, baseCritChance: 0, blockBypass: 0, critMultiplier: 2, damageBonus: 0, damageSides: 6, twoHanded: false };
+    expect(pWeapon({ ...plain, damageDice: 2 })).toBeCloseTo(2 * pWeapon({ ...plain, damageDice: 1 }));
+    expect(pWeapon({ ...plain, damageDice: 1 })).toBeCloseTo(3.5 * STAT_WEIGHTS.equippable.meanDamage);
+  });
+
+  it('prices crit as chance x (multiplier - 1) x mean damage, at the damage weight', () => {
+    const noCrit = { accuracyBonus: 0, armorPenFlat: 0, armorPenPercent: 0, baseCritChance: 0, blockBypass: 0, critMultiplier: 3, damageBonus: 0, damageDice: 1, damageSides: 6, twoHanded: false };
+    const crit = pWeapon({ ...noCrit, baseCritChance: 10 }) - pWeapon(noCrit);
+    expect(crit).toBeCloseTo(0.1 * (3 - 1) * 3.5 * STAT_WEIGHTS.equippable.meanDamage);
+    expect(pWeapon({ ...noCrit, critMultiplier: 5 })).toBeCloseTo(pWeapon(noCrit));
   });
 
   it('weighted-sums armor stats; negative ev contributes negatively', () => {
@@ -228,28 +237,39 @@ describe('pEquippable', () => {
   });
 });
 
-describe('pEnhancement / pEnchantment', () => {
-  it('prices weapon enhancement through added damage and accuracy', () => {
+describe('pModifiedBaseTypeMaterial', () => {
+  const strength = { id: 'ofStrength', name: 'of Strength', attributeBonuses: { str: 1 }, kind: 'boon' as const, placement: 'suffix' as const };
+  const bulky = { id: 'bulky', name: 'Bulky', kind: 'curse' as const, placement: 'prefix' as const, powerModifier: -1 };
+  const vicious = { id: 'vicious', name: 'Vicious', kind: 'boon' as const, placement: 'prefix' as const, weaponStatBonuses: { critMultiplier: 0.25 } };
+
+  it('prices weapon enhancement through added damage and accuracy, crit included', () => {
     const w = STAT_WEIGHTS.equippable;
-    expect(pEnhancement(ironLongSword, iron, 3)).toBeCloseTo(3 * w.damageBonus + 3 * w.accuracyBonus);
+    const added = pModifiedBaseTypeMaterial(ironLongSword, iron, 3) - pBaseTypeMaterial(ironLongSword, iron);
+    expect(added).toBeCloseTo(3 * w.meanDamage * (1 + 0.05 * (2 - 1)) + 3 * w.accuracyBonus);
   });
 
   it('prices armor enhancement only for positive base-plus-material stats', () => {
     const w = STAT_WEIGHTS.equippable;
-    expect(pEnhancement(boots, leather, 2)).toBeCloseTo(2 * w.evBonus);
+    const added = pModifiedBaseTypeMaterial(boots, leather, 2) - pBaseTypeMaterial(boots, leather);
+    expect(added).toBeCloseTo(2 * w.evBonus);
   });
 
   it('prices attribute and negative enchantments', () => {
-    expect(pEnchantment({ id: 'ofStrength', name: 'of Strength', attributeBonuses: { str: 1 }, kind: 'boon', placement: 'suffix' })).toBeCloseTo(STAT_WEIGHTS.combatAttributes.str);
-    expect(pEnchantment({ id: 'bulky', name: 'Bulky', kind: 'curse', placement: 'prefix', powerModifier: -1 })).toBe(-1);
+    const plain = pBaseTypeMaterial(ironLongSword, iron);
+    expect(pModifiedBaseTypeMaterial(ironLongSword, iron, undefined, [strength]) - plain).toBeCloseTo(STAT_WEIGHTS.combatAttributes.str);
+    expect(pModifiedBaseTypeMaterial(ironLongSword, iron, undefined, [bulky]) - plain).toBeCloseTo(-1);
   });
 
-  it('combines base pair, enhancement, and enchantment power', () => {
-    const enchantment = { id: 'vicious', name: 'Vicious', kind: 'boon' as const, placement: 'prefix' as const, weaponStatBonuses: { critMultiplier: 0.25 } };
-    expect(pModifiedBaseTypeMaterial(ironLongSword, iron, 1, [enchantment])).toBeCloseTo(
-      pBaseTypeMaterial(ironLongSword, iron)
-      + pEnhancement(ironLongSword, iron, 1)
-      + pEnchantment(enchantment),
+  it('prices a stat enchantment through the weapon it lands on', () => {
+    // Vicious: 5 % crit chance x +0.25 multiplier x 3.5 mean damage, at the damage weight.
+    const added = pModifiedBaseTypeMaterial(ironLongSword, iron, undefined, [vicious]) - pBaseTypeMaterial(ironLongSword, iron);
+    expect(added).toBeCloseTo(0.05 * 0.25 * 3.5 * STAT_WEIGHTS.equippable.meanDamage);
+  });
+
+  it('prices the item built from the final stats, enhancement and enchantment together', () => {
+    const stats = { accuracyBonus: 1, armorPenFlat: 0, armorPenPercent: 0, baseCritChance: 5, blockBypass: 0, critMultiplier: 2.25, damageBonus: 1, damageDice: 1, damageSides: 6, twoHanded: false };
+    expect(pModifiedBaseTypeMaterial(ironLongSword, iron, 1, [vicious, strength])).toBeCloseTo(
+      pWeapon(stats) + STAT_WEIGHTS.combatAttributes.str,
     );
   });
 });
@@ -274,6 +294,33 @@ describe('pBaseTypeMaterial', () => {
 });
 
 describe('pBaseRace', () => {
+  const neutral: Race = {
+    ...goblin,
+    baseHp: 0,
+    baseHpRegen: 0,
+    baseMp: 0,
+    baseMpRegen: 0,
+    baseStats: { agi: 10, con: 10, dex: 10, int: 10, lck: 10, per: 10, str: 10, wil: 10 },
+    hpGrowth: 0,
+    mpGrowth: 0,
+  };
+
+  it('prices a race with all-10 attributes and no pools or regen at 0', () => {
+    expect(pBaseRace(neutral, 1)).toBe(0);
+    expect(pBaseRace(neutral, 7)).toBe(0);
+  });
+
+  it('prices attributes above or below 10 at their weight', () => {
+    const race: Race = { ...neutral, baseStats: { ...neutral.baseStats, per: 12, str: 14, wil: 7 } };
+    expect(pBaseRace(race, 1)).toBeCloseTo(4 * STAT_WEIGHTS.combatAttributes.str - 3 * STAT_WEIGHTS.combatAttributes.wil + 2 * STAT_WEIGHTS.utilityAttributes.per);
+  });
+
+  it('prices every HP and MP point at one weight, level 1 holding one level of growth', () => {
+    const race: Race = { ...neutral, baseHp: 10, baseMp: 4, hpGrowth: 3, mpGrowth: 2 };
+    expect(pBaseRace(race, 1)).toBeCloseTo(STAT_WEIGHTS.race.hp * (10 + 3) + STAT_WEIGHTS.race.mp * (4 + 2));
+    expect(pBaseRace(race, 5) - pBaseRace(race, 4)).toBeCloseTo(STAT_WEIGHTS.race.hp * 3 + STAT_WEIGHTS.race.mp * 2);
+  });
+
   it('higher level → higher P (per-level growth applied)', () => {
     expect(pBaseRace(goblin, 5)).toBeGreaterThan(pBaseRace(goblin, 1));
   });

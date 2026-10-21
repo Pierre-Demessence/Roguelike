@@ -5,7 +5,9 @@ import type { World } from '@/game/world';
 import type { Enchantment } from '@/types/enchantment';
 
 import { getEnchantment, getRace } from '@/content/registry';
+import { ATTRIBUTE_BASELINE } from '@/mechanics/dice';
 
+import { weaponCritDamage, weaponMeanDamage } from './p';
 import { attributeWeight, STAT_WEIGHTS } from './weights';
 
 /**
@@ -38,13 +40,9 @@ function pushIf(rows: PBreakdownRow[], label: string, value: number) {
 
 function breakdownWeapon(rows: PBreakdownRow[], stats: NonNullable<Equippable['weaponStats']>) {
   const w = W.equippable;
-  const damage
-    = stats.damageDice * w.damageDice
-      + stats.damageSides * w.damageSides
-      + stats.damageBonus * w.damageBonus;
-  pushIf(rows, 'Damage', damage);
+  pushIf(rows, 'Damage', weaponMeanDamage(stats) * w.meanDamage);
   pushIf(rows, 'Accuracy', stats.accuracyBonus * w.accuracyBonus);
-  pushIf(rows, 'Crit', stats.baseCritChance * w.baseCritChance + stats.critMultiplier * w.critMultiplier);
+  pushIf(rows, 'Crit', weaponCritDamage(stats) * w.meanDamage);
   pushIf(rows, 'Armor Pen', stats.armorPenFlat * w.armorPenFlat + stats.armorPenPercent * w.armorPenPercent);
   pushIf(rows, 'Block Bypass', stats.blockBypass * w.blockBypass);
 }
@@ -66,6 +64,11 @@ function attrLabel(key: keyof Attributes): string {
   return key.toUpperCase();
 }
 
+/**
+ * Enchantment rows hold only what the item's stats do not already carry:
+ * `powerModifier` and attribute bonuses. Stat bonuses (Vicious's crit, an
+ * armor enchantment's AC) are baked into the item's stats and priced there.
+ */
 function breakdownEnchantmentInto(rows: PBreakdownRow[], enchantment: Enchantment) {
   const prefix = enchantment.name ? `${enchantment.name}: ` : '';
   pushIf(rows, `${prefix}base`, enchantment.powerModifier ?? 0);
@@ -76,40 +79,12 @@ function breakdownEnchantmentInto(rows: PBreakdownRow[], enchantment: Enchantmen
       pushIf(rows, `${prefix}${attrLabel(key)}`, v);
     }
   }
-
-  const w = W.equippable;
-  const weapon = enchantment.weaponStatBonuses;
-  if (weapon) {
-    const damage
-      = (weapon.damageDice ?? 0) * w.damageDice
-        + (weapon.damageSides ?? 0) * w.damageSides
-        + (weapon.damageBonus ?? 0) * w.damageBonus;
-    pushIf(rows, `${prefix}Damage`, damage);
-    pushIf(rows, `${prefix}Accuracy`, (weapon.accuracyBonus ?? 0) * w.accuracyBonus);
-    pushIf(rows, `${prefix}Crit`, (weapon.baseCritChance ?? 0) * w.baseCritChance + (weapon.critMultiplier ?? 0) * w.critMultiplier);
-    pushIf(rows, `${prefix}Armor Pen`, (weapon.armorPenFlat ?? 0) * w.armorPenFlat + (weapon.armorPenPercent ?? 0) * w.armorPenPercent);
-    pushIf(rows, `${prefix}Block Bypass`, (weapon.blockBypass ?? 0) * w.blockBypass);
-  }
-
-  const armor = enchantment.armorStatBonuses;
-  if (armor) {
-    pushIf(rows, `${prefix}AC`, (armor.acBonus ?? 0) * w.acBonus);
-    pushIf(rows, `${prefix}EV`, (armor.evBonus ?? 0) * w.evBonus);
-  }
-
-  const shield = enchantment.shieldStatBonuses;
-  if (shield) {
-    pushIf(rows, `${prefix}Block Chance`, (shield.blockChance ?? 0) * w.blockChance);
-    pushIf(rows, `${prefix}Block Value`, (shield.blockValue ?? 0) * w.blockValue);
-    pushIf(rows, `${prefix}Blocks/Turn`, (shield.maxBlocksPerTurn ?? 0) * w.maxBlocksPerTurn);
-  }
 }
 
 /**
  * Breakdown of an equippable entity's `P`. Rows are stat-aggregated
  * (e.g. weapon dice/sides/bonus collapse to "Damage"). Enchantment
- * rows are prefixed with the enchantment name. Enhancement rows are
- * prefixed with `+N`.
+ * rows are prefixed with the enchantment name.
  *
  * Returns `{ rows: [], total: 0 }` if the entity has no Equippable.
  */
@@ -162,16 +137,16 @@ export function breakdownFighterFromEntity(world: World, eid: EntityId): PBreakd
   const wRace = W.race;
   const lvl = Math.max(1, fighter.level);
 
-  pushIf(rows, 'HP', race.baseHp * wRace.baseHp + race.hpGrowth * wRace.hpGrowth * (lvl - 1));
-  pushIf(rows, 'HP Regen', race.baseHpRegen * wRace.baseHpRegen);
-  pushIf(rows, 'MP', race.baseMp * wRace.baseMp + race.mpGrowth * wRace.mpGrowth * (lvl - 1));
-  pushIf(rows, 'MP Regen', race.baseMpRegen * wRace.baseMpRegen);
+  pushIf(rows, 'HP', wRace.hp * (race.baseHp + lvl * race.hpGrowth));
+  pushIf(rows, 'HP Regen', race.baseHpRegen * wRace.hpRegen);
+  pushIf(rows, 'MP', wRace.mp * (race.baseMp + lvl * race.mpGrowth));
+  pushIf(rows, 'MP Regen', race.baseMpRegen * wRace.mpRegen);
   pushIf(rows, 'Race', race.powerModifier ?? 0);
 
-  // Per-attribute rows: full effective attribute × weight (baseline
-  // priced via pBaseRace, delta via pAttrsDelta — sum is identical).
+  // Per-attribute rows: effective attribute above the neutral 10 × weight
+  // (baseline priced via pBaseRace, delta via pAttrsDelta — sum is identical).
   for (const key of Object.keys(fighter.attributes) as (keyof Attributes)[]) {
-    pushIf(rows, `Base ${attrLabel(key)}`, fighter.attributes[key] * attributeWeight(key));
+    pushIf(rows, `Base ${attrLabel(key)}`, (fighter.attributes[key] - ATTRIBUTE_BASELINE) * attributeWeight(key));
   }
 
   const equipment = world.equipments.get(eid);

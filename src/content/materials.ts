@@ -8,7 +8,7 @@ export const MATERIALS: Material[] = [
   { id: 'tattered-cloth', name: 'Tattered Cloth', acMod: -1, compatibleBaseTags: [MaterialTag.ArmorLight], evMod: 0, fgColor: '#ccf', tags: [Tag.ArmorLight, Tag.MaterialCloth], weightMod: 0.25 },
 
   // Baseline, above is worse ↑
-  { id: 'cloth', name: 'Cloth', compatibleBaseTags: [MaterialTag.ArmorLight], fgColor: '#ccf', tags: [Tag.ArmorLight, Tag.MaterialCloth], weightMod: 0.3 },
+  { id: 'cloth', name: 'Cloth', baseline: true, compatibleBaseTags: [MaterialTag.ArmorLight], fgColor: '#ccf', tags: [Tag.ArmorLight, Tag.MaterialCloth], weightMod: 0.3 },
   // Baseline, below is better ↓
 
   { id: 'silk', name: 'Silk', acMod: 1, compatibleBaseTags: [MaterialTag.ArmorLight], evMod: 2, fgColor: '#ccf', tags: [Tag.ArmorLight, Tag.MaterialCloth], weightMod: 0.2 },
@@ -21,7 +21,7 @@ export const MATERIALS: Material[] = [
   { id: 'hide', name: 'Hide', acMod: -1, compatibleBaseTags: [MaterialTag.ArmorMedium], evMod: 0, fgColor: '#a62', tags: [Tag.ArmorMedium, Tag.MaterialLeather, Tag.MaterialOrganic], weightMod: 0.7 },
 
   // Baseline, above is worse ↑
-  { id: 'leather', name: 'Leather', compatibleBaseTags: [MaterialTag.ArmorMedium], fgColor: '#a62', tags: [Tag.ArmorMedium, Tag.MaterialLeather], weightMod: 0.6 },
+  { id: 'leather', name: 'Leather', baseline: true, compatibleBaseTags: [MaterialTag.ArmorMedium], fgColor: '#a62', tags: [Tag.ArmorMedium, Tag.MaterialLeather], weightMod: 0.6 },
   // Baseline, below is better ↓
 
   { id: 'hardened-leather', name: 'Hardened Leather', acMod: 1, compatibleBaseTags: [MaterialTag.ArmorMedium], evMod: -1, fgColor: '#a62', tags: [Tag.ArmorMedium, Tag.MaterialLeather], weightMod: 0.7 },
@@ -37,7 +37,7 @@ export const MATERIALS: Material[] = [
   { id: 'copper', name: 'Copper', acMod: -1, compatibleBaseTags: [MaterialTag.WeaponShortBlade, MaterialTag.WeaponLongBlade, MaterialTag.WeaponAxe, MaterialTag.WeaponMace, MaterialTag.ArmorHeavy, MaterialTag.ShieldRigid, MaterialTag.AccessoryJewelry], fgColor: '#C68346', tags: [Tag.ArmorHeavy, Tag.MaterialMetal], weightMod: 0.8 },
 
   // Baseline, above is worse ↑
-  { id: 'iron', name: 'Iron', compatibleBaseTags: [MaterialTag.WeaponShortBlade, MaterialTag.WeaponLongBlade, MaterialTag.WeaponAxe, MaterialTag.WeaponMace, MaterialTag.ArmorHeavy, MaterialTag.ShieldRigid, MaterialTag.AccessoryJewelry], fgColor: '#888', tags: [Tag.ArmorHeavy, Tag.MaterialMetal], weightMod: 1.0 },
+  { id: 'iron', name: 'Iron', baseline: true, compatibleBaseTags: [MaterialTag.WeaponShortBlade, MaterialTag.WeaponLongBlade, MaterialTag.WeaponAxe, MaterialTag.WeaponMace, MaterialTag.ArmorHeavy, MaterialTag.ShieldRigid, MaterialTag.AccessoryJewelry], fgColor: '#888', tags: [Tag.ArmorHeavy, Tag.MaterialMetal], weightMod: 1.0 },
   // Baseline, below is better ↓
 
   { id: 'silver', name: 'Silver', compatibleBaseTags: [MaterialTag.WeaponShortBlade, MaterialTag.WeaponLongBlade, MaterialTag.WeaponAxe, MaterialTag.WeaponMace, MaterialTag.ArmorHeavy, MaterialTag.ShieldRigid, MaterialTag.AccessoryJewelry], damageMod: 1, fgColor: '#C4C4C4', tags: [Tag.ArmorHeavy, Tag.MaterialMetal, Tag.MaterialPrecious], weightMod: 1 },

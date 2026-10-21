@@ -92,6 +92,16 @@ describe('enumeratestartingcombos', () => {
     }
   });
 
+  it('leaves out classes with no starting kit, and keeps every class that has one', () => {
+    const combos = enumerateStartingCombos();
+    const kitless = getAllClasses().filter(cls => cls.startingEquipment.length === 0).map(cls => cls.id);
+    const kitted = getAllClasses().filter(cls => cls.startingEquipment.length > 0).map(cls => cls.id);
+    expect(kitless.length).toBeGreaterThan(0);
+    expect(combos.filter(combo => kitless.includes(combo.classId))).toEqual([]);
+    for (const classId of kitted)
+      expect(combos.some(combo => combo.classId === classId)).toBe(true);
+  });
+
   it('respects per-race classrestriction', () => {
     const combos = enumerateStartingCombos();
     for (const combo of combos) {
