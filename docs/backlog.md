@@ -46,7 +46,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - `reorderInventory` logic is duplicated. `src/systems/player-action.ts:9-20`, `src/game/game.ts:1075-1083`
 - `Game.startNewGame` builds a throwaway `World` and sets `dungeonLevel = 1` before `generateLevel(1)` replaces both. `src/game/game.ts:994-998`
 - Autotile neighbour lookup reads unexplored tiles; the `+N` stack badge counts entities that may not draw. `src/rendering/tile-renderer.ts:112-118`, `src/rendering/base-renderer.ts:228-229`
-- `Game` tests (`src/game/game.test.ts`, jsdom through `src/test/game-harness.ts`) cover pause, key handling, save errors, minimap size and window resize; auto-path orchestration, state machine transitions and the save-load round trip on a real `World` are not covered.
+- `Game` tests (`src/game/game.test.ts`, jsdom through `src/test/game-harness.ts`, fixed seed) cover pause, key handling, click auto-path, save errors, minimap size and window resize; state machine transitions and the save-load round trip on a real `World` are not covered.
 - `validateGrid` BFS uses `queue.shift()` (quadratic). `src/map/generation/validation.ts:56-73`
 
 ## Tests
@@ -58,7 +58,6 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - `pEquippableFromEntity` ignores a base type's or material's `powerModifier` (the entity does not store them), so a live item and its generated candidate differ once content sets one. No content does today. `src/mechanics/power/entity-p.ts:28`, `src/mechanics/power/p.ts:81`
 - Item picker dials not tried: a one-sided fit (full weight at or below the target, steep above) and a rarity ladder through `spawnWeight`; gold, a bad armour material, may stay a price trap or move to jewelry only. `src/mechanics/power/item-gen.ts`
 - Population: `default_monsters` regression snapshot, `default_loot` density calibration, `runTheme` population integration.
-- Flaky: `game.test.ts` "keep an auto-path running when only a modifier key is pressed" sometimes throws "no reachable tile for an auto-path" (1 failure in 5 runs); likely the harness floor depends on a random run seed. `src/game/game.test.ts:44-53`
 
 ## Tooling
 

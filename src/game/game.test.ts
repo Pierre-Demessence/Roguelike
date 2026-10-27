@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
+import type { EventBus } from '@pierre/ecs/event-bus';
+
+import type { EntityId } from '@/components';
+import type { World } from '@/game/world';
 import type { TestGame } from '@/test/game-harness';
+import type { GameEvent } from '@/types/events';
+import type { MessageLog } from '@/ui/message-log';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,12 +15,15 @@ import { autoPathOverlay, gameState, popAllScreens, saveIndex, screenStack } fro
 
 let t: TestGame;
 
+/** Fixed so the generated floor, and with it every auto-path target, is the same on every run. */
+const TEST_SEED = 1;
+
 beforeEach(() => {
   localStorage.clear();
   saveIndex.value = [];
   screenStack.value = ['main-menu'];
   t = createTestGame();
-  t.actions.onNewGame({ name: 'Tester', classId: 'warrior', mode: 'adventure', raceId: 'human' });
+  t.actions.onNewGame({ name: 'Tester', classId: 'warrior', mode: 'adventure', raceId: 'human', seed: TEST_SEED });
 });
 
 afterEach(() => {
@@ -40,16 +49,55 @@ function freeStep(): { dx: number; dy: number; key: string } {
   return step;
 }
 
-/** Starts an auto-path to some reachable tile a few cells away. */
-function startAutoPath(): void {
+/** Private `Game` state the auto-path tests need to stage an enemy, a hit or a log read. */
+interface GameInternals {
+  events: EventBus<GameEvent>;
+  log: MessageLog;
+  playerId: EntityId;
+  world: World;
+}
+
+function internals(): GameInternals {
+  return t.game as unknown as GameInternals;
+}
+
+/** Starts an auto-path to some reachable tile a few cells away and returns that tile. */
+function startAutoPath(): { x: number; y: number } {
   const pos = t.actions.getPlayerPosition()!;
   for (let dy = -6; dy <= 6; dy++) {
     for (let dx = -6; dx <= 6; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) >= 3 && t.actions.requestAutoPath(pos.x + dx, pos.y + dy))
-        return;
+        return { x: pos.x + dx, y: pos.y + dy };
     }
   }
   throw new Error('Test setup: no reachable tile for an auto-path');
+}
+
+/** Marks every monster dead so none can come into view and interrupt the walk. */
+function removeEnemies(): void {
+  const { world } = internals();
+  for (const [id] of world.ais) world.dead.add(id);
+}
+
+/** Puts a monster that never attacks on a visible tile away from the player and the auto-path. */
+function placeVisibleEnemy(): void {
+  const { playerId, world } = internals();
+  const map = t.actions.getMap()!;
+  const pos = t.actions.getPlayerPosition()!;
+  const vision = world.visions.get(playerId)!;
+  const onPath = new Set(autoPathOverlay.value.map(n => `${n.x},${n.y}`));
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const far = Math.max(Math.abs(x - pos.x), Math.abs(y - pos.y)) >= 4;
+      if (far && vision.visible[y * vision.width + x] !== 0 && !map.isBlocked(x, y) && !onPath.has(`${x},${y}`)) {
+        const id = world.createEntity();
+        world.positions.set(id, { x, y });
+        world.ais.set(id, { canAttack: false, type: 'basic' });
+        return;
+      }
+    }
+  }
+  throw new Error('Test setup: no visible free tile for an enemy');
 }
 
 /** Slot indexes the save list shows for a character. */
@@ -133,6 +181,114 @@ describe('modifier keys', () => {
     pressKey('.');
 
     expect(autoPathOverlay.value).toHaveLength(0);
+  });
+});
+
+describe('auto-path', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('takes one step every 80 ms, then ends on the target and clears the overlay', () => {
+    removeEnemies();
+    const start = { ...t.actions.getPlayerPosition()! };
+    const target = startAutoPath();
+    const length = autoPathOverlay.value.length;
+
+    vi.advanceTimersByTime(79);
+    expect(t.actions.getPlayerPosition()).toEqual(start);
+
+    vi.advanceTimersByTime(1);
+    expect(autoPathOverlay.value).toHaveLength(length - 1);
+    expect(t.actions.getPlayerPosition()).not.toEqual(start);
+
+    vi.advanceTimersByTime(80 * length);
+    expect(t.actions.getPlayerPosition()).toEqual(target);
+    expect(autoPathOverlay.value).toHaveLength(0);
+  });
+
+  it('stops on a keypress and takes no further step', () => {
+    removeEnemies();
+    startAutoPath();
+    vi.advanceTimersByTime(80);
+    const afterStep = { ...t.actions.getPlayerPosition()! };
+
+    pressKey('.');
+    vi.advanceTimersByTime(80 * 20);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(t.actions.getPlayerPosition()).toEqual(afterStep);
+  });
+
+  it('stops when the player takes damage and takes no further step', () => {
+    removeEnemies();
+    startAutoPath();
+    vi.advanceTimersByTime(80);
+    const afterStep = { ...t.actions.getPlayerPosition()! };
+
+    const { events, playerId } = internals();
+    events.emit({
+      amount: 1,
+      attackerId: playerId,
+      attackerName: 'Rat',
+      blockBypassed: false,
+      blocked: false,
+      blockReduction: 0,
+      critMultiplier: 1,
+      defenderName: 'Tester',
+      effectiveArmor: 0,
+      entityId: playerId,
+      hitChance: 100,
+      isCrit: false,
+      isPlayerAttacker: false,
+      negatedBy: null,
+      newHp: 1,
+      preCritDamage: 1,
+      rawDamage: 1,
+      totalArmor: 0,
+      type: 'DamageTaken',
+      weaponName: '',
+    });
+    events.flush();
+    vi.advanceTimersByTime(80 * 20);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(t.actions.getPlayerPosition()).toEqual(afterStep);
+  });
+
+  it('moves one step then stops while an enemy is in view', () => {
+    removeEnemies();
+    const start = { ...t.actions.getPlayerPosition()! };
+    startAutoPath();
+    placeVisibleEnemy();
+
+    vi.advanceTimersByTime(80 * 20);
+
+    const end = t.actions.getPlayerPosition()!;
+    expect(Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y))).toBe(1);
+    expect(autoPathOverlay.value).toHaveLength(0);
+  });
+
+  it('logs "No path to that tile." and leaves no overlay for an unreachable tile', () => {
+    const map = t.actions.getMap()!;
+    let wall: { x: number; y: number } | undefined;
+    for (let y = 0; y < map.height && !wall; y++) {
+      for (let x = 0; x < map.width && !wall; x++) {
+        if (map.isBlocked(x, y))
+          wall = { x, y };
+      }
+    }
+    if (!wall)
+      throw new Error('Test setup: the floor has no wall');
+
+    expect(t.actions.requestAutoPath(wall.x, wall.y)).toBe(false);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(internals().log.getRecent(1)[0].text).toBe('No path to that tile.');
   });
 });
 
