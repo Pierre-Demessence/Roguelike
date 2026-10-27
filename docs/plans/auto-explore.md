@@ -1,6 +1,6 @@
 # Auto-explore (E1–E5)
 
-Status: E1, E2 done; next open item E3 (explore search).
+Status: E1, E2, E3 done; next open item E4 (explore mode on `o`).
 
 ## Goal
 
@@ -49,9 +49,10 @@ Answered before approval; a run does not reopen them.
 - [x] **E2 Extract `AutoPathController`.** Move auto-path state and `requestAutoPath`, `runAutoPathStep`, `scheduleAutoPathStep`, `cancelAutoPath` from `Game` into `src/game/auto-path-controller.ts` behind the host interface above; `Game` keeps thin delegates for `getActions()` and the existing cancel sites. Behaviour-preserving: E1 tests pass unchanged. Update `docs/technical/auto-path.md` (Controller table) and the backlog `Game` split line (drop the controller and the `[pull: auto-explore]` tag). Check: E1 tests, lint, `tsc`.
   Visible after: nothing: same behaviour, code moved.
   Needs you: nothing
-- [ ] **E3 Explore search.** `src/mechanics/explore-target.ts` and `explore-target.test.ts` per Design, with `GameMap` and `makeVision` fixtures: corridor goes to its far end, nearest frontier wins, tie-break follows direction and is deterministic, unexplored and damaging tiles never routed, cut-off frontier gives null, skip set honoured, item beats a nearer frontier, path shape matches `findMapPath`. Check: the new tests.
+- [x] **E3 Explore search.** `src/mechanics/explore-target.ts` and `explore-target.test.ts` per Design, with `GameMap` and `makeVision` fixtures: corridor goes to its far end, nearest frontier wins, tie-break follows direction and is deterministic, unexplored and damaging tiles never routed, cut-off frontier gives null, skip set honoured, item beats a nearer frontier, path shape matches `findMapPath`. Check: the new tests.
   Visible after: nothing: not wired to a key yet.
   Needs you: nothing
+  Decided during the run: in `findExploreTarget` the direction tie-break uses the first path step (not the start-to-target vector), the start tile is never a frontier candidate (standing on it reveals nothing more, so the skip set is only needed for reached targets) but may be an item target (empty path), and `skipFrontiers` holds `visionIndex` numbers. Alternative: vector-based tie-break, start allowed as a frontier. Change in `src/mechanics/explore-target.ts` (`pick`, the `idx !== startIdx` test); no later item builds on it before E4.
 - [ ] **E4 Explore mode on `o`.** Controller explore loop and `o` in `handleInput`, messages of criteria 2 and 4, frontier-only (items come in E5). `game.test.ts` (fixed seed, fake timers, dev "reveal map" or a hand-set Vision where needed): starts and moves, refusal with an enemy in view, stops on keypress and damage, completion message. Docs: an "Auto-explore" section in `docs/technical/auto-path.md`, README feature line and controls row. Backlog: add "Travel to the down stairs once explored". Check: tests, lint, `tsc`, build.
   Visible after: `o` explores the floor with the blue path and stops on enemies, damage, keypress and when done.
   Needs you: nothing
