@@ -1,6 +1,6 @@
 # Auto-Path
 
-Click-to-move walks the player along a computed path, one step per turn, with a short animated delay between steps. The A* search itself is the engine module `@pierre/ecs/modules/pathfinding` (grid-agnostic, documented in that module's README in the engine repo).
+Click-to-move walks the player along a computed path, one step per turn, with a short animated delay between steps. Auto-explore (`o`) uses the same walker to cross the floor until everything reachable is seen. The A* search itself is the engine module `@pierre/ecs/modules/pathfinding` (grid-agnostic, documented in that module's README in the engine repo).
 
 ## Path planning
 
@@ -33,9 +33,10 @@ The context menu entry "Move to" on a distant tile also calls `requestAutoPath` 
 |--------|------|
 | `AUTO_PATH_STEP_DELAY_MS` | Delay between steps |
 | `request(tx, ty)` | Plans the path, stores it, publishes the overlay, schedules the first step. Returns `false` when the game is not `playing`, there is no active entity, or no path exists (logs "No path to that tile.") |
+| `startExplore()` | Starts an explore walk (see [Auto-explore](#auto-explore)). Returns `false` and takes no turn when the game is not `playing`, an enemy is in view, or nothing is left to explore |
 | `runStep()` (private) | Validates the next tile, submits one `move` action through the host's `runTurn`, checks the interrupts below, schedules the next step |
-| `cancel()` | Clears the path, the pending timeout and the overlay |
-| `isActive` | True while waypoints remain |
+| `cancel()` | Clears the path, the explore walk, the pending timeout and the overlay; safe when idle |
+| `isActive` | True while waypoints remain or an explore walk is running |
 
 Each step is an ordinary player action, so all systems run once per step (see [architecture.md](architecture.md)).
 
@@ -53,6 +54,14 @@ Each step is an ordinary player action, so all systems run once per step (see [a
 | Adjacent-tile click | `main.tsx` cancels before submitting the single action |
 
 When an enemy is already visible at click time, the path is planned normally and exactly one step runs before the visibility check cancels it: "one step toward the click, then stop".
+
+## Auto-explore
+
+Pressing `o` (`Game.handleInput`, after the keypress cancel, so a second `o` restarts the walk) calls `AutoPathController.startExplore`. It refuses, with a log line and no turn, when an enemy is in view ("Cannot explore: an enemy is in view.") or when no reachable frontier is left ("Nothing left to explore."; it does not walk to the stairs).
+
+`findExploreTarget` ([`src/mechanics/explore-target.ts`](../../src/mechanics/explore-target.ts), pure) runs one Dijkstra pass from the player over in-bounds, passable, explored tiles that do not damage on entry (lava), with the engine's 2 cardinal / 3 diagonal costs. A frontier is such a tile with an unexplored 8-neighbour; exploration is read from the player's `Vision`, not from `GameMap`. Ties at equal cost go to the target whose first step best continues the last direction, then the lowest `y`, then `x`, so results are deterministic. The search returns the target and its path, or `null` when every frontier is cut off.
+
+The controller then walks that path like a click path, with the same per-step interrupts. After each step it keeps the path while the target is still a frontier, and re-plans once the target is reached or the step's field of view revealed it, so it never swaps between near-equal targets. A target that is reached and is still a frontier (nothing new appeared) is added to a skip set for the rest of the floor, which makes every walk end. The skip set is kept across cancels and reset when the map object changes (new floor, load); it is not saved.
 
 ## Path overlay
 

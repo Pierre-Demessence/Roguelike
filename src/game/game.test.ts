@@ -53,6 +53,7 @@ function freeStep(): { dx: number; dy: number; key: string } {
 interface GameInternals {
   events: EventBus<GameEvent>;
   log: MessageLog;
+  pipeline: { turnNumber: number };
   playerId: EntityId;
   world: World;
 }
@@ -289,6 +290,148 @@ describe('auto-path', () => {
 
     expect(autoPathOverlay.value).toHaveLength(0);
     expect(internals().log.getRecent(1)[0].text).toBe('No path to that tile.');
+  });
+});
+
+/** Emits a hit on the player, as an enemy attack would. */
+function damagePlayer(): void {
+  const { events, playerId } = internals();
+  events.emit({
+    amount: 1,
+    attackerId: playerId,
+    attackerName: 'Rat',
+    blockBypassed: false,
+    blocked: false,
+    blockReduction: 0,
+    critMultiplier: 1,
+    defenderName: 'Tester',
+    effectiveArmor: 0,
+    entityId: playerId,
+    hitChance: 100,
+    isCrit: false,
+    isPlayerAttacker: false,
+    negatedBy: null,
+    newHp: 1,
+    preCritDamage: 1,
+    rawDamage: 1,
+    totalArmor: 0,
+    type: 'DamageTaken',
+    weaponName: '',
+  });
+  events.flush();
+}
+
+function lastLogText(): string {
+  return internals().log.getRecent(1)[0].text;
+}
+
+describe('explore', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts on `o`, shows the path overlay and takes one step every 80 ms', () => {
+    removeEnemies();
+    const start = { ...t.actions.getPlayerPosition()! };
+
+    pressKey('o');
+
+    expect(autoPathOverlay.value.length).toBeGreaterThan(0);
+    vi.advanceTimersByTime(79);
+    expect(t.actions.getPlayerPosition()).toEqual(start);
+    vi.advanceTimersByTime(1);
+    expect(t.actions.getPlayerPosition()).not.toEqual(start);
+    expect(autoPathOverlay.value.length).toBeGreaterThan(0);
+  });
+
+  it('keeps going past the first target until nothing is left, then says so', () => {
+    removeEnemies();
+    const vision = internals().world.visions.get(internals().playerId)!;
+    const exploredBefore = vision.explored.reduce((n, v) => n + v, 0);
+
+    pressKey('o');
+    for (let i = 0; i < 20000 && autoPathOverlay.value.length > 0; i++)
+      vi.advanceTimersByTime(80);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(lastLogText()).toBe('Nothing left to explore.');
+    expect(vision.explored.reduce((n, v) => n + v, 0)).toBeGreaterThan(exploredBefore);
+  });
+
+  it('refuses with an enemy in view: no turn, no overlay, a log line', () => {
+    removeEnemies();
+    placeVisibleEnemy();
+    const start = { ...t.actions.getPlayerPosition()! };
+    const turn = internals().pipeline.turnNumber;
+
+    pressKey('o');
+    vi.advanceTimersByTime(80 * 5);
+
+    expect(lastLogText()).toBe('Cannot explore: an enemy is in view.');
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(t.actions.getPlayerPosition()).toEqual(start);
+    expect(internals().pipeline.turnNumber).toBe(turn);
+  });
+
+  it('stops on a keypress and starts no further segment', () => {
+    removeEnemies();
+    pressKey('o');
+    vi.advanceTimersByTime(80);
+    const afterStep = { ...t.actions.getPlayerPosition()! };
+
+    pressKey('Shift', { shiftKey: true });
+    expect(autoPathOverlay.value.length).toBeGreaterThan(0);
+    pressKey('.');
+    vi.advanceTimersByTime(80 * 50);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(t.actions.getPlayerPosition()).toEqual(afterStep);
+  });
+
+  it('stops when the player takes damage and starts no further segment', () => {
+    removeEnemies();
+    pressKey('o');
+    vi.advanceTimersByTime(80);
+    const afterStep = { ...t.actions.getPlayerPosition()! };
+
+    damagePlayer();
+    vi.advanceTimersByTime(80 * 50);
+
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(t.actions.getPlayerPosition()).toEqual(afterStep);
+  });
+
+  it('stops when an enemy comes into view', () => {
+    removeEnemies();
+    pressKey('o');
+    vi.advanceTimersByTime(80);
+    const start = { ...t.actions.getPlayerPosition()! };
+    placeVisibleEnemy();
+
+    vi.advanceTimersByTime(80 * 50);
+
+    const end = t.actions.getPlayerPosition()!;
+    expect(Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y))).toBe(1);
+    expect(autoPathOverlay.value).toHaveLength(0);
+  });
+
+  it('on a fully revealed floor logs "Nothing left to explore." and takes no turn', () => {
+    removeEnemies();
+    internals().world.visions.get(internals().playerId)!.explored.fill(1);
+    const turn = internals().pipeline.turnNumber;
+
+    pressKey('o');
+    expect(lastLogText()).toBe('Nothing left to explore.');
+    pressKey('o');
+    vi.advanceTimersByTime(80 * 5);
+
+    expect(lastLogText()).toBe('Nothing left to explore.');
+    expect(autoPathOverlay.value).toHaveLength(0);
+    expect(internals().pipeline.turnNumber).toBe(turn);
   });
 });
 

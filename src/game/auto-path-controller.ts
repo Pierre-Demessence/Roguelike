@@ -5,6 +5,8 @@ import type { PathNode } from '@/mechanics/map-pathfinding';
 import type { ActionType, GameState } from '@/types';
 import type { MessageLog } from '@/ui/message-log';
 
+import { visionIndex } from '@/components/vision';
+import { findExploreTarget, isFrontier } from '@/mechanics/explore-target';
 import { findMapPath } from '@/mechanics/map-pathfinding';
 import { autoPathOverlay } from '@/ui/store';
 import { flushLogSignal } from '@/ui/ui-sync-listener';
@@ -28,22 +30,33 @@ export interface AutoPathHost {
   runTurn: (action: ActionType | null) => void;
 }
 
-/** Walks the player along a planned path, one `move` turn per timer tick, and owns the path overlay. */
+/** Walks the player along a planned path, one `move` turn per timer tick, and owns the path overlay and the explore state. */
 export class AutoPathController {
+  /** The floor `skipFrontiers` belongs to; a different map means a new floor or a load. */
+  private exploreMap: GameMap | null = null;
+  private exploreTarget: PathNode | null = null;
+  /** True from `startExplore` until the first `cancel`; the walk then re-plans each time its target is reached. */
+  private exploring = false;
   private readonly host: AutoPathHost;
+  private lastDirection: PathNode | null = null;
   private path: PathNode[] = [];
+  /** Frontier tiles reached without revealing anything, as `visionIndex` values; kept across cancels, reset on a new floor. */
+  private readonly skipFrontiers = new Set<number>();
   private timerId = 0;
 
   constructor(host: AutoPathHost) {
     this.host = host;
   }
 
-  /** Clears the path, the pending timer and the overlay. */
+  /** Clears the path, the explore walk, the pending timer and the overlay. Safe to call when idle. */
   cancel(): void {
-    if (this.path.length === 0)
-      return;
+    this.exploring = false;
+    this.exploreTarget = null;
+    this.lastDirection = null;
     this.path = [];
-    autoPathOverlay.value = [];
+    // The overlay can outlive the path: an explore walk empties its path before re-planning or stopping.
+    if (autoPathOverlay.peek().length > 0)
+      autoPathOverlay.value = [];
     if (this.timerId) {
       clearTimeout(this.timerId);
       this.timerId = 0;
@@ -51,7 +64,7 @@ export class AutoPathController {
   }
 
   get isActive(): boolean {
-    return this.path.length > 0;
+    return this.path.length > 0 || this.exploring;
   }
 
   /** Plans a path to the tile and starts walking it. Returns false when the game is not playing or no path exists (logs "No path to that tile."). */
@@ -77,6 +90,99 @@ export class AutoPathController {
     autoPathOverlay.value = [...path];
     this.host.requestRender();
     this.scheduleStep();
+    return true;
+  }
+
+  /**
+   * Starts walking to the nearest unexplored area, re-planning until nothing reachable is left.
+   * Returns false, without taking a turn, when the game is not playing, an enemy is in view
+   * (logs "Cannot explore: an enemy is in view.") or nothing is left to explore (logs "Nothing left to explore.").
+   */
+  startExplore(): boolean {
+    this.cancel();
+    if (this.host.getState() !== 'playing')
+      return false;
+
+    if (this.host.getVisibleEnemyIds().size > 0) {
+      this.logSystem('Cannot explore: an enemy is in view.');
+      return false;
+    }
+
+    const map = this.host.getMap();
+    if (this.exploreMap !== map) {
+      this.exploreMap = map;
+      this.skipFrontiers.clear();
+    }
+
+    if (!this.planExplore()) {
+      this.logSystem('Nothing left to explore.');
+      return false;
+    }
+    this.exploring = true;
+    this.scheduleStep();
+    return true;
+  }
+
+  /** Called after a step of an explore walk: keeps the path while its frontier target is still unseen, else re-plans. */
+  private advanceExplore(): void {
+    const target = this.exploreTarget;
+    const vision = this.host.getWorld().visions.get(this.host.getPlayerId());
+    if (!target || !vision) {
+      this.cancel();
+      return;
+    }
+
+    const reached = this.path.length === 0;
+    const map = this.host.getMap();
+    const stillFrontier = isFrontier(map, vision, target.x, target.y);
+    if (reached && stillFrontier) {
+      // Standing on it revealed nothing new; never aim for this tile again on this floor.
+      this.skipFrontiers.add(visionIndex(vision.width, target.x, target.y));
+    }
+
+    if (!reached && stillFrontier) {
+      autoPathOverlay.value = [...this.path];
+      this.scheduleStep();
+      return;
+    }
+
+    if (!this.planExplore()) {
+      this.cancel();
+      this.logSystem('Nothing left to explore.');
+      return;
+    }
+    this.scheduleStep();
+  }
+
+  private logSystem(text: string): void {
+    const log = this.host.getLog();
+    log.add(text, { category: 'system', color: '#aaa', importance: 'minor' });
+    flushLogSignal(log);
+  }
+
+  /** Picks the next frontier and publishes its path. Returns false when none is reachable. */
+  private planExplore(): boolean {
+    const world = this.host.getWorld();
+    const pos = world.positions.get(this.host.getActiveEntityId());
+    const vision = world.visions.get(this.host.getPlayerId());
+    if (!pos || !vision)
+      return false;
+
+    const found = findExploreTarget({
+      itemPositions: [],
+      lastDirection: this.lastDirection,
+      map: this.host.getMap(),
+      skipFrontiers: this.skipFrontiers,
+      start: { x: pos.x, y: pos.y },
+      vision,
+    });
+    if (!found || found.path.length === 0)
+      return false;
+
+    this.path = found.path;
+    this.exploreTarget = found.target;
+    autoPathOverlay.value = [...found.path];
+    this.host.requestRender();
     return true;
   }
 
@@ -133,6 +239,13 @@ export class AutoPathController {
 
     // Pop the consumed step and update overlay
     this.path.shift();
+
+    if (this.exploring) {
+      this.lastDirection = { x: dx, y: dy };
+      this.advanceExplore();
+      return;
+    }
+
     autoPathOverlay.value = [...this.path];
 
     if (this.path.length === 0) {

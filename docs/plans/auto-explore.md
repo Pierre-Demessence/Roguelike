@@ -1,6 +1,6 @@
 # Auto-explore (E1–E5)
 
-Status: E1, E2, E3 done; next open item E4 (explore mode on `o`).
+Status: E1, E2, E3, E4 done; next open item E5 (auto-loot while exploring).
 
 ## Goal
 
@@ -53,9 +53,10 @@ Answered before approval; a run does not reopen them.
   Visible after: nothing: not wired to a key yet.
   Needs you: nothing
   Decided during the run: in `findExploreTarget` the direction tie-break uses the first path step (not the start-to-target vector), the start tile is never a frontier candidate (standing on it reveals nothing more, so the skip set is only needed for reached targets) but may be an item target (empty path), and `skipFrontiers` holds `visionIndex` numbers. Alternative: vector-based tie-break, start allowed as a frontier. Change in `src/mechanics/explore-target.ts` (`pick`, the `idx !== startIdx` test); no later item builds on it before E4.
-- [ ] **E4 Explore mode on `o`.** Controller explore loop and `o` in `handleInput`, messages of criteria 2 and 4, frontier-only (items come in E5). `game.test.ts` (fixed seed, fake timers, dev "reveal map" or a hand-set Vision where needed): starts and moves, refusal with an enemy in view, stops on keypress and damage, completion message. Docs: an "Auto-explore" section in `docs/technical/auto-path.md`, README feature line and controls row. Backlog: add "Travel to the down stairs once explored". Check: tests, lint, `tsc`, build.
+- [x] **E4 Explore mode on `o`.** Controller explore loop and `o` in `handleInput`, messages of criteria 2 and 4, frontier-only (items come in E5). `game.test.ts` (fixed seed, fake timers, dev "reveal map" or a hand-set Vision where needed): starts and moves, refusal with an enemy in view, stops on keypress and damage, completion message. Docs: an "Auto-explore" section in `docs/technical/auto-path.md`, README feature line and controls row. Backlog: add "Travel to the down stairs once explored". Check: tests, lint, `tsc`, build.
   Visible after: `o` explores the floor with the blue path and stops on enemies, damage, keypress and when done.
   Needs you: nothing
+  Decided during the run: `Game.dispose` now removes its window `keydown` listener (it was an anonymous arrow, never removed), and the matching backlog line is deleted. Why: a disposed `Game` from an earlier test kept receiving `o` and drove the shared `autoPathOverlay` signal, making the explore tests order-dependent. Alternative: a test-only guard in `game.test.ts`. Change in `src/game/game.ts` (`handleKeyDown`, `dispose`). Also: `cancel()` now clears the overlay whenever it is non-empty, not only when a path remains, because an explore walk empties its path before it re-plans or stops; and the skip set lives across cancels and is keyed to the map object, so pressing `o` again on the same floor does not revisit dead-end frontiers.
 - [ ] **E5 Auto-loot while exploring.** Items per Design: seen set, fit check, pickup turns, "too heavy" log, `ItemDropped` event and drop ignore, failed-pickup ignore. Tests: `explore-target.test.ts` (item beats frontier, already covered in E3, extend if needed), `game.test.ts` with a fixed seed and items placed next to the player (an item that fits is picked up and explore continues; a heavier one is left with one log line; a dropped item is not picked back up; gold is taken), and an `action-executor` test for `ItemDropped`. Update the auto-path doc section and the README feature line. Check: tests, lint, `tsc`, build.
   Visible after: explore picks up gold and every item that keeps you unburdened, logs the ones it leaves, and never re-takes what you dropped.
   Needs you: play one or two floors with `o` (one volcanic if reachable): explore should feel like walking the dungeon yourself, never loop in place, never step on lava, pick up what fits, leave what would burden you (at the end)

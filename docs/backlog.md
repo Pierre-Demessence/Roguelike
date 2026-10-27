@@ -42,7 +42,6 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 - Key handling is split across three `keydown` listeners plus `KEY_MAP` (`src/game/game.ts:113`, `:519-537`, `src/ui/panel-keys.ts:37`, `src/ui/components/ContextMenu.tsx:175`); the keybinding plan consolidates it, consider the engine's `createEventInput`. [pull: keybinding-system]
 - Keyboard has no diagonal moves; diagonals are mouse-only. `src/input.ts:3-12`
 - `DEFAULT_PANELS` positions are computed from `window` size at module load. `src/ui/panel-manager.ts`
-- `Game` constructor adds an anonymous window `keydown`, `beforeunload` and an interval that are never removed. `src/game/game.ts:113-115`
 - `reorderInventory` logic is duplicated. `src/systems/player-action.ts:9-20`, `src/game/game.ts:1075-1083`
 - `Game.startNewGame` builds a throwaway `World` and sets `dungeonLevel = 1` before `generateLevel(1)` replaces both. `src/game/game.ts:994-998`
 - Autotile neighbour lookup reads unexplored tiles; the `+N` stack badge counts entities that may not draw. `src/rendering/tile-renderer.ts:112-118`, `src/rendering/base-renderer.ts:228-229`
@@ -145,6 +144,7 @@ Later:
 - [M3] Feed `localDepth` into theme parameter evaluation; branch schedules. `src/map/generation/floor-schedule.ts`
 - Class power is not modelled in spawn `P` (`pBaseRaceClass` ignores the class). `src/map/generation/population/monster-spawning.ts:74,92`
 - Quicksave / quickload keybinds.
+- Travel to the down stairs once explored (auto-explore stops with "Nothing left to explore." and does not walk to `>`). `src/game/auto-path-controller.ts`
 - "Items at feet" panel.
 - Map generation: vault / boss DSL, theme blends, wandering and respawn populators, theme-conditional loot weights, carve-back connectors, multi-region maps.
 - The throw tooltip shows landing accuracy only, not the hit chance against the fighter at the landing tile. `src/ui/targeting.ts:31-62`

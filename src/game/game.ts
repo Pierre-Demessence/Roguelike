@@ -88,6 +88,8 @@ export class Game {
     }
   };
 
+  private handleKeyDown = (e: KeyboardEvent) => this.handleInput(e);
+
   private handleResize = () => {
     // Both renderers draw on the same canvas, so both refit it.
     this.asciiRenderer.resize();
@@ -128,7 +130,7 @@ export class Game {
       },
     });
 
-    window.addEventListener('keydown', e => this.handleInput(e));
+    window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
     window.addEventListener('resize', this.handleResize);
     this.autoSaveIntervalId = window.setInterval(() => this.handleRealtimeTick(), 1000);
@@ -287,6 +289,7 @@ export class Game {
   dispose(): void {
     this.autoPath.cancel();
     window.clearInterval(this.autoSaveIntervalId);
+    window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
     window.removeEventListener('resize', this.handleResize);
     this.detachWorldListeners?.();
@@ -548,6 +551,12 @@ export class Game {
     if (event.key === 'f' || event.key === 'F') {
       event.preventDefault();
       this.tryEnterRangedTargeting();
+      return;
+    }
+
+    if (event.key === 'o' || event.key === 'O') {
+      event.preventDefault();
+      this.autoPath.startExplore();
       return;
     }
 

@@ -58,7 +58,8 @@ function isWalkable(map: GameMap, vision: Vision, x: number, y: number): boolean
     && !isDamagingOnEnter(map, x, y);
 }
 
-function isFrontier(map: GameMap, vision: Vision, x: number, y: number): boolean {
+/** A tile with an in-bounds 8-neighbour the player has not seen yet. */
+export function isFrontier(map: GameMap, vision: Vision, x: number, y: number): boolean {
   for (const d of DIRS) {
     const nx = x + d.x;
     const ny = y + d.y;
