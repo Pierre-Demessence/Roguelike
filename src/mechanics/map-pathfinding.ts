@@ -18,7 +18,7 @@ export interface FindMapPathOptions {
  * Roguelike adapter around {@link findPath} (from `@pierre/ecs/modules/pathfinding`).
  *
  * Consumers:
- * - `Game.requestAutoPath` — passes player Vision in `fogOfWar` so the
+ * - `AutoPathController.request` — passes player Vision in `fogOfWar` so the
  *   route stays inside fog-revealed tiles.
  * - `basicAI` — no `fogOfWar` (monsters are not fog-limited).
  */

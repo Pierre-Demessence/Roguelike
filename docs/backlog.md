@@ -26,7 +26,7 @@ Everything not done. One line per entry, with a `file:line` pointer where it poi
 
 ## Tech debt
 
-- [pull: auto-explore] Split `Game` (1261 lines): extract `AutoPathController`, `AutoSaveController`, one `enterWorld`/`resetRun` path for new game, test room, load and descend, then a `UiPresenter`; `Game.state` the only state. `src/game/game.ts`
+- Split `Game` (1155 lines): extract `AutoSaveController`, one `enterWorld`/`resetRun` path for new game, test room, load and descend, then a `UiPresenter`; `Game.state` the only state. `src/game/game.ts`
 - [pull: status effects / item behaviours] One `applyDamage` and one `applyItemEffect` for melee, throw, ranged and drink (god mode as a dev modifier), an effect registry used by executor, tooltip and encyclopedia, one `buildItemView`; rename `Fighter` base fields (`baseMaxHp`, `baseAttributes`). `src/mechanics/combat.ts:306-386`, `src/systems/action-executor.ts:318-329`, `:516-617`, `:718-783`, `src/ui/ui-sync-listener.ts:42-67`, `:144-168`
 - [pull: enemy item pickup] Mechanics emit events only; one listener formats actor-aware, visibility-aware text; removes duplicate potion/descend lines and "burdened" before "Picked up". Move `MessageLog` out of `ui/`. `src/systems/action-executor.ts`, `src/game/combat-log-listener.ts:191-204`
 - [pull: monster perception] AI has no perception of its own (reads the player's `Vision`) and one possible target; behaviours are a closed switch with unused `allowedActions`, `turnsRemaining`, `'confused'`. `src/systems/ai.ts:20-60`, `src/components/ai.ts:13-47`

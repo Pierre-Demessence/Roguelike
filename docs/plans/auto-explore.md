@@ -1,6 +1,6 @@
 # Auto-explore (E1–E5)
 
-Status: E1 done; next open item E2 (extract `AutoPathController`).
+Status: E1, E2 done; next open item E3 (explore search).
 
 ## Goal
 
@@ -46,7 +46,7 @@ Answered before approval; a run does not reopen them.
 - [x] **E1 Pin auto-path behaviour with tests.** In `src/game/game.test.ts`: pass a fixed `seed` to `onNewGame` in `beforeEach`; add tests with `vi.useFakeTimers()` for a click path that walks to the end and clears the overlay, cancel on keypress, cancel on player damage, one step then stop when an enemy is visible, "No path to that tile.". Delete the flaky-test backlog line; narrow the "auto-path orchestration not covered" line. Check: `npx vitest run src/game/game.test.ts` five times, all green.
   Visible after: nothing: tests only.
   Needs you: nothing
-- [ ] **E2 Extract `AutoPathController`.** Move auto-path state and `requestAutoPath`, `runAutoPathStep`, `scheduleAutoPathStep`, `cancelAutoPath` from `Game` into `src/game/auto-path-controller.ts` behind the host interface above; `Game` keeps thin delegates for `getActions()` and the existing cancel sites. Behaviour-preserving: E1 tests pass unchanged. Update `docs/technical/auto-path.md` (Controller table) and the backlog `Game` split line (drop the controller and the `[pull: auto-explore]` tag). Check: E1 tests, lint, `tsc`.
+- [x] **E2 Extract `AutoPathController`.** Move auto-path state and `requestAutoPath`, `runAutoPathStep`, `scheduleAutoPathStep`, `cancelAutoPath` from `Game` into `src/game/auto-path-controller.ts` behind the host interface above; `Game` keeps thin delegates for `getActions()` and the existing cancel sites. Behaviour-preserving: E1 tests pass unchanged. Update `docs/technical/auto-path.md` (Controller table) and the backlog `Game` split line (drop the controller and the `[pull: auto-explore]` tag). Check: E1 tests, lint, `tsc`.
   Visible after: nothing: same behaviour, code moved.
   Needs you: nothing
 - [ ] **E3 Explore search.** `src/mechanics/explore-target.ts` and `explore-target.test.ts` per Design, with `GameMap` and `makeVision` fixtures: corridor goes to its far end, nearest frontier wins, tie-break follows direction and is deterministic, unexplored and damaging tiles never routed, cut-off frontier gives null, skip set honoured, item beats a nearer frontier, path shape matches `findMapPath`. Check: the new tests.
