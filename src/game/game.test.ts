@@ -9,6 +9,7 @@ import type { MessageLog } from '@/ui/message-log';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getCarryCapacity, getTotalWeight } from '@/mechanics/weight';
 import { storage } from '@/persistence/storage-provider';
 import { createTestGame, pressKey } from '@/test/game-harness';
 import { autoPathOverlay, gameState, popAllScreens, saveIndex, screenStack } from '@/ui/store';
@@ -325,6 +326,58 @@ function lastLogText(): string {
   return internals().log.getRecent(1)[0].text;
 }
 
+/** A free, currently visible tile 2 to 5 steps from the player, so explore reaches it before moving on. */
+function visibleFreeTile(): { x: number; y: number } {
+  const { playerId, world } = internals();
+  const map = t.actions.getMap()!;
+  const pos = t.actions.getPlayerPosition()!;
+  const vision = world.visions.get(playerId)!;
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const dist = Math.max(Math.abs(x - pos.x), Math.abs(y - pos.y));
+      if (dist >= 2 && dist <= 5 && vision.visible[y * vision.width + x] !== 0 && !map.isBlocked(x, y) && !world.isOccupied(x, y))
+        return { x, y };
+    }
+  }
+  throw new Error('Test setup: no visible free tile near the player');
+}
+
+/** Lays an item on the floor and returns its id and tile. */
+function placeGroundItem(name: string, weight: number): { id: EntityId; x: number; y: number } {
+  const { world } = internals();
+  const tile = visibleFreeTile();
+  const id = world.createEntity();
+  world.positions.set(id, tile);
+  world.renderables.set(id, { name, fgColor: '#fff', glyph: '!', renderOrder: 1 });
+  world.itemInfos.set(id, { category: 'consumable', weight });
+  return { id, ...tile };
+}
+
+function placeGroundGold(amount: number): { id: EntityId; x: number; y: number } {
+  const { world } = internals();
+  const tile = visibleFreeTile();
+  const id = world.createEntity();
+  world.positions.set(id, tile);
+  world.renderables.set(id, { name: 'Gold', fgColor: '#ff0', glyph: '$', renderOrder: 1 });
+  world.goldDrops.set(id, { amount });
+  return { id, ...tile };
+}
+
+function carriedItems(): EntityId[] {
+  const { playerId, world } = internals();
+  return world.inventories.get(playerId)!.items;
+}
+
+function logTexts(): string[] {
+  return internals().log.getRecent(500).map(m => m.text);
+}
+
+/** Runs timer ticks until the condition holds or the walk ends. */
+function tickUntil(done: () => boolean, maxTicks = 2000): void {
+  for (let i = 0; i < maxTicks && !done(); i++)
+    vi.advanceTimersByTime(80);
+}
+
 describe('explore', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -417,6 +470,79 @@ describe('explore', () => {
     const end = t.actions.getPlayerPosition()!;
     expect(Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y))).toBe(1);
     expect(autoPathOverlay.value).toHaveLength(0);
+  });
+
+  describe('loot', () => {
+    it('walks to a fitting item before any frontier, picks it up and keeps exploring', () => {
+      removeEnemies();
+      const item = placeGroundItem('Potion', 1);
+
+      pressKey('o');
+      expect(autoPathOverlay.value.at(-1)).toEqual({ x: item.x, y: item.y });
+      tickUntil(() => carriedItems().includes(item.id));
+
+      expect(carriedItems()).toContain(item.id);
+      expect(internals().world.positions.has(item.id)).toBe(false);
+      expect(autoPathOverlay.value.length).toBeGreaterThan(0);
+    });
+
+    it('takes gold', () => {
+      removeEnemies();
+      const { playerId, world } = internals();
+      const goldBefore = world.fighters.get(playerId)!.gold;
+      const gold = placeGroundGold(7);
+
+      pressKey('o');
+      tickUntil(() => !world.goldDrops.has(gold.id));
+
+      expect(world.fighters.get(playerId)!.gold).toBe(goldBefore + 7);
+    });
+
+    it('leaves an item that would burden the player, logs it once and keeps exploring', () => {
+      removeEnemies();
+      const { playerId, world } = internals();
+      const room = getCarryCapacity(world, playerId) - getTotalWeight(world, playerId);
+      const boulder = placeGroundItem('Boulder', room + 1);
+
+      pressKey('o');
+      expect(autoPathOverlay.value.length).toBeGreaterThan(0);
+      tickUntil(() => autoPathOverlay.value.length === 0);
+      pressKey('o');
+      tickUntil(() => autoPathOverlay.value.length === 0);
+
+      expect(carriedItems()).not.toContain(boulder.id);
+      expect(world.positions.get(boulder.id)).toEqual({ x: boulder.x, y: boulder.y });
+      expect(logTexts().filter(text => text === 'You leave the Boulder: too heavy.')).toHaveLength(1);
+    });
+
+    it('takes an item that exactly fills the remaining capacity', () => {
+      removeEnemies();
+      const { playerId, world } = internals();
+      const room = getCarryCapacity(world, playerId) - getTotalWeight(world, playerId);
+      const snug = placeGroundItem('Snug Rock', room);
+
+      pressKey('o');
+      tickUntil(() => carriedItems().includes(snug.id));
+
+      expect(carriedItems()).toContain(snug.id);
+    });
+
+    it('never picks back up an item the player dropped', () => {
+      removeEnemies();
+      const { world } = internals();
+      const item = placeGroundItem('Potion', 1);
+      pressKey('o');
+      tickUntil(() => carriedItems().includes(item.id));
+      pressKey('.');
+
+      t.actions.submitAction({ itemIndex: carriedItems().indexOf(item.id), type: 'dropItem' });
+      expect(world.positions.has(item.id)).toBe(true);
+      pressKey('o');
+      tickUntil(() => autoPathOverlay.value.length === 0, 20000);
+
+      expect(carriedItems()).not.toContain(item.id);
+      expect(world.positions.has(item.id)).toBe(true);
+    });
   });
 
   it('on a fully revealed floor logs "Nothing left to explore." and takes no turn', () => {

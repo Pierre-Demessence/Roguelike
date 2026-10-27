@@ -18,7 +18,7 @@ The ECS engine is a sibling repository (see [Engine](#engine)); clone it first.
 - Items are a base type, a material, an enchantment and an enhancement level; weight and dual wielding are modelled.
 - Melee, thrown and ranged combat with accuracy, evasion, block, armor and critical hits.
 - Enemies wear and drop real gear.
-- Click-to-move with multi-turn auto-pathing, auto-explore, and a right-click context menu.
+- Click-to-move with multi-turn auto-pathing, auto-explore that picks up gold and what fits in your carry capacity, and a right-click context menu.
 - Floating panels: character, inventory, message log, minimap, encyclopedia, entity inspection.
 - ASCII and tile renderers, with swappable sprite packs.
 - Character levelling, HP and MP regeneration, gold.
@@ -33,7 +33,7 @@ The ECS engine is a sibling repository (see [Engine](#engine)); clone it first.
 | `g` or `,` | Pick up |
 | `>` | Descend stairs |
 | `f` | Ranged attack targeting |
-| `o` | Auto-explore: walk to the nearest unexplored area until everything reachable is seen; stops for enemies, damage or any key |
+| `o` | Auto-explore: walk to the nearest unexplored area until everything reachable is seen, picking up gold and items that keep you unburdened; stops for enemies, damage or any key |
 | `c` `e` `i` `l` `m` | Toggle the character, encyclopedia, inventory, message log and minimap panels |
 | `Esc` | Pause menu; cancels targeting |
 | `F5` | Toggle ASCII and tile renderer |

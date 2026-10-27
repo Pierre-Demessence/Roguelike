@@ -1,6 +1,6 @@
 # Auto-explore (E1–E5)
 
-Status: E1, E2, E3, E4 done; next open item E5 (auto-loot while exploring).
+Status: E1–E5 done; finished, waiting for the user's review.
 
 ## Goal
 
@@ -57,9 +57,10 @@ Answered before approval; a run does not reopen them.
   Visible after: `o` explores the floor with the blue path and stops on enemies, damage, keypress and when done.
   Needs you: nothing
   Decided during the run: `Game.dispose` now removes its window `keydown` listener (it was an anonymous arrow, never removed), and the matching backlog line is deleted. Why: a disposed `Game` from an earlier test kept receiving `o` and drove the shared `autoPathOverlay` signal, making the explore tests order-dependent. Alternative: a test-only guard in `game.test.ts`. Change in `src/game/game.ts` (`handleKeyDown`, `dispose`). Also: `cancel()` now clears the overlay whenever it is non-empty, not only when a path remains, because an explore walk empties its path before it re-plans or stops; and the skip set lives across cancels and is keyed to the map object, so pressing `o` again on the same floor does not revisit dead-end frontiers.
-- [ ] **E5 Auto-loot while exploring.** Items per Design: seen set, fit check, pickup turns, "too heavy" log, `ItemDropped` event and drop ignore, failed-pickup ignore. Tests: `explore-target.test.ts` (item beats frontier, already covered in E3, extend if needed), `game.test.ts` with a fixed seed and items placed next to the player (an item that fits is picked up and explore continues; a heavier one is left with one log line; a dropped item is not picked back up; gold is taken), and an `action-executor` test for `ItemDropped`. Update the auto-path doc section and the README feature line. Check: tests, lint, `tsc`, build.
+- [x] **E5 Auto-loot while exploring.** Items per Design: seen set, fit check, pickup turns, "too heavy" log, `ItemDropped` event and drop ignore, failed-pickup ignore. Tests: `explore-target.test.ts` (item beats frontier, already covered in E3, extend if needed), `game.test.ts` with a fixed seed and items placed next to the player (an item that fits is picked up and explore continues; a heavier one is left with one log line; a dropped item is not picked back up; gold is taken), and an `action-executor` test for `ItemDropped`. Update the auto-path doc section and the README feature line. Check: tests, lint, `tsc`, build.
   Visible after: explore picks up gold and every item that keeps you unburdened, logs the ones it leaves, and never re-takes what you dropped.
   Needs you: play one or two floors with `o` (one volcanic if reachable): explore should feel like walking the dungeon yourself, never loop in place, never step on lava, pick up what fits, leave what would burden you (at the end)
+  Decided during the run: an item that arrives under the player (path of length 0) is picked up synchronously, at the start of `startExplore` and on reaching an item target, instead of on an extra timer tick, so the overlay never sits empty while the walk is still active (the E4 tests end their loops on an empty overlay). Also: a newly seen fitting item makes a frontier walk re-plan at once, so items still win over frontiers while walking, and the seen set only holds items visible during an explore (backlog line added for items seen before `o`). Alternative: pick up on the next tick; re-plan only on reaching the target. Change in `AutoPathController` (`startExplore`, `advanceExplore`, `arriveAtItems`); no later item builds on it.
 
 ## Finishing
 

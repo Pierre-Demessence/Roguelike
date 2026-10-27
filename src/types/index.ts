@@ -10,6 +10,7 @@ export type {
   ExperienceGainedEvent,
   GameEvent,
   GameEventType,
+  ItemDroppedEvent,
   ItemPickedUpEvent,
   ItemThrownEvent,
   ItemUsedEvent,

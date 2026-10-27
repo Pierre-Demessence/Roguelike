@@ -433,6 +433,12 @@ function dropItem(ctx: ActionContext, itemIndex: number): ActionResult {
   ctx.world.positions.set(itemId, { x: pos.x, y: pos.y });
   const itemName = ctx.world.renderables.get(itemId)?.name ?? '?';
   ctx.log.add(`${actorName(ctx)} drops ${itemName}.`, { category: 'loot', color: '#aaa' });
+  ctx.events.emit({
+    entityId: ctx.entityId,
+    itemId,
+    itemName,
+    type: 'ItemDropped',
+  });
   return 'ok';
 }
 

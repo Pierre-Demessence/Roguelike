@@ -211,6 +211,10 @@ export class Game {
         this.pipeline.requestAutoSave();
       }
     }));
+    offs.push(this.events.on('ItemDropped', (event) => {
+      if (event.entityId === this.playerId)
+        this.autoPath.ignoreItem(event.itemId);
+    }));
     offs.push(this.events.on('ItemPickedUp', () => {
       this.pipeline.requestAutoSave();
     }));

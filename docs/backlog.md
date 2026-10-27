@@ -145,6 +145,7 @@ Later:
 - Class power is not modelled in spawn `P` (`pBaseRaceClass` ignores the class). `src/map/generation/population/monster-spawning.ts:74,92`
 - Quicksave / quickload keybinds.
 - Travel to the down stairs once explored (auto-explore stops with "Nothing left to explore." and does not walk to `>`). `src/game/auto-path-controller.ts`
+- Auto-explore only walks to items it saw while exploring: an item seen during manual play and then left out of view is skipped until it is seen again. `AutoPathController.refreshSeen` in `src/game/auto-path-controller.ts`
 - "Items at feet" panel.
 - Map generation: vault / boss DSL, theme blends, wandering and respawn populators, theme-conditional loot weights, carve-back connectors, multi-region maps.
 - The throw tooltip shows landing accuracy only, not the hit chance against the fighter at the landing tile. `src/ui/targeting.ts:31-62`

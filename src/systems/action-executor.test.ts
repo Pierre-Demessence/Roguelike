@@ -219,6 +219,36 @@ describe('executeWorldAction', () => {
       expect(world.positions.get(item)).toEqual({ x: 5, y: 5 });
     });
 
+    it('emits ItemDropped with the actor, item and name', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).renderable().build();
+      const item = world.createEntity();
+      world.renderables.set(item, { name: 'Potion', fgColor: '#f00', glyph: '!', renderOrder: 2 });
+      world.inventories.set(actor, { items: [item] });
+      const ctx = makeCtx(world, actor);
+      const dropped: GameEvent[] = [];
+      ctx.events.on('ItemDropped', e => dropped.push(e));
+
+      executeWorldAction(ctx, { itemIndex: 0, type: 'dropItem' });
+      ctx.events.flush();
+
+      expect(dropped).toEqual([{ entityId: actor, itemId: item, itemName: 'Potion', type: 'ItemDropped' }]);
+    });
+
+    it('emits no ItemDropped for an out-of-range index', () => {
+      const world = new World();
+      const actor = entity(world).at(5, 5).renderable().build();
+      world.inventories.set(actor, { items: [] });
+      const ctx = makeCtx(world, actor);
+      const dropped: GameEvent[] = [];
+      ctx.events.on('ItemDropped', e => dropped.push(e));
+
+      executeWorldAction(ctx, { itemIndex: 0, type: 'dropItem' });
+      ctx.events.flush();
+
+      expect(dropped).toHaveLength(0);
+    });
+
     it('returns missing-component without Inventory', () => {
       const world = new World();
       const actor = entity(world).at(5, 5).renderable().build();

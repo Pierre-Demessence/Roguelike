@@ -54,6 +54,14 @@ export interface EntityDiedEvent {
   type: 'EntityDied';
 }
 
+/** Fired when an entity puts an item from its inventory on the floor. */
+export interface ItemDroppedEvent {
+  entityId: EntityId;
+  itemId: EntityId;
+  itemName: string;
+  type: 'ItemDropped';
+}
+
 export interface ItemPickedUpEvent {
   entityId: EntityId;
   itemId: EntityId;
@@ -130,6 +138,7 @@ export type GameEvent
     | EntityLeveledUpEvent
     | ExperienceGainedEvent
     | GoldPickedUpEvent
+    | ItemDroppedEvent
     | ItemPickedUpEvent
     | ItemThrownEvent
     | ItemUsedEvent
